@@ -34,6 +34,54 @@ fn finish(panel: &mut Panel) {
 }
 
 #[test]
+fn restored_history_joins_cancelled_search_without_publishing_old_results_or_new_work() {
+    for prefetch in [false, true] {
+        let mut panel = Panel::new(true, None);
+        let wanted = Query::new(SourceId::VirtualPiano, "Saved letter exercise").unwrap();
+        panel
+            .session
+            .history_mut()
+            .remember(wanted.clone())
+            .unwrap();
+        panel.query.search = "Cancelled MIDI exercise".into();
+        let mut page = domain::Page::new(&panel.query);
+        if prefetch {
+            page.number += 1;
+        }
+        let release = held_search(&mut panel, Ok(page));
+        if prefetch {
+            let request = panel.job.as_ref().unwrap().request.clone();
+            let mut current = domain::Page::new(&request.query);
+            current.has_more = true;
+            panel.session.accept(&request, Ok(current), 1).unwrap();
+            let request = panel.session.begin_prefetch(2).unwrap();
+            let job = panel.job.as_mut().unwrap();
+            job.request = request;
+            job.prefetch = true;
+        }
+        panel.prefetch_due = Some(0);
+        panel.change_tab(2);
+        panel.position(1, 4);
+        let history = panel.session.history().encode().unwrap();
+        assert!(panel.restore_history());
+        assert!(panel.job.as_ref().unwrap().cancel.load(Ordering::Acquire));
+        assert!(panel.job.is_some());
+        assert!(panel.pending.is_none() && panel.prefetch_due.is_none());
+        assert_eq!(panel.query, wanted);
+        assert_eq!(panel.rows(), 0);
+        let notice = panel.note.clone();
+        release.send(()).unwrap();
+        finish(&mut panel);
+        assert_eq!(panel.query, wanted);
+        assert_eq!(panel.note, notice);
+        assert_eq!(panel.rows(), 0);
+        assert_eq!(panel.session.history().encode().unwrap(), history);
+        assert_eq!((panel.search_started, panel.prefetch_started), (0, 0));
+        assert!(!panel.polls());
+    }
+}
+
+#[test]
 fn cancel_keeps_live_search_owned_and_refuses_late_success() {
     let mut panel = Panel::new(true, None);
     let page = domain::Page::new(&panel.query);

@@ -1,5 +1,7 @@
 """Refusal controls over explicit fixtures, never evidence of Windows execution."""
 from pathlib import Path
+from hashlib import sha256
+import struct
 import subprocess
 import tempfile
 import unittest
@@ -8,6 +10,19 @@ from unittest.mock import patch
 import c15_catalog_inputs as inputs
 from browser_receipt import png_bytes
 from r2_personal_assist_inputs import bank_bytes
+
+
+def history_fixture(entries):
+    def query(row):
+        source, sort, period, author, page, search = row
+        encoded = search.encode("utf-8")
+        return bytes((source, sort, period, author)) + struct.pack("<HH", page, len(encoded)) + encoded
+    body = b"PNCAT001" + bytes((len(entries),)) + b"".join(map(query, entries))
+    views = {}
+    for row in entries:
+        views.setdefault(row[0], row)
+    body += bytes((len(views),)) + b"".join(query(views[source]) + b"\0\0" for source in sorted(views))
+    return body + sha256(body).digest()
 
 
 class CatalogInputBinding(unittest.TestCase):
@@ -50,7 +65,7 @@ class CatalogInputBinding(unittest.TestCase):
         for name, body in inputs.prefetch_fixture_pages().items():
             (self.prefetch / name).write_bytes(body)
         receipt = {key: self.record[key] for key in ("commit", "exe_sha256", "bank_sha256", "midi_sha256", "ci_bank_fixture")}
-        receipt.update(schema="pianino.catalog.prefetch.native.v1", captures=[], observations=[], clean_exits=1,
+        receipt.update(schema="pianino.catalog.prefetch.native.v2", captures=[], observations=[], clean_exits=1,
             physical_audio=False, live_network=False, passed=True, document_preserved=True,
             studio_sha256=self.record["midi_sha256"])
         for step, expected in inputs.PREFETCH_STAGES:
@@ -58,6 +73,12 @@ class CatalogInputBinding(unittest.TestCase):
             values["1"] = 1
             values.update({str(key): value for key, value in expected.items()})
             receipt["observations"].append(dict(step=step, values=values))
+        (self.prefetch / "virtual-piano.json").write_bytes(
+            (inputs.ROOT / "rust/crates/neon/src/catalog_fetch/fixtures/virtual-piano.json").read_bytes())
+        os_new, os_old = (0, 1, 4, 3, 1, "fixturex"), (0, 1, 4, 3, 2, "fixture")
+        for source, entries in (("os", [os_new, os_old]), ("vp", [(6, 1, 1, 1, 1, "fixture"), os_old, os_new])):
+            for phase in ("before", "after"):
+                (self.prefetch / f"history-{source}-{phase}.bin").write_bytes(history_fixture(entries))
         # Decoder/refusal fixture only, deliberately unrelated to a real UI.
         colors = tuple((160 + n, 35 + n, 70 + n) for n in range(8))
         rgb = bytes(channel for pixel in range(880 * 520) for channel in colors[pixel % len(colors)])
@@ -84,8 +105,9 @@ class CatalogInputBinding(unittest.TestCase):
     def test_bound_scoped_headers_and_real_prefetch_decoder_do_not_claim_full_acceptance(self):
         result = inputs.verify(self.proof, self.commit)
         self.assertTrue(result["passed"])
-        self.assertEqual(result["prefetch"]["observations"], 11)
-        self.assertEqual(result["prefetch"]["client_rasters"], 3)
+        self.assertEqual(result["prefetch"]["observations"], 18)
+        self.assertEqual(result["prefetch"]["client_rasters"], 4)
+        self.assertTrue(result["prefetch"]["both_history_forms_restored_without_search"])
         self.assertFalse(result["material_protocol_verified_by_this_reader"])
         self.assertFalse(result["download_protocol_verified_by_this_reader"])
         self.assertFalse(result["full_T16_accepted"])
@@ -131,7 +153,7 @@ class CatalogInputBinding(unittest.TestCase):
                 self.reject_json("prefetch/check.json", lambda row, k=key, v=value: row.update({k: v}))
 
     def test_prefetch_requires_ordered_cancel_cache_and_no_chain_observations(self):
-        for index in (0, 2, 3, 4, 6, 10):
+        for index in (0, 2, 3, 4, 6, 10, 11, 12, 13, 14, 15, 16, 17):
             def change(row, index=index):
                 key = str(next(iter(inputs.PREFETCH_STAGES[index][1])))
                 row["observations"][index]["values"][key] += 1
@@ -141,6 +163,30 @@ class CatalogInputBinding(unittest.TestCase):
         self.reject_json("prefetch/check.json", lambda row: row["observations"].reverse())
         self.reject_json("prefetch/check.json", lambda row: row["observations"][0]["values"].update({"3": False}))
         self.reject_json("prefetch/check.json", lambda row: row["observations"][0]["values"].update({"4": 1}))
+
+    def test_restore_only_refuses_hidden_fetch_stale_results_or_cache_loss(self):
+        for index, key in ((11, "93"), (12, "94"), (11, "16"), (12, "89"), (15, "2"), (16, "5")):
+            with self.subTest(index=index, key=key):
+                self.reject_json("prefetch/check.json", lambda row, index=index, key=key:
+                    row["observations"][index]["values"].update({key: row["observations"][index]["values"][key] + 1}))
+
+    def test_restored_history_is_retained_and_independently_decoded(self):
+        target = self.prefetch / "history-os-after.bin"
+        original = target.read_bytes()
+        target.write_bytes(original[:-1] + bytes((original[-1] ^ 1,)))
+        with self.assertRaisesRegex(ValueError, "changed the saved"):
+            inputs.verify(self.proof, self.commit)
+        target.write_bytes(original)
+        altered = history_fixture([(0, 1, 4, 3, 1, "different"), (0, 1, 4, 3, 2, "fixture")])
+        for phase in ("before", "after"):
+            (self.prefetch / f"history-os-{phase}.bin").write_bytes(altered)
+        with self.assertRaisesRegex(ValueError, "queries or independent"):
+            inputs.verify(self.proof, self.commit)
+        with self.assertRaisesRegex(ValueError, "envelope"):
+            inputs.history_entries(original[:-1])
+        trailing = original[:-32] + b"extra"
+        with self.assertRaisesRegex(ValueError, "trailing"):
+            inputs.history_entries(trailing + sha256(trailing).digest())
 
     def test_prefetch_pages_and_decoded_client_rasters_are_independent_bytes(self):
         path = self.prefetch / "online-sequencer-page-2.html"

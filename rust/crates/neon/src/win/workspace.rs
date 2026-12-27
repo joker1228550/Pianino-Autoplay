@@ -665,13 +665,7 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
                     app.settings_page = Some(pianino_neon::studio_navigation::SettingsPage::General)
                 }
                 Destination::Help => {
-                    if let Err(e) = help::open(
-                        hwnd,
-                        app.ci,
-                        app.keys,
-                        app.appearance.applied.text_scale.percent(),
-                        false,
-                    ) {
+                    if let Err(e) = help::open(hwnd, app, false) {
                         error(hwnd, app, e);
                     }
                 }

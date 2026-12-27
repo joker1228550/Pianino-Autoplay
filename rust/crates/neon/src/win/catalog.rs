@@ -17,7 +17,7 @@ use crate::diagnostics::faults::{Fault, Operation, Reason as FaultReason};
 use std::{
     sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     thread::JoinHandle,
     time::Instant,
@@ -37,6 +37,7 @@ pub enum Hit {
     Period,
     Filter,
     Go,
+    RestoreQuery,
     Cancel,
     Reset,
     Previous,
@@ -77,6 +78,7 @@ pub enum Hit {
 }
 
 pub struct Panel {
+    owner: u64,
     pub tab: u8,
     pub find: String,
     pub format: Format,
@@ -117,7 +119,8 @@ pub struct Panel {
 }
 
 impl Panel {
-    fn new(ci: bool, root: Option<PathBuf>) -> Self {
+    pub(super) fn new(ci: bool, root: Option<PathBuf>) -> Self {
+        static NEXT_OWNER: AtomicU64 = AtomicU64::new(1);
         let loaded = root
             .as_ref()
             .map(|root| domain::Store::load(root.join("catalog-history.bin")));
@@ -147,6 +150,11 @@ impl Panel {
         let drafts = std::array::from_fn(|i| session.source_view(SourceId::ALL[i]).query.clone());
         let query = session.view().query.clone();
         Self {
+            owner: NEXT_OWNER
+                .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |old| {
+                    old.checked_add(1)
+                })
+                .expect("catalog owner exhausted"),
             tab: 0,
             find: String::new(),
             format: Format::All,
@@ -427,6 +435,36 @@ impl Panel {
         self.pending = Some(request);
         self.restore_position();
         self.message("Поиск… Можно отменить или открыть сайт.", false);
+    }
+    pub(crate) fn history_action_identity(&self) -> String {
+        format!("{}:{:?}", self.owner, self.session.history().get(self.row))
+    }
+    fn restore_history(&mut self) -> bool {
+        if self.closing || self.tab != 2 || self.material.open || self.queue_draft.is_some() {
+            return false;
+        }
+        let Some(query) = self.session.history().get(self.row).cloned() else {
+            return false;
+        };
+        if let Err(error) = query.validate() {
+            self.message(error, true);
+            return false;
+        }
+        self.change_tab(1);
+        self.switch_source(query.source);
+        if let Err(error) = self.session.restore_draft(query.clone()) {
+            self.message(error, true);
+            return false;
+        }
+        self.query = query;
+        self.drafts[self.query.source.index()] = self.query.clone();
+        self.restore_position();
+        self.focus = Hit::Search;
+        self.message(
+            "Запрос восстановлен. Проверьте параметры и нажмите «Найти»; поиск ещё не запускался.",
+            false,
+        );
+        true
     }
     fn restore_position(&mut self) {
         let view = self.session.view();
@@ -946,15 +984,15 @@ fn activate(hwnd: Handle, app: &mut App, layout: &canvas::Layout, hit: Hit) {
         }
         Hit::Go => {
             if panel.tab == 2 {
-                if let Some(query) = panel.session.history().get(panel.row).cloned() {
-                    panel.change_tab(1);
-                    panel.switch_source(query.source);
-                    panel.query = query;
+                if panel.restore_history() {
                     panel.search();
                 }
             } else {
                 panel.search();
             }
+        }
+        Hit::RestoreQuery => {
+            panel.restore_history();
         }
         Hit::Cancel => {
             panel.cancel();
@@ -1087,6 +1125,7 @@ pub(super) fn route(
             42 => Hit::QueueDraftCancel,
             43 => Hit::QueueReload,
             44 => Hit::MaterialTransfer,
+            45 => Hit::RestoreQuery,
             100..=599 => Hit::Row(wp - 100),
             _ => return Some(-1),
         };

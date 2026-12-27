@@ -1,0 +1,63 @@
+{
+  "schema": "pianino.c25.local-validation.v1",
+  "date_moscow": "2026-12-27",
+  "host": "Linux x86_64",
+  "workspace_test_source_commit": "53da0864862eff12f9d1f5bb35326b569ffbe5b9",
+  "published_product_commit": "dee7656e9a048efb589fbab8074eb6fa1491976a",
+  "identical_tested_product_paths": [
+    "rust/crates",
+    "rust/vendor",
+    "rust/Cargo.toml",
+    "rust/Cargo.lock",
+    "rust/rust-toolchain.toml",
+    "rust/.cargo",
+    "rust/fixtures",
+    "rust/baseline/fixtures"
+  ],
+  "binding_note": "Workspace tests executed before evidence-only/helper-only additions; git diff over listed product inputs is empty. Helper controls were executed after the calibration tag fix. This is local Linux execution, not Windows GUI or hardware acceptance.",
+  "results": [
+    {
+      "kind": "workspace",
+      "command": "cargo +1.88.0 test --frozen --offline --workspace",
+      "exit_code": 0,
+      "log": "workspace.log.gz",
+      "uncompressed_bytes": 401563,
+      "uncompressed_sha256": "34f72355dc9a30b4a203110333f914816bf41206e8ac2072f1c1a8f72fa11c7a",
+      "compressed_sha256": "f834ce280e3003045fdcbe7a272c3363c09a52ee4cea086e0e34e041938f7d0e",
+      "groups": 54,
+      "passed": 3626,
+      "failed": 0,
+      "ignored": 86
+    },
+    {
+      "kind": "playlist-controls",
+      "command": "python -B -m unittest discover -s rust/baseline/tools -p 'test_playlist_accessibility*.py'",
+      "exit_code": 0,
+      "log": "playlist-controls.log.gz",
+      "uncompressed_bytes": 5424,
+      "uncompressed_sha256": "4457bf9a1a70dcc9ffb001e04d7b60213fc774cf5adef600a4faae008c676118",
+      "compressed_sha256": "7b51799aaf982abecdc2c59c40087a8a5033d651105450358f17313365e59979",
+      "passed": 26
+    },
+    {
+      "kind": "registry-controls",
+      "command": "python -B rust/baseline/tools/test_c6_native_lifetimes.py",
+      "exit_code": 0,
+      "log": "registry-controls.log.gz",
+      "uncompressed_bytes": 103,
+      "uncompressed_sha256": "944afeae0db2b8bb200fc27f1b29365a87febf7a0d978df4b31c058a5ebbb393",
+      "compressed_sha256": "3b5eb5f3e08958a356b9dcb09c38bae544fd55c644413571d57f7a20ff08811e",
+      "passed": 5
+    },
+    {
+      "kind": "heap-controls",
+      "command": "python -B rust/baseline/tools/test_diagnostic_heap_trace.py",
+      "exit_code": 0,
+      "log": "heap-controls.log.gz",
+      "uncompressed_bytes": 120,
+      "uncompressed_sha256": "bf0a9d5d1e9d0bae97a268663ec1de2ab7740c9a7284756659c1aeca42a20786",
+      "compressed_sha256": "5607bc5cccb627ee2cf6feb28378609534d3dcc6a383c3e433f9a512be22d8c6",
+      "passed": 21
+    }
+  ]
+}

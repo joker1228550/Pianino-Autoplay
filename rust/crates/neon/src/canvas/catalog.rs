@@ -175,8 +175,9 @@ impl Layout {
                 add(Hit::QueueEnqueue, [w - 238, y, 202, 32], p.can_queue());
             }
             2 => {
-                add(Hit::Go, [142, y, 226, 32], p.rows() != 0);
-                add(Hit::Site, [376, y, 168, 32], p.rows() != 0);
+                add(Hit::RestoreQuery, [142, y, 218, 32], p.rows() != 0);
+                add(Hit::Go, [368, y, 226, 32], p.rows() != 0);
+                add(Hit::Site, [602, y, 168, 32], p.rows() != 0);
             }
             _ => {
                 let jobs = p.jobs();
@@ -377,6 +378,7 @@ impl Canvas<'_> {
                 Hit::Reset => "Сброс фильтров".into(),
                 Hit::Go if p.tab == 2 => "Восстановить и найти".into(),
                 Hit::Go => "Найти".into(),
+                Hit::RestoreQuery => "Восстановить запрос".into(),
                 Hit::Cancel => "Отменить".into(),
                 Hit::Previous => "←".into(),
                 Hit::Next => "→".into(),
@@ -576,7 +578,7 @@ impl Canvas<'_> {
                         CYAN,
                         0,
                     );
-                    self.catalog_lines(&format!("Запрос: {} · страница {}. «Восстановить и найти» вернёт фильтры и выполнит один поиск.",q.search,q.page),detail+38,2,WHITE);
+                    self.catalog_lines(&format!("Запрос: {} · страница {}. «Восстановить запрос» вернёт поля без поиска. «Восстановить и найти» выполнит поиск.",q.search,q.page),detail+38,2,WHITE);
                 }
             }
             _ => {

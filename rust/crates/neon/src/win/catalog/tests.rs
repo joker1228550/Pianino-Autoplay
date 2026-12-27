@@ -1,6 +1,60 @@
 use super::*;
 
 #[test]
+fn history_restore_keeps_both_provider_drafts_and_requires_explicit_search() {
+    let mut panel = Panel::new(true, None);
+    let mut online = Query::new(SourceId::OnlineSequencer, "Earlier MIDI query").unwrap();
+    online.sort = 4;
+    online.period = 2;
+    online.filter = 1;
+    online.page = 5;
+    let virtual_piano = Query::new(SourceId::VirtualPiano, "Earlier letter query").unwrap();
+    panel
+        .session
+        .history_mut()
+        .remember(online.clone())
+        .unwrap();
+    panel
+        .session
+        .history_mut()
+        .remember(virtual_piano.clone())
+        .unwrap();
+    let history = panel.session.history().encode().unwrap();
+    panel.query.search = "Unsubmitted MIDI draft".into();
+    panel.change_tab(2);
+    let identity = panel.history_action_identity();
+    assert!(panel.restore_history());
+    assert_eq!(panel.tab, 1);
+    assert_eq!(panel.query, virtual_piano);
+    assert_eq!(panel.focus, Hit::Search);
+    assert_eq!(
+        panel.drafts[SourceId::OnlineSequencer.index()].search,
+        "Unsubmitted MIDI draft"
+    );
+    assert!(panel.pending.is_none() && panel.job.is_none() && panel.prefetch_due.is_none());
+    assert_eq!(panel.rows(), 0);
+    assert_eq!(panel.session.history().encode().unwrap(), history);
+    panel.switch_source(SourceId::OnlineSequencer);
+    assert_eq!(panel.query.search, "Unsubmitted MIDI draft");
+    panel.change_tab(2);
+    panel.position(1, 3);
+    assert_ne!(panel.history_action_identity(), identity);
+    assert!(panel.restore_history());
+    assert_eq!(panel.query, online);
+    assert_eq!((panel.row, panel.top), (0, 0));
+    assert_eq!(panel.rows(), 0);
+    assert_eq!(panel.session.history().encode().unwrap(), history);
+    assert_eq!((panel.search_started, panel.prefetch_started), (0, 0));
+    panel.search();
+    assert_eq!(panel.pending.as_ref().unwrap().query, online);
+    assert!(panel.session.view().loading);
+    panel.cancel();
+    panel.change_tab(2);
+    panel.closing = true;
+    assert!(!panel.restore_history());
+}
+
+#[test]
 fn virtual_piano_enqueue_captures_its_provider_in_search_material_and_queue() {
     let mut panel = Panel::new(true, None);
     panel.change_tab(1);

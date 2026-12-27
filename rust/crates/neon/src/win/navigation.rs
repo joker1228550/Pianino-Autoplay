@@ -214,13 +214,7 @@ pub(crate) fn activate(hwnd: Handle, app: &mut App, action: Action) {
         }
         Action::Setting(setting) => open_setting(hwnd, app, setting),
         Action::Section(Section::Help) => {
-            if let Err(error) = super::help::open(
-                hwnd,
-                app.ci,
-                app.keys,
-                app.appearance.applied.text_scale.percent(),
-                false,
-            ) {
+            if let Err(error) = super::help::open(hwnd, app, false) {
                 app.hud_error = Some(error);
             }
         }

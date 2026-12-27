@@ -1,0 +1,131 @@
+{
+  "schema": "pianino.c26-help.local.v1",
+  "date": "2026-12-27",
+  "timezone": "Europe/Moscow",
+  "base_commit": "53da0864862eff12f9d1f5bb35326b569ffbe5b9",
+  "toolchain": "1.88.0",
+  "checks": [
+    {
+      "command": "cargo +1.88.0 clippy --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+      "exit_code": 0,
+      "accepted": true,
+      "log": "msvc-clippy.log.gz",
+      "log_bytes": 13000,
+      "log_sha256": "4bed0a5e5fde91ec1c0a9f955e80d08c09c59e2b1473161e2475b9c10101b311",
+      "scope": "component validation"
+    },
+    {
+      "command": "PYTHONPATH=rust/baseline/tools python3 -m unittest help_tests test_c6_native_lifetimes -v",
+      "exit_code": 0,
+      "accepted": true,
+      "log": "readers.log.gz",
+      "log_bytes": 3418,
+      "log_sha256": "2ecf6aeb4142b202c8c8a9538d8ca54713adec351c9c48ce636e2461c77c1261",
+      "scope": "component validation"
+    },
+    {
+      "command": "rustfmt +1.88.0 --edition 2024 --config skip_children=true --check <seven changed Rust files>",
+      "exit_code": 0,
+      "accepted": true,
+      "log": "format.log.gz",
+      "log_bytes": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "scope": "component validation"
+    },
+    {
+      "command": "cargo +1.88.0 test -p pianino-neon --lib help:: -- --test-threads=1",
+      "exit_code": 0,
+      "accepted": false,
+      "log": "linux-lib-zero-tests.log.gz",
+      "log_bytes": 14187,
+      "log_sha256": "f4b371cf730474901c7302b8df2c6e9bf5d3920c39d54c2d959cf2346fb7449c",
+      "scope": "wrong test target; zero selected tests is not an accepted check"
+    }
+  ],
+  "reader_tests": 20,
+  "native_registered_cases": 5,
+  "native_registry_total": 221,
+  "linux_binary_test": {
+    "command": "cargo +1.88.0 test -p pianino-neon --bin pianino-neon help:: -- --test-threads=1",
+    "status": "completed",
+    "exit_code": 0,
+    "accepted": true,
+    "passed": 6,
+    "failed": 0,
+    "ignored": 0,
+    "filtered": 1246,
+    "log": "linux-binary-help.log.gz",
+    "log_bytes": 13761,
+    "log_sha256": "91e1a9550cf8fcd86e11a0008d4574066cb514252dcd60d2c63748d7b3a025d9"
+  },
+  "source_files": [
+    {
+      "path": "rust/crates/neon/src/help.rs",
+      "bytes": 20247,
+      "sha256": "1b1192fed2272d3f409d9375d0a7a2cd9cd30797495318bb39bbf3c73f8bdeaf"
+    },
+    {
+      "path": "rust/crates/neon/src/win/help.rs",
+      "bytes": 38136,
+      "sha256": "5237688726ba0a317c6fdd1e6d45dc23554075f0890990e884bf68487dc7c986"
+    },
+    {
+      "path": "rust/crates/neon/src/win/help/navigation.rs",
+      "bytes": 5581,
+      "sha256": "3cefc4a53c8cdb6660c813b45fad9e8c1ed59a36fa8521d62740ad491b8b455e"
+    },
+    {
+      "path": "rust/crates/neon/src/win/help/navigation_tests.rs",
+      "bytes": 13803,
+      "sha256": "eae2a38b991ebbf60ee4dccc927b2308ab593c87a51a800bec52b0c0648a47e4"
+    },
+    {
+      "path": "rust/crates/neon/src/win/navigation.rs",
+      "bytes": 22917,
+      "sha256": "a946a4e3ef4eaaa5b772cd47d7ee4f07cfb7ecd6853dc8ff5866cd2a0d6d80f7"
+    },
+    {
+      "path": "rust/crates/neon/src/win/shortcuts.rs",
+      "bytes": 35368,
+      "sha256": "533b82165dc0f5954d728437a026c25995938de5a9b319616d62c323b8401093"
+    },
+    {
+      "path": "rust/crates/neon/src/win/workspace.rs",
+      "bytes": 34841,
+      "sha256": "c9b06a5f8a33e64dafc783bade38943f194990917b494511ce15d1e170e2580b"
+    },
+    {
+      "path": "rust/baseline/tools/help_window.py",
+      "bytes": 29521,
+      "sha256": "25c166807782f0287142af0d701836a6ee2600c0abdb09f872dc8c23b07fce48"
+    },
+    {
+      "path": "rust/baseline/tools/help_receipt.py",
+      "bytes": 27454,
+      "sha256": "28f4657f6ad96261538a5e896b64f478ebe8b4923b7237e26cf23e59f6c953ce"
+    },
+    {
+      "path": "rust/baseline/tools/help_tests.py",
+      "bytes": 16658,
+      "sha256": "e3132b65c19fe29764f139b44838fc693be3500a8a799fdc7b4a7bf3ca556600"
+    },
+    {
+      "path": "rust/baseline/tools/c6_native_lifetimes.py",
+      "bytes": 39896,
+      "sha256": "eb0ef87ba9c88dcf3ed78004e0fb2c5b12a7b48569509efcd153a238adb51609"
+    },
+    {
+      "path": "rust/baseline/tools/test_c6_native_lifetimes.py",
+      "bytes": 9249,
+      "sha256": "3a4ecc4691ba803c180548f3579731361bd6b830cffda7796bbca05b3b013385"
+    }
+  ],
+  "native_executed": false,
+  "external_uia_executed": false,
+  "physical_acceptance": false,
+  "full_tz_accepted": false,
+  "review": [
+    "Owner/source/serial handoff independently reviewed without blocking findings.",
+    "Measured minimum layout and native 125-percent regression added after separate review."
+  ]
+}

@@ -440,7 +440,7 @@ mod tests {
         let mut fixture = Fixture::new();
         let layout = canvas::Layout::new(1366, 768, 120);
         let before = nodes(&layout, &fixture.deck, &fixture.library);
-        let mut count = 0;
+        let mut buttons = Vec::new();
         for (node, command) in &before {
             let Some(Command::Playlist(request)) = command else {
                 continue;
@@ -448,12 +448,30 @@ mod tests {
             let Some(action) = request.button() else {
                 continue;
             };
-            count += 1;
+            buttons.push((node.id.as_str(), action));
             let x = (node.bounds.x + node.bounds.width / 2.0) as i32;
             let y = (node.bounds.y + node.bounds.height / 2.0) as i32;
             assert_eq!(layout.queue_hit(&fixture.deck, x, y), Some(action));
         }
-        assert_eq!(count, 11);
+        assert_eq!(
+            buttons,
+            [
+                ("playlist.repeat", Action::Cycle),
+                ("playlist.shuffle", Action::Shuffle),
+                ("playlist.slower", Action::Slower),
+                ("playlist.faster", Action::Faster),
+                ("playlist.remove", Action::Remove),
+                ("playlist.insert", Action::Insert),
+                ("playlist.append", Action::Append),
+                ("playlist.back", Action::Back),
+                ("playlist.previous", Action::Previous),
+                ("playlist.next", Action::Next),
+                ("playlist.stop", Action::Stop),
+                ("playlist.pause", Action::Pause),
+                ("playlist.play", Action::Play),
+            ],
+            "the complete approved queue buttons must retain their own UIA commands"
+        );
         let (old, Some(Command::Playlist(request))) = before
             .iter()
             .find(|(node, _)| node.id == "playlist.song.1")

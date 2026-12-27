@@ -19,6 +19,11 @@ import time
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.c6.native-lifetimes.v1"
 CASES = (
+    ("win::help::navigation_tests::native_help_minimum_at_125_percent_keeps_all_controls_disjoint_and_readable", True),
+    ("win::help::navigation_tests::native_help_first_steps_open_existing_destinations_without_start", True),
+    ("win::help::navigation_tests::native_help_cancel_reopen_and_old_messages_cannot_retarget_navigation", True),
+    ("win::help::navigation_tests::native_help_changed_source_and_dirty_bindings_refuse_first_step_commands", True),
+    ("win::help::navigation_tests::native_help_loading_and_empty_source_keep_required_first_steps_explicit", True),
     ("win::recognition::navigation::tests::quiet_queue_and_models_preserve_existing_draft_without_starting_work", True),
     ("win::recognition::navigation::tests::models_refuse_a_pending_command_without_cancelling_or_taking_its_owner", True),
     ("win::recognition::navigation::tests::another_studio_cannot_take_the_existing_queue_or_open_its_model_editor", True),
@@ -168,6 +173,8 @@ CASES = (
     ("win::calibrate::lifetime_tests::hidden_calibration_blocks_app_starts_and_resume_but_keeps_pause_and_stop", True),
     ("win::calibrate::lifetime_tests::assessment_handoff_preserves_ineligible_test_and_rechecks_after_join", True),
     ("win::calibrate::lifetime_tests::review_controls_wait_for_join_and_updater_refusal_preserves_draft", True),
+    ("win::accessibility::scene::catalog_scene::restore_tests::native_history_restore_rejects_changed_selection_and_reopened_owner_without_searching", True),
+    ("win::catalog::lifetime_tests::restored_history_joins_cancelled_search_without_publishing_old_results_or_new_work", False),
     ("win::catalog::lifetime_tests::cancel_keeps_live_search_owned_and_refuses_late_success", False),
     ("win::catalog::lifetime_tests::obsolete_search_failure_is_recorded_without_replacing_new_query", False),
     ("win::catalog::lifetime_tests::explicit_search_cancellation_is_not_reported_as_a_fault", False),

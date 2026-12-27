@@ -17,8 +17,10 @@ SCHEMA = "pianino.help.native.v1"
 SUBDIR = "help"
 CLASS = "Pianino.Neon.Help"
 CI = 0x8186
-IDS = (101, 102, 103, 104, 110, 111, 112, 113, 114, 115)
-BUTTONS = (101, 102, 103, 104, 111, 112, 113, 114)
+IDS = (101, 102, 103, 104, 110, 111, 112, 113, 114, 115, 105, 106, 107)
+BUTTONS = (101, 102, 103, 104, 111, 112, 113, 114, 105, 106, 107)
+FIRST_ROUTES = {105: "Первое прослушивание", 106: "Первое выступление", 107: "Начать обучение"}
+FIRST_SCORE = b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x0c\0\x90\x3c\x64\x60\x80\x3c\0\0\xff\x2f\0"
 SEARCH_READY_LIMIT = 16
 STALE_READ = "System.Windows.Automation.ElementNotAvailableException"
 HOME = ("home.open", "home.new", "home.music", "home.versions", "home.controls", "home.recognition", "home.import")
@@ -67,7 +69,8 @@ def custom_bindings():
 
 def sources():
     names = ("main.rs", "lib.rs", "win.rs", "help.rs", "help/tests.rs", "shortcuts.rs", "shortcuts/confirmation.rs", "shortcut_bindings.rs", "shortcut_key.rs",
-             "desktop_settings/disk.rs", "canvas/shortcuts.rs", "win/help.rs", "win/shortcuts.rs",
+             "desktop_settings/disk.rs", "canvas/shortcuts.rs", "win/help.rs", "win/help/navigation.rs", "win/help/navigation_tests.rs", "win/shortcuts.rs",
+             "win/workspace.rs", "win/workspace/learning.rs", "win/navigation.rs", "win/shortcuts/navigation.rs", "win/document.rs", "win/game.rs",
              "win/home.rs", "canvas/accessibility.rs", "accessibility.rs", "win/accessibility.rs",
              "win/accessibility/scene.rs", "win/accessibility/actions.rs", "win/accessibility/provider.rs", "win/accessibility/ffi.rs",
              "win/playback_settings/theme.rs", "win/diagnostic_export.rs")
@@ -121,7 +124,13 @@ def panel(item, expected, pids):
         if ident in BUTTONS:
             require(control.get("label_fits") is True, "Help button label clipping")
     require(controls["110"].get("read_only") is True, "Help body must remain read only")
+    require(controls["110"]["rect"][3] - controls["110"]["rect"][1] >= 96,
+            "Help readable document collapsed below the measured minimum")
     require(controls["111"]["enabled"] is (hints >= 0) and controls["113"]["enabled"] is (step != "dirty_draft"), "Help action guards")
+    for ident, label in FIRST_ROUTES.items():
+        require(controls[str(ident)]["text"] == label
+                and controls[str(ident)]["enabled"] is (step != "dirty_draft" and ident != 106),
+                "Help first-step label or current-source guard differs")
     text = controls["110"]["text"]
     if step in ("default_steps", "restored", "restored_restart", "manual_missing", "corrupt_refused"):
         require(all(s in text for s in ("1. Выберите музыку", "2. Выберите режим исполнения", "3. Управляйте исполнением", "Начать» — F2", "продолжение» — F3", "Стоп» — F4")), "Help real default keys/three steps")
@@ -137,6 +146,78 @@ def panel(item, expected, pids):
     if step in ("busy_refused", "manual_missing", "corrupt_refused"):
         require(len(controls["115"]["text"]) > 25, "Help failed operation has no visible explanation")
     return controls
+
+
+def first_step_screen(nodes, route):
+    require(route in ("listening", "learning", "performance"), "Unknown Help first-step route")
+    expected = {
+        "listening": {"home.open": "Открыть композицию", "home.new": "Новая партия"},
+        "learning": {"learning.tab.profile": "Мой профиль · выбран", "learning.assess": "Оценить уровень"},
+        "performance": {"p09.calibration": "Калибровка", "p09.live": "Запуск в игре", "p09.back": "Назад или отмена"},
+    }[route]
+    for identity, label in expected.items():
+        node = nodes.get(identity, {})
+        require(node.get("name") == label and node.get("enabled") is True
+                and node.get("offscreen") is False and node.get("control_type") == 50000
+                and 10000 in node.get("patterns", []), "Help destination control unavailable: " + identity)
+    if route == "learning":
+        require(nodes["learning.tab.profile"].get("selected") is True
+                and nodes["learning.assess"].get("focused") is True, "Help did not focus the explicit skill assessment")
+    if route == "listening":
+        require(nodes["home.open"].get("focused") is True, "Help did not return focus to Home/Open")
+    forbidden = ("controls.", "game.", "calibration.", "skill.")
+    require(not any(identity.startswith(forbidden) for identity in nodes), "Help retained a covering panel or auto-started assessment")
+    if route != "performance":
+        require(not any(identity.startswith("p09.") for identity in nodes), "Help opened the wrong performance owner")
+
+
+def verify_first_steps(data, commands, responses, pids):
+    routes = data.get("first_steps", [])
+    require([route.get("route") for route in routes] == ["listening", "learning", "performance"],
+            "Help first-step routes missing or reordered")
+    previous = 0
+    for item, ident in zip(routes, (105, 107, 106)):
+        before, invoke, after = (item.get(key) for key in ("before", "invoke", "after"))
+        require(all(type(n) is int for n in (before, invoke, after))
+                and previous < before < invoke < after <= len(commands), "Help first-step action ordering")
+        require(commands[before-1].get("request") == {"op": "snapshot"}
+                and commands[invoke-1].get("request") == {"op": "invoke", "id": str(ident), "text": "", "number": 0}
+                and commands[after-1].get("request") == {"op": "snapshot"}, "Help first-step ordinary UIA actions")
+        before_result = responses[before-1].get("result", {})
+        require(before_result.get("process_id") == pids[0] and isinstance(before_result.get("nodes"), list),
+                "Help first-step native UIA owner differs")
+        for button, label in FIRST_ROUTES.items():
+            found = [node for node in before_result["nodes"] if node.get("automation_id") == str(button)]
+            require(len(found) == 1, "Help first-step native button missing or duplicated")
+            node = found[0]
+            require(node.get("name") == label and node.get("control_type") == 50000
+                    and node.get("process_id") == pids[0] and node.get("framework") == "Win32"
+                    and node.get("enabled") is (button != 106 or ident == 106)
+                    and node.get("offscreen") is False and 10000 in node.get("patterns", []),
+                    "Help first-step button was not available in its exact source context")
+        mutations = [command.get("request") for command in commands[before:after]
+                     if command.get("request", {}).get("op") not in ("snapshot", "bind", "bind-native-settings")]
+        require(mutations == [{"op": "invoke", "id": str(ident), "text": "", "number": 0}], "Help route invoked an extra action or started execution")
+        first_step_screen(tree(responses[after-1].get("result"), pids[0]), item["route"])
+        require(item.get("owner_restored") is True and item.get("help_closed") is True
+                and item.get("caption") == "Pianino Studio | M1 | Ready"
+                and item.get("position") == 0 and type(item.get("position")) is int
+                and item.get("audition") == 0 and type(item.get("audition")) is int,
+                "Help first-step owner or idle transport was not preserved")
+        require(type(item.get("home")) is int and item.get("home") == int(ident != 106), "Help first-step source changed")
+        require(type(item.get("notes")) is int and item.get("notes") == int(ident == 106), "Help first-step original note count differs")
+        if ident == 106:
+            require(item.get("game") == {"100": 1, "101": 1, "106": 0, "129": 0, "140": 0, "141": 0},
+                    "Help first performance did not remain in unarmed settings")
+        previous = after
+    returned = data.get("first_step_home_return")
+    require(type(returned) is int and routes[1]["after"] < returned < routes[2]["before"]
+            and commands[returned-1].get("request") == {"op": "snapshot"}, "Help return-before-open observation missing")
+    returned_nodes = tree(responses[returned-1].get("result"), pids[0])
+    require(returned_nodes.get("home.open", {}).get("enabled") is True and "learning.assess" not in returned_nodes,
+            "Help new source was requested before returning from Learning")
+    require(data.get("first_step_source") == dict(before=digest(FIRST_SCORE), after=digest(FIRST_SCORE),
+            message=0x8157, fixture=1, result=1, ordinary_dropfiles=True), "Help first-step exact original fixture differs")
 
 
 def accessible(result, controls, pid):
@@ -274,6 +355,7 @@ def verify(root, exe, bank, commit):
         responses.append(response)
     clear_reads = verify_clear_commands(commands, responses, pids[0])
     verify_search_commands(commands, responses, pids, clear_reads)
+    verify_first_steps(data, commands, responses, pids)
     observations = data.get("observations", [])
     require(len(observations) == len(STEPS), "Help native scenarios missing")
     for item, expected in zip(observations, STEPS):

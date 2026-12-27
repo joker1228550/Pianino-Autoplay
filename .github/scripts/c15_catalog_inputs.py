@@ -62,11 +62,16 @@ SOURCE_FILES = (
     "rust/crates/neon/src/win/catalog.rs",
     "rust/crates/neon/src/win/catalog/worker.rs",
     "rust/crates/neon/src/win/catalog/material.rs",
+    "rust/crates/neon/src/catalog/browse.rs",
+    "rust/crates/neon/src/catalog/history.rs",
+    "rust/crates/neon/src/canvas/catalog.rs",
+    "rust/crates/neon/src/win/accessibility/catalog.rs",
+    "rust/crates/neon/src/catalog_fetch/fixtures/virtual-piano.json",
     "rust/crates/neon/src/canvas/workspace.rs",
     "rust/crates/neon/src/win/workspace.rs",
     MIDI_SOURCE,
 )
-KEYS = (1, 2, 3, 4, 5, 6, 10, 16, 18, 20, 39, 88, 89, 90, 91, 92, 93, 94, 95, 96)
+KEYS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16, 18, 20, 39, 88, 89, 90, 91, 92, 93, 94, 95, 96)
 PREFETCH_STAGES = (
     ("first", {92: 1, 39: 318701, 2: 2, 3: 0, 93: 1, 5: 1, 4: 0}),
     ("selected", {39: 318702, 92: 1, 3: 0}),
@@ -79,8 +84,17 @@ PREFETCH_STAGES = (
     ("new-query", {92: 1, 39: 318701, 93: 2, 3: 0, 5: 2, 89: 4}),
     ("passive-new-running", {88: 1, 94: 3, 92: 1, 3: 0}),
     ("cancelled-joined", {88: 0, 90: 0, 89: 4, 94: 3, 95: 1, 93: 2, 96: 1, 5: 2, 92: 1, 39: 318701, 3: 0}),
+    ("restored-os", {1: 1, 6: 0, 7: 1, 8: 4, 9: 3, 10: 2, 11: 7, 92: 2,
+        16: 0, 2: 0, 39: 0, 3: 0, 93: 2, 94: 3, 89: 4, 5: 2, 88: 0, 90: 0, 91: 0}),
+    ("restored-os-idle", {1: 1, 16: 0, 2: 0, 93: 2, 94: 3, 89: 4, 5: 2, 88: 0, 90: 0}),
+    ("restored-os-searched", {6: 0, 10: 2, 16: 1, 2: 1, 39: 318703, 3: 0, 93: 3, 5: 2}),
+    ("vp-searched", {6: 6, 10: 1, 11: 7, 16: 1, 2: 2, 3: 0, 93: 4, 94: 3, 89: 5, 5: 3}),
+    ("restored-vp", {1: 1, 6: 6, 7: 1, 8: 1, 9: 1, 10: 1, 11: 7, 16: 0, 2: 0,
+        3: 0, 93: 4, 94: 3, 89: 5, 5: 3, 88: 0, 90: 0, 91: 0}),
+    ("restored-vp-idle", {1: 1, 16: 0, 2: 0, 93: 4, 94: 3, 89: 5, 5: 3, 88: 0, 90: 0}),
+    ("history-vp-searched", {6: 6, 10: 1, 11: 7, 16: 1, 2: 2, 3: 0, 93: 5, 94: 3, 89: 5, 5: 3}),
 )
-PREFETCH_FRAMES = ("catalog-page1.png", "catalog-page2.png", "catalog-page3.png")
+PREFETCH_FRAMES = ("catalog-page1.png", "catalog-page2.png", "catalog-page3.png", "catalog-history-restore.png")
 MAX_BYTES = 256 * 1024 * 1024
 
 
@@ -226,6 +240,69 @@ def prefetch_fixture_pages():
     return files
 
 
+def history_entries(raw):
+    need(42 <= len(raw) <= 192 * 1024 and raw[:8] == b"PNCAT001"
+         and sha256(raw[:-32]).digest() == raw[-32:], "restored history envelope differs")
+    body, offset = raw[:-32], 8
+    def take(size):
+        nonlocal offset
+        need(size >= 0 and offset + size <= len(body), "restored history is truncated")
+        result = body[offset:offset+size]
+        offset += size
+        return result
+    def byte():
+        return take(1)[0]
+    def word():
+        return int.from_bytes(take(2), "little")
+    def text():
+        try:
+            return take(word()).decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise ValueError("restored history text is invalid") from error
+    def query():
+        source, sort, period, author, page, search = byte(), byte(), byte(), byte(), word(), text()
+        need(source in range(8) and 1 <= sort <= 5 and 1 <= period <= 4
+             and 1 <= author <= 3 and 1 <= page <= 10000 and search == search.strip()
+             and len(search.encode("utf-16-le")) <= 400
+             and not any(ord(ch) < 32 or 127 <= ord(ch) <= 159 for ch in search),
+             "restored history query is invalid")
+        need(source == 0 or (sort, period, author, page) == (1, 1, 1, 1),
+             "restored history has unsupported provider filters")
+        return source, sort, period, author, page, search
+    count = byte()
+    need(count <= 10, "restored history has too many queries")
+    entries = [query() for _ in range(count)]
+    need(len({row[:4] + row[5:] for row in entries}) == len(entries), "restored history contains duplicate queries")
+    count = byte()
+    need(count <= 8, "restored history has too many source views")
+    sources = set()
+    for _ in range(count):
+        saved = query()
+        need(saved[0] not in sources, "restored history contains duplicate source views")
+        sources.add(saved[0])
+        for _ in range(2):
+            present = byte()
+            need(present in (0, 1), "restored history position flag differs")
+            if present:
+                need(len(text().encode("utf-8")) <= 4096, "restored history position is oversized")
+    need(offset == len(body), "restored history contains trailing bytes")
+    return entries, sources
+
+
+def restore_histories(root):
+    os_new = (0, 1, 4, 3, 1, "fixturex")
+    os_old = (0, 1, 4, 3, 2, "fixture")
+    vp = (6, 1, 1, 1, 1, "fixture")
+    for source, expected_entries, expected_sources in (
+            ("os", [os_new, os_old], {0}), ("vp", [vp, os_old, os_new], {0, 6})):
+        before = read(root / f"history-{source}-before.bin", 192 * 1024)
+        need(read(root / f"history-{source}-after.bin", 192 * 1024) == before,
+             "restore-only changed the saved " + source + " history")
+        entries, sources = history_entries(before)
+        need(entries == expected_entries and sources == expected_sources,
+             "restore-only history queries or independent source views differ")
+
+
 def verify_prefetch(proof, record):
     root = proof / "prefetch"
     raw = read(root / "check.json", 1024 * 1024)
@@ -234,7 +311,7 @@ def verify_prefetch(proof, record):
               "captures", "observations", "clean_exits", "physical_audio", "live_network", "passed",
               "document_preserved", "studio_sha256"}
     need(type(receipt) is dict and set(receipt) == fields
-         and receipt["schema"] == "pianino.catalog.prefetch.native.v1", "prefetch receipt schema differs")
+         and receipt["schema"] == "pianino.catalog.prefetch.native.v2", "prefetch receipt schema differs")
     for key in ("commit", "exe_sha256", "bank_sha256", "midi_sha256", "ci_bank_fixture"):
         need(receipt[key] == record[key], "prefetch " + key + " differs from bound inputs")
     need(receipt["passed"] is True and receipt["document_preserved"] is True
@@ -257,6 +334,10 @@ def verify_prefetch(proof, record):
              "prefetch navigation contains an error or a material handoff")
     for name, body in prefetch_fixture_pages().items():
         need(read(root / name, 16 * 1024) == body, "prefetch fixture page differs")
+    need(read(root / "virtual-piano.json", 16 * 1024)
+         == read(ROOT / "rust/crates/neon/src/catalog_fetch/fixtures/virtual-piano.json", 16 * 1024),
+         "restored Virtual Piano search used a different fixture")
+    restore_histories(root)
     captures = receipt["captures"]
     need(type(captures) is list and len(captures) == len(PREFETCH_FRAMES), "prefetch capture count differs")
     for capture, name in zip(captures, PREFETCH_FRAMES):
@@ -275,6 +356,7 @@ def verify_prefetch(proof, record):
              "prefetch client raster is blank or its measured colors differ")
     return dict(file="prefetch/check.json", sha256=digest(raw), observations=len(rows),
                 client_rasters=len(captures), fixture_pages=3, scoped_protocol_verified=True,
+                both_history_forms_restored_without_search=True,
                 physical_audio_verified=False, live_network_verified=False,
                 private_preview_verified=False, production_acceptance=False)
 

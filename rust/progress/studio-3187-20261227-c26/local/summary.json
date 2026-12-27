@@ -1,0 +1,122 @@
+{
+  "schema": "pianino.c26.local-validation.v1",
+  "date_moscow": "2026-12-27",
+  "workspace_source_commit": "7c849f9b3fa1706a071ed8a5dbab4d7575186289",
+  "msvc_check_source_commit": "070e78f39c5e14e0ce605becd9b8f006f2fdea04",
+  "application_inputs_unchanged_between_checks": [
+    "rust/crates",
+    "rust/vendor",
+    "rust/Cargo.toml",
+    "rust/Cargo.lock",
+    "rust/rust-toolchain.toml",
+    "rust/.cargo",
+    "rust/fixtures",
+    "rust/baseline/fixtures",
+    "Release3187Upgrade/Current",
+    "Release3187Package",
+    "rust/progress/M1-legacy31/fixtures",
+    "rust/progress/studio-3187-20261219-j/native/draft-bridge-v2"
+  ],
+  "product_input_git_objects": {
+    "rust/crates": "37fc04ffb88d56145b2a4395eed352fd24264676",
+    "rust/vendor": "f6013bb5d8c1a06d90ba6c4979ff47e521e46a2f",
+    "rust/Cargo.toml": "f7d99ae6a3ec41573c9381477348562d92e017d9",
+    "rust/Cargo.lock": "94043d75115ac37dd2fa2d3aefe52498d02c2c52",
+    "rust/rust-toolchain.toml": "fdda5b9efd647423d4291378e709a3b16c8624d3",
+    "rust/.cargo": "f78fcca5e13bba43beb2598aabed932a8c11d49b",
+    "rust/fixtures": "d788e3d1ac76fd24845c5b75e60d8461214d965d",
+    "rust/baseline/fixtures": "77ad09c9e3654c50a48830f968025813bc9a5046",
+    "Release3187Upgrade/Current": "84668b1aa7f6c492d3810bb487557f304edee41c",
+    "Release3187Package": "19f32bf1138d994bad7a41c3aef5acc0e9e83251",
+    "rust/progress/M1-legacy31/fixtures": "fa9e01155944f01bd3e63c2cf4c82731282c6f5a",
+    "rust/progress/studio-3187-20261219-j/native/draft-bridge-v2": "5235c19a754f90cb74ff651215c1266a31457f6d"
+  },
+  "toolchain": "1.88.0",
+  "host": "Linux x86_64",
+  "msvc_check_is_native_execution": false,
+  "registered_native_cases": 223,
+  "full_tz_accepted": false,
+  "results": [
+    {
+      "kind": "workspace",
+      "command": "cargo +1.88.0 test --frozen --offline --workspace",
+      "exit_code": 0,
+      "log": "workspace.log.gz",
+      "uncompressed_bytes": 401781,
+      "uncompressed_sha256": "fa648ca1f0c10b1a8bda65644d010744ca0a3c76c83249835e66646d1feedb2f",
+      "compressed_sha256": "62be86d94be47b2e5323aaab5ed1349fbee9a00be153ba9c834369c636a44fe0",
+      "groups": 54,
+      "passed": 3628,
+      "failed": 0,
+      "ignored": 86
+    },
+    {
+      "kind": "msvc-clippy",
+      "command": "cargo +1.88.0 clippy --frozen --offline --workspace --all-targets --target x86_64-pc-windows-msvc --no-deps -- -D warnings",
+      "exit_code": 0,
+      "log": "msvc-clippy.log.gz",
+      "uncompressed_bytes": 13897,
+      "uncompressed_sha256": "79ceff4052c6063b13d0bc6c05c4c2f950324175ffd012c9bb003dc7add151b1",
+      "compressed_sha256": "f323beecab4a0fc180cde8474e9ee1cecd238c8b607be8ec008aaca31314b293"
+    },
+    {
+      "kind": "format",
+      "command": "cargo +1.88.0 fmt --manifest-path rust/Cargo.toml --all -- --check",
+      "exit_code": 0,
+      "log": "format.log.gz",
+      "uncompressed_bytes": 0,
+      "uncompressed_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "compressed_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    {
+      "kind": "help-controls",
+      "command": "python -B rust/baseline/tools/help_tests.py",
+      "exit_code": 0,
+      "log": "help-controls.log.gz",
+      "uncompressed_bytes": 2586,
+      "uncompressed_sha256": "f85af0630996b949fd337dae4b55864cb50dbd3e208208e64fe4c9d67e994aad",
+      "compressed_sha256": "1d79786f28f10d9335297ffd1146fed639864cef13012e2088cdf6d75a410beb",
+      "passed": 15
+    },
+    {
+      "kind": "registry-controls",
+      "command": "python -B rust/baseline/tools/test_c6_native_lifetimes.py",
+      "exit_code": 0,
+      "log": "registry-controls.log.gz",
+      "uncompressed_bytes": 103,
+      "uncompressed_sha256": "ff513a70806844b49afcf5e5a3616720132c20fb9ac931294a1505e93f4e28a5",
+      "compressed_sha256": "1a00713fb72281058f6d1af81c4c08e6c94d7ef6f250784fff163b4f2945b939",
+      "passed": 5
+    },
+    {
+      "kind": "catalog-controls",
+      "command": "python -B -m unittest discover -s .github/scripts -p test_c15_catalog_inputs.py",
+      "exit_code": 0,
+      "log": "catalog-controls.log.gz",
+      "uncompressed_bytes": 114,
+      "uncompressed_sha256": "bbd2ae16059799323aaff6f209e57402b212d4442c0bce5669ef80b6217e429e",
+      "compressed_sha256": "4582e0a3339be51522b90bb553a2ffed8a5c8617e7588ffe9b1b41aa8384e149",
+      "passed": 15
+    },
+    {
+      "kind": "playlist-controls",
+      "command": "python -B -m unittest discover -s rust/baseline/tools -p 'test_playlist_accessibility*.py'",
+      "exit_code": 0,
+      "log": "playlist-controls.log.gz",
+      "uncompressed_bytes": 125,
+      "uncompressed_sha256": "1a9166e60f4b95009a8fb95c192dea3aef827fdc31a4bea8b146852d1a3f60fa",
+      "compressed_sha256": "4938f39691669f8c55e3e77d24db5f547f636b7cd04640215cef69ede221e68e",
+      "passed": 26
+    },
+    {
+      "kind": "heap-controls",
+      "command": "python -B rust/baseline/tools/test_diagnostic_heap_trace.py",
+      "exit_code": 0,
+      "log": "heap-controls.log.gz",
+      "uncompressed_bytes": 121,
+      "uncompressed_sha256": "bd94cbb5e84a89de51f28de4f660fe7d25250cfcf01aeb1ad7830d79df543fe4",
+      "compressed_sha256": "d092d9962e4b849b503684822a0e89649ee1e3c5fe4b25aed66daf70ec8200e4",
+      "passed": 22
+    }
+  ]
+}

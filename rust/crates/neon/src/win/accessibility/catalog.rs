@@ -2,6 +2,10 @@
 use super::*;
 use crate::win::catalog::{Hit, Panel};
 
+#[cfg(test)]
+#[path = "catalog_restore_tests.rs"]
+mod restore_tests;
+
 fn label(panel: &Panel, hit: Hit) -> String {
     match hit {
         Hit::Tab(0) => "Источники".into(),
@@ -22,6 +26,7 @@ fn label(panel: &Panel, hit: Hit) -> String {
         .into(),
         Hit::Go if panel.tab == 2 => "Восстановить и найти".into(),
         Hit::Go => "Найти".into(),
+        Hit::RestoreQuery => "Восстановить запрос".into(),
         Hit::Cancel => "Отменить".into(),
         Hit::Reset => "Сброс фильтров".into(),
         Hit::Previous => "Предыдущая страница".into(),
@@ -118,6 +123,7 @@ fn id(panel: &Panel, hit: Hit) -> String {
         Hit::Period => "period",
         Hit::Filter => "filter",
         Hit::Go => "go",
+        Hit::RestoreQuery => "restore-query",
         Hit::Cancel => "cancel",
         Hit::Reset => "reset",
         Hit::Previous => "previous",
@@ -195,6 +201,14 @@ impl Builder<'_> {
             );
             node.enabled = control.enabled;
             node.focused = panel.focus == control.hit;
+            if panel.tab == 2 && matches!(control.hit, Hit::RestoreQuery | Hit::Go) {
+                node.identity = panel.history_action_identity();
+                node.help = if control.hit == Hit::RestoreQuery {
+                    "Восстановить источник, запрос, фильтры и страницу для редактирования. Поиск и загрузка не запускаются."
+                } else {
+                    "Восстановить выбранный запрос и выполнить один новый поиск."
+                }.into();
+            }
             if control.hit == Hit::MaterialTransfer {
                 node.enabled &= self
                     .app

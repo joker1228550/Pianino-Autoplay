@@ -1,0 +1,12 @@
+{
+  "schema": "pianino.c25.windows-queue-fixture-failure.v1",
+  "source_commit": "dee7656e9a048efb589fbab8074eb6fa1491976a",
+  "run_id": 52113634712,
+  "job_id": 161142084783,
+  "conclusion": "failure",
+  "log_sha256": "35a4738b722bf84695474d142c101ba4198f1f2f5a6607f4e165937a36a9a2e3",
+  "test": "win::accessibility::scene::playlist_scene::tests::queue_control_provider_bounds_hit_the_same_native_actions_and_stale_rows_retire",
+  "observed_buttons": 13,
+  "previous_expected_buttons": 11,
+  "scope": "The existing test already checked hit/UIA action parity for all 13 buttons, then failed on the stale 11-button count. C26 names the exact approved 13 command identities; runtime and stale-row refusal are unchanged. Native execution of C26 is still required."
+}

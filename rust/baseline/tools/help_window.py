@@ -25,7 +25,7 @@ import recognition_window as native
 from help_receipt import (
     ROOT, SCHEMA, SUBDIR, CLASS, CI, IDS, BUTTONS, HOME, FLAGS, STEPS, PROTECTED,
     custom_bindings, delivered_readme, digest, row, sources, panel, accessible, verify,
-    search_edit_ready, SEARCH_READY_LIMIT, STALE_READ,
+    search_edit_ready, SEARCH_READY_LIMIT, STALE_READ, FIRST_SCORE, first_step_screen,
 )
 
 get_owner = native.api("GetWindow", W.HWND, W.HWND, W.UINT)
@@ -100,7 +100,7 @@ class Proof:
         self.evidence = dict(schema=SCHEMA, commit=commit, passed=False, **dict.fromkeys(FLAGS, False),
             cleanup_errors=[], exe_sha256=digest(self.exe.read_bytes()), bank_sha256=digest(self.bank.read_bytes()),
             pids=[], clean_exits=[], source_files=[], observations=[], captures=[], commands=[], files={},
-            keyboard=[], mouse=[], owner_restored=[])
+            keyboard=[], mouse=[], owner_restored=[], first_steps=[])
         for name in sources():
             raw = (ROOT / name).read_bytes()
             pinned = subprocess.check_output(["git", "show", f"{commit}:{name}"], cwd=ROOT, timeout=10)
@@ -111,6 +111,10 @@ class Proof:
         self.keep("manual", self.readme.read_bytes())
         self.work = self.output / "profiles"
         self.work.mkdir()
+        self.dropdir = self.work / "first-step-source"
+        self.dropdir.mkdir()
+        self.first_score = self.dropdir / "Этюд 🎵.mid"
+        self.first_score.write_bytes(FIRST_SCORE)
         self.normal = self.work / "normal"
         for name, raw in PROTECTED.items():
             path = self.normal / name; path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(raw)
@@ -154,7 +158,8 @@ class Proof:
         self.preference = self.profile / "help-settings.v1"
         env = {k:v for k,v in os.environ.items() if not k.upper().startswith("PIANINO_")}
         env.update(LOCALAPPDATA=str(work), PIANINO_HELP_PROFILE=str(self.preference), PIANINO_OFFLINE_METADATA="1",
-                   PIANINO_LIBRARY_DIR=str(work / "Music"), PIANINO_RECOVERY_DIR=str(work / "Versions"))
+                   PIANINO_LIBRARY_DIR=str(work / "Music"), PIANINO_RECOVERY_DIR=str(work / "Versions"),
+                   PIANINO_DROP_DIR=str(self.dropdir))
         self.process = subprocess.Popen([str(self.exe), "--ci", str(self.bank)], cwd=self.exe.parent, env=env,
                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         deadline = time.monotonic() + 20
@@ -238,9 +243,9 @@ class Proof:
             time.sleep(.05)
         raise ValueError("Help did not publish the exact clear confirmation")
 
-    def open_help(self, label, search=False, existing=False):
+    def open_help(self, label, search=False, existing=False, control="home.controls"):
         self.bind_main(label + "_main")
-        if not existing: self.call(label + "_controls", "invoke", id="home.controls")
+        if not existing: self.call(label + "_controls", "invoke", id=control)
         self.wait(lambda: self.metric(120) == 1, "owned controls page entered")
         if search:
             self.call(label + "_find", "invoke", id="controls.find")
@@ -282,6 +287,58 @@ class Proof:
         self.evidence["owner_restored"].append(True)
         self.panel = None
         self.bind_main(label + "_owner")
+
+    def first_step(self, name, ident):
+        self.stage = "first-step-" + name
+        self.open_help("first-step-" + name, control="workspace.controls" if ident == 106 else "home.controls")
+        self.call(name + "_help_buttons", "snapshot")
+        before, hwnd = len(self.evidence["commands"]), self.panel.hwnd
+        self.action(name + "_first_step", ident)
+        invoke = len(self.evidence["commands"])
+        self.wait(lambda: not self.ui.is_window(hwnd) and self.ui.enabled(self.main), "first-step owner return")
+        self.panel = None
+        self.bind_main(name + "_destination")
+        if ident == 106:
+            self.wait(lambda: all(self.ui.message(self.main, 0x8153, key) == value for key, value in
+                ((100, 1), (101, 1), (129, 0), (140, 0))), "first performance ordinary settings", 20)
+        else:
+            self.wait(lambda: self.metric(120) == 0, "first-step command editor closed")
+        for attempt in range(16):
+            snapshot = self.call(f"{name}_destination_{attempt}", "snapshot")["result"]
+            try:
+                first_step_screen(tree(snapshot, self.process.pid), name)
+                break
+            except ValueError:
+                if attempt == 15: raise
+                time.sleep(.05)
+        item = dict(route=name, before=before, invoke=invoke, after=len(self.evidence["commands"]),
+            owner_restored=bool(self.ui.enabled(self.main)), help_closed=not bool(self.ui.is_window(hwnd)),
+            caption=self.ui.text(self.main), position=self.metric(0), audition=self.metric(43), home=self.metric(315), notes=self.metric(70))
+        if ident == 106:
+            item["game"] = {str(key): self.ui.message(self.main, 0x8153, key) for key in (100, 101, 106, 129, 140, 141)}
+        self.evidence["first_steps"].append(item)
+
+    def first_step_routes(self):
+        self.bind_main("first_steps_owner")
+        self.call("first_steps_close_controls", "invoke", id="controls.cancel")
+        self.wait(lambda: self.metric(120) == 0, "first-step initial controls close")
+        self.first_step("listening", 105)
+        self.first_step("learning", 107)
+        self.call("first_steps_learning_back", "invoke", id="learning.back")
+        for attempt in range(16):
+            nodes = tree(self.call(f"first_steps_home_return_{attempt}", "snapshot")["result"], self.process.pid)
+            if nodes.get("home.open", {}).get("enabled") is True and "learning.assess" not in nodes:
+                break
+            require(attempt < 15, "first-step Learning did not return to Home")
+            time.sleep(.05)
+        self.evidence["first_step_home_return"] = len(self.evidence["commands"])
+        before = digest(self.first_score.read_bytes())
+        result = self.ui.message(self.main, 0x8157, 1)
+        require(result == 1, "Help first-step ordinary document drop refused")
+        self.wait(lambda: self.metric(315) == 0 and self.metric(70) == 1, "first-step one-note source loaded", 20)
+        self.first_step("performance", 106)
+        self.evidence["first_step_source"] = dict(before=before, after=digest(self.first_score.read_bytes()),
+            message=0x8157, fixture=1, result=result, ordinary_dropfiles=True)
 
     def chord(self, step, key, confirmed, ctrl=False, shift=False, target=None, posted=False):
         self.owned()
@@ -358,7 +415,9 @@ class Proof:
             self.wait(lambda:not self.ui.is_window(diagnostic) and self.ui.enabled(self.main), "diagnostics close")
             after = sorted(str(p.relative_to(self.profile)) for p in self.profile.rglob("*") if p.is_file())
             self.evidence["diagnostics_route"] = dict(opened=True, same_process=True, owner_restored=True, file_created=before != after)
-            self.panel = None; self.close_main()
+            self.panel = None
+            self.first_step_routes()
+            self.close_main()
 
             self.launch(self.normal, "hidden_restart")
             self.open_help("hidden_search", search=True); self.observe("hidden_restart")
@@ -423,7 +482,7 @@ class Proof:
             self.evidence["passed"] = True
             self.save()
             verify(self.output, self.exe, self.bank, self.evidence["commit"])
-            print("HELP_NATIVE_PASS five real processes; mouse, keyboard, applied keys, hints, documents and diagnostics")
+            print("HELP_NATIVE_PASS five real processes; first-step destinations, mouse, keyboard, applied keys, hints, documents and diagnostics")
         except BaseException as error:
             self.evidence["passed"] = False
             self.evidence["failure"] = dict(stage=self.stage, error=str(error))

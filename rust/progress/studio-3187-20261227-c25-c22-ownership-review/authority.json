@@ -1,0 +1,87 @@
+{
+  "schema": "pianino.c22.ownership-review-authority.v1",
+  "source_commit": "e94f64946b3ea17d4744516c16e278d1edbf7620",
+  "run": 52090916774,
+  "job": 161069451309,
+  "artifact": 17968139507,
+  "artifact_name": "authority-strict-steady-52090916774-1",
+  "archive_bytes": 95778785,
+  "archive_sha256": "06f6c1761076ac8abf4318e87deb0b364d5b907f93dabc0e03a1448e0e6e9ef6",
+  "inputs": {
+    "original-cycles.json.gz": {
+      "archive_member": "window/diagnostic-export/cycles.json",
+      "uncompressed_bytes": 3313398,
+      "uncompressed_sha256": "f9680b98c5b1c89a1edc60c2bad927908e10b7fc77c5c5bce88705b9cedb7a5a",
+      "gzip_bytes": 380350,
+      "gzip_sha256": "c9b589def806be8447b35ef97ef994d99e000f8fb1cbf6e9c5262813aff170e7"
+    },
+    "original-cycle-progress.jsonl.gz": {
+      "archive_member": "window/diagnostic-export/cycle-progress.jsonl",
+      "uncompressed_bytes": 760204,
+      "uncompressed_sha256": "7b748dd876ee1fa97c1abfa094276dbb5895e781a54e3d84fcd20fc6748bf5c8",
+      "gzip_bytes": 26157,
+      "gzip_sha256": "cba1aa40058b3aecc888823e0dca77119da172d05175c25dd41ffc986b705f48"
+    }
+  },
+  "reviewed_sources": {
+    "rust/crates/neon/src/win.rs": {
+      "bytes": 101510,
+      "sha256": "22d7440b2c4ecf5ec1f1c7fb6ebd3bc187d31b8c9ee8f12ad33a8f183465ee02",
+      "present_in_original_source_closure": true
+    },
+    "rust/crates/neon/src/win/diagnostic_export.rs": {
+      "bytes": 46611,
+      "sha256": "659e715abbf3f554da583de6fc82ad71385fd41d5aa46b4629d9921654321395",
+      "present_in_original_source_closure": true
+    },
+    "rust/crates/neon/src/win/native_checkboxes.rs": {
+      "bytes": 21392,
+      "sha256": "dad7e15b03288f894215504b366bbdb1c36408c1c3ec4403fcb2833ad9158d41",
+      "present_in_original_source_closure": true
+    },
+    "rust/crates/neon/src/win/playback_settings/theme.rs": {
+      "bytes": 8471,
+      "sha256": "9c4a0031d2da56b9d4a77bbb153c6b4d3d1465d8f268c6dbdf409d1ce0b2ef38",
+      "present_in_original_source_closure": true
+    },
+    "rust/crates/neon/src/win/accessibility.rs": {
+      "bytes": 60034,
+      "sha256": "1c74a5f36dd8c0ea2dc6469555c359b767e45d659d877b8d224fedfb54c369b1",
+      "present_in_original_source_closure": true
+    },
+    "rust/crates/neon/src/win/accessibility/provider.rs": {
+      "bytes": 45015,
+      "sha256": "ba205c5c81ae98c9763ff021873eaa16da9af29b1d759a655240398c71dc950e",
+      "present_in_original_source_closure": true
+    },
+    "rust/crates/neon/src/win/accessibility/provider/text.rs": {
+      "bytes": 28867,
+      "sha256": "73fe6254486629ef3a125860148c5d84c5eebfd22f5a479431b591657657f03a",
+      "present_in_original_source_closure": true
+    },
+    "rust/crates/neon/src/accessibility.rs": {
+      "bytes": 69403,
+      "sha256": "82112cadba7179ae865eb7c240163c1bf907f066b10be98d98701ed7664d6e5d",
+      "present_in_original_source_closure": true
+    },
+    "rust/crates/neon/src/diagnostics.rs": {
+      "bytes": 77633,
+      "sha256": "6dcc72a41d25f6f0da4e61ba51350de26d471b624203cb31922b852132e8c7d3",
+      "present_in_original_source_closure": true
+    },
+    "rust/baseline/tools/accessibility_client.cs": {
+      "bytes": 43870,
+      "sha256": "4c2108c2a2aa7f2b45f56f79527490a9270f08db43e172dd9b0b5900ff3aa5cc",
+      "present_in_original_source_closure": true
+    },
+    "rust/baseline/tools/diagnostic_close_cycles.py": {
+      "bytes": 10286,
+      "sha256": "3cd99563f00ab4ab918c5d03c57e4499f805deaf13964d97861f79c06ba02bbf",
+      "present_in_original_source_closure": false
+    }
+  },
+  "exe_sha256": "f9b056c3ee4f7d98752fcd3b9ae18711b7e73197afa39b6668a739618e481a2a",
+  "worker_sha256": "ab18c5a79529b31561eedf358da5cbf29f7b59b061ad660e5aa37a1066fd3120",
+  "root_cause_proven": false,
+  "full_t34": false
+}

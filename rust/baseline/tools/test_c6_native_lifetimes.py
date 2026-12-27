@@ -45,6 +45,7 @@ class NativeResultTests(unittest.TestCase):
         names = [name for name, _ in CASES]
         self.assertEqual(len(names), len(set(names)))
         for module, tests, filename in (
+                ("win/help", "navigation_tests", "win/help/navigation_tests.rs"),
                 ("win/accessibility", "appearance_tests", "win/accessibility/appearance_tests.rs"),
                 ("win/recognition/navigation", "tests", "win/recognition/navigation/tests.rs"),
                 ("win/accessibility", "data_tests", "win/accessibility/data_tests.rs"),
@@ -72,6 +73,7 @@ class NativeResultTests(unittest.TestCase):
                 ("win/rehearsal", "lifetime_tests", "win/rehearsal/lifetime_tests.rs"),
                 ("midi_in", "tests", "midi_in.rs"),
                 ("win/calibrate", "lifetime_tests", "win/calibrate/lifetime_tests.rs"),
+                ("win/accessibility/scene/catalog_scene", "restore_tests", "win/accessibility/catalog_restore_tests.rs"),
                 ("win/catalog", "lifetime_tests", "win/catalog/lifetime_tests.rs"),
                 ("win/catalog/material", "lifetime_tests", "win/catalog/material_lifetime_tests.rs"),
                 ("runtime", "shutdown_tests", "runtime/shutdown_tests.rs"),

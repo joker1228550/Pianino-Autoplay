@@ -1,0 +1,12 @@
+{
+  "run_id": 52113634712,
+  "job_id": 161145293176,
+  "artifact_id": 17977134654,
+  "artifact_name": "pianino-c9-lifetimes-readback-52113634712-1",
+  "artifact_sha256": "9648506d4610fbc922f9b4397a3cac5d99b21642b02fc61bb0f037a070270a6e",
+  "source_commit": "dee7656e9a048efb589fbab8074eb6fa1491976a",
+  "source_tree": "8a702c229c064aa218d116c3b7c795bc4c3ecae1",
+  "native_cases": 216,
+  "recognition_cases": 10,
+  "status": "Both native execution and independent Linux readback passed; Windows workspace has a separate stale fixture failure. Portable and full run census still pending."
+}

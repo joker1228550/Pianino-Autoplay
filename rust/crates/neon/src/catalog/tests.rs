@@ -51,6 +51,76 @@ impl Drop for Temp {
 }
 
 #[test]
+fn restored_history_draft_revokes_requests_and_retains_cache_and_history_without_results() {
+    let mut session = Session::default();
+    let mut original = query("Original exercise");
+    original.page = 3;
+    original.sort = 4;
+    let request = session.begin(original.clone(), 0).unwrap();
+    let mut accepted = page(&original, &[318701, 318702]);
+    accepted.has_more = true;
+    session.accept(&request, Ok(accepted.clone()), 1).unwrap();
+    session.select(Some("https://onlinesequencer.net/318702"));
+    let prefetch = session.begin_prefetch(2).unwrap();
+    let history = session.history().encode().unwrap();
+    let vp = Query::new(SourceId::VirtualPiano, "Letter exercise").unwrap();
+    session.restore_draft(vp.clone()).unwrap();
+    assert_eq!(session.history().encode().unwrap(), history);
+    assert_eq!(session.cache_len(), 1);
+    assert!(!session.accept_prefetch(&prefetch, Ok(page(&prefetch.query, &[318703])), 3));
+    assert_eq!(session.view().query, vp);
+    assert!(session.view().page.is_none() && session.view().selected.is_none());
+    assert!(!session.view().loading && session.view().failure.is_none());
+    assert_eq!(
+        session.source_view(SourceId::OnlineSequencer).page,
+        Some(accepted.clone())
+    );
+    let late = session.begin(vp, 4).unwrap();
+    let history = session.history().encode().unwrap();
+    session.restore_draft(original.clone()).unwrap();
+    assert!(
+        !session
+            .accept(&late, Ok(Page::new(&late.query)), 5)
+            .unwrap()
+    );
+    assert_eq!(session.view().query, original);
+    assert!(session.view().page.is_none() && session.view().top.is_none());
+    assert!(!session.view().from_cache && !session.view().stale);
+    assert_eq!(session.history().encode().unwrap(), history);
+    assert_eq!(session.cache_len(), 1);
+    let explicit = session.begin(original, 6).unwrap();
+    assert!(session.view().loading && session.view().from_cache);
+    assert_eq!(session.view().page, Some(accepted));
+    assert_eq!(
+        session.view().selected.as_deref(),
+        Some("https://onlinesequencer.net/318702")
+    );
+    assert!(
+        session
+            .accept(&explicit, Ok(page(&explicit.query, &[318704])), 7)
+            .unwrap()
+    );
+}
+
+#[test]
+fn invalid_restored_query_preserves_existing_search_authority_and_saved_state() {
+    let mut session = Session::default();
+    let request = session.begin(query("Unchanged exercise"), 0).unwrap();
+    let history = session.history().encode().unwrap();
+    let mut invalid = Query::new(SourceId::VirtualPiano, "Draft").unwrap();
+    invalid.page = 2;
+    assert!(session.restore_draft(invalid).is_err());
+    assert_eq!(session.view().query, request.query);
+    assert!(session.view().loading);
+    assert_eq!(session.history().encode().unwrap(), history);
+    assert!(
+        session
+            .accept(&request, Ok(page(&request.query, &[318701])), 1)
+            .unwrap()
+    );
+}
+
+#[test]
 fn pinned_directory_has_exact_eight_sources_and_six_midi_two_text() {
     assert_eq!(
         SOURCES.map(|source| source.key),

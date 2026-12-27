@@ -15,7 +15,7 @@ import time
 from diagnostic_heap_receipt import (
     BOUNDS, COLLECTOR_FILES, MAX_CAPTURE_SECONDS, MAX_ETL, SCHEMA,
     build_reports, calibration, canonical, parse, pin, read_events,
-    require, row_hash, verify, verify_xperf_help,
+    require, row_hash, snapshot_provenance, verify, verify_xperf_help,
 )
 from diagnostic_object_census import FileTime, Native
 from diagnostic_object_census_receipt import WORKLOAD_FILES, source_pins
@@ -246,6 +246,7 @@ def helper_preflight(helper, xperf, folder, clock):
         command([helper, "decode", trace.file, process.pid, folder / "helper-events.jsonl"],
                 folder, "helper-decode", timeout=50)
         decoded = read_events(folder / "helper-events.jsonl", process.pid)
+        snapshot_provenance(decoded)
         result = calibration(decoded, ready, allocated)
         process.stdin.write(b"release\n"); process.stdin.flush()
         released = read()
@@ -383,6 +384,7 @@ def trace_class():
                 command([self.helper, "decode", self.trace.file, self.identity["pid"],
                          self.output / "studio-events.jsonl"], self.output, "studio-decode", timeout=50)
                 decoded = read_events(self.output / "studio-events.jsonl", self.identity["pid"])
+                snapshot_provenance(decoded)
                 require(decoded["header"]["frequency"] == self.clock.frequency, "trace clock differs")
                 start = self.module_maps[0]["rows"]
                 stable = [row for row in start if all(row in snapshot["rows"] for snapshot in self.module_maps)]

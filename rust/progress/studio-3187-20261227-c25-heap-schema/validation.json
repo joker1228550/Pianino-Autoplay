@@ -1,0 +1,37 @@
+{
+  "rust_host": {
+    "chunk_id": "34f453",
+    "wall_time_seconds": 2.090458649,
+    "exit_code": 0,
+    "original_token_count": 162,
+    "output": "\nrunning 6 tests\ntest schema::tests::foreign_operation_pid_is_never_relabelled_as_snapshot_metadata ... ok\ntest schema::tests::legacy_and_same_field_allocation_schemas_keep_exact_sizes ... ok\ntest schema::tests::observed_x64_versions_are_dispatched_by_exact_operation_and_length ... ok\ntest schema::tests::unknown_versions_and_operations_are_not_inferred_from_payload_length ... ok\ntest schema::tests::snapshot_requires_both_native_named_property_and_payload_owner ... ok\ntest schema::tests::stack_versions_alignment_and_frame_cap_remain_strict ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n"
+  },
+  "rust_windows_1_88": {
+    "chunk_id": "acb760",
+    "wall_time_seconds": 1.8190302520000001,
+    "exit_code": 0,
+    "original_token_count": 0,
+    "output": ""
+  },
+  "rust_windows_stable": {
+    "chunk_id": "438d64",
+    "wall_time_seconds": 1.043516427,
+    "exit_code": 0,
+    "original_token_count": 0,
+    "output": ""
+  },
+  "python": {
+    "chunk_id": "7149b0",
+    "wall_time_seconds": 2.024391747,
+    "exit_code": 0,
+    "original_token_count": 1003,
+    "output": "test_actual_known_alloc_free_and_exact_allocating_function_extent (test_diagnostic_heap_trace.HeapReceiptTests.test_actual_known_alloc_free_and_exact_allocating_function_extent) ... ok\ntest_attach_does_not_invent_prior_allocations (test_diagnostic_heap_trace.HeapReceiptTests.test_attach_does_not_invent_prior_allocations) ... ok\ntest_calibration_requires_observed_allocation_tags_and_distinct_extents (test_diagnostic_heap_trace.HeapReceiptTests.test_calibration_requires_observed_allocation_tags_and_distinct_extents) ... ok\ntest_command_replay_refuses_global_or_foreign_trace_and_missing_stop (test_diagnostic_heap_trace.HeapReceiptTests.test_command_replay_refuses_global_or_foreign_trace_and_missing_stop) ... ok\ntest_duplicate_live_address_and_conflicting_stack_are_refused (test_diagnostic_heap_trace.HeapReceiptTests.test_duplicate_live_address_and_conflicting_stack_are_refused) ... ok\ntest_duplicate_logger_and_json_fields_are_refused (test_diagnostic_heap_trace.HeapReceiptTests.test_duplicate_logger_and_json_fields_are_refused) ... ok\ntest_failed_native_help_inventory_is_saved_before_refusal (test_diagnostic_heap_trace.HeapReceiptTests.test_failed_native_help_inventory_is_saved_before_refusal) ... ok\ntest_help_requires_the_pid_option_not_a_new_process_or_substring (test_diagnostic_heap_trace.HeapReceiptTests.test_help_requires_the_pid_option_not_a_new_process_or_substring) ... ok\ntest_help_text_never_overrides_failed_exit_or_command_output_cap (test_diagnostic_heap_trace.HeapReceiptTests.test_help_text_never_overrides_failed_exit_or_command_output_cap) ... ok\ntest_helper_refuses_missing_free_wrong_size_or_nearby_symbol (test_diagnostic_heap_trace.HeapReceiptTests.test_helper_refuses_missing_free_wrong_size_or_nearby_symbol) ... ok\ntest_independent_studio_qpc_clock_must_match_the_native_helper (test_diagnostic_heap_trace.HeapReceiptTests.test_independent_studio_qpc_clock_must_match_the_native_helper) ... ok\ntest_native_helper_transcript_binds_ready_allocated_and_released_in_order (test_diagnostic_heap_trace.HeapReceiptTests.test_native_helper_transcript_binds_ready_allocated_and_released_in_order) ... ok\ntest_native_snapshot_counts_require_matching_named_property_validation (test_diagnostic_heap_trace.HeapReceiptTests.test_native_snapshot_counts_require_matching_named_property_validation) ... ok\ntest_only_nonce_session_with_owned_path_can_be_stopped_even_on_loss (test_diagnostic_heap_trace.HeapReceiptTests.test_only_nonce_session_with_owned_path_can_be_stopped_even_on_loss) ... ok\ntest_outstanding_interval_does_not_count_a_freed_block_as_a_leak (test_diagnostic_heap_trace.HeapReceiptTests.test_outstanding_interval_does_not_count_a_freed_block_as_a_leak) ... ok\ntest_outstanding_without_a_stack_and_ambiguous_modules_refuse (test_diagnostic_heap_trace.HeapReceiptTests.test_outstanding_without_a_stack_and_ambiguous_modules_refuse) ... ok\ntest_pid_loss_clock_and_native_completion_are_required (test_diagnostic_heap_trace.HeapReceiptTests.test_pid_loss_clock_and_native_completion_are_required) ... ok\ntest_realloc_replaces_real_old_address_and_destroy_ends_lifetime (test_diagnostic_heap_trace.HeapReceiptTests.test_realloc_replaces_real_old_address_and_destroy_ends_lifetime) ... ok\ntest_report_caps_refuse_without_silently_truncating_stacks (test_diagnostic_heap_trace.HeapReceiptTests.test_report_caps_refuse_without_silently_truncating_stacks) ... ok\ntest_sample_hooks_preserve_original_rows_and_exact_handoff (test_diagnostic_heap_trace.HeapReceiptTests.test_sample_hooks_preserve_original_rows_and_exact_handoff) ... ok\ntest_successful_help_on_stderr_and_split_streams_are_retained (test_diagnostic_heap_trace.HeapReceiptTests.test_successful_help_on_stderr_and_split_streams_are_retained) ... ok\ntest_successful_logger_inventory_on_stderr_can_be_read (test_diagnostic_heap_trace.HeapReceiptTests.test_successful_logger_inventory_on_stderr_can_be_read) ... ok\n\n----------------------------------------------------------------------\nRan 22 tests in 0.526s\n\nOK\n"
+  },
+  "etl_reinspection": {
+    "chunk_id": "e20a97",
+    "wall_time_seconds": 1.165676262,
+    "exit_code": 0,
+    "original_token_count": 123,
+    "output": "{\n  \"native_failure_preserved\": true,\n  \"raw_records\": 37,\n  \"raw_snapshots\": 3,\n  \"etl_reinspected\": true,\n  \"offline_calibration_comparison\": {\n    \"passed\": true,\n    \"known_allocations\": 3,\n    \"retained_allocations\": 2,\n    \"freed_allocations\": 1,\n    \"retained_bytes\": 20482,\n    \"exact_function_extents\": true,\n    \"allocation_tags_observed\": true\n  },\n  \"native_decoder_success\": false,\n  \"TDH_metadata_validation_executed\": false,\n  \"full_t34\": false,\n  \"root_cause_proven\": false\n}\n"
+  }
+}

@@ -1,0 +1,357 @@
+{
+  "schema": "pianino.heap-schema-correction.v1",
+  "native_run": 52113634674,
+  "native_job": 161142172544,
+  "native_collector_commit": "dee7656e9a048efb589fbab8074eb6fa1491976a",
+  "native_artifact": 17977413293,
+  "native_artifact_bytes": 643626,
+  "native_artifact_sha256": "cd66754c0c97045434f19fece3ccab401c5d5335e725805d1f3647e658d89589",
+  "native_error": "unsupported event pointer/version/layout",
+  "native_decoder_success": false,
+  "studio_launched": false,
+  "offline_raw_records": 37,
+  "offline_calibration_comparison": true,
+  "new_fix_native_execution": false,
+  "TDH_metadata_validation_executed": false,
+  "full_t34": false,
+  "root_cause_proven": false,
+  "native_members": {
+    "original-heap-commands.jsonl.gz": {
+      "member": "diagnostic-export/heap-commands.jsonl",
+      "bytes": 2060,
+      "sha256": "0a0805174cf49a36cf4cbb729ec154baaea53c27df753ddfe6b586404a6c4c59"
+    },
+    "original-authority.json.gz": {
+      "member": "authority.json",
+      "bytes": 301,
+      "sha256": "e3aa6d2aff96f01dd0d36ee484e90e5e7cb0a4421c026e4d1a0d96dddeeeda95"
+    },
+    "original-helper-01-loggers.stdout.gz": {
+      "member": "diagnostic-export/helper-01-loggers.stdout",
+      "bytes": 90002,
+      "sha256": "1665c8ced8713387b253883dc8c37a94694d3f51ccd98173eee4ba20418968e6"
+    },
+    "original-helper-01-loggers.stderr.gz": {
+      "member": "diagnostic-export/helper-01-loggers.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-helper-02-start.stderr.gz": {
+      "member": "diagnostic-export/helper-02-start.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-helper-02-start.stdout.gz": {
+      "member": "diagnostic-export/helper-02-start.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-helper-03-loggers.stdout.gz": {
+      "member": "diagnostic-export/helper-03-loggers.stdout",
+      "bytes": 90674,
+      "sha256": "31859e34a6580013320d92e519491d4f22d318e21ab3cd43192c79ff1e35c908"
+    },
+    "original-helper-03-loggers.stderr.gz": {
+      "member": "diagnostic-export/helper-03-loggers.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-helper-04-loggers.stderr.gz": {
+      "member": "diagnostic-export/helper-04-loggers.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-helper-04-loggers.stdout.gz": {
+      "member": "diagnostic-export/helper-04-loggers.stdout",
+      "bytes": 90674,
+      "sha256": "ae79a89d0e9f9718fa29705a4a1f6c97ced31f17cd1cbec81f21ccfaf6188834"
+    },
+    "original-helper-05-stop.stderr.gz": {
+      "member": "diagnostic-export/helper-05-stop.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-helper-05-stop.stdout.gz": {
+      "member": "diagnostic-export/helper-05-stop.stdout",
+      "bytes": 385,
+      "sha256": "4166b9130460897d0bb0d83d5fb2420c5b95ab81c10a27e4495f0c3e5ecaf068"
+    },
+    "original-helper-06-loggers.stderr.gz": {
+      "member": "diagnostic-export/helper-06-loggers.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-helper-06-loggers.stdout.gz": {
+      "member": "diagnostic-export/helper-06-loggers.stdout",
+      "bytes": 90002,
+      "sha256": "be05ce6a239e8e1ddd5dca041cb241caabba830fef0df8145493f5dcad811500"
+    },
+    "original-helper-events.jsonl.gz": {
+      "member": "diagnostic-export/helper-events.jsonl",
+      "bytes": 163,
+      "sha256": "cc5f13a4ac792920652f749a763966c1d613197e747bb388cc7e63ff45950a5b"
+    },
+    "original-helper-decode.stdout.gz": {
+      "member": "diagnostic-export/helper-decode.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-helper-decode.stderr.gz": {
+      "member": "diagnostic-export/helper-decode.stderr",
+      "bytes": 66,
+      "sha256": "9fa2a204441cef7b91a930f7dc1714bfc11898d66cfdd47b63fcb09ee5120ef3"
+    },
+    "original-helper-native.stderr.gz": {
+      "member": "diagnostic-export/helper-native.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-helper-transcript.jsonl.gz": {
+      "member": "diagnostic-export/helper-transcript.jsonl",
+      "bytes": 587,
+      "sha256": "c4896daaf28d01f89084b093c2cd91fb5dde7b8d9f90d46df0d29fd3cff96b1f"
+    },
+    "original-helper.etl.gz": {
+      "member": "diagnostic-export/helper.etl",
+      "bytes": 3145728,
+      "sha256": "ce479a00cea79a2e16850197354bcb3504edc99444f6d14ded0a80a20f21dc90"
+    },
+    "original-xperf-help-heap.stderr.gz": {
+      "member": "diagnostic-export/xperf-help-heap.stderr",
+      "bytes": 2822,
+      "sha256": "ce093d94c206c471766936ade57d1991d0987cc609f15eab32de5ab1c8083d91"
+    },
+    "original-xperf-help-heap.stdout.gz": {
+      "member": "diagnostic-export/xperf-help-heap.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-xperf-help-stackwalk.stderr.gz": {
+      "member": "diagnostic-export/xperf-help-stackwalk.stderr",
+      "bytes": 5630,
+      "sha256": "cc19caead74c34edfab02e1b844a74302edd3b48ee0dcdff78d3c4beb821ee80"
+    },
+    "original-xperf-help-stackwalk.stdout.gz": {
+      "member": "diagnostic-export/xperf-help-stackwalk.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-xperf-help-start.stderr.gz": {
+      "member": "diagnostic-export/xperf-help-start.stderr",
+      "bytes": 9710,
+      "sha256": "1dd2fb1fa482167828ffd8fc30fc1357bb51c7be6739faf1051f64ca58b156f6"
+    },
+    "original-xperf-help-start.stdout.gz": {
+      "member": "diagnostic-export/xperf-help-start.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-xperf-inventory.json.gz": {
+      "member": "diagnostic-export/xperf-inventory.json",
+      "bytes": 18767,
+      "sha256": "f20208968dab90367b6b8dbe49b25c4dcb1b833490a22ca1ece051fc27116f52"
+    },
+    "original-heap-preflight-refusal.json.gz": {
+      "member": "heap-preflight-refusal.json",
+      "bytes": 162,
+      "sha256": "5832742df65df9e29e0632331e93eafb4fea5354ed189997c20e8d73755c21d4"
+    },
+    "original-retained-inputs.json.gz": {
+      "member": "retained-inputs.json",
+      "bytes": 681,
+      "sha256": "6d9f0cdd10e27439bfd26090d5e0df0cade5587db27c7dfe72a726c7e663e157"
+    },
+    "original-rustc-version.txt.gz": {
+      "member": "rustc-version.txt",
+      "bytes": 203,
+      "sha256": "2244e48104495fbaf8d87bb7a74c497f6b6ce10ff3a8bbfc303a2ffc054e3bbd"
+    }
+  },
+  "files": {
+    ".gitattributes": {
+      "bytes": 17,
+      "sha256": "bdb188885aa751ed07ec472622428b0d1178a0ea70e65e88cb10f68c30a1944f"
+    },
+    "README.md": {
+      "bytes": 5396,
+      "sha256": "6fa55d497fe7c6f0e67e4267713ced75b550f6f6e8ad38275abd4a64872982aa"
+    },
+    "independent-events.jsonl": {
+      "bytes": 4352,
+      "sha256": "fca5b0a54b87a576233f1966d9da4a6a67e0720fc7d27a852a5070f35bf25d26"
+    },
+    "independent-inspection.json": {
+      "bytes": 525,
+      "sha256": "1db91340174802943f1b0505d075dc7302cdbbcbfe10122e9751963fd5e2f1f3"
+    },
+    "original-authority.json.gz": {
+      "bytes": 227,
+      "sha256": "457c06d8dd348bb8b01e47befc88da81f13084ea8879644bc8c536c35d1587c1"
+    },
+    "original-heap-commands.jsonl.gz": {
+      "bytes": 481,
+      "sha256": "b163e58c7390da0224b919e152e89dddaeccf26933dade291c1e96458d20ae04"
+    },
+    "original-heap-preflight-refusal.json.gz": {
+      "bytes": 136,
+      "sha256": "dcc220a2f89ce7bb048d2f23660d58e070bbec77e88a699dff043e0ceae8a46e"
+    },
+    "original-helper-01-loggers.stderr.gz": {
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "original-helper-01-loggers.stdout.gz": {
+      "bytes": 23141,
+      "sha256": "3206c9a77f0bc58daf958fad78aa5ffd671be5e89a289bba1884e2a36d723364"
+    },
+    "original-helper-02-start.stderr.gz": {
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "original-helper-02-start.stdout.gz": {
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "original-helper-03-loggers.stderr.gz": {
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "original-helper-03-loggers.stdout.gz": {
+      "bytes": 23256,
+      "sha256": "a9a23dcfd848c74c59ca9ca54c128ac9e557397e03ad3fafe157fbcb843f0def"
+    },
+    "original-helper-04-loggers.stderr.gz": {
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "original-helper-04-loggers.stdout.gz": {
+      "bytes": 23253,
+      "sha256": "ed64315575a3c78e9ca23f2dc1bc75cd8c41aa7ff1a4fbc495942d75a76a0dcd"
+    },
+    "original-helper-05-stop.stderr.gz": {
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "original-helper-05-stop.stdout.gz": {
+      "bytes": 269,
+      "sha256": "87b56d53ff9f97b1008071de1dae3b08320d12a90086b6651f5582ea3d148204"
+    },
+    "original-helper-06-loggers.stderr.gz": {
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "original-helper-06-loggers.stdout.gz": {
+      "bytes": 23150,
+      "sha256": "9d5e1eaead362554fc795fc705d4fc090de752bb09f9b3c9f43e91dbff2e2c8b"
+    },
+    "original-helper-decode.stderr.gz": {
+      "bytes": 80,
+      "sha256": "7cd22e411249b516e28a3fcb143c3fdf7a22728183156519d6d18abb5056e48a"
+    },
+    "original-helper-decode.stdout.gz": {
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "original-helper-events.jsonl.gz": {
+      "bytes": 138,
+      "sha256": "be868ed2618fc67897f02ccf5711033c6d52b13942df4f023ce1cd6bc469a634"
+    },
+    "original-helper-native.stderr.gz": {
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "original-helper-transcript.jsonl.gz": {
+      "bytes": 274,
+      "sha256": "aa630e024b45c6ef3da29b3475e079b1aa565cdd19a28e714e379475ec01efbf"
+    },
+    "original-helper.etl.gz": {
+      "bytes": 4111,
+      "sha256": "4af3dc883a369dfc6fa790aac50029760913c44b8d1207a12b5f0e33afe037ce"
+    },
+    "original-retained-inputs.json.gz": {
+      "bytes": 388,
+      "sha256": "dc5f6bbc57f09971dea9757b126e71dc1034fdf5a4d72527e5dd78c1514e8cff"
+    },
+    "original-rustc-version.txt.gz": {
+      "bytes": 173,
+      "sha256": "f0e53ffd1b70f7bda134643bc92f758c638b4f41e26c77517cd55efd1eec8164"
+    },
+    "original-xperf-help-heap.stderr.gz": {
+      "bytes": 1052,
+      "sha256": "7fd34b5ac9d95f338352c6b298fe94ca50bc64e68be5011eee743899d7b9ba4a"
+    },
+    "original-xperf-help-heap.stdout.gz": {
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "original-xperf-help-stackwalk.stderr.gz": {
+      "bytes": 1504,
+      "sha256": "11cd8e6691c5012f5a9701b9e9c9460f789a8947380854d86dc5ba9de057f2de"
+    },
+    "original-xperf-help-stackwalk.stdout.gz": {
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "original-xperf-help-start.stderr.gz": {
+      "bytes": 2564,
+      "sha256": "2c5085da02d16fcb278d00d6af79adc1a83b3e945948cf90b13f25ed50815957"
+    },
+    "original-xperf-help-start.stdout.gz": {
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "original-xperf-inventory.json.gz": {
+      "bytes": 5145,
+      "sha256": "a6698d02d4913af7bbdb1b40f04ae8ecaa42d1706a8105769dc269db0554b41d"
+    },
+    "raw-event-records.json": {
+      "bytes": 12490,
+      "sha256": "57dde5b76165834f6b3e88ae0a0dd76f4d6ce2eca89fdfaae138cdcd66580f14"
+    },
+    "readback.py": {
+      "bytes": 6331,
+      "sha256": "33096bac494a63add0c036eb135c5395e429a7dee498ced4e98a738791b4bf69"
+    },
+    "validation.json": {
+      "bytes": 6047,
+      "sha256": "7ba52eb6ad40e2afd285ee011af7dc4c536fc9044cca71a2801507d0d0f1c231"
+    }
+  },
+  "validation": {
+    "rust_schema_controls": 6,
+    "python_collector_receipt_controls": 22,
+    "all_passed": true,
+    "windows_metadata_only_versions": [
+      "1.88.0",
+      "1.101.0"
+    ],
+    "native_Windows_execution": false,
+    "exact_ETL_reinspected": true
+  },
+  "collector_sources": {
+    "rust/baseline/tools/diagnostic_heap_helper.rs": {
+      "bytes": 30188,
+      "sha256": "51ab697f8cc19dbef07adcf470480bd1ba6ca2a34fca8785b9ffb0a4d0a5739a"
+    },
+    "rust/baseline/tools/diagnostic_heap_receipt.py": {
+      "bytes": 26491,
+      "sha256": "299aacbb8b129c01c3b7879e132f0dff9d3df122dd79702a260c3d09b58b3420"
+    },
+    "rust/baseline/tools/diagnostic_heap_trace.py": {
+      "bytes": 21498,
+      "sha256": "8daa8858b81a508bf9afaed5b7d9c61c7d07a5de32b570fbdb6593883a600682"
+    },
+    "rust/baseline/tools/test_diagnostic_heap_trace.py": {
+      "bytes": 21113,
+      "sha256": "6cbb6a92c45c8f95365deece6b451cf7c90093cfd647c954584ce8074d9c6290"
+    },
+    "rust/baseline/tools/diagnostic_heap_trace.md": {
+      "bytes": 16366,
+      "sha256": "8735dbb1d21f6507c8bb874a09523a578e58f909ac79a08e78ca49ab192faf26"
+    },
+    ".github/workflows/pianino-t34-heap-trace.yml": {
+      "bytes": 8453,
+      "sha256": "aac4a07903d521bee7356157d0385885fafbc27998d5d0ca3d47da28b147b798"
+    }
+  }
+}

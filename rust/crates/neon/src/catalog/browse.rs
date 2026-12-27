@@ -292,6 +292,19 @@ impl Session {
         }
     }
 
+    /// Restore a history entry as an editable form, without searching or
+    /// treating an earlier response as its result. Cache and history remain
+    /// available for the next explicit search; late workers lose authority.
+    pub fn restore_draft(&mut self, query: Query) -> Result<(), &'static str> {
+        query.validate()?;
+        self.cancel();
+        self.current = query.source;
+        let mut view = View::new(query.source);
+        view.query = query;
+        self.views[self.current.index()] = view;
+        Ok(())
+    }
+
     /// Navigation may reuse an exact, still-fresh page without scheduling a
     /// transfer. Explicit Search/Refresh continues to call `begin` instead.
     /// A miss leaves the current request/view/history untouched, including

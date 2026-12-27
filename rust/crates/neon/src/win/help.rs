@@ -3,11 +3,17 @@
 use super::{playback_settings::theme, *};
 use crate::help::{self as model, Settings, Snapshot, Store, Topic};
 use std::{cell::Cell, thread::JoinHandle};
+mod navigation;
+#[cfg(test)]
+mod navigation_tests;
 
 const FIRST: usize = 101;
 const KEYS: usize = 102;
 const LIMITS: usize = 103;
 const DOCUMENTS: usize = 104;
+const LISTENING: usize = 105;
+const PERFORMANCE: usize = 106;
+const LEARNING: usize = 107;
 const CONTENT: usize = 110;
 const HINTS: usize = 111;
 const MANUAL: usize = 112;
@@ -103,10 +109,15 @@ struct Pending {
     kind: usize,
     work: JoinHandle<Result<Completed, String>>,
 }
-#[derive(Clone, Copy)]
 enum Intent {
     Diagnostics,
     Stop,
+    Navigate(model::StartRoute, navigation::Context),
+}
+struct Requested {
+    owner: Handle,
+    serial: usize,
+    intent: Intent,
 }
 
 struct Panel {
@@ -128,6 +139,7 @@ struct Panel {
     closing: bool,
     close_owner: bool,
     diagnostics: bool,
+    navigation: navigation::Context,
     font: Handle,
     dpi: u32,
 }
@@ -145,7 +157,30 @@ impl Drop for Panel {
 thread_local! {
     static PANEL:RefCell<Option<Panel>>=const{RefCell::new(None)};
     static REGISTERED:Cell<bool>=const{Cell::new(false)};
-    static INTENT:Cell<Option<(Handle, Intent)>>=const{Cell::new(None)};
+    static INTENT:Cell<Option<Requested>>=const{Cell::new(None)};
+    static SERIAL:Cell<usize>=const{Cell::new(0)};
+}
+
+fn queue(owner: Handle, intent: Intent) {
+    let serial = SERIAL.get().wrapping_add(1).max(1);
+    SERIAL.set(serial);
+    INTENT.set(Some(Requested {
+        owner,
+        serial,
+        intent,
+    }));
+    if unsafe { PostMessageW(owner, ACTION, serial, 0) } == 0 {
+        INTENT.set(None);
+    }
+}
+
+fn destination(id: usize) -> Option<model::StartRoute> {
+    match id {
+        LISTENING => Some(model::StartRoute::Listening),
+        PERFORMANCE => Some(model::StartRoute::Performance),
+        LEARNING => Some(model::StartRoute::Learning),
+        _ => None,
+    }
 }
 
 fn child(hwnd: Handle, id: usize) -> Handle {
@@ -201,6 +236,12 @@ impl Panel {
                 body.push_str("\r\n\r\nПереход к диагностике недоступен, пока не сохранён или не отменён черновик клавиш либо не завершено прослушивание.");
             }
         }
+        body.push_str("\r\n\r\nПервые действия\r\nКнопки открывают существующие разделы. Исполнение и тест навыков запускаются отдельно.\r\n");
+        for route in model::StartRoute::ALL {
+            if let Some(reason) = self.navigation.reason(route) {
+                body.push_str(&format!("\r\n{}: {reason}", route.label()));
+            }
+        }
         body
     }
     fn update(&self, content: bool) {
@@ -223,6 +264,11 @@ impl Panel {
             (MANUAL, idle && self.instruction_path.is_some()),
             (DIAGNOSTICS, idle && self.diagnostics),
         ] {
+            unsafe { EnableWindow(child(self.hwnd, id), i32::from(enabled)) };
+        }
+        for id in [LISTENING, PERFORMANCE, LEARNING] {
+            let route = destination(id).expect("first-step control");
+            let enabled = idle && self.navigation.reason(route).is_none();
             unsafe { EnableWindow(child(self.hwnd, id), i32::from(enabled)) };
         }
         invalidate(self.hwnd);
@@ -257,6 +303,12 @@ impl Panel {
         Ok(())
     }
     fn command(&mut self, id: usize) -> Result<Option<Intent>, String> {
+        if let Some(route) = destination(id) {
+            if self.pending.is_none() && !self.closing && self.navigation.reason(route).is_none() {
+                return Ok(Some(Intent::Navigate(route, self.navigation.clone())));
+            }
+            return Ok(None);
+        }
         let next = match id {
             FIRST => Some(Topic::FirstSteps),
             KEYS => Some(Topic::Keys),
@@ -327,13 +379,16 @@ impl Panel {
     }
 }
 
-fn controls() -> [(usize, &'static str, &'static str, u32); 10] {
+fn controls() -> [(usize, &'static str, &'static str, u32); 13] {
     let button = 0x10000 | 0xb;
     [
         (FIRST, "BUTTON", "Первые шаги", button),
         (KEYS, "BUTTON", "Клавиши", button),
         (LIMITS, "BUTTON", "Ограничения", button),
         (DOCUMENTS, "BUTTON", "Документы", button),
+        (LISTENING, "BUTTON", "Первое прослушивание", button),
+        (PERFORMANCE, "BUTTON", "Первое выступление", button),
+        (LEARNING, "BUTTON", "Начать обучение", button),
         (CONTENT, "EDIT", "", 0x10000 | 0x200000 | 0x800 | 0x40 | 4),
         (HINTS, "BUTTON", "Скрыть подсказки первых шагов", button),
         (MANUAL, "BUTTON", "Открыть инструкцию", button),
@@ -391,6 +446,98 @@ fn label_height(hwnd: Handle, font: Handle, value: &str, width: i32) -> i32 {
     }
     bounds.b
 }
+struct Geometry {
+    margin: i32,
+    gap: i32,
+    height: i32,
+    width: i32,
+    columns: i32,
+    nav_cell: i32,
+    routes_top: i32,
+    route_columns: i32,
+    route_cell: i32,
+    top: i32,
+    paired: bool,
+    close_width: i32,
+    status_height: i32,
+    minimum_height: i32,
+}
+fn geometry(
+    hwnd: Handle,
+    font: Handle,
+    dpi: u32,
+    text_scale: u8,
+    client_width: i32,
+    notice: &str,
+) -> Geometry {
+    let px = |value: i32| value * dpi as i32 / 96;
+    let font_px = px(14) * i32::from(text_scale) / 100;
+    let (margin, gap, height) = (px(16), px(8), px(36).max(font_px * 2 + px(8)));
+    let width = (client_width - 2 * margin).max(1);
+    let nav_width = ["Первые шаги", "Клавиши", "Ограничения", "Документы"]
+        .iter()
+        .map(|s| label_width(hwnd, font, s) + px(28))
+        .max()
+        .unwrap_or(px(150));
+    let columns = if width >= 4 * nav_width + 3 * gap {
+        4
+    } else if width >= 2 * nav_width + gap {
+        2
+    } else {
+        1
+    };
+    let nav_cell = (width - (columns - 1) * gap) / columns;
+    let routes_top = margin + (4 / columns) * (height + gap);
+    let route_width = model::StartRoute::ALL
+        .iter()
+        .map(|route| label_width(hwnd, font, route.label()) + px(28))
+        .max()
+        .unwrap_or(px(220));
+    let route_columns = if width >= 3 * route_width + 2 * gap {
+        3
+    } else if width >= 2 * route_width + gap {
+        2
+    } else {
+        1
+    };
+    let route_cell = (width - (route_columns - 1) * gap) / route_columns;
+    let top = routes_top + ((3 + route_columns - 1) / route_columns) * (height + gap);
+    let pair_width = ["Открыть инструкцию", "Диагностика и отчёт"]
+        .iter()
+        .map(|s| label_width(hwnd, font, s) + px(28))
+        .max()
+        .unwrap_or(px(240));
+    let paired = width >= 2 * pair_width + gap;
+    let close_width = label_width(hwnd, font, "Закрыть") + px(40);
+    let status_height = label_height(hwnd, font, notice, width - close_width - gap)
+        .saturating_add(px(8))
+        .max(height);
+
+    let minimum_height = top
+        + px(96).max(font_px * 4)
+        + 3 * gap
+        + height
+        + if paired { height } else { 2 * height + gap }
+        + status_height
+        + margin;
+    Geometry {
+        margin,
+        gap,
+        height,
+        width,
+        columns,
+        nav_cell,
+        routes_top,
+        route_columns,
+        route_cell,
+        top,
+        paired,
+        close_width,
+        status_height,
+        minimum_height,
+    }
+}
+
 fn layout(hwnd: Handle) {
     let state = PANEL.with(|s| {
         s.try_borrow().ok().and_then(|s| {
@@ -447,21 +594,49 @@ fn layout(hwnd: Handle) {
     });
     let mut client = Rect::default();
     unsafe { GetClientRect(hwnd, &mut client) };
-    let (margin, gap, height) = (px(16), px(8), px(36).max(font_px * 2 + px(8)));
-    let width = (client.r - 2 * margin).max(1);
-    let nav_width = ["Первые шаги", "Клавиши", "Ограничения", "Документы"]
-        .iter()
-        .map(|s| label_width(hwnd, borrowed, s) + px(28))
-        .max()
-        .unwrap_or(px(150));
-    let columns = if width >= 4 * nav_width + 3 * gap {
-        4
-    } else if width >= 2 * nav_width + gap {
-        2
-    } else {
-        1
-    };
-    let nav_cell = (width - (columns - 1) * gap) / columns;
+    let minimum_width = px(540);
+    let Geometry {
+        margin,
+        gap,
+        height,
+        width,
+        columns,
+        nav_cell,
+        routes_top,
+        route_columns,
+        route_cell,
+        top,
+        paired,
+        close_width,
+        status_height,
+        minimum_height,
+    } = geometry(
+        hwnd,
+        borrowed,
+        dpi,
+        text_scale,
+        client.r.max(minimum_width),
+        &notice,
+    );
+    if client.b < minimum_height || client.r < minimum_width {
+        let mut outer = Rect::default();
+        if unsafe { GetWindowRect(hwnd, &mut outer) } != 0 {
+            // Programmatic resizing can bypass WM_GETMINMAXINFO. Grow to the
+            // same measured minimum before placing any child over the footer.
+            unsafe {
+                SetWindowPos(
+                    hwnd,
+                    0,
+                    0,
+                    0,
+                    outer.r - outer.l + minimum_width.saturating_sub(client.r).max(0),
+                    outer.b - outer.t + minimum_height.saturating_sub(client.b).max(0),
+                    0x16,
+                )
+            };
+            return;
+        }
+    }
     let place = |id: usize, x: i32, y: i32, w: i32, h: i32| {
         unsafe { MoveWindow(child(hwnd, id), x, y, w.max(1), h.max(1), 1) };
     };
@@ -475,17 +650,16 @@ fn layout(hwnd: Handle) {
             height,
         );
     }
-    let top = margin + (4 / columns) * (height + gap);
-    let pair_width = ["Открыть инструкцию", "Диагностика и отчёт"]
-        .iter()
-        .map(|s| label_width(hwnd, borrowed, s) + px(28))
-        .max()
-        .unwrap_or(px(240));
-    let paired = width >= 2 * pair_width + gap;
-    let close_width = label_width(hwnd, borrowed, "Закрыть") + px(40);
-    let status_height = label_height(hwnd, borrowed, &notice, width - close_width - gap)
-        .saturating_add(px(8))
-        .max(height);
+    for (i, id) in [LISTENING, PERFORMANCE, LEARNING].into_iter().enumerate() {
+        let i = i as i32;
+        place(
+            id,
+            margin + i % route_columns * (route_cell + gap),
+            routes_top + i / route_columns * (height + gap),
+            route_cell,
+            height,
+        );
+    }
     let bottom = client.b - margin - status_height;
     place(
         CLOSE,
@@ -619,11 +793,11 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                 }
             });
             if let Some((owner, intent)) = action {
-                INTENT.set(Some((owner, intent)));
-                unsafe {
-                    DestroyWindow(hwnd);
-                    PostMessageW(owner, ACTION, 0, 0);
+                if unsafe { DestroyWindow(hwnd) } != 0 {
+                    queue(owner, intent);
                 }
+            } else {
+                layout(hwnd);
             }
             0
         }
@@ -640,10 +814,33 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             0
         }
         0x24 if lp != 0 => {
-            let dpi = unsafe { GetDpiForWindow(hwnd).max(96) } as i32;
+            let dpi = unsafe { GetDpiForWindow(hwnd).max(96) };
+            let width = 540 * dpi as i32 / 96;
+            let minimum = PANEL
+                .with(|slot| {
+                    slot.try_borrow().ok().and_then(|slot| {
+                        slot.as_ref().map(|panel| {
+                            let font = if panel.font == 0 {
+                                unsafe { GetStockObject(17) }
+                            } else {
+                                panel.font
+                            };
+                            geometry(hwnd, font, dpi, panel.text_scale, width, &panel.notice)
+                                .minimum_height
+                        })
+                    })
+                })
+                .unwrap_or(460 * dpi as i32 / 96);
+            let mut bounds = Rect {
+                l: 0,
+                t: 0,
+                r: width,
+                b: minimum,
+            };
+            unsafe { AdjustWindowRectExForDpi(&mut bounds, STYLE, 0, EX, dpi) };
             let info = unsafe { &mut *(lp as *mut MinMax) };
-            info.minimum.x = 540 * dpi / 96;
-            info.minimum.y = 460 * dpi / 96;
+            info.minimum.x = bounds.r - bounds.l;
+            info.minimum.y = bounds.b - bounds.t;
             0
         }
         0x2e0 if lp != 0 => {
@@ -678,13 +875,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
     }
 }
 
-pub(super) fn open(
-    owner: Handle,
-    ci: bool,
-    bindings: sc::Bindings,
-    text_scale: u8,
-    diagnostics: bool,
-) -> Result<(), String> {
+pub(super) fn open(owner: Handle, app: &App, diagnostics: bool) -> Result<(), String> {
     if let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) {
         unsafe { SetForegroundWindow(hwnd) };
         return Ok(());
@@ -692,6 +883,14 @@ pub(super) fn open(
     if unsafe { IsWindow(owner) == 0 || IsWindowEnabled(owner) == 0 } {
         return Err("Сначала закройте другое окно.".into());
     }
+    // A queued request belongs to the previous Help visit, never this one.
+    INTENT.set(None);
+    let (ci, bindings, text_scale) = (
+        app.ci,
+        app.keys,
+        app.appearance.applied.text_scale.percent(),
+    );
+    let navigation = navigation::Context::new(app);
     let class = wide("Pianino.Neon.Help");
     let module = unsafe { GetModuleHandleW(null()) };
     if !REGISTERED.get() {
@@ -756,6 +955,7 @@ pub(super) fn open(
             closing: false,
             close_owner: false,
             diagnostics,
+            navigation,
             font: 0,
             dpi: 0,
         }))
@@ -843,17 +1043,28 @@ pub(super) fn route(owner: Handle, app: &mut App, msg: u32, wp: usize, lp: isize
     if msg != ACTION {
         return false;
     }
-    if wp != 0 || lp != 0 {
+    if lp != 0 {
         return true;
     }
-    let Some((expected, intent)) = INTENT.take() else {
+    let requested = INTENT.take();
+    let Some(requested) = requested else {
         return true;
     };
-    if owner != expected {
+    if owner != requested.owner || wp != requested.serial {
+        // An old posted message must not consume a newer visit's action.
+        INTENT.set(Some(requested));
         return true;
     }
-    match intent {
+    if unsafe { IsWindow(owner) == 0 }
+        || !matches!(&requested.intent, Intent::Stop) && unsafe { IsWindowEnabled(owner) == 0 }
+    {
+        return true;
+    }
+    match requested.intent {
         Intent::Stop => notice_bridge::stop(owner, app),
+        Intent::Navigate(destination, context) => {
+            navigation::activate(owner, app, destination, &context);
+        }
         Intent::Diagnostics => {
             let result = if app
                 .preferences
@@ -898,8 +1109,7 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
         let key = message.wp as u16 | if down(17) { sc::CTRL } else { 0 };
         if stop != 0 && key == stop && !down(16) && !down(18) && !down(91) && !down(92) {
             if message.lp & (1 << 30) == 0 {
-                INTENT.set(Some((owner, Intent::Stop)));
-                unsafe { PostMessageW(owner, ACTION, 0, 0) };
+                queue(owner, Intent::Stop);
             }
             return true;
         }
@@ -909,7 +1119,17 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
                 let id = if message.wp == 27 { CLOSE } else { focused };
                 if matches!(
                     id,
-                    FIRST | KEYS | LIMITS | DOCUMENTS | HINTS | MANUAL | DIAGNOSTICS | CLOSE
+                    FIRST
+                        | KEYS
+                        | LIMITS
+                        | DOCUMENTS
+                        | LISTENING
+                        | PERFORMANCE
+                        | LEARNING
+                        | HINTS
+                        | MANUAL
+                        | DIAGNOSTICS
+                        | CLOSE
                 ) {
                     unsafe { SendMessageW(child(hwnd, id), 0xf5, 0, 0) };
                 }

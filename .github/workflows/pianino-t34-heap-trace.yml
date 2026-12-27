@@ -5,6 +5,7 @@ on:
     branches:
       - implementation/autonomous-cycle-20261227-c24-heap
       - implementation/autonomous-cycle-20261227-c25
+      - implementation/autonomous-cycle-20261227-c26
     paths:
       - .github/workflows/pianino-t34-heap-trace.yml
       - rust/baseline/tools/diagnostic_heap_*
@@ -101,6 +102,11 @@ jobs:
         run: |
           $output = Join-Path $env:RUNNER_TEMP 'pianino-heap-proof'
           rustc --version --verbose | Out-File -Encoding utf8 "$output/rustc-version.txt"
+          rustc --edition=2024 -Dwarnings --test -C opt-level=1 `
+            rust/baseline/tools/diagnostic_heap_helper.rs -o "$output/heap-schema-tests.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Standalone heap schema controls build failed' }
+          & "$output/heap-schema-tests.exe" --nocapture | Out-File -Encoding utf8 "$output/heap-schema-tests.log"
+          if ($LASTEXITCODE -ne 0) { throw 'Heap schema ownership/refusal controls failed' }
           rustc --edition=2024 -Dwarnings -C opt-level=1 -C debuginfo=1 -C force-frame-pointers=yes `
             rust/baseline/tools/diagnostic_heap_helper.rs -o "$output/diagnostic-heap-helper.exe"
           if ($LASTEXITCODE -ne 0) { throw 'Standalone Rust helper build failed' }
@@ -134,6 +140,7 @@ jobs:
             ${{ runner.temp }}/pianino-heap-proof/authority.json
             ${{ runner.temp }}/pianino-heap-proof/retained-inputs.json
             ${{ runner.temp }}/pianino-heap-proof/rustc-version.txt
+            ${{ runner.temp }}/pianino-heap-proof/heap-schema-tests.log
             ${{ runner.temp }}/pianino-heap-proof/heap-preflight-refusal.json
             ${{ runner.temp }}/pianino-heap-proof/diagnostic-export/heap-summary.json
             ${{ runner.temp }}/pianino-heap-proof/diagnostic-export/heap-trace.json

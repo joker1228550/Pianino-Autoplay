@@ -156,6 +156,25 @@ pub enum Topic {
     Limits,
     Documents,
 }
+
+/// Approved H01 first-step destinations. Selecting one opens its existing
+/// owner; transport, skill assessment and game input still require Start.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StartRoute {
+    Listening,
+    Performance,
+    Learning,
+}
+impl StartRoute {
+    pub const ALL: [Self; 3] = [Self::Listening, Self::Performance, Self::Learning];
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Listening => "Первое прослушивание",
+            Self::Performance => "Первое выступление",
+            Self::Learning => "Начать обучение",
+        }
+    }
+}
 impl Topic {
     pub fn index(self) -> usize {
         match self {

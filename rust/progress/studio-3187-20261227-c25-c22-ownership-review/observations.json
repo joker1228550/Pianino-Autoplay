@@ -1,0 +1,244 @@
+{
+  "schema": "pianino.c22.ownership-review.v1",
+  "source_commit": "e94f64946b3ea17d4744516c16e278d1edbf7620",
+  "diagnostic_only": true,
+  "original_passed": false,
+  "original_error": "ValueError: T34 short repeated-close resource screen exceeded limits",
+  "original_resources": {
+    "warmup_cycles": 3,
+    "baseline": {
+      "private_bytes": 53002240,
+      "working_set_bytes": 72257536,
+      "handles": 262,
+      "gdi": 51,
+      "user_objects": 14
+    },
+    "final": {
+      "private_bytes": 62128128,
+      "working_set_bytes": 25976832,
+      "handles": 253,
+      "gdi": 51,
+      "user_objects": 13
+    },
+    "private_growth": 0.1721792890262751,
+    "private_growth_within_10_percent": false,
+    "handle_medians_not_increased": true,
+    "measured_process_cpu_seconds": 35.109375
+  },
+  "cycles": 1000,
+  "actual_elapsed_ms": 284657,
+  "one_pid": true,
+  "first_settled_private_bytes": 52998144,
+  "last_settled_private_bytes": 62128128,
+  "first_to_last_private_bytes": 9129984,
+  "private_change_pairs": {
+    "increased": 148,
+    "decreased": 5,
+    "unchanged": 846
+  },
+  "provider_states": [
+    {
+      "samples": 1000,
+      "counters": {
+        "created": 59,
+        "disconnect_failed": 0,
+        "disconnected": 38,
+        "dropped": 38,
+        "last_error": 0,
+        "registry": 21,
+        "retired": 0
+      }
+    }
+  ],
+  "groups_of_100": [
+    {
+      "first_cycle": 1,
+      "last_cycle": 100,
+      "first_private_bytes": 52998144,
+      "last_private_bytes": 53956608,
+      "minimum_private_bytes": 52998144,
+      "maximum_private_bytes": 53956608,
+      "first_handles": 262,
+      "last_handles": 263
+    },
+    {
+      "first_cycle": 101,
+      "last_cycle": 200,
+      "first_private_bytes": 53956608,
+      "last_private_bytes": 54931456,
+      "minimum_private_bytes": 53956608,
+      "maximum_private_bytes": 54931456,
+      "first_handles": 263,
+      "last_handles": 264
+    },
+    {
+      "first_cycle": 201,
+      "last_cycle": 300,
+      "first_private_bytes": 54931456,
+      "last_private_bytes": 55828480,
+      "minimum_private_bytes": 54931456,
+      "maximum_private_bytes": 55828480,
+      "first_handles": 264,
+      "last_handles": 262
+    },
+    {
+      "first_cycle": 301,
+      "last_cycle": 400,
+      "first_private_bytes": 55828480,
+      "last_private_bytes": 56770560,
+      "minimum_private_bytes": 55828480,
+      "maximum_private_bytes": 56770560,
+      "first_handles": 262,
+      "last_handles": 262
+    },
+    {
+      "first_cycle": 401,
+      "last_cycle": 500,
+      "first_private_bytes": 56807424,
+      "last_private_bytes": 57630720,
+      "minimum_private_bytes": 56807424,
+      "maximum_private_bytes": 57630720,
+      "first_handles": 262,
+      "last_handles": 260
+    },
+    {
+      "first_cycle": 501,
+      "last_cycle": 600,
+      "first_private_bytes": 57630720,
+      "last_private_bytes": 58851328,
+      "minimum_private_bytes": 57630720,
+      "maximum_private_bytes": 58851328,
+      "first_handles": 260,
+      "last_handles": 260
+    },
+    {
+      "first_cycle": 601,
+      "last_cycle": 700,
+      "first_private_bytes": 58851328,
+      "last_private_bytes": 59355136,
+      "minimum_private_bytes": 58851328,
+      "maximum_private_bytes": 59355136,
+      "first_handles": 260,
+      "last_handles": 255
+    },
+    {
+      "first_cycle": 701,
+      "last_cycle": 800,
+      "first_private_bytes": 59355136,
+      "last_private_bytes": 60395520,
+      "minimum_private_bytes": 59355136,
+      "maximum_private_bytes": 60395520,
+      "first_handles": 255,
+      "last_handles": 255
+    },
+    {
+      "first_cycle": 801,
+      "last_cycle": 900,
+      "first_private_bytes": 60395520,
+      "last_private_bytes": 61460480,
+      "minimum_private_bytes": 60395520,
+      "maximum_private_bytes": 61460480,
+      "first_handles": 255,
+      "last_handles": 255
+    },
+    {
+      "first_cycle": 901,
+      "last_cycle": 1000,
+      "first_private_bytes": 61460480,
+      "last_private_bytes": 62128128,
+      "minimum_private_bytes": 61460480,
+      "maximum_private_bytes": 62128128,
+      "first_handles": 255,
+      "last_handles": 253
+    }
+  ],
+  "final_client_transition": {
+    "before": {
+      "private_bytes": 62128128,
+      "working_set_bytes": 25841664,
+      "handles": 253,
+      "gdi": 51,
+      "user_objects": 13,
+      "cpu_100ns": 355156250,
+      "handle_types": {
+        "status": "observed",
+        "count": 253,
+        "by_type": {
+          "3": 2,
+          "8": 8,
+          "11": 1,
+          "18": 49,
+          "19": 8,
+          "21": 16,
+          "22": 2,
+          "23": 6,
+          "26": 2,
+          "27": 1,
+          "32": 3,
+          "37": 5,
+          "38": 15,
+          "39": 14,
+          "44": 6,
+          "46": 12,
+          "48": 10,
+          "51": 93
+        }
+      },
+      "providers": {
+        "created": 59,
+        "dropped": 38,
+        "disconnected": 38,
+        "disconnect_failed": 0,
+        "registry": 21,
+        "retired": 0,
+        "last_error": 0
+      }
+    },
+    "after": {
+      "private_bytes": 60166144,
+      "working_set_bytes": 24395776,
+      "handles": 260,
+      "gdi": 51,
+      "user_objects": 14,
+      "cpu_100ns": 355312500,
+      "handle_types": {
+        "status": "observed",
+        "count": 260,
+        "by_type": {
+          "3": 2,
+          "8": 9,
+          "11": 1,
+          "18": 49,
+          "19": 8,
+          "21": 16,
+          "22": 2,
+          "23": 8,
+          "26": 2,
+          "27": 1,
+          "32": 4,
+          "37": 7,
+          "38": 17,
+          "39": 13,
+          "44": 6,
+          "46": 12,
+          "48": 10,
+          "51": 93
+        }
+      },
+      "providers": {
+        "created": 59,
+        "dropped": 38,
+        "disconnected": 38,
+        "disconnect_failed": 0,
+        "registry": 21,
+        "retired": 0,
+        "last_error": 0
+      }
+    }
+  },
+  "final_client_exit_private_reduction": 1961984,
+  "after_exit_minus_first_settled_private_bytes": 7168000,
+  "source_ownership_defect_proven": false,
+  "root_cause_proven": false,
+  "full_t34": false
+}

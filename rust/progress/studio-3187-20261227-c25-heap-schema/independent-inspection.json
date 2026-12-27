@@ -1,0 +1,21 @@
+{
+  "inspector": "dissect.etl 3.14, offline raw event inspection",
+  "calibration_comparison": {
+    "passed": true,
+    "known_allocations": 3,
+    "retained_allocations": 2,
+    "freed_allocations": 1,
+    "retained_bytes": 20482,
+    "exact_function_extents": true,
+    "allocation_tags_observed": true
+  },
+  "counts": {
+    "kind": "complete",
+    "events": 37,
+    "heap_events": 25,
+    "stack_events": 10,
+    "metadata_events": 2
+  },
+  "native_decoder_success": false,
+  "TDH_metadata_validation_executed": false
+}

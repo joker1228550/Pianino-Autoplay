@@ -1,6 +1,6 @@
-# One scoped cycle for the merged C9-C25 product. Native GUI inputs are owned local
+# One scoped cycle for the merged C9-C26 product. Native GUI inputs are owned local
 # exercises and existing immutable repository assets; no music corpus is fetched.
-name: Pianino C25 queue actions and synchronized learning state
+name: Pianino C26 Help navigation and explicit catalog history
 'on':
   push:
     branches:
@@ -21,6 +21,7 @@ name: Pianino C25 queue actions and synchronized learning state
     - implementation/autonomous-cycle-20261227-c23
     - implementation/autonomous-cycle-20261227-c24
     - implementation/autonomous-cycle-20261227-c25
+    - implementation/autonomous-cycle-20261227-c26
     paths:
     - .github/**
     - rust/crates/**

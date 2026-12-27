@@ -1,0 +1,23 @@
+{
+  "schema": "pianino.c6.native-lifetimes.v1",
+  "commit": "dee7656e9a048efb589fbab8074eb6fa1491976a",
+  "tree": "8a702c229c064aa218d116c3b7c795bc4c3ecae1",
+  "passed": true,
+  "native_cases": 216,
+  "binaries": [
+    {
+      "file": "bin/pianino-neon-lifetimes.exe",
+      "bytes": 44363776,
+      "sha256": "b136c81d88452f3cfa8325953893c82cdd0ce022f6e35f2e155b785ca750608b"
+    },
+    {
+      "file": "bin/pianino-profile.exe",
+      "bytes": 14573056,
+      "sha256": "cf52114cc245ba68dd5fc8d6bb7e75e000934859b72d79a8b75a59cfc477a158"
+    }
+  ],
+  "physical_input": false,
+  "physical_sound": false,
+  "owner_acceptance": false,
+  "full_tz_accepted": false
+}

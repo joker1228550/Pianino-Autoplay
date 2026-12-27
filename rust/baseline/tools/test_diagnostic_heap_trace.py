@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from diagnostic_heap_receipt import (
     calibration, canonical, common_clock, decode_records, helper_transcript,
-    parse, pin, stack_report, verify_commands, verify_xperf_help,
+    parse, pin, snapshot_provenance, stack_report, verify_commands, verify_xperf_help,
 )
 from diagnostic_heap_trace import Evidence, collect_inventory, command, logger_blocks, owned_logger
 
@@ -162,6 +162,16 @@ class HeapReceiptTests(unittest.TestCase):
         studio["header"] = dict(studio["header"], frequency=ready["frequency"] + 1)
         with self.assertRaisesRegex(ValueError, "different QPC clocks"):
             common_clock(helper, studio, ready)
+
+    def test_native_snapshot_counts_require_matching_named_property_validation(self):
+        reader = decode_records(fixture()[0], 77)
+        for count in (0, 3):
+            reader["complete"].update(owned_snapshot_events=count, snapshot_properties_verified=count)
+            snapshot_provenance(reader)
+        for count, verified in ((None, 0), (3, 2), (0, False), (True, 1), (5, 5)):
+            reader["complete"].update(owned_snapshot_events=count, snapshot_properties_verified=verified)
+            with self.assertRaisesRegex(ValueError, "snapshot ownership"):
+                snapshot_provenance(reader)
 
     def test_pid_loss_clock_and_native_completion_are_required(self):
         for mutate in (

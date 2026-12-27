@@ -175,6 +175,47 @@ post-allocation stores and returning frames. These cross-target observations
 are not Windows execution; the unchanged native helper preflight remains the
 required proof before the original workload can run.
 
+## C25: observed event versions and snapshot ownership
+
+[Run 52113634674](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52113634674)
+confirmed distinct native calibration functions and the actual allocation tags
+11, 11 and 29. Its private, single-PID helper trace started and stopped with no
+reported losses, then the original decoder refused with
+`unsupported event pointer/version/layout`. Studio was not launched. The
+[raw artifact 17977413293](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52113634674/artifacts/17977413293)
+contains the exact ETL, two native helper responses, partial decoder output and
+refusal. The original refusal remains retained as a failure.
+
+Independent offline inspection of that ETL found 37 records: two metadata,
+25 heap and ten StackWalk records. The actual heap operations use version 2;
+Create, Expand and Snapshot use version 3, and StackWalk uses version 2. The
+old decoder required version 0 for every non-metadata record. Its first actual
+heap record is a 64-byte version-3 Snapshot. That snapshot's header PID is the
+emitter's 5984; its payload ProcessId is the helper's 3264. This is snapshot
+metadata, not a foreign allocation relabelled as the target's allocation.
+
+The decoder now dispatches explicit version/opcode/length combinations and
+still refuses unknown versions, lengths, providers and 32-bit layouts. Every
+allocation, free, reallocation, destroy or other non-snapshot heap record must
+retain the exact target header PID. A version-3 Snapshot is admitted only when
+Windows TDH resolves its named `ProcessId` property as exactly four bytes and
+that value agrees with both the observed x64 payload location and the target
+PID. Unavailable metadata, a missing property or any disagreement is a refusal.
+Snapshot records never enter allocation lifetime totals. Native completion
+records count snapshots with verified properties; both the live collector and
+independent receipt reader require matching counts. Portable Rust controls
+exercise exact native payloads, foreign ownership, unsupported versions and
+malformed lengths; the dedicated Windows workflow executes them as well.
+
+An independent numeric reconstruction from the retained raw records matches
+all three native allocation addresses, sizes, QPC intervals, function frames
+and the actual free. This offline comparison does not execute TDH and is not a
+successful native calibration. The next Windows run must prove the updated
+decoder and installed metadata before Studio is admitted. Capture scope,
+limits, the original workload and all resource acceptance conditions are
+unchanged; neither this schema correction nor the offline comparison proves
+the source of C22 private-memory growth.
+
 ## Primary contracts
 
 - [Microsoft: xperf private PID/heap start options](https://learn.microsoft.com/en-us/windows-hardware/test/wpt/start)
@@ -183,6 +224,9 @@ required proof before the original workload can run.
 - [Microsoft: EVENT_TRACE_LOGFILEW and raw timestamp processing](https://learn.microsoft.com/en-us/windows/win32/api/evntrace/ns-evntrace-event_trace_logfilew)
 - [Microsoft: TRACE_LOGFILE_HEADER](https://learn.microsoft.com/en-us/windows/win32/api/evntrace/ns-evntrace-trace_logfile_header)
 - [Microsoft: EVENT_RECORD](https://learn.microsoft.com/en-us/windows/win32/api/evntcons/ns-evntcons-event_record)
+- [Microsoft: TdhGetPropertySize](https://learn.microsoft.com/en-us/windows/win32/api/tdh/nf-tdh-tdhgetpropertysize)
+- [Microsoft: TdhGetProperty](https://learn.microsoft.com/en-us/windows/win32/api/tdh/nf-tdh-tdhgetproperty)
+- [Microsoft: PROPERTY_DATA_DESCRIPTOR](https://learn.microsoft.com/en-us/windows/win32/api/tdh/ns-tdh-property_data_descriptor)
 - [Microsoft: extended stack trace data](https://learn.microsoft.com/en-us/windows/win32/api/evntcons/ns-evntcons-event_header_extended_data_item)
 - [Microsoft PerfView: HeapTrace and StackWalk event schemas](https://github.com/microsoft/perfview/blob/main/src/TraceEvent/Parsers/kerneltraceeventparser.man.xml)
 - [Microsoft: RtlLookupFunctionEntry](https://learn.microsoft.com/en-us/windows/win32/api/winnt/nf-winnt-rtllookupfunctionentry)

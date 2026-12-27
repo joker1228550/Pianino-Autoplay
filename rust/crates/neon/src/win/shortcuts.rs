@@ -303,13 +303,8 @@ pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
         }
         C::OpenHelp => {
             let diagnostics = p.draft == app.keys && !notice_bridge::performing(app);
-            if let Err(error) = help::open(
-                hwnd,
-                app.ci,
-                app.keys,
-                app.appearance.applied.text_scale.percent(),
-                diagnostics,
-            ) && let Some(panel) = app.preferences.as_mut()
+            if let Err(error) = help::open(hwnd, app, diagnostics)
+                && let Some(panel) = app.preferences.as_mut()
             {
                 panel.notice = error;
             }

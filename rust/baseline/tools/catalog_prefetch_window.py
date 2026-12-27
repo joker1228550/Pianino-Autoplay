@@ -16,8 +16,8 @@ from desktop_settings_window import Proof as NativeProof
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / ".github/scripts"))
 from c15_catalog_inputs import CI_BANK_FIXTURE, fixture_environment  # noqa: E402
 
-SCHEMA = "pianino.catalog.prefetch.native.v1"
-KEYS = (1, 2, 3, 4, 5, 6, 10, 16, 18, 20, 39, 88, 89, 90, 91, 92, 93, 94, 95, 96)
+SCHEMA = "pianino.catalog.prefetch.native.v2"
+KEYS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16, 18, 20, 39, 88, 89, 90, 91, 92, 93, 94, 95, 96)
 
 
 class Proof(NativeProof):
@@ -74,6 +74,9 @@ class Proof(NativeProof):
             name = f"online-sequencer-page-{index}.html"
             (fixture/name).write_bytes(data)
             (self.output/name).write_bytes(data)
+        vp = Path(__file__).resolve().parents[2] / "crates/neon/src/catalog_fetch/fixtures/virtual-piano.json"
+        (fixture / "virtual-piano.json").write_bytes(vp.read_bytes())
+        (self.output / "virtual-piano.json").write_bytes(vp.read_bytes())
         profile = work / "catalog-profile"
         self.extra_environment = dict(PIANINO_CATALOG_FIXTURE=str(fixture),
                                       PIANINO_CATALOG_PAGED_FIXTURE="1",
@@ -113,6 +116,36 @@ class Proof(NativeProof):
         self.act(19)
         self.ui.message(self.hwnd,0x102,ord("y"),1)
         self.observe_catalog("cancelled-joined", k88=0,k90=0,k89=4,k94=3,k95=1,k93=2,k96=1,k5=2,k92=1,k39=318701,k3=0)
+        history = profile / "catalog-history.bin"
+        (self.output / "history-os-before.bin").write_bytes(history.read_bytes())
+        self.act(3)
+        self.act(101)
+        self.capture("catalog-history-restore.png")
+        self.act(45)
+        self.observe_catalog("restored-os", k1=1,k6=0,k7=1,k8=4,k9=3,k10=2,k11=7,k92=2,
+            k16=0,k2=0,k39=0,k3=0,k93=2,k94=3,k89=4,k5=2,k88=0,k90=0,k91=0)
+        time.sleep(.9)
+        self.observe_catalog("restored-os-idle", k1=1,k16=0,k2=0,k93=2,k94=3,k89=4,k5=2,k88=0,k90=0)
+        (self.output / "history-os-after.bin").write_bytes(history.read_bytes())
+        self.act(6)
+        self.observe_catalog("restored-os-searched", k6=0,k10=2,k16=1,k2=1,k39=318703,k3=0,k93=3,k5=2)
+        self.act(8)
+        self.act(19)
+        for ch in "fixture":
+            self.ui.message(self.hwnd,0x102,ord(ch),1)
+        self.act(6)
+        self.observe_catalog("vp-searched", k6=6,k10=1,k11=7,k16=1,k2=2,k3=0,k93=4,k94=3,k89=5,k5=3)
+        (self.output / "history-vp-before.bin").write_bytes(history.read_bytes())
+        self.act(3)
+        self.act(45)
+        self.observe_catalog("restored-vp", k1=1,k6=6,k7=1,k8=1,k9=1,k10=1,k11=7,k16=0,k2=0,
+            k3=0,k93=4,k94=3,k89=5,k5=3,k88=0,k90=0,k91=0)
+        time.sleep(.9)
+        self.observe_catalog("restored-vp-idle", k1=1,k16=0,k2=0,k93=4,k94=3,k89=5,k5=3,k88=0,k90=0)
+        (self.output / "history-vp-after.bin").write_bytes(history.read_bytes())
+        self.act(3)
+        self.act(6)
+        self.observe_catalog("history-vp-searched", k6=6,k10=1,k11=7,k16=1,k2=2,k3=0,k93=5,k94=3,k89=5,k5=3)
         require(self.doc()==initial and self.metric(43)==initial_player==0, "catalog changed active studio/audio")
         self.evidence["document_preserved"]=True
         self.evidence["studio_sha256"]=initial

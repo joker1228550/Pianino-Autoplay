@@ -225,6 +225,14 @@ def common_clock(helper, studio, ready):
             "native helper and owned Studio trace use different QPC clocks")
 
 
+def snapshot_provenance(reader):
+    complete = reader["complete"]
+    count = complete.get("owned_snapshot_events")
+    require(integer(count, 0, complete["heap_events"])
+            and integer(complete.get("snapshot_properties_verified"), count, count),
+            "native snapshot ownership/property validation missing")
+
+
 def stack_report(reader, start, end, modules):
     require(integer(start, 1) and integer(end, start + 1), "invalid diagnostic interval")
     rows = [row for row in reader["allocations"] if start <= row["allocated_qpc"] <= end]
@@ -379,6 +387,7 @@ def verify(folder, collector_root=None, workload_root=None, exe=None):
     helper_transcript((folder / "helper-transcript.jsonl").read_bytes(),
                       receipt["helper_ready"], receipt["helper_allocated"])
     helper = read_events(folder / "helper-events.jsonl", receipt["helper_ready"]["pid"])
+    snapshot_provenance(helper)
     require(calibration(helper, receipt["helper_ready"], receipt["helper_allocated"])
             == receipt["helper_validation"], "helper replay differs")
     original = parse((folder / "cycles.json").read_bytes())
@@ -413,6 +422,7 @@ def verify(folder, collector_root=None, workload_root=None, exe=None):
                 "original sample/marker differs")
     require(all(a["qpc"] < b["qpc"] for a, b in zip(markers, markers[1:])), "marker clock reversed")
     events = read_events(folder / "studio-events.jsonl", receipt["identity"]["pid"])
+    snapshot_provenance(events)
     common_clock(helper, events, receipt["helper_ready"])
     module_maps = parse((folder / "heap-modules.json").read_bytes())
     require([row["phase"] for row in module_maps] == phases, "module boundary markers differ")

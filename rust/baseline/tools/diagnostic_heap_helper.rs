@@ -2,8 +2,187 @@
 //! Built with the already installed rustc; it is never linked into Studio.
 #![deny(unsafe_op_in_unsafe_fn)]
 
+#[cfg(any(windows, test))]
+mod schema {
+    use std::io;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum HeapKind {
+        Alloc,
+        Realloc,
+        Free,
+        Destroy,
+        Snapshot,
+        Auxiliary,
+    }
+
+    // Explicit x64 layouts, not a version <= N fallback. Allocation operation
+    // fields are the Microsoft HeapTrace layouts. The actual C25 ETL contains
+    // v2 Alloc/Free/Lock/Unlock and v3 Create/Expand/Snapshot records.
+    pub fn heap(version: u8, opcode: u8, bytes: usize) -> io::Result<HeapKind> {
+        use HeapKind::*;
+        let kind = match (version, opcode, bytes) {
+            (0, 33, 28 | 32) | (2, 33, 28) => Alloc,
+            (0, 34, 44 | 48) | (2, 34, 44) => Realloc,
+            (0, 36, 20 | 24) | (2, 36, 20) => Free,
+            (0 | 2, 35, 8) => Destroy,
+            (0 | 2, 43..=46, 8) => Auxiliary,
+            (0, 32, 12) | (0, 37 | 42, 52) | (0, 38, 36) => Auxiliary,
+            (3, 32, 36) | (3, 37 | 42, 60) => Auxiliary,
+            (3, 38, 64) => Snapshot,
+            _ => {
+                return Err(io::Error::other(format!(
+                    "unsupported heap schema: version={version} opcode={opcode} bytes={bytes}"
+                )));
+            }
+        };
+        Ok(kind)
+    }
+
+    pub fn stack(version: u8, opcode: u8, bytes: usize) -> io::Result<()> {
+        if !matches!(version, 0 | 2)
+            || opcode != 32
+            || bytes < 24
+            || (bytes - 16) % 8 != 0
+            || (bytes - 16) / 8 >= 192
+        {
+            return Err(io::Error::other(format!(
+                "unsupported StackWalk schema: version={version} opcode={opcode} bytes={bytes}"
+            )));
+        }
+        Ok(())
+    }
+
+    pub fn owner(
+        kind: HeapKind,
+        data: &[u8],
+        header_pid: u32,
+        target_pid: u32,
+        snapshot_property_pid: Option<u32>,
+    ) -> io::Result<()> {
+        if target_pid == 0 || header_pid == 0 {
+            return Err(io::Error::other("zero heap owner PID"));
+        }
+        if kind == HeapKind::Snapshot {
+            // Snapshot's header can identify a different emitter. Its named
+            // ProcessId property must be resolved by native TDH, match the
+            // observed x64 field location, and identify this exact child.
+            let bytes = data
+                .get(36..40)
+                .ok_or_else(|| io::Error::other("short snapshot owner"))?;
+            let payload_pid = u32::from_le_bytes(bytes.try_into().unwrap());
+            if snapshot_property_pid != Some(target_pid) || payload_pid != target_pid {
+                return Err(io::Error::other("foreign/unresolved heap snapshot owner"));
+            }
+        } else if header_pid != target_pid || snapshot_property_pid.is_some() {
+            return Err(io::Error::other("foreign heap PID"));
+        }
+        Ok(())
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn observed_x64_versions_are_dispatched_by_exact_operation_and_length() {
+            for (version, opcode, bytes, expected) in [
+                (2, 33, 28, HeapKind::Alloc),
+                (2, 36, 20, HeapKind::Free),
+                (2, 43, 8, HeapKind::Auxiliary),
+                (2, 44, 8, HeapKind::Auxiliary),
+                (3, 32, 36, HeapKind::Auxiliary),
+                (3, 37, 60, HeapKind::Auxiliary),
+                (3, 38, 64, HeapKind::Snapshot),
+            ] {
+                assert_eq!(heap(version, opcode, bytes).unwrap(), expected);
+                for altered in [bytes - 1, bytes + 1, bytes + 4, 0, 65_535] {
+                    assert!(heap(version, opcode, altered).is_err());
+                }
+            }
+        }
+
+        #[test]
+        fn unknown_versions_and_operations_are_not_inferred_from_payload_length() {
+            for (version, opcode, bytes) in [
+                (1, 33, 28),
+                (3, 33, 28),
+                (255, 33, 28),
+                (2, 99, 8),
+                (0, 38, 64),
+                (2, 38, 64),
+                (4, 38, 64),
+                (3, 32, 12),
+            ] {
+                assert!(heap(version, opcode, bytes).is_err());
+            }
+        }
+
+        #[test]
+        fn legacy_and_same_field_allocation_schemas_keep_exact_sizes() {
+            for version in [0, 2] {
+                assert_eq!(heap(version, 34, 44).unwrap(), HeapKind::Realloc);
+                assert_eq!(heap(version, 35, 8).unwrap(), HeapKind::Destroy);
+                assert!(heap(version, 34, 28).is_err());
+                assert!(heap(version, 35, 16).is_err());
+            }
+        }
+
+        #[test]
+        fn snapshot_requires_both_native_named_property_and_payload_owner() {
+            // Exact first Snapshot payload from run 52113634674's helper ETL.
+            let data = [
+                0, 0, 212, 24, 86, 1, 0, 0, 128, 45, 0, 0, 0, 0, 0, 0, 0, 192, 2, 0, 0, 0, 0, 0, 0,
+                144, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 192, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0,
+                0, 0, 1, 0, 0, 0, 128, 146, 2, 0, 0, 0, 0, 0,
+            ];
+            assert_eq!(heap(3, 38, data.len()).unwrap(), HeapKind::Snapshot);
+            assert!(owner(HeapKind::Snapshot, &data, 5984, 3264, Some(3264)).is_ok());
+            for property in [None, Some(5984), Some(0)] {
+                assert!(owner(HeapKind::Snapshot, &data, 5984, 3264, property).is_err());
+            }
+            assert!(owner(HeapKind::Snapshot, &data, 5984, 3265, Some(3265)).is_err());
+            assert!(owner(HeapKind::Snapshot, &data[..39], 5984, 3264, Some(3264)).is_err());
+            assert!(owner(HeapKind::Snapshot, &data, 0, 3264, Some(3264)).is_err());
+        }
+
+        #[test]
+        fn foreign_operation_pid_is_never_relabelled_as_snapshot_metadata() {
+            for kind in [
+                HeapKind::Alloc,
+                HeapKind::Realloc,
+                HeapKind::Free,
+                HeapKind::Destroy,
+                HeapKind::Auxiliary,
+            ] {
+                assert!(owner(kind, &[0; 64], 77, 77, None).is_ok());
+                assert!(owner(kind, &[0; 64], 78, 77, None).is_err());
+                assert!(owner(kind, &[0; 64], 78, 77, Some(77)).is_err());
+                assert!(owner(kind, &[0; 64], 77, 77, Some(77)).is_err());
+            }
+        }
+
+        #[test]
+        fn stack_versions_alignment_and_frame_cap_remain_strict() {
+            assert!(stack(0, 32, 24).is_ok());
+            assert!(stack(2, 32, 104).is_ok());
+            for (version, opcode, bytes) in [
+                (1, 32, 104),
+                (3, 32, 104),
+                (2, 33, 104),
+                (2, 32, 16),
+                (2, 32, 103),
+                (2, 32, 16 + 192 * 8),
+            ] {
+                assert!(stack(version, opcode, bytes).is_err());
+            }
+        }
+    }
+}
+
 #[cfg(windows)]
 mod native {
+    use super::schema::{self, HeapKind};
     use std::{
         ffi::c_void,
         fs::File,
@@ -254,6 +433,58 @@ mod native {
         context: *mut c_void,
     }
     #[repr(C)]
+    struct Property {
+        name: u64,
+        index: u32,
+        reserved: u32,
+    }
+    #[link(name = "tdh")]
+    unsafe extern "system" {
+        fn TdhGetPropertySize(
+            event: *const Event,
+            contexts: u32,
+            context: *const c_void,
+            count: u32,
+            properties: *const Property,
+            size: *mut u32,
+        ) -> u32;
+        fn TdhGetProperty(
+            event: *const Event,
+            contexts: u32,
+            context: *const c_void,
+            count: u32,
+            properties: *const Property,
+            size: u32,
+            output: *mut u8,
+        ) -> u32;
+    }
+
+    fn snapshot_process(event: &Event) -> io::Result<u32> {
+        // Native TDH resolves the named ProcessId from the installed event
+        // metadata. A matching integer at a guessed offset is insufficient.
+        let name: Vec<u16> = "ProcessId".encode_utf16().chain(Some(0)).collect();
+        let property = Property {
+            name: name.as_ptr() as u64,
+            index: u32::MAX,
+            reserved: 0,
+        };
+        let mut size = 0;
+        let code = unsafe { TdhGetPropertySize(event, 0, null(), 1, &property, &mut size) };
+        if code != 0 || size != 4 {
+            return Err(io::Error::other(format!(
+                "snapshot ProcessId property unavailable: code={code} bytes={size}"
+            )));
+        }
+        let mut bytes = [0; 4];
+        let code = unsafe { TdhGetProperty(event, 0, null(), 1, &property, 4, bytes.as_mut_ptr()) };
+        if code != 0 {
+            return Err(io::Error::other(format!(
+                "snapshot ProcessId read failed: {code}"
+            )));
+        }
+        Ok(u32::from_le_bytes(bytes))
+    }
+    #[repr(C)]
     struct LogHeader {
         buffer_size: u32,
         version: u32,
@@ -297,6 +528,7 @@ mod native {
     const _: () = {
         assert!(size_of::<EventHeader>() == 80 && size_of::<Extended>() == 16);
         assert!(size_of::<Event>() == 112 && offset_of!(Event, data) == 96);
+        assert!(size_of::<Property>() == 16 && offset_of!(Property, index) == 8);
         assert!(size_of::<LogHeader>() == 280 && size_of::<Log>() == 448);
         assert!(offset_of!(Log, header) == 120 && offset_of!(Log, callback) == 424);
     };
@@ -319,6 +551,7 @@ mod native {
         count: usize,
         bytes: usize,
         heaps: usize,
+        snapshots: usize,
         stacks: usize,
         metadata: usize,
         error: Option<String>,
@@ -350,8 +583,11 @@ mod native {
                     h.provider.a, h.provider.b, h.provider.c
                 )));
             }
-            if event.data.is_null() || h.flags & 0x20 != 0 || h.descriptor.version != 0 {
-                return Err(io::Error::other("unsupported event pointer/version/layout"));
+            if event.data.is_null() || h.flags & 0x20 != 0 {
+                return Err(io::Error::other(format!(
+                    "unsupported event pointer/layout: provider={:08x} version={} opcode={} flags={:#x} bytes={}",
+                    h.provider.a, h.descriptor.version, h.descriptor.opcode, h.flags, event.length
+                )));
             }
             let data = unsafe { std::slice::from_raw_parts(event.data, event.length as usize) };
             let read64 = |offset: usize| -> io::Result<u64> {
@@ -360,9 +596,7 @@ mod native {
                     .ok_or_else(|| io::Error::other("short heap event"))
             };
             if h.provider == STACK {
-                if h.descriptor.opcode != 32 || data.len() < 24 || (data.len() - 16) % 8 != 0 {
-                    return Err(io::Error::other("unsupported StackWalk schema"));
-                }
+                schema::stack(h.descriptor.version, h.descriptor.opcode, data.len())?;
                 let pid = u32::from_le_bytes(data[8..12].try_into().unwrap());
                 let tid = u32::from_le_bytes(data[12..16].try_into().unwrap());
                 if pid != self.pid || tid == 0 {
@@ -372,30 +606,42 @@ mod native {
                 self.stacks += 1;
                 return self.emit(format!("{{\"kind\":\"stack\",\"pid\":{pid},\"tid\":{tid},\"qpc\":{},\"frames\":{frames}}}", read64(0)?));
             }
-            if h.pid != self.pid || h.tid == 0 || h.timestamp <= 0 {
-                return Err(io::Error::other("foreign heap PID or invalid clock"));
+            let kind = schema::heap(h.descriptor.version, h.descriptor.opcode, data.len())?;
+            let snapshot_pid = if kind == HeapKind::Snapshot {
+                Some(snapshot_process(event)?)
+            } else {
+                None
+            };
+            schema::owner(kind, data, h.pid, self.pid, snapshot_pid)?;
+            if h.tid == 0 || h.timestamp <= 0 {
+                return Err(io::Error::other("invalid heap thread/clock"));
             }
             self.heaps += 1;
+            if kind == HeapKind::Snapshot {
+                self.snapshots += 1;
+            }
             let heap = read64(0)?;
-            let payload = match h.descriptor.opcode {
-                33 if matches!(data.len(), 28 | 32) => format!(
+            if heap == 0 {
+                return Err(io::Error::other("zero heap handle"));
+            }
+            let payload = match kind {
+                HeapKind::Alloc => format!(
                     "\"kind\":\"alloc\",\"address\":{},\"size\":{}",
                     read64(16)?,
                     read64(8)?
                 ),
-                34 if matches!(data.len(), 44 | 48) => format!(
+                HeapKind::Realloc => format!(
                     "\"kind\":\"realloc\",\"address\":{},\"old_address\":{},\"size\":{},\"old_size\":{}",
                     read64(8)?,
                     read64(16)?,
                     read64(24)?,
                     read64(32)?
                 ),
-                36 if matches!(data.len(), 20 | 24) => {
+                HeapKind::Free => {
                     format!("\"kind\":\"free\",\"address\":{}", read64(8)?)
                 }
-                35 if data.len() == 8 => "\"kind\":\"destroy\"".into(),
-                32 | 37 | 38 | 42 | 43 | 44 | 45 | 46 => return Ok(()),
-                _ => return Err(io::Error::other("unsupported heap operation/layout")),
+                HeapKind::Destroy => "\"kind\":\"destroy\"".into(),
+                HeapKind::Snapshot | HeapKind::Auxiliary => return Ok(()),
             };
             let mut stack = "[]".to_owned();
             if event.extended_count > 64 || (event.extended_count != 0 && event.extended.is_null())
@@ -488,6 +734,7 @@ mod native {
             count: 0,
             bytes: 0,
             heaps: 0,
+            snapshots: 0,
             stacks: 0,
             metadata: 0,
             error: None,
@@ -528,8 +775,8 @@ mod native {
                     "ProcessTrace failed/empty: {code}"
                 )));
             }
-            reader.emit(format!("{{\"kind\":\"complete\",\"events\":{},\"heap_events\":{},\"stack_events\":{},\"metadata_events\":{}}}",
-                reader.count, reader.heaps, reader.stacks, reader.metadata))?;
+            reader.emit(format!("{{\"kind\":\"complete\",\"events\":{},\"heap_events\":{},\"stack_events\":{},\"metadata_events\":{},\"owned_snapshot_events\":{},\"snapshot_properties_verified\":{}}}",
+                reader.count, reader.heaps, reader.stacks, reader.metadata, reader.snapshots, reader.snapshots))?;
             reader.output.flush()
         })();
         let closed = unsafe { CloseTrace(handle) };
