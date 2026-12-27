@@ -3322,11 +3322,11 @@ try {
                 Save-PianinoFrame keys-export Ready 1280 720
                 $evidence.shortcuts['export_sha256']=(Get-FileHash $edited).Hash
                 $window.ClickSync(100,671)
-                $window.ClickSync(102,663)
+                Click-PianinoStudioAction 'studio.play'
                 Wait-PianinoState Playing 'No shortcuts mouse start'
-                $window.ClickSync(310,663)
+                Click-PianinoStudioAction 'studio.pause'
                 Wait-PianinoState Paused 'No shortcuts mouse pause'
-                $window.ClickSync(480,663)
+                Click-PianinoStudioAction 'studio.stop'
                 Wait-PianinoState Stopped 'No shortcuts mouse stop'
                 Close-PianinoRun Stopped
             }

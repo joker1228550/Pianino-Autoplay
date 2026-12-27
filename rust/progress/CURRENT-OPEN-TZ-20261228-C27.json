@@ -2347,5 +2347,14 @@
     "T34 resource ownership and continuous 21000-second acceptance",
     "Physical Windows 10/11, MIDI/pedal, audio/VAC, target game, Narrator and owner acceptance",
     "Production signed channel after concrete package acceptance and explicit release authorization"
-  ]
+  ],
+  "functional_bundle_commit": "bf45b1e8afcf35fa983cab4a2076a993bd904e2f",
+  "first_m0": {
+    "run": 52186693692,
+    "source_commit": "2e8d9494d3c1dd12d78292b61715e738d523386f",
+    "conclusion": "failure",
+    "reason": "No shortcuts mouse start expected Playing observed Ready",
+    "prepared_fix": "Existing owned Studio button bounds for Play/Pause/Stop",
+    "full_portable_obtained": false
+  }
 }

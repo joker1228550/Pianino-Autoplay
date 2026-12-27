@@ -1,0 +1,353 @@
+{
+  "schema": "pianino.c27.m0-transport-before.v1",
+  "source_commit": "2e8d9494d3c1dd12d78292b61715e738d523386f",
+  "run": 52186693692,
+  "job": 161376612895,
+  "artifact": {
+    "id": 18007512523,
+    "bytes": 25182001,
+    "sha256": "8954e238b5071e0cf05e82cba52df3d326ad8edcc99e53c65eeaf9e4bf1bdc5e",
+    "members": 696
+  },
+  "original_result": {
+    "passed": false,
+    "failure": "Timeout after No shortcuts mouse start. Expected Playing, observed Ready.",
+    "elapsed_ms": 378044
+  },
+  "window_check_original_sha256": "4655cb9d97e5831424ec5381ceee2bffb4fa66ca4e342f7e2ed69a56af272f38",
+  "window_check_original_bytes": 579549,
+  "frames": [
+    {
+      "file": "keys-disabled.png",
+      "bytes": 123470,
+      "sha256": "3c530568186e697f7828702130d06ab81502a4d57cd326f8870d23cfe3692bba"
+    },
+    {
+      "file": "keys-export.png",
+      "bytes": 97055,
+      "sha256": "a151d548b876b91078c24a2d85b80fe9a121f9727161352a767ee93ceeb84b2c"
+    }
+  ],
+  "source_shortcut_checks": 52,
+  "rehearsal_checks": 82,
+  "independently_verified_owned_pointer_preparations": [
+    {
+      "receipt": "window/studio-pointer/001-studio.music/studio-action.json",
+      "target": "studio.music",
+      "point": [
+        588,
+        175
+      ],
+      "client_bounds": [
+        8,
+        69,
+        880,
+        520
+      ],
+      "sha256": "0b0754911fa79f28c7a603427d754c7eb3a1a798258e5dad69da629e675cebfb"
+    },
+    {
+      "receipt": "window/studio-pointer/002-studio.music/studio-action.json",
+      "target": "studio.music",
+      "point": [
+        588,
+        175
+      ],
+      "client_bounds": [
+        8,
+        69,
+        880,
+        520
+      ],
+      "sha256": "215205ce867f7466c4241598d5af25786deb51aadb373d8506d55a73ef9a4cce"
+    },
+    {
+      "receipt": "window/studio-pointer/003-studio.music/studio-action.json",
+      "target": "studio.music",
+      "point": [
+        588,
+        175
+      ],
+      "client_bounds": [
+        8,
+        69,
+        880,
+        520
+      ],
+      "sha256": "f9f18cd3de3e0a725b418c7b506315782d48e73b846b1b21b8798a4f41932d59"
+    },
+    {
+      "receipt": "window/studio-pointer/004-studio.music/studio-action.json",
+      "target": "studio.music",
+      "point": [
+        588,
+        175
+      ],
+      "client_bounds": [
+        8,
+        69,
+        880,
+        520
+      ],
+      "sha256": "526ead9545bb6c9fe2614ba9e2702c1f447a90b0828889bafad4010ba872db3d"
+    },
+    {
+      "receipt": "window/studio-pointer/005-studio.music/studio-action.json",
+      "target": "studio.music",
+      "point": [
+        588,
+        175
+      ],
+      "client_bounds": [
+        8,
+        69,
+        880,
+        520
+      ],
+      "sha256": "2cdd5105149ef68da70b13147ef76ebe2bee0ee2d6014d46a34882643dc32ba0"
+    },
+    {
+      "receipt": "window/studio-pointer/006-studio.game/studio-action.json",
+      "target": "studio.game",
+      "point": [
+        392,
+        175
+      ],
+      "client_bounds": [
+        8,
+        69,
+        880,
+        520
+      ],
+      "sha256": "9d6bdea30cf50691a12cca0ae1ee2b4773fd55101504ebd4ca0a8aa3339f9671"
+    },
+    {
+      "receipt": "window/studio-pointer/007-studio.music/studio-action.json",
+      "target": "studio.music",
+      "point": [
+        588,
+        175
+      ],
+      "client_bounds": [
+        8,
+        57,
+        880,
+        520
+      ],
+      "sha256": "4ef2a366e576892c56e1e1915816c9362d58c2006eb001522af8d338b9e5e9e5"
+    },
+    {
+      "receipt": "window/studio-pointer/008-studio.controls/studio-action.json",
+      "target": "studio.controls",
+      "point": [
+        1108,
+        117
+      ],
+      "client_bounds": [
+        8,
+        48,
+        1280,
+        720
+      ],
+      "sha256": "b62c3007769c4fc10c7b1a9e9a278821e2fb5b3fd2c01d4578036719cda58ad8"
+    },
+    {
+      "receipt": "window/studio-pointer/009-studio.music/studio-action.json",
+      "target": "studio.music",
+      "point": [
+        588,
+        175
+      ],
+      "client_bounds": [
+        8,
+        69,
+        880,
+        520
+      ],
+      "sha256": "fe489b771c997e091206a7d7ae4e7953bf2f29c301604d15ba1d96cac99af5fe"
+    },
+    {
+      "receipt": "window/studio-pointer/010-studio.controls/studio-action.json",
+      "target": "studio.controls",
+      "point": [
+        708,
+        106
+      ],
+      "client_bounds": [
+        8,
+        69,
+        880,
+        520
+      ],
+      "sha256": "a04a33ce548efd578c98c315b2396720932b49e14f9b21f32196b985cf40f0d3"
+    },
+    {
+      "receipt": "window/studio-pointer/011-studio.music/studio-action.json",
+      "target": "studio.music",
+      "point": [
+        588,
+        175
+      ],
+      "client_bounds": [
+        8,
+        69,
+        880,
+        520
+      ],
+      "sha256": "b29e63c6b74ddb56e8408fce979fd470da8017e5d692983e19d805b269904cf2"
+    },
+    {
+      "receipt": "window/studio-pointer/012-studio.music/studio-action.json",
+      "target": "studio.music",
+      "point": [
+        588,
+        175
+      ],
+      "client_bounds": [
+        8,
+        57,
+        880,
+        520
+      ],
+      "sha256": "24422e8f74cf94c5bc0326094d66893fc605c1c1c2daa4db7e51364fbc85fee5"
+    },
+    {
+      "receipt": "window/studio-pointer/013-studio.play/studio-action.json",
+      "target": "studio.play",
+      "point": [
+        306,
+        583
+      ],
+      "client_bounds": [
+        0,
+        0,
+        1024,
+        640
+      ],
+      "sha256": "53aaf84499da3dd57f0084c3138efee0b193e37766840503fffe39170d8184bc"
+    },
+    {
+      "receipt": "window/studio-pointer/014-studio.pause/studio-action.json",
+      "target": "studio.pause",
+      "point": [
+        495,
+        583
+      ],
+      "client_bounds": [
+        0,
+        0,
+        1024,
+        640
+      ],
+      "sha256": "9adaf0dffbc284db1ddd662282808f6559b67dfc1369abf232a8786d847bc888"
+    },
+    {
+      "receipt": "window/studio-pointer/015-studio.pause/studio-action.json",
+      "target": "studio.pause",
+      "point": [
+        496,
+        583
+      ],
+      "client_bounds": [
+        0,
+        0,
+        1024,
+        640
+      ],
+      "sha256": "d0947eb97bfcc09c49b308ba6be5db49a8cb452fe18417a4548918fabf4860f1"
+    },
+    {
+      "receipt": "window/studio-pointer/016-studio.stop/studio-action.json",
+      "target": "studio.stop",
+      "point": [
+        662,
+        583
+      ],
+      "client_bounds": [
+        0,
+        0,
+        1024,
+        640
+      ],
+      "sha256": "3b1178121d60edeb7fdca1c817d87615fee1ef6fdee8fbe6f302214642341c35"
+    },
+    {
+      "receipt": "window/studio-pointer/017-studio.game/studio-action.json",
+      "target": "studio.game",
+      "point": [
+        478,
+        196
+      ],
+      "client_bounds": [
+        8,
+        48,
+        1280,
+        720
+      ],
+      "sha256": "e3725c20e504a382cc0c4a4895151de146ada4e1c960500f9916bef1997fcf26"
+    },
+    {
+      "receipt": "window/studio-pointer/018-studio.controls/studio-action.json",
+      "target": "studio.controls",
+      "point": [
+        1108,
+        117
+      ],
+      "client_bounds": [
+        8,
+        48,
+        1280,
+        720
+      ],
+      "sha256": "4dc3308fc0be64347bdfc525668808e7cba89dc2a1b342b3f9ee8114a92d6237"
+    },
+    {
+      "receipt": "window/studio-pointer/019-studio.controls/studio-action.json",
+      "target": "studio.controls",
+      "point": [
+        1108,
+        117
+      ],
+      "client_bounds": [
+        8,
+        48,
+        1280,
+        720
+      ],
+      "sha256": "e1b7105c4ac3207649f450e0a77707dff3086f49242751f7fcccf30888707f9a"
+    },
+    {
+      "receipt": "window/studio-pointer/020-studio.controls/studio-action.json",
+      "target": "studio.controls",
+      "point": [
+        1108,
+        117
+      ],
+      "client_bounds": [
+        8,
+        48,
+        1280,
+        720
+      ],
+      "sha256": "b2967dd1743f8f0285b7813cfaacd1567ddabba9e5ab23299f08518abd8b7b41"
+    },
+    {
+      "receipt": "window/studio-pointer/021-studio.source/studio-action.json",
+      "target": "studio.source",
+      "point": [
+        1056,
+        196
+      ],
+      "client_bounds": [
+        8,
+        48,
+        1280,
+        720
+      ],
+      "sha256": "cae960fe75f85b5b1b1989df1b4a5c8aa89f08b9dbc0cc8d4e739bd02c77943f"
+    }
+  ],
+  "change": "Reuse existing owned Studio pointer read for three transport actions in the empty-shortcut path; no action/state/timeout criteria changed",
+  "manual_transport_left_unchanged": "T10 uses manual.start/pause/stop and the separate non-R2 layout (studio_mode::visible rejects app.manual).",
+  "native_repair_executed": false
+}
