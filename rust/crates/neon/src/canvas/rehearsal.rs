@@ -57,7 +57,18 @@ fn buttons(a: Area, m: &Panel) -> Vec<Button> {
         } else {
             "Назад  Esc"
         };
-        out.push(Button(27, 36, foot, 149, back, Normal));
+        out.push(Button(
+            27,
+            36,
+            foot,
+            149,
+            back,
+            if m.step == 1 && m.input_closing() {
+                Disabled
+            } else {
+                Normal
+            },
+        ));
     }
     let selected = |yes| if yes { Selected } else { Normal };
     let enabled = |yes| if yes { Action } else { Disabled };
@@ -102,7 +113,7 @@ fn buttons(a: Area, m: &Panel) -> Vec<Button> {
                     foot,
                     216,
                     "Проверить  Enter",
-                    enabled(m.port < m.ports.len()),
+                    enabled(m.port < m.ports.len() && !m.input_closing()),
                 ),
             ]);
         }
@@ -208,6 +219,9 @@ fn channel(value: u8) -> String {
 fn notice(m: &Panel) -> &str {
     if !m.notice.is_empty() {
         return &m.notice;
+    }
+    if m.input_closing() {
+        return crate::win::rehearsal::INPUT_CLOSING;
     }
     match m.step {
         1 if m.ports.is_empty() => "Подключите MIDI-клавиатуру и обновите список входов.",

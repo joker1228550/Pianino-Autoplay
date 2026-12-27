@@ -14,6 +14,7 @@ import struct
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 import portable_journal_soak_receipt as p
@@ -318,6 +319,48 @@ class NativeBoundaryTests(unittest.TestCase):
                 self.assertEqual((source / name).read_bytes(), originals[name])
             changed = dict(execution(), partial_journal=retained)
             with self.assertRaises(ValueError): p.execution_state(changed, PRODUCT, PRODUCT, 60)
+
+
+class ReadbackWriterTests(unittest.TestCase):
+    def test_actual_writer_emits_identical_lf_bytes_with_windows_text_translation(self):
+        value = dict(schema=p.READBACK, passed=True, actual_seconds=60.015,
+                     journal=dict(first_file=NAME, records=65), limitations=deepcopy(p.LIMITATIONS))
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            linux, windows = root / "linux.json", root / "windows.json"
+            p.write_report(linux, value)
+            real_open = Path.open
+
+            def windows_open(path, *args, **kwargs):
+                mode = args[0] if args else kwargs.get("mode", "r")
+                if "b" not in mode and kwargs.get("newline") is None:
+                    kwargs["newline"] = "\r\n"
+                return real_open(path, *args, **kwargs)
+
+            # Exercise actual text I/O with Windows' default newline behavior,
+            # including on Linux; no reader or comparison normalizes its bytes.
+            with patch.object(Path, "open", windows_open):
+                p.write_report(windows, value)
+            left, right = linux.read_bytes(), windows.read_bytes()
+            self.assertEqual(left, right)
+            self.assertNotIn(b"\r", right)
+            self.assertTrue(right.endswith(b"\n"))
+            self.assertEqual(json.loads(right), value)
+
+    def test_report_writer_keeps_failed_observations_and_changed_outcomes_distinct(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            original = root / "original-failure.json"
+            original_bytes = b'{"passed": false}\r\n'
+            original.write_bytes(original_bytes)
+            with self.assertRaises(FileExistsError):
+                p.write_report(original, dict(passed=True))
+            self.assertEqual(original.read_bytes(), original_bytes)
+            passed, failed = root / "passed.json", root / "failed.json"
+            p.write_report(passed, dict(passed=True))
+            p.write_report(failed, dict(passed=False))
+            self.assertNotEqual(passed.read_bytes(), failed.read_bytes())
+            self.assertIs(json.loads(failed.read_bytes())["passed"], False)
 
 
 class ProvenanceTests(unittest.TestCase):

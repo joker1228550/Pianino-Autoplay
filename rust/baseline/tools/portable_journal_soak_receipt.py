@@ -50,6 +50,13 @@ def digest(raw):
     return sha256(raw).hexdigest()
 
 
+def write_report(path, value):
+    """Create a readback without replacing an earlier observation."""
+    # Native Windows and detached Linux reports are compared byte for byte.
+    with Path(path).open("x", encoding="utf-8", newline="\n") as out:
+        json.dump(value, out, indent=2, allow_nan=False); out.write("\n")
+
+
 def identity(value, size):
     require(type(value) is str and re.fullmatch("[0-9a-f]{%d}" % size, value)
             and value != "0" * size, "missing exact source/archive identity")
@@ -520,8 +527,7 @@ def main():
         value = verify(args.archive, args.evidence, args.product_commit, args.controller_commit,
                        args.seconds, args.portable_sha256, args.admission)
     if args.report:
-        with args.report.open("x", encoding="utf-8") as out:
-            json.dump(value, out, indent=2, allow_nan=False); out.write("\n")
+        write_report(args.report, value)
     print(json.dumps(value, allow_nan=False))
 
 

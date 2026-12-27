@@ -23,6 +23,8 @@ pub(crate) enum Operation {
     SoundOutputs = 7,
     SoundPreparation = 8,
     SoundExport = 9,
+    Autosave = 10,
+    MidiInput = 11,
 }
 
 impl Operation {
@@ -37,6 +39,8 @@ impl Operation {
             7 => Self::SoundOutputs,
             8 => Self::SoundPreparation,
             9 => Self::SoundExport,
+            10 => Self::Autosave,
+            11 => Self::MidiInput,
             _ => return None,
         })
     }
@@ -52,6 +56,8 @@ impl Operation {
             Self::SoundOutputs => "sound-output-list",
             Self::SoundPreparation => "sound-preparation",
             Self::SoundExport => "sound-wav-export",
+            Self::Autosave => "automatic-version",
+            Self::MidiInput => "rehearsal-midi-input",
         }
     }
 
@@ -66,6 +72,8 @@ impl Operation {
             Self::SoundOutputs => "Список аудио- и MIDI-выходов",
             Self::SoundPreparation => "Подготовка звучания",
             Self::SoundExport => "Сохранение WAV",
+            Self::Autosave => "Автосохранение версии",
+            Self::MidiInput => "Вход MIDI-репетиции",
         }
     }
 }
@@ -80,6 +88,9 @@ pub(crate) enum Reason {
     Publication = 4,
     WorkerPanic = 5,
     OutputEnumeration = 6,
+    VersionWrite = 7,
+    SessionPublication = 8,
+    InputStream = 9,
 }
 
 impl Reason {
@@ -91,6 +102,9 @@ impl Reason {
             4 => Self::Publication,
             5 => Self::WorkerPanic,
             6 => Self::OutputEnumeration,
+            7 => Self::VersionWrite,
+            8 => Self::SessionPublication,
+            9 => Self::InputStream,
             _ => return None,
         })
     }
@@ -103,6 +117,9 @@ impl Reason {
             Self::Publication => "result-publication-failed",
             Self::WorkerPanic => "worker-panicked",
             Self::OutputEnumeration => "output-enumeration-failed",
+            Self::VersionWrite => "version-write-failed",
+            Self::SessionPublication => "session-publication-failed",
+            Self::InputStream => "midi-input-failed",
         }
     }
 
@@ -114,6 +131,11 @@ impl Reason {
             Self::Publication => "Не удалось применить подготовленный документ в студии.",
             Self::WorkerPanic => "Фоновая операция аварийно прервалась.",
             Self::OutputEnumeration => "Не удалось получить список аудио- и MIDI-выходов.",
+            Self::VersionWrite => "Не удалось записать автоматическую версию композиции.",
+            Self::SessionPublication => {
+                "Версия записана, но не удалось сохранить ссылку для продолжения сеанса."
+            }
+            Self::InputStream => "Не удалось открыть или завершить выбранный MIDI-вход.",
         }
     }
 }
@@ -139,7 +161,24 @@ impl Fault {
                     Reason::Preparation | Reason::Publication | Reason::WorkerPanic
                 )
             }
-            _ => self.reason != Reason::OutputEnumeration,
+            Operation::Autosave => matches!(
+                self.reason,
+                Reason::Preparation
+                    | Reason::VersionWrite
+                    | Reason::SessionPublication
+                    | Reason::WorkerPanic
+            ),
+            Operation::MidiInput => {
+                matches!(self.reason, Reason::InputStream | Reason::WorkerPanic)
+            }
+            _ => matches!(
+                self.reason,
+                Reason::ReadOrDecode
+                    | Reason::Preparation
+                    | Reason::SourceVerification
+                    | Reason::Publication
+                    | Reason::WorkerPanic
+            ),
         }
     }
 
@@ -165,6 +204,9 @@ impl Fault {
             }
             (Operation::SoundExport, Reason::Preparation) => {
                 "Не удалось подготовить WAV к сохранению."
+            }
+            (Operation::Autosave, Reason::Preparation) => {
+                "Не удалось подготовить или запустить автосохранение версии."
             }
             _ => self.reason.explanation(),
         };
@@ -665,5 +707,80 @@ mod tests {
         let sum = sha256(&sidecar[PREFIX..PREFIX + BODY]);
         sidecar[PREFIX + BODY..].copy_from_slice(&sum);
         assert!(report(&sidecar, &[&journal]).is_err());
+    }
+
+    #[test]
+    fn autosave_and_midi_failures_survive_restart_with_distinct_closed_causes() {
+        for (operation, reason, label) in [
+            (
+                Operation::Autosave,
+                Reason::Preparation,
+                "preparation-failed",
+            ),
+            (
+                Operation::Autosave,
+                Reason::VersionWrite,
+                "version-write-failed",
+            ),
+            (
+                Operation::Autosave,
+                Reason::SessionPublication,
+                "session-publication-failed",
+            ),
+            (Operation::Autosave, Reason::WorkerPanic, "worker-panicked"),
+            (
+                Operation::MidiInput,
+                Reason::InputStream,
+                "midi-input-failed",
+            ),
+            (Operation::MidiInput, Reason::WorkerPanic, "worker-panicked"),
+        ] {
+            let root = Fixture::new();
+            let fault = Fault { operation, reason };
+            let mut logger = Logger::start(root.0.clone()).unwrap();
+            assert!(logger.record_failure(fault));
+            assert!(logger.finish(Kind::Closed, Snapshot::default()));
+            let (journal, sidecar) = root.paths();
+            let report =
+                report(&fs::read(sidecar).unwrap(), &[&fs::read(journal).unwrap()]).unwrap();
+            assert_eq!(report.last, Some(fault));
+            assert!(report.text.contains(label));
+            assert_eq!(previous(&root.0), Some(fault));
+            assert!(fault.restart_message().contains(operation.title()));
+            assert!(
+                fault
+                    .restart_message()
+                    .contains("Автоматического повтора нет")
+            );
+        }
+    }
+
+    #[test]
+    fn new_fault_reasons_cannot_be_relabelled_as_document_or_sound_failures() {
+        for operation in [
+            Operation::Document,
+            Operation::Recovery,
+            Operation::SoundOutputs,
+            Operation::SoundPreparation,
+            Operation::SoundExport,
+        ] {
+            for reason in [
+                Reason::VersionWrite,
+                Reason::SessionPublication,
+                Reason::InputStream,
+            ] {
+                let fault = Fault { operation, reason };
+                assert!(!fault.valid());
+                assert_eq!(Fault::from_code(fault.code()), None);
+            }
+        }
+        for (operation, reason) in [
+            (Operation::Autosave, Reason::InputStream),
+            (Operation::MidiInput, Reason::SessionPublication),
+            (Operation::MidiInput, Reason::VersionWrite),
+            (Operation::MidiInput, Reason::Preparation),
+        ] {
+            assert!(!Fault { operation, reason }.valid());
+        }
     }
 }

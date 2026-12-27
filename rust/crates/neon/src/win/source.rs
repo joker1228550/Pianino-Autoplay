@@ -450,6 +450,7 @@ pub(super) fn read(path: &Path) -> Result<crate::notes::writing::Input, String> 
 }
 fn idle_source(app: &App) -> bool {
     !app.loading.active()
+        && !app.midi.input_active()
         && app.manual.is_none()
         && !app.state.busy()
         && !app.placement.editing()

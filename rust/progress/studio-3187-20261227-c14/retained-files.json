@@ -1,0 +1,93 @@
+{
+  "schema": "pianino.c14.retained-files.v1",
+  "files": [
+    {
+      "label": "windows-msvc-all-targets-clippy",
+      "file": "local/c14-integrated-msvc.log.gz",
+      "original_bytes": 12984,
+      "original_sha256": "e29776cb571622be0d7c445a3d6d444204ab21ec4b7ddea90538738f4bd71399"
+    },
+    {
+      "label": "linux-actual-midi-input-tests",
+      "file": "local/c14-integrated-midi.log.gz",
+      "original_bytes": 13988,
+      "original_sha256": "73f6c79804e5b83f80a4cec197975f8a31d0884f984bab8a16dc2caca38af9f2"
+    },
+    {
+      "label": "linux-actual-typed-fault-tests",
+      "file": "local/c14-fault-controls-native-bin.log.gz",
+      "original_bytes": 14191,
+      "original_sha256": "acbee317d4916e33498369dc99e4b46efcbfffb1013acd685e953d6397eff4e0"
+    },
+    {
+      "label": "original-c13-portable-journal-readback-windows.json",
+      "file": "combined-c13/journal-readback-windows.json.gz",
+      "original_bytes": 1875,
+      "original_sha256": "f8a37a80a328892189884e81a7662f554253b57ff9852df1e5e39306387b1172",
+      "crlf_count": 57
+    },
+    {
+      "label": "original-c13-portable-journal-readback-linux.json",
+      "file": "combined-c13/journal-readback-linux.json.gz",
+      "original_bytes": 1818,
+      "original_sha256": "79f67744895597d87ddef76f06234fb30a58d75a275cad6a63de4898b5e87b5e",
+      "crlf_count": 0
+    },
+    {
+      "label": "original-c13-learning-hands-check.json",
+      "file": "combined-c13/learning-hands-check.json.gz",
+      "original_bytes": 120395,
+      "original_sha256": "68b83119f0fb1ae78dbe8983af9c2892a06a04fac79c3570e8753f11e229c122"
+    },
+    {
+      "label": "original-c13-learning-hands-accessibility-client-transcript.jsonl",
+      "file": "combined-c13/learning-hands-accessibility-client-transcript.jsonl.gz",
+      "original_bytes": 844207,
+      "original_sha256": "bc2dc6809121114b87f52ee6023b52ea2a4000133c0c38b14eabda80cc749520"
+    },
+    {
+      "label": "combined-c13-summary.json",
+      "file": "combined-c13/summary.json",
+      "original_bytes": 17561,
+      "original_sha256": "9cda65110e0daf922d568a3e8a96ea08a369238230e3fbf5275c654b66b9c1da"
+    },
+    {
+      "label": "original-c13-portable-readback-log",
+      "file": "combined-c13/portable-readback-160905702580.log.gz",
+      "original_bytes": 56595,
+      "original_sha256": "eb20653aaa5e54dd487747eaa26460bdc3103ed999c5efdc0c37fc1cbf06d919"
+    },
+    {
+      "label": "linux-workspace-debug",
+      "file": "local/c14-integrated-linux-workspace.log.gz",
+      "original_bytes": 386290,
+      "original_sha256": "0493575689ffa49bc3bc9d6520ea9eb0fa73ab8877cc448cc7adac93d9015398"
+    },
+    {
+      "label": "final-windows-msvc-all-targets-clippy",
+      "file": "local/c14-final-msvc.log.gz",
+      "original_bytes": 12984,
+      "original_sha256": "6523ba52cbb948f3a3103396206efdfccafdda157e823916a607d2f1955ff787"
+    },
+    {
+      "label": "portable-soak-controls",
+      "file": "local/c14-journal-controls.log.gz",
+      "original_bytes": 142,
+      "original_sha256": "a530e371ee1a35d6ad31551b3d87654d6617e8fee3d2a3bf827c48c1a09ac00b"
+    },
+    {
+      "label": "original-windows-newline-negative-control",
+      "file": "local/pianino-c14-journal-format-red.log.gz",
+      "original_bytes": 1218,
+      "original_sha256": "330e8783c6b33df5fd1a6b82217c81043a59cc941dd69b0706ae610480a9921d"
+    },
+    {
+      "label": "actual-portable-midi-fixture-validators",
+      "file": "local/pianino-c14-fixture-validator.log.gz",
+      "original_bytes": 949,
+      "original_sha256": "2ce2ff21cfb3e051e6c99224ec50ff65dd832a464b778e705bc3f3e2fd4f584f"
+    }
+  ],
+  "full_tz_accepted": false,
+  "physical_acceptance": false
+}

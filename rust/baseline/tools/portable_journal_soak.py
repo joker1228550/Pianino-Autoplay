@@ -23,7 +23,8 @@ from diagnostic_export_window import get_window
 import recognition_window as native
 from portable_mixed_soak import Soak, execute
 from portable_journal_soak_receipt import (GITHUB_LONG_SECONDS, LIMITATIONS, MODES, SCHEMA,
-    digest, fixture_bytes, identity, producer, profile, retain_partial_journal, row, source_binding, verify)
+    digest, fixture_bytes, identity, producer, profile, retain_partial_journal, row, source_binding, verify,
+    write_report)
 
 
 class JournalPanel(native.Window):
@@ -234,8 +235,7 @@ def main():
         execute(proof, args.seconds)
         value = verify(args.archive, args.output, args.product_commit, args.controller_commit,
                        args.seconds, args.portable_sha256, args.admission)
-        with (args.output / "readback-native.json").open("x", encoding="utf-8") as out:
-            json.dump(value, out, indent=2, allow_nan=False); out.write("\n")
+        write_report(args.output / "readback-native.json", value)
     except BaseException as error:
         failure = error
         proof.evidence["passed"] = False

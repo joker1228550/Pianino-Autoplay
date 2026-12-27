@@ -39,17 +39,20 @@ class NativeResultTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 exact_pass(self.name, code, output)
 
-    def test_document_sound_and_close_inventory_covers_every_real_case(self):
+    def test_owned_worker_inventory_covers_every_real_case(self):
         # These owners must each have an isolated retained process log. A new
         # Rust test is not picked up by an exact-filter runner automatically.
         names = [name for name, _ in CASES]
         self.assertEqual(len(names), len(set(names)))
-        for module, tests in (("document/loading", "lifetime_tests"),
-                              ("sound", "lifetime_tests"),
-                              ("game/acapella/window_close", "tests")):
-            prefix = "win::" + module.replace("/", "::") + "::" + tests + "::"
-            source = ROOT / "rust/crates/neon/src/win" / (
-                module + ".rs" if tests == "tests" else module + "/lifetime_tests.rs")
+        for module, tests, filename in (
+                ("win/document/loading", "lifetime_tests", "win/document/loading/lifetime_tests.rs"),
+                ("win/sound", "lifetime_tests", "win/sound/lifetime_tests.rs"),
+                ("win/game/acapella/window_close", "tests", "win/game/acapella/window_close.rs"),
+                ("win/versions", "tests", "win/versions/tests.rs"),
+                ("win/rehearsal", "lifetime_tests", "win/rehearsal/lifetime_tests.rs"),
+                ("midi_in", "tests", "midi_in.rs")):
+            prefix = module.replace("/", "::") + "::" + tests + "::"
+            source = ROOT / "rust/crates/neon/src" / filename
             selected = [(name, ignored) for name, ignored in CASES if name.startswith(prefix)]
             functions = re.findall(r"#\[test\]\s*fn\s+(\w+)\s*\(", source.read_text("utf-8"))
             self.assertTrue(functions, "no ordinary owner tests discovered: " + module)

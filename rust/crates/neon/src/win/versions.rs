@@ -3,6 +3,7 @@
 use super::*;
 pub use crate::recovery::view::{Action, Panel};
 use crate::{
+    diagnostics::faults::{Fault, Operation, Reason as FaultReason},
     notes::{Book, writing::Input},
     recovery::{Entry, Reason, Store, checkpoint},
 };
@@ -17,6 +18,8 @@ use std::{
 pub(super) const TIMER: usize = 6;
 pub(super) const CI_CONTROL: u32 = 0x8167;
 pub(crate) const TEXT_ENTRY: usize = 0x1420;
+const WRITING: &str = "Автосохранение ещё выполняется. Дождитесь завершения и повторите действие.";
+const CLOSING: &str = "Завершаем автосохранение перед закрытием…";
 
 struct Checkpoint {
     entry: Entry,
@@ -67,6 +70,8 @@ pub struct History {
     saved: usize,
     guard: checkpoint::Guard,
     hold: Option<Arc<Hold>>,
+    failure: Option<Fault>,
+    close_after_drain: bool,
 }
 impl History {
     pub(super) fn new(ci: bool) -> Self {
@@ -92,6 +97,8 @@ impl History {
             saved: 0,
             guard: checkpoint::Guard::default(),
             hold: ci.then(|| Arc::new(Hold::default())),
+            failure: None,
+            close_after_drain: false,
         }
     }
     pub(super) fn reset(&mut self) {
@@ -127,6 +134,31 @@ impl History {
     }
     pub(super) fn busy(&self) -> bool {
         self.worker.is_some() || self.idle.is_some()
+    }
+    fn poll(&mut self) -> bool {
+        // A callback may observe completion, but may never wait for a live
+        // disk owner. Explicit writes and close use the same admission rule.
+        if self.worker.as_ref().is_some_and(|w| w.thread.is_finished()) {
+            self.finish()
+        } else {
+            false
+        }
+    }
+    fn request_window_close(&mut self, ordinary: bool) -> bool {
+        if ordinary {
+            self.close_after_drain = self.worker.is_some();
+        }
+        self.worker.is_some()
+    }
+    pub(super) fn take_window_close(&mut self) -> bool {
+        self.worker.is_none() && std::mem::take(&mut self.close_after_drain)
+    }
+    fn failed(&mut self, reason: FaultReason, message: String) {
+        self.failure = Some(Fault {
+            operation: Operation::Autosave,
+            reason,
+        });
+        self.warning = Some(message);
     }
     pub(super) fn metric(&self, k: usize) -> isize {
         let p = self.panel.as_ref();
@@ -164,21 +196,26 @@ impl History {
             if let Some(hold) = &self.hold {
                 hold.release();
             }
-            let result = worker
-                .thread
-                .join()
-                .unwrap_or_else(|_| Err("Не удалось завершить автосохранение".into()));
-            if !self.guard.accepts(worker.stamp) {
-                return false;
-            }
-            self.warning = match result {
-                Ok(checkpoint) => {
+            let result = worker.thread.join();
+            let current = self.guard.accepts(worker.stamp);
+            match result {
+                Ok(Ok(checkpoint)) if current => {
                     self.saved += 1;
-                    self.pin_checkpoint(checkpoint).err()
+                    match self.pin_checkpoint(checkpoint) {
+                        Ok(()) => self.warning = None,
+                        Err(error) => self.failed(FaultReason::SessionPublication, error),
+                    }
                 }
-                Err(error) => Some(error),
-            };
-            return self.warning.is_none();
+                Ok(Ok(_)) => return false,
+                Ok(Err(error)) => self.failed(FaultReason::VersionWrite, error),
+                Err(_) => self.failed(
+                    FaultReason::WorkerPanic,
+                    "Не удалось завершить автосохранение".into(),
+                ),
+            }
+            // A changed document revokes publication, never the actual
+            // failure of the old operation. Do not lose its durable cause.
+            return current && self.warning.is_none();
         }
         false
     }
@@ -206,6 +243,45 @@ impl History {
         }
         Ok(())
     }
+}
+
+impl Drop for History {
+    fn drop(&mut self) {
+        // Normal App shutdown drains and logs first, outside the message
+        // pump. This fallback still retains the sole write owner if startup
+        // or a future caller drops History without that outer path.
+        self.finish();
+    }
+}
+
+fn retain_failure(app: &mut App) {
+    if let Some(fault) = app.history.failure.take()
+        && let Some(logger) = app.diagnostic.as_mut()
+    {
+        logger.record_failure(fault);
+    }
+}
+
+fn poll(app: &mut App) -> bool {
+    let saved = app.history.poll();
+    retain_failure(app);
+    saved
+}
+
+fn ready(app: &mut App) -> Result<(), String> {
+    poll(app);
+    if app.history.worker.is_some() {
+        Err(WRITING.into())
+    } else {
+        Ok(())
+    }
+}
+
+pub(super) fn drain_on_shutdown(app: &mut App) {
+    // Only the post-pump owner calls this potentially blocking boundary.
+    // The writer has no GUI dependency and owns its captured immutable bytes.
+    app.history.finish();
+    retain_failure(app);
 }
 
 #[cfg(test)]
@@ -280,7 +356,7 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         return;
     }
     if app.history.worker.is_some() {
-        if app.history.finish() {
+        if poll(app) {
             notice_bridge::emit(
                 hwnd,
                 app,
@@ -292,6 +368,11 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
             );
         }
         invalidate(hwnd);
+    }
+    // The outer window proc replays the whole ordinary WM_CLOSE outside
+    // every App/UIA borrow, including the dirty-document confirmation.
+    if app.history.close_after_drain {
+        return;
     }
     if !app.book.dirty() {
         app.history.idle = None;
@@ -349,7 +430,8 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
                 return;
             }
             Err(e) => {
-                app.history.warning = Some(e);
+                app.history.failed(FaultReason::Preparation, e);
+                retain_failure(app);
                 invalidate(hwnd);
             }
         }
@@ -367,7 +449,7 @@ pub(super) fn protect(app: &mut App, reason: Reason) -> Result<(), String> {
     {
         return Ok(());
     }
-    app.history.finish();
+    ready(app)?;
     let data = app.book.recovery_bytes()?;
     let result = app.history.store()?.put(&data, reason, &title(app));
     match result {
@@ -429,7 +511,30 @@ fn mark_session(app: &mut App, reason: Reason, entry: &Entry) -> Result<(), Stri
 /// Return true to keep the window open. Even with a full disk an explicit
 /// discard is possible. Cancel is the default in both dialogs.
 pub(super) fn close(hwnd: Handle, app: &mut App) -> bool {
-    app.history.finish();
+    poll(app);
+    if app.history.request_window_close(!update_owner::closing()) {
+        let h = &mut app.history;
+        if !h.timer {
+            // SAFETY: the timer belongs to this UI-thread HWND and has no
+            // callback. A timer failure keeps the owner and window intact.
+            h.timer = unsafe { SetTimer(hwnd, TIMER, 250, 0) != 0 };
+        }
+        let message = if h.timer {
+            CLOSING
+        } else {
+            "Автосохранение ещё выполняется. Повторите закрытие после его завершения."
+        };
+        notice_bridge::emit(
+            hwnd,
+            app,
+            pianino_neon::notifications::Event::new(
+                pianino_neon::notifications::Category::Warnings,
+                "Версии",
+                message,
+            ),
+        );
+        return true;
+    }
     let dirty = app.book.dirty();
     if dirty && !app.ci {
         source::stop(app);
@@ -496,7 +601,18 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     {
         return;
     }
-    app.history.finish();
+    if let Err(message) = ready(app) {
+        notice_bridge::emit(
+            hwnd,
+            app,
+            pianino_neon::notifications::Event::new(
+                pianino_neon::notifications::Category::Warnings,
+                "Версии",
+                message,
+            ),
+        );
+        return;
+    }
     let list = app.history.store().and_then(Store::list);
     let error = list
         .as_ref()
@@ -585,7 +701,7 @@ fn act(hwnd: Handle, app: &mut App, action: Action) -> Result<(), String> {
             if name.is_empty() {
                 return Err("Введите название версии".into());
             }
-            app.history.finish();
+            ready(app)?;
             let bytes = app.book.recovery_bytes()?;
             let store = app.history.store()?;
             let entry = store.put(&bytes, Reason::Manual, &name)?;
@@ -604,7 +720,7 @@ fn act(hwnd: Handle, app: &mut App, action: Action) -> Result<(), String> {
         Action::NameField => {}
         Action::Row(i) => panel.select(i),
         Action::Refresh => {
-            app.history.finish();
+            ready(app)?;
             let rows = app.history.store()?.list()?;
             let panel = app.history.panel.as_mut().unwrap();
             panel.replace_rows(rows, None);

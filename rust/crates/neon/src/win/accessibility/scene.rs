@@ -2033,6 +2033,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "rehearsal" => {
             if let Some((bounds, label)) = b.layout.accessible_rehearsal_back(&app.midi) {
                 let mut node = Node::button("rehearsal.back", label, bounds);
+                node.enabled = app.midi.back_available(app.midi.accessibility_owner());
                 node.help = if app.midi.returns_to_search() {
                     "Вернуться к тому же запросу и выбранному результату поиска."
                 } else {

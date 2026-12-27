@@ -69,6 +69,8 @@ impl Fixture {
             saved: 0,
             guard: checkpoint::Guard::default(),
             hold: None,
+            failure: None,
+            close_after_drain: false,
         };
         Self {
             root,
@@ -163,4 +165,261 @@ fn versions_nested_resume_rejects_stale_back_reopened_owner_and_name_draft() {
         Some("Не потерять имя")
     );
     assert!(fixture.history.resume.is_none());
+}
+
+fn wait_for_writer(history: &History) {
+    let until = Instant::now() + Duration::from_secs(5);
+    while history
+        .worker
+        .as_ref()
+        .is_some_and(|w| !w.thread.is_finished())
+    {
+        assert!(
+            Instant::now() < until,
+            "bounded version worker did not finish"
+        );
+        std::thread::yield_now();
+    }
+}
+
+struct Release(Option<std::sync::mpsc::Sender<()>>);
+impl Release {
+    fn release(&mut self) {
+        if let Some(sender) = self.0.take() {
+            let _ = sender.send(());
+        }
+    }
+}
+impl Drop for Release {
+    fn drop(&mut self) {
+        self.release();
+    }
+}
+
+#[test]
+fn versions_write_owner_survives_pending_poll_and_user_close_until_join() {
+    let mut fixture = Fixture::new();
+    let bytes = Book::read(
+        &fixture.root.join("owned-original.mid"),
+        include_bytes!("../../../../../fixtures/neon-etude.mid"),
+    )
+    .unwrap()
+    .recovery_bytes()
+    .unwrap();
+    let store = fixture.history.store().unwrap().clone();
+    let session = fixture.history.session.clone();
+    let stamp = fixture.history.guard.stamp();
+    let (started, arrived) = std::sync::mpsc::channel();
+    let (release, wait) = std::sync::mpsc::channel();
+    fixture.history.worker = Some(Write {
+        stamp,
+        thread: std::thread::spawn(move || {
+            let entry = store.put(&bytes, Reason::Idle, "Проверка завершения")?;
+            started.send(entry.clone()).unwrap();
+            wait.recv_timeout(Duration::from_secs(5)).unwrap();
+            Ok(Checkpoint {
+                entry,
+                session,
+                link: None,
+                pending: false,
+            })
+        }),
+    });
+    // Release is dropped before Fixture even if an assertion fails.
+    let mut release = Release(Some(release));
+    let entry = arrived.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(fixture.history.store().unwrap().load(&entry).is_ok());
+    for _ in 0..3 {
+        assert!(!fixture.history.poll());
+        assert!(fixture.history.worker.is_some());
+        assert_eq!(fixture.history.saved, 0);
+        assert!(fixture.history.request_window_close(true));
+        assert!(fixture.history.request_window_close(false));
+        assert!(!fixture.history.take_window_close());
+    }
+    release.release();
+    wait_for_writer(&fixture.history);
+    assert!(fixture.history.poll());
+    assert!(fixture.history.worker.is_none());
+    assert_eq!(fixture.history.saved, 1);
+    assert!(fixture.history.failure.is_none());
+    assert!(!fixture.history.request_window_close(false));
+    assert!(fixture.history.take_window_close());
+    assert!(!fixture.history.take_window_close());
+    assert!(!fixture.history.poll());
+    assert_eq!(fixture.history.saved, 1);
+}
+
+#[test]
+fn versions_stale_failed_write_retains_error_without_replacing_the_session() {
+    let mut fixture = Fixture::new();
+    let before = fs::read(fixture.directory.join("studio.pns")).unwrap();
+    let blocked = fixture.root.join("occupied-version-directory");
+    fs::write(&blocked, b"unrelated file survives").unwrap();
+    let store = Store::new(blocked.clone());
+    let source = fixture.root.join("owned-original.mid");
+    let original = fs::read(&source).unwrap();
+    let bytes = Book::read(&source, &original)
+        .unwrap()
+        .recovery_bytes()
+        .unwrap();
+    fixture.history.worker = Some(Write {
+        stamp: fixture.history.guard.stamp(),
+        thread: std::thread::spawn(move || {
+            store
+                .put(&bytes, Reason::Idle, "Несохранённая версия")
+                .map(|entry| Checkpoint {
+                    entry,
+                    session: None,
+                    link: None,
+                    pending: false,
+                })
+        }),
+    });
+    fixture.history.guard.changed();
+    wait_for_writer(&fixture.history);
+    assert!(!fixture.history.poll());
+    assert_eq!(fixture.history.saved, 0);
+    assert!(fixture.history.warning.is_some());
+    assert_eq!(
+        fixture.history.failure.take(),
+        Some(Fault {
+            operation: Operation::Autosave,
+            reason: FaultReason::VersionWrite,
+        })
+    );
+    assert!(!fixture.history.poll());
+    assert!(fixture.history.failure.is_none());
+    assert_eq!(
+        fs::read(fixture.directory.join("studio.pns")).unwrap(),
+        before
+    );
+    assert_eq!(fs::read(&source).unwrap(), original);
+    assert_eq!(fs::read(blocked).unwrap(), b"unrelated file survives");
+}
+
+#[test]
+fn versions_shutdown_retains_panicked_writer_once_even_after_document_change() {
+    let mut fixture = Fixture::new();
+    let before = fs::read(fixture.directory.join("studio.pns")).unwrap();
+    fixture.history.worker = Some(Write {
+        stamp: fixture.history.guard.stamp(),
+        thread: std::thread::spawn(|| panic!("controlled version owner failure")),
+    });
+    fixture.history.guard.changed();
+    // The same blocking boundary is used only by post-pump shutdown and Drop.
+    assert!(!fixture.history.finish());
+    assert!(fixture.history.worker.is_none());
+    assert_eq!(
+        fixture.history.failure.take(),
+        Some(Fault {
+            operation: Operation::Autosave,
+            reason: FaultReason::WorkerPanic,
+        })
+    );
+    assert!(!fixture.history.finish());
+    assert!(fixture.history.failure.is_none());
+    assert_eq!(
+        fs::read(fixture.directory.join("studio.pns")).unwrap(),
+        before
+    );
+}
+
+#[test]
+fn versions_drop_waits_for_the_actual_writer_to_finish_its_file() {
+    let fixture = Fixture::new();
+    let store = fixture.history.store().unwrap().clone();
+    let source = fixture.root.join("owned-original.mid");
+    let bytes = Book::read(&source, &fs::read(&source).unwrap())
+        .unwrap()
+        .recovery_bytes()
+        .unwrap();
+    let mut history = History::new(true);
+    let (release, wait) = std::sync::mpsc::channel();
+    let (started, entered) = std::sync::mpsc::channel();
+    let (finished, done) = std::sync::mpsc::channel();
+    let (published, result) = std::sync::mpsc::channel();
+    history.worker = Some(Write {
+        stamp: history.guard.stamp(),
+        thread: std::thread::spawn(move || {
+            wait.recv_timeout(Duration::from_secs(5)).unwrap();
+            let entry = store.put(&bytes, Reason::Idle, "Завершение владельца")?;
+            published.send(entry.clone()).unwrap();
+            Ok(Checkpoint {
+                entry,
+                session: None,
+                link: None,
+                pending: false,
+            })
+        }),
+    });
+    let closing = std::thread::spawn(move || {
+        started.send(()).unwrap();
+        drop(history);
+        finished.send(()).unwrap();
+    });
+    let mut release = Release(Some(release));
+    entered.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(
+        matches!(
+            done.recv_timeout(Duration::from_millis(100)),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+        ),
+        "History was dropped while its disk owner was still held"
+    );
+    release.release();
+    done.recv_timeout(Duration::from_secs(5)).unwrap();
+    closing.join().unwrap();
+    let entry = result.try_recv().unwrap();
+    assert!(fixture.history.store().unwrap().load(&entry).is_ok());
+}
+
+#[test]
+fn versions_session_failure_keeps_written_copy_and_reports_the_distinct_stage() {
+    let mut fixture = Fixture::new();
+    let session_path = fixture.directory.join("studio.pns");
+    fs::write(&session_path, b"damaged existing session").unwrap();
+    let broken = crate::session::Store::open(fixture.directory.clone());
+    assert!(broken.is_err());
+    fixture.history.session = Some(broken.clone());
+    let original = fs::read(fixture.root.join("owned-original.mid")).unwrap();
+    let bytes = Book::read(&fixture.root.join("owned-original.mid"), &original)
+        .unwrap()
+        .recovery_bytes()
+        .unwrap();
+    let store = fixture.history.store().unwrap().clone();
+    let entry = store
+        .put(&bytes, Reason::Idle, "Сохранённая копия")
+        .unwrap();
+    let retained = entry.clone();
+    fixture.history.worker = Some(Write {
+        stamp: fixture.history.guard.stamp(),
+        thread: std::thread::spawn(move || {
+            Ok(Checkpoint {
+                entry,
+                session: Some(broken),
+                link: None,
+                pending: false,
+            })
+        }),
+    });
+    wait_for_writer(&fixture.history);
+    assert!(!fixture.history.poll());
+    assert_eq!(fixture.history.saved, 1);
+    assert_eq!(
+        fixture.history.failure.take(),
+        Some(Fault {
+            operation: Operation::Autosave,
+            reason: FaultReason::SessionPublication,
+        })
+    );
+    assert_eq!(
+        fixture.history.store().unwrap().load(&retained).unwrap(),
+        bytes
+    );
+    assert_eq!(fs::read(session_path).unwrap(), b"damaged existing session");
+    assert_eq!(
+        fs::read(fixture.root.join("owned-original.mid")).unwrap(),
+        original
+    );
 }

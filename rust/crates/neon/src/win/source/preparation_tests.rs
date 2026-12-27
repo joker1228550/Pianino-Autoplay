@@ -147,7 +147,14 @@ fn prepared_assist_keeps_one_payload_through_small_stack_finish_and_exchange() {
         take
     }
 
-    let project = Project::new(include_bytes!("../../../../../fixtures/neon-etude.mid")).unwrap();
+    // The measured profile owns the 61-key Virtual Piano layout. This basic
+    // chord fixture keeps every assigned pitch within that same production map.
+    let encoded = include_str!("../../../../../fixtures/owner-assist-chords.hex").trim();
+    let data: Vec<u8> = (0..encoded.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&encoded[i..i + 2], 16).unwrap())
+        .collect();
+    let project = Project::new(&data).unwrap();
     let original = project.bytes().to_vec();
     for (fixed, speed) in [(true, 85), (false, 70)] {
         let options = || StartupTraining {

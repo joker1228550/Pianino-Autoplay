@@ -988,7 +988,7 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
             if !workspace::enabled(app, *action) {
                 return ffi::NOT_ENABLED;
             }
-            app.workspace.focus = Some(*action);
+            workspace::learning::change_focus(app, *action);
         }
         Command::Manual(key) => {
             if app.manual.is_none() || !matches!(*key, 4 | 5) {

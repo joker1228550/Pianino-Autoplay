@@ -1,6 +1,7 @@
 //! Explicit local MIDI sessions. Device confirmation is separate from the
 //! take. No background listener, output MIDI device, or keyboard injection.
 use super::*;
+use crate::diagnostics::faults::{Fault, Operation, Reason};
 use crate::midi_in::{self, Event, Input, Port};
 use pianino_midi::{
     Song, project_file,
@@ -11,6 +12,8 @@ use std::time::{Duration, Instant};
 const TIMER: usize = 3;
 const COUNT: Duration = Duration::from_secs(3);
 const MAX_TIME: u64 = 4 * 3600 * RATE as u64;
+pub(crate) const INPUT_CLOSING: &str =
+    "MIDI-вход закрывается. Дождитесь завершения перед новым подключением.";
 
 #[derive(Default)]
 pub struct Panel {
@@ -41,6 +44,8 @@ pub struct Panel {
     sha: [u8; 32],
     test: bool,
     discard: bool,
+    input_failure: Option<Fault>,
+    close_window_after_input: bool,
     // Search is a reversible visit, not a new shortcut editor. Keep this
     // optional owner off App's native stack, including its undo history.
     return_search: Option<Box<sc::Editor>>,
@@ -88,6 +93,20 @@ impl Panel {
         self.input.is_some()
     }
 
+    pub(crate) fn input_closing(&self) -> bool {
+        self.input.as_ref().is_some_and(Input::stopping)
+    }
+
+    fn input_failed(&mut self, failure: &midi_in::Failure) {
+        self.input_failure = Some(Fault {
+            operation: Operation::MidiInput,
+            reason: match failure {
+                midi_in::Failure::Input(_) => Reason::InputStream,
+                midi_in::Failure::Panicked => Reason::WorkerPanic,
+            },
+        });
+    }
+
     pub(crate) fn returns_to_search(&self) -> bool {
         self.return_search.is_some()
     }
@@ -97,7 +116,7 @@ impl Panel {
     }
 
     pub(super) fn back_available(&self, owner: u64) -> bool {
-        self.step == 1 && self.visit == owner
+        self.step == 1 && self.visit == owner && !self.input_active()
     }
 
     fn retain_search(&mut self, editor: &mut Option<sc::Editor>) -> bool {
@@ -141,6 +160,9 @@ impl Panel {
         }
     }
     fn monitor(&mut self) -> Result<(), String> {
+        if self.input_active() {
+            return Err(INPUT_CLOSING.into());
+        }
         if self.ports.get(self.port).is_none() {
             return Err("Подключите клавиатуру и нажмите «Обновить»".into());
         }
@@ -155,6 +177,9 @@ impl Panel {
         Ok(())
     }
     fn start(&mut self) -> Result<(), String> {
+        if self.input_closing() {
+            return Err(INPUT_CLOSING.into());
+        }
         if !self.verified {
             return Err("Сначала сыграйте контрольную ноту на выбранном канале".into());
         }
@@ -244,16 +269,94 @@ impl Panel {
         }
         Ok(true)
     }
-    fn poll(&mut self) -> Result<bool, String> {
-        let mut change = self.advance(Instant::now())?;
-        for _ in 0..2048 {
+    fn drain_input(&mut self) -> Result<bool, String> {
+        let mut change = false;
+        // One start anchor and at most the bounded callback queue. Stop
+        // revokes its route first, so this also drains the complete prefix
+        // accepted immediately before focus loss or ordinary window close.
+        for _ in 0..2050 {
             let Some(input) = &mut self.input else { break };
-            match input.poll()? {
+            let event = match input.poll() {
+                Ok(event) => event,
+                Err(failure) => {
+                    self.input_failed(&failure);
+                    return Err(failure.message().into());
+                }
+            };
+            match event {
                 Some(Event::Started(t)) => self.driver = Some(t),
                 Some(Event::Data { ms, bytes }) => change |= self.accept(ms, bytes)?,
                 None => break,
             }
         }
+        Ok(change)
+    }
+
+    fn poll_input_closed(&mut self) -> bool {
+        if !self.input_closing() {
+            return false;
+        }
+        let Some(result) = self.input.as_mut().and_then(Input::poll_closed) else {
+            return false;
+        };
+        self.input = None;
+        if let Err(failure) = result {
+            self.input_failed(&failure);
+            self.append_notice(failure.message());
+        }
+        true
+    }
+
+    fn append_notice(&mut self, message: &str) {
+        if self.notice.is_empty() {
+            self.notice = message.into();
+        } else if !self.notice.contains(message) {
+            self.notice.push_str(" · ");
+            self.notice.push_str(message);
+        }
+    }
+
+    fn request_window_close(&mut self, ordinary: bool) -> bool {
+        let pending = self.input_active();
+        if ordinary {
+            self.close_window_after_input = pending;
+        }
+        pending
+    }
+
+    fn window_close_ready(&mut self) -> bool {
+        !self.input_active() && std::mem::take(&mut self.close_window_after_input)
+    }
+
+    fn drain_on_shutdown(&mut self, song: &Song) {
+        if matches!(self.step, 2 | 3) {
+            self.finish(song, Some("Запись остановлена при закрытии".into()));
+        }
+        if let Some(mut input) = self.input.take()
+            && let Some(Err(failure)) = input.stop_and_join()
+        {
+            self.input_failed(&failure);
+            self.append_notice(failure.message());
+        }
+        self.close_window_after_input = false;
+    }
+
+    fn timer_failed(&mut self, song: &Song) {
+        self.stop_listening();
+        let message = "Не удалось включить таймер MIDI";
+        if self.step == 4 {
+            self.append_notice(message);
+        } else {
+            self.finish(song, Some(message.into()));
+        }
+    }
+
+    fn poll(&mut self) -> Result<bool, String> {
+        let mut change = if self.input_closing() {
+            self.poll_input_closed()
+        } else {
+            self.advance(Instant::now())? | self.drain_input()?
+        };
         if let Some(p) = &self.player {
             let state = p.read().0;
             if self.paused != (state == Phase::Paused) {
@@ -279,7 +382,9 @@ impl Panel {
     }
     fn setup(&mut self) {
         self.stop_listening();
-        self.input = None;
+        if let Some(input) = &mut self.input {
+            input.stop();
+        }
         self.origin = None;
         self.count = 0;
         self.step = 1;
@@ -291,22 +396,31 @@ impl Panel {
         self.restored = false;
     }
     fn finish(&mut self, song: &Song, reason: Option<String>) {
-        self.input = None;
+        if let Some(input) = &mut self.input {
+            input.stop();
+        }
+        let failure = self.drain_input().err();
         self.verified = false;
         self.count = 0;
         let origin = self.origin.take();
         let Some(take) = self.take.as_mut() else {
             self.step = 1;
             self.notice = reason.unwrap_or_default();
+            if let Some(failure) = failure {
+                self.append_notice(&failure);
+            }
             return;
         };
         if let Some(start) = origin {
             self.elapsed = self.elapsed.max(frames(start.elapsed())).min(MAX_TIME);
         }
-        take.finish(self.elapsed, reason.is_some());
+        take.finish(self.elapsed, reason.is_some() || failure.is_some());
         self.matched = matched(song, take);
         self.step = 4;
         self.notice = reason.unwrap_or_default();
+        if let Some(failure) = failure {
+            self.append_notice(&failure);
+        }
     }
     fn unsaved(&self) -> bool {
         self.step == 4 && !self.saved && self.take.as_ref().is_some_and(|t| t.attacks() != 0)
@@ -378,18 +492,13 @@ fn schedule(hwnd: Handle, p: &mut Panel, song: &Song) {
     // SAFETY: this timer belongs to the current window only. Playback and
     // MIDI timestamps both come from their own clocks, not timer frequency.
     unsafe {
-        if p.step == 3
+        if p.input_active()
+            || p.step == 3
             || (p.step == 2 && (p.input.is_some() || p.origin.is_some()))
             || p.listening != 0
         {
             if SetTimer(hwnd, TIMER, 16, 0) == 0 {
-                p.stop_listening();
-                let msg = "Не удалось включить таймер MIDI".to_owned();
-                if p.step == 4 {
-                    p.notice = msg;
-                } else {
-                    p.finish(song, Some(msg));
-                }
+                p.timer_failed(song);
             }
         } else {
             KillTimer(hwnd, TIMER);
@@ -407,6 +516,7 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
     if !matches!(p.step, 2 | 3) {
         schedule(hwnd, p, song);
     }
+    report_input_failure(app);
     invalidate(hwnd);
 }
 
@@ -418,22 +528,69 @@ pub(super) fn interrupt(hwnd: Handle, app: &mut App, why: &str) {
         p.finish(song, Some(why.into()));
     }
     schedule(hwnd, p, song);
+    report_input_failure(app);
     invalidate(hwnd);
 }
 
+fn report_input_failure(app: &mut App) {
+    if let Some(fault) = app.midi.input_failure.take() {
+        if let Some(logger) = app.diagnostic.as_mut() {
+            logger.record_failure(fault);
+        }
+        app.hud_error = Some(app.midi.notice.clone());
+    }
+}
+
+pub(super) fn busy(app: &App) -> bool {
+    app.midi.input_active()
+}
+
+/// Poll from ordinary owner-thread messages too. A failed timer must keep
+/// the input owned without preventing a later explicit retry or close.
+pub(super) fn poll_completed(app: &mut App) -> bool {
+    let changed = app.midi.poll_input_closed();
+    report_input_failure(app);
+    changed
+}
+
+pub(super) fn window_close_ready(app: &mut App) -> bool {
+    app.midi.window_close_ready()
+}
+
+pub(super) fn drain_on_shutdown(app: &mut App) {
+    app.midi.drain_on_shutdown(app.book.project.original());
+    report_input_failure(app);
+}
+
 pub(super) fn guard_close(hwnd: Handle, app: &mut App) -> bool {
+    poll_completed(app);
     interrupt(hwnd, app, "Запись остановлена при закрытии");
     if app.midi.unsaved() && !app.ci {
+        app.midi.close_window_after_input = false;
         app.midi.notice = format!(
             "{}     ·     Esc дважды   Отказаться",
             app.keys.caption(sc::MIDI, 0x53, "Сохранить дубль")
         );
         return true;
     }
+    if app.midi.request_window_close(!update_owner::closing()) {
+        app.midi.append_notice(INPUT_CLOSING);
+        return true;
+    }
     false
 }
 
 pub(super) fn open(hwnd: Handle, app: &mut App) {
+    poll_completed(app);
+    if app.midi.input_active() || app.midi.unsaved() {
+        app.midi.notice = if app.midi.input_active() {
+            INPUT_CLOSING.into()
+        } else {
+            "Сначала сохраните дубль или отмените его".into()
+        };
+        invalidate(hwnd);
+        return;
+    }
     if app.player.midi_output().is_some() && app.player.read().0.busy() {
         app.hud_error = Some("Остановите MIDI-выход перед приёмом с клавиатуры".into());
         invalidate(hwnd);
@@ -521,9 +678,13 @@ fn command_inner(
     bank: &std::sync::Arc<Bank>,
     volume: u8,
 ) -> Result<(), String> {
+    if p.close_window_after_input {
+        return Err("Окно закрывается после завершения MIDI-входа".into());
+    }
     let abandon = std::mem::take(&mut p.discard);
     p.notice.clear();
     match (p.step, key) {
+        (1, 27) if p.input_active() => return Err(INPUT_CLOSING.into()),
         (1, 27) => p.step = 0,
         (1, 0x74) => p.scan(),
         (1, 0x25 | 0x27) if !p.ports.is_empty() => {
@@ -570,6 +731,7 @@ fn command_inner(
     Ok(())
 }
 pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
+    poll_completed(app);
     if app.midi.step == 1
         && key == 13
         && app.player.midi_output().is_some()
@@ -585,9 +747,10 @@ pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
         p.notice = e;
     }
     schedule(hwnd, p, song);
+    report_input_failure(app);
     invalidate(hwnd);
-    if p.step == 0 {
-        if let Some(editor) = p.returned_search()
+    if app.midi.step == 0 {
+        if let Some(editor) = app.midi.returned_search()
             && app.preferences.is_none()
         {
             app.preferences = Some(editor);
@@ -669,15 +832,18 @@ impl Panel {
 }
 
 #[cfg(test)]
+mod lifetime_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     static NEXT_FOLDER: AtomicUsize = AtomicUsize::new(0);
 
-    struct TakeFolder(PathBuf);
+    pub(super) struct TakeFolder(pub(super) PathBuf);
     impl TakeFolder {
-        fn new() -> Self {
+        pub(super) fn new() -> Self {
             let path = std::env::temp_dir().join(format!(
                 "pianino-rehearsal-takes-{}-{}",
                 std::process::id(),
@@ -701,7 +867,7 @@ mod tests {
         take
     }
 
-    fn bank() -> std::sync::Arc<Bank> {
+    pub(super) fn bank() -> std::sync::Arc<Bank> {
         let mut bytes = b"PNPIANO1".to_vec();
         bytes.extend(44_100_i32.to_le_bytes());
         bytes.extend(66_i32.to_le_bytes());

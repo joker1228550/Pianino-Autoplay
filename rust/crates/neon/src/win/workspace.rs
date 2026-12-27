@@ -541,8 +541,7 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
         );
         return;
     }
-    learning::remember_focus(app);
-    app.workspace.focus = Some(a);
+    learning::change_focus(app, a);
     app.hud_error = None;
     if a != Action::More {
         app.workspace.more = false;

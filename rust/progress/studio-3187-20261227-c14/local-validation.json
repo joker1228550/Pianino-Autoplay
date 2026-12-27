@@ -1,0 +1,34 @@
+{
+  "schema": "pianino.c14.local-validation.v1",
+  "base_remote_product": "84db3bf8fefd76d33680e92db18f437ea26bad03",
+  "combined_local_product": "5dcdd8d700af8fceda65f5c61fa5b8178376020b",
+  "combined_rust_crates_tree": "2fe2278c6d80bfc7f179e65e9c22d388ee8ae248",
+  "combined_baseline_tools_tree": "4cdb8f14fdbf3740b999bb229995a3a3fc6247cc",
+  "linux_workspace": {
+    "source_local_commit": "00ea99b7ec3aba4a53e7d614e37ee66b09eaa25c",
+    "crates_tree": "1a2a4e1eed3b3a0e3a7c4765aa604325ed77f7e6",
+    "command": "cargo test --offline --frozen --workspace",
+    "exit_code": 0,
+    "groups": 54,
+    "passed": 3475,
+    "failed": 0,
+    "ignored": 86
+  },
+  "windows_crosscheck": {
+    "command": "cargo clippy --offline --frozen -p pianino-neon --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+    "exit_code": 0,
+    "native_execution": false
+  },
+  "controls": {
+    "input_actual_linux": 7,
+    "fault_actual_linux": 9,
+    "lifecycle_reader": 5,
+    "learning_hands_reader": 11,
+    "portable_soak_readers": 43
+  },
+  "required_native_inventory": 46,
+  "windows_native_c14_completed": false,
+  "physical_acceptance": false,
+  "full_tz_accepted": false,
+  "retained_files": "retained-files.json"
+}

@@ -112,7 +112,8 @@ mod legacy_timing_settings;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod midi_import_settings;
-#[cfg(windows)]
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod midi_in;
 #[cfg(any(windows, test))]
 mod model;

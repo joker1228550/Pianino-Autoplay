@@ -1,0 +1,588 @@
+{
+  "schema": "pianino.c13.combined-native.summary.v1",
+  "source_commit": "84db3bf8fefd76d33680e92db18f437ea26bad03",
+  "source_tree": "0ff0e68650200598813452a53f4733475c01c094",
+  "producer_run": 52038418671,
+  "producer_attempt": 1,
+  "run_status": "completed",
+  "run_conclusion": "failure",
+  "workflow": ".github/workflows/pianino-c9.yml",
+  "full_job_inventory": {
+    "expected": 31,
+    "observed": 31,
+    "success": 25,
+    "failure": 6,
+    "in_progress": 0,
+    "jobs": [
+      {
+        "id": 160901217747,
+        "name": "native-lifetimes",
+        "status": "completed",
+        "conclusion": "failure",
+        "failed_steps": [
+          "Run every C8 owned close and shutdown case in an isolated native process"
+        ]
+      },
+      {
+        "id": 160901218022,
+        "name": "lint (windows-2022)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160901218048,
+        "name": "native-build",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160901218067,
+        "name": "lint (ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160901218075,
+        "name": "workspace-tests (windows-2022)",
+        "status": "completed",
+        "conclusion": "failure",
+        "failed_steps": [
+          "Workspace debug tests"
+        ]
+      },
+      {
+        "id": 160901218113,
+        "name": "workspace-tests (ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160902014279,
+        "name": "native-portable",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160902014286,
+        "name": "native-local",
+        "status": "completed",
+        "conclusion": "failure",
+        "failed_steps": [
+          "Exercise per-note hand assignment and exact lesson owner controls"
+        ]
+      },
+      {
+        "id": 160903190215,
+        "name": "lifetime-readback",
+        "status": "completed",
+        "conclusion": "failure",
+        "failed_steps": [
+          "Read all C8 isolated cases and exact native bytes on Linux"
+        ]
+      },
+      {
+        "id": 160903927551,
+        "name": "local-readback (playlist, playlist_accessibility_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927571,
+        "name": "local-readback (metadata-details, metadata_details_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927590,
+        "name": "local-readback (learning-hands, learning_hands_receipt.py)",
+        "status": "completed",
+        "conclusion": "failure",
+        "failed_steps": [
+          "Read retained native ownership, geometry and source bytes independently",
+          "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+        ]
+      },
+      {
+        "id": 160903927605,
+        "name": "local-readback (notifications, notifications_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927620,
+        "name": "local-readback (import, r2_import_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927634,
+        "name": "local-readback (legacy-accessibility, legacy_accessibility_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927641,
+        "name": "local-readback (search-rehearsal, search_rehearsal_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927642,
+        "name": "local-readback (settings, r2_settings_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927656,
+        "name": "local-readback (score-fragment, score_fragment_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927659,
+        "name": "local-readback (vocal-library, vocal_library_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927676,
+        "name": "local-readback (versions-resume, versions_resume_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927691,
+        "name": "local-readback (motion, motion_accessibility_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927736,
+        "name": "local-readback (personal-assist, r2_personal_assist_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927749,
+        "name": "local-readback (learning-review, learning_review_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927763,
+        "name": "local-readback (cover-details, cover_details_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927768,
+        "name": "local-readback (duplicate-groups, duplicate_groups_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927780,
+        "name": "local-readback (vocal-draft-exit, vocal_draft_exit_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927787,
+        "name": "local-readback (library-context, library_context_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927814,
+        "name": "local-readback (transfer-operation, transfer_operation_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927900,
+        "name": "local-readback (score-parts, score_parts_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160903927912,
+        "name": "local-readback (hud-preferences, hud_preferences_receipt.py)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": []
+      },
+      {
+        "id": 160905702580,
+        "name": "portable-readback",
+        "status": "completed",
+        "conclusion": "failure",
+        "failed_steps": [
+          "Independently read the exact one-minute journal smoke without promoting T24"
+        ]
+      }
+    ]
+  },
+  "separate_signed_models": {
+    "run": 52038418642,
+    "status": "completed",
+    "conclusion": "success",
+    "source_commit": "84db3bf8fefd76d33680e92db18f437ea26bad03",
+    "jobs": [
+      {
+        "id": 160901217671,
+        "name": "focused",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 160904330407,
+        "name": "readback",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "success": 2,
+    "failure": 0,
+    "included_in_c13_job_total": false
+  },
+  "workspace_observations": {
+    "windows": {
+      "debug": {
+        "observed_groups": 32,
+        "passed": 2737,
+        "failed": 3,
+        "ignored": 71
+      },
+      "debug_completed_whole_workspace": false,
+      "release_executed": false
+    },
+    "linux": {
+      "debug": {
+        "observed_groups": 54,
+        "passed": 3464,
+        "failed": 0,
+        "ignored": 86
+      },
+      "release": {
+        "observed_groups": 54,
+        "passed": 3464,
+        "failed": 0,
+        "ignored": 86
+      },
+      "debug_completed_whole_workspace": true,
+      "release_executed": true
+    }
+  },
+  "native_local": {
+    "job_id": 160902014286,
+    "passed_routes": 20,
+    "failed_routes": 1,
+    "failure": "P03 keyboard lost its actual selected-note focus: settings-returned",
+    "execution_completed": true,
+    "routes": [
+      {
+        "route": "playlist",
+        "reader": "playlist_accessibility_receipt.py",
+        "job_id": 160903927551,
+        "conclusion": "success"
+      },
+      {
+        "route": "metadata-details",
+        "reader": "metadata_details_receipt.py",
+        "job_id": 160903927571,
+        "conclusion": "success"
+      },
+      {
+        "route": "learning-hands",
+        "reader": "learning_hands_receipt.py",
+        "job_id": 160903927590,
+        "conclusion": "failure"
+      },
+      {
+        "route": "notifications",
+        "reader": "notifications_receipt.py",
+        "job_id": 160903927605,
+        "conclusion": "success"
+      },
+      {
+        "route": "import",
+        "reader": "r2_import_receipt.py",
+        "job_id": 160903927620,
+        "conclusion": "success"
+      },
+      {
+        "route": "legacy-accessibility",
+        "reader": "legacy_accessibility_receipt.py",
+        "job_id": 160903927634,
+        "conclusion": "success"
+      },
+      {
+        "route": "search-rehearsal",
+        "reader": "search_rehearsal_receipt.py",
+        "job_id": 160903927641,
+        "conclusion": "success"
+      },
+      {
+        "route": "settings",
+        "reader": "r2_settings_receipt.py",
+        "job_id": 160903927642,
+        "conclusion": "success"
+      },
+      {
+        "route": "score-fragment",
+        "reader": "score_fragment_receipt.py",
+        "job_id": 160903927656,
+        "conclusion": "success"
+      },
+      {
+        "route": "vocal-library",
+        "reader": "vocal_library_receipt.py",
+        "job_id": 160903927659,
+        "conclusion": "success"
+      },
+      {
+        "route": "versions-resume",
+        "reader": "versions_resume_receipt.py",
+        "job_id": 160903927676,
+        "conclusion": "success"
+      },
+      {
+        "route": "motion",
+        "reader": "motion_accessibility_receipt.py",
+        "job_id": 160903927691,
+        "conclusion": "success"
+      },
+      {
+        "route": "personal-assist",
+        "reader": "r2_personal_assist_receipt.py",
+        "job_id": 160903927736,
+        "conclusion": "success"
+      },
+      {
+        "route": "learning-review",
+        "reader": "learning_review_receipt.py",
+        "job_id": 160903927749,
+        "conclusion": "success"
+      },
+      {
+        "route": "cover-details",
+        "reader": "cover_details_receipt.py",
+        "job_id": 160903927763,
+        "conclusion": "success"
+      },
+      {
+        "route": "duplicate-groups",
+        "reader": "duplicate_groups_receipt.py",
+        "job_id": 160903927768,
+        "conclusion": "success"
+      },
+      {
+        "route": "vocal-draft-exit",
+        "reader": "vocal_draft_exit_receipt.py",
+        "job_id": 160903927780,
+        "conclusion": "success"
+      },
+      {
+        "route": "library-context",
+        "reader": "library_context_receipt.py",
+        "job_id": 160903927787,
+        "conclusion": "success"
+      },
+      {
+        "route": "transfer-operation",
+        "reader": "transfer_operation_receipt.py",
+        "job_id": 160903927814,
+        "conclusion": "success"
+      },
+      {
+        "route": "score-parts",
+        "reader": "score_parts_receipt.py",
+        "job_id": 160903927900,
+        "conclusion": "success"
+      },
+      {
+        "route": "hud-preferences",
+        "reader": "hud_preferences_receipt.py",
+        "job_id": 160903927912,
+        "conclusion": "success"
+      }
+    ]
+  },
+  "native_lifetimes": {
+    "job_id": 160901217747,
+    "c8": {
+      "cases": 26,
+      "completed": true,
+      "passed_cases": 24,
+      "failed_cases": 2,
+      "failure_cases": [
+        "win::sound::lifetime_tests::published_wav_survives_late_cancel_and_is_reported_saved_once",
+        "win::sound::lifetime_tests::published_wav_preserves_timer_failure_and_success_as_separate_facts"
+      ]
+    },
+    "recognition": {
+      "cases": 10,
+      "passed_cases": 10,
+      "failed_cases": 0
+    }
+  },
+  "portable": {
+    "run": 52038418671,
+    "attempt": 1,
+    "source": "84db3bf8fefd76d33680e92db18f437ea26bad03",
+    "tree": "0ff0e68650200598813452a53f4733475c01c094",
+    "artifact": 17948190337,
+    "artifact_bytes": 102420789,
+    "artifact_sha256": "4b80d3b51d2d1f4cd04ce44e963ed9f2807ca702c34d25364ebc345bdb75a7da",
+    "portable_bytes": 30992617,
+    "portable_sha256": "0320603fc71fb0c3f047ea4d5ecdc265223c5374d1bc9959840797d75db39530",
+    "exe_bytes": 14238720,
+    "exe_sha256": "05836c56afb7cab9198b00d8b27f72fe04d9c3f5efe94b30239023c64128c78a",
+    "native_passed": true,
+    "journal_passed": true,
+    "journal_elapsed_ms": 60015,
+    "journal_resources": {
+      "warmup_cycles": 3,
+      "baseline": {
+        "private_bytes": 52723712,
+        "working_set_bytes": 72593408,
+        "handles": 268,
+        "gdi": 78,
+        "user_objects": 15
+      },
+      "final": {
+        "private_bytes": 52662272,
+        "working_set_bytes": 72556544,
+        "handles": 268,
+        "gdi": 78,
+        "user_objects": 15
+      },
+      "private_growth": -0.0011653200745804849,
+      "private_growth_within_10_percent": true,
+      "handle_medians_not_increased": true,
+      "measured_process_cpu_seconds": 0.1875
+    }
+  },
+  "long_soak_admission": {
+    "admissible": false,
+    "reason": "portable-readback job is failure; original cmp failure is retained and no 21000-second run was dispatched",
+    "native_build_job": {
+      "id": 160901218048,
+      "conclusion": "success"
+    },
+    "native_portable_job": {
+      "id": 160902014279,
+      "conclusion": "success"
+    },
+    "portable_readback_job": {
+      "id": 160905702580,
+      "conclusion": "failure"
+    },
+    "candidate_inputs_for_identity_only": {
+      "producer_run": "52038418671",
+      "producer_attempt": "1",
+      "source_commit": "84db3bf8fefd76d33680e92db18f437ea26bad03",
+      "artifact_id": "17948190337",
+      "portable_sha256": "0320603fc71fb0c3f047ea4d5ecdc265223c5374d1bc9959840797d75db39530"
+    }
+  },
+  "portable_readback_difference": {
+    "failed_step": "Independently read the exact one-minute journal smoke without promoting T24",
+    "verify_passed": true,
+    "cmp_passed": false,
+    "exact_difference": "57 CRLF line endings in the original Windows report versus LF in the original Linux report",
+    "parsed_objects_equal": true,
+    "equal_after_crlf_to_lf_comparison_only": true,
+    "originals_modified": false,
+    "reports": {
+      "windows": {
+        "file": "compared-json/journal-readback-windows.json",
+        "bytes": 1875,
+        "sha256": "f8a37a80a328892189884e81a7662f554253b57ff9852df1e5e39306387b1172",
+        "crlf_count": 57,
+        "gzip": "compared-json/journal-readback-windows.json.gz"
+      },
+      "linux": {
+        "file": "compared-json/journal-readback-linux.json",
+        "bytes": 1818,
+        "sha256": "79f67744895597d87ddef76f06234fb30a58d75a275cad6a63de4898b5e87b5e",
+        "crlf_count": 0,
+        "gzip": "compared-json/journal-readback-linux.json.gz"
+      }
+    }
+  },
+  "original_logs": [
+    {
+      "file": "learning-hands-readback-160903927590.log",
+      "bytes": 22240,
+      "sha256": "4b8527c14f83dce7ad23591f21ae2fe2acfed271a6c736c9199e252862938347",
+      "gzip": "learning-hands-readback-160903927590.log.gz"
+    },
+    {
+      "file": "native-lifetimes-160901217747.log",
+      "bytes": 33433,
+      "sha256": "7fccb86a9e010ad0bffaf7ab2cf647448aebc6dcf49f2ae7dca3043faae4d424",
+      "gzip": "native-lifetimes-160901217747.log.gz"
+    },
+    {
+      "file": "native-local-160902014286.log",
+      "bytes": 91929,
+      "sha256": "f6d86698b33ba6d775673355682222541eb430361566419f9499f4f8a5fafa69",
+      "gzip": "native-local-160902014286.log.gz"
+    },
+    {
+      "file": "native-portable-160902014279.log",
+      "bytes": 782947,
+      "sha256": "253f710b79a8bf7b1d183073109c0c8795be55354a1f249052abff8dcad99d3b",
+      "gzip": "native-portable-160902014279.log.gz"
+    },
+    {
+      "file": "portable-readback-160905702580.log",
+      "bytes": 56595,
+      "sha256": "eb20653aaa5e54dd487747eaa26460bdc3103ed999c5efdc0c37fc1cbf06d919",
+      "gzip": "portable-readback-160905702580.log.gz"
+    },
+    {
+      "file": "workspace-linux-160901218113.log",
+      "bytes": 1070273,
+      "sha256": "84dea53d5a866665292faa8189b999bb3306f4fa5fc07ea8d75295d298a36817",
+      "gzip": "workspace-linux-160901218113.log.gz"
+    },
+    {
+      "file": "workspace-windows-160901218075.log",
+      "bytes": 434059,
+      "sha256": "09b10ccc591c104c1df8a5dd9244eeba426a9074e294f7785b50470165f0dd74",
+      "gzip": "workspace-windows-160901218075.log.gz"
+    }
+  ],
+  "preservation": {
+    "large_artifact_zips_stay_outside_git": true,
+    "scope": "original raw logs, original artifacts and exact compared reports; C14 fixes do not relabel C13 failures"
+  },
+  "full_T24_accepted": false,
+  "production_acceptance": false
+}

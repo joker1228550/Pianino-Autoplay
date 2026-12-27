@@ -208,15 +208,42 @@ fn remember_fragment(app: &mut App) {
     }
 }
 
-pub(super) fn remember_focus(app: &mut App) {
-    if learning_visible(app)
-        && let Some(Action::Learning(control)) =
-            accessibility::focused_workspace_action().or(app.workspace.focus)
-        && let Some(training) = &app.practice
+fn focus_context(app: &App) -> (Option<u64>, Option<Action>) {
+    let owner = app
+        .practice
+        .as_ref()
+        .filter(|_| learning_visible(app))
+        .map(|training| training.reviews.owner);
+    (owner, accessibility::focused_workspace_action())
+}
+
+fn remember_focus_for(state: &mut State, owner: Option<u64>, semantic: Option<Action>) {
+    if let Some(owner) = owner
+        && let Some(Action::Learning(control)) = semantic.or(state.focus)
+        && control != Control::Back
     {
-        app.workspace.learning_focus =
-            Some((training.reviews.owner, app.workspace.learning_tab, control));
+        // Back owns real keyboard focus while selected, but leaving the view
+        // must return to its last content control rather than to that exit.
+        state.learning_focus = Some((owner, state.learning_tab, control));
     }
+}
+
+pub(super) fn remember_focus(app: &mut App) {
+    let (owner, semantic) = focus_context(app);
+    remember_focus_for(&mut app.workspace, owner, semantic);
+}
+
+fn change_focus_for(state: &mut State, next: Action, owner: Option<u64>, semantic: Option<Action>) {
+    remember_focus_for(state, owner, semantic);
+    state.focus = Some(next);
+}
+
+pub(crate) fn change_focus(app: &mut App, next: Action) {
+    // UIA may send SetFocus on a navigation control before Invoke. Capture
+    // the current content at that first boundary, before either focus owner
+    // changes; Invoke can safely pass through the same transition again.
+    let (owner, semantic) = focus_context(app);
+    change_focus_for(&mut app.workspace, next, owner, semantic);
 }
 
 /// Restore the original take before calling this. Moving its Desk out of the
@@ -782,3 +809,6 @@ pub(super) fn note_key(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isi
     }
     true
 }
+
+#[cfg(test)]
+mod focus_tests;

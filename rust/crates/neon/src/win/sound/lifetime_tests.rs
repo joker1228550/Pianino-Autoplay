@@ -305,8 +305,10 @@ fn published_wav_preserves_timer_failure_and_success_as_separate_facts() {
 fn published_wav(timer_failure: bool) {
     let directory = Directory::new();
     let source = directory.0.join("source.mid");
+    // One quarter-note C4 at 96 ticks per quarter. The production preview
+    // rejects a note-off at the same tick as its note-on before any WAV exists.
     let score =
-        b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x0c\0\x90\x3c\x50\0\x80\x3c\0\0\xff\x2f\0";
+        b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x0c\0\x90\x3c\x50\x60\x80\x3c\0\0\xff\x2f\0";
     fs::write(&source, score).unwrap();
     let path = directory.0.join("saved.wav");
     let output = path.clone();

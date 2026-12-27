@@ -733,18 +733,23 @@ fn manual_diagnostics_status() -> Option<crate::diagnostics::Status> {
 fn finish_diagnostics(hwnd: Handle, kind: crate::diagnostics::Kind) {
     APP.with(|slot| {
         if let Some(app) = slot.borrow_mut().as_mut() {
-            // Every call is outside the message callback/pump. Join the
-            // document and sound workers before the terminal snapshot so a late fault
-            // reaches both the numeric flag and the typed fault sidecar.
-            // No private text is stored. AppOwner keeps its idempotent drain.
-            document::drain_on_shutdown(app);
-            sound::drain_on_shutdown(app);
-            let snapshot = diagnostic_snapshot(hwnd, app);
-            if let Some(logger) = app.diagnostic.take() {
-                let _ = logger.finish(kind, snapshot);
-            }
+            finish_app_diagnostics(hwnd, app, kind);
         }
     });
+}
+
+fn finish_app_diagnostics(hwnd: Handle, app: &mut App, kind: crate::diagnostics::Kind) {
+    // Only after the message callback/pump has unwound. Retain late worker
+    // faults before the final snapshot and join the journal as well as the
+    // product workers. AppOwner repeats this idempotently on an early exit.
+    document::drain_on_shutdown(app);
+    sound::drain_on_shutdown(app);
+    versions::drain_on_shutdown(app);
+    rehearsal::drain_on_shutdown(app);
+    let snapshot = diagnostic_snapshot(hwnd, app);
+    if let Some(logger) = app.diagnostic.take() {
+        let _ = logger.finish(kind, snapshot);
+    }
 }
 
 fn invalidate(hwnd: Handle) {
@@ -775,6 +780,7 @@ fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
             .as_ref()
             .is_some_and(|panel| panel.blocks_update())
         || sound::busy(app)
+        || rehearsal::busy(app)
         || app.import.as_ref().is_some_and(|panel| panel.busy())
         || recognition::busy(owner)
         || model_manager::busy()
@@ -1252,6 +1258,9 @@ fn app_layout(hwnd: Handle, app: &App) -> canvas::Layout {
     client_layout(hwnd).with_app(app)
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    if rehearsal::poll_completed(app) {
+        invalidate(hwnd);
+    }
     if workspace::fragment::captured_route(hwnd, app, msg, wp, lp) {
         return Some(0);
     }
@@ -2388,6 +2397,33 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
             return window_proc(hwnd, 0x10, 0, 0);
         }
     }
+    if msg == 0x113 && wp == versions::TIMER && !update_owner::closing() {
+        let ready = APP.with(|slot| {
+            slot.try_borrow_mut().ok().is_some_and(|mut owner| {
+                owner
+                    .as_mut()
+                    .is_some_and(|app| app.history.take_window_close())
+            })
+        });
+        if ready {
+            return window_proc(hwnd, 0x10, 0, 0);
+        }
+    }
+    // MIDI cancellation revokes admission immediately but retains the port
+    // owner until its worker actually exits. A completed ordinary close
+    // resumes through every normal guard, outside the App and UIA borrows.
+    // Check all dispatched messages so a failed MIDI timer cannot consume
+    // the next explicit user close or leave its completed intent stranded.
+    if !update_owner::closing() {
+        let ready = APP.with(|slot| {
+            slot.try_borrow_mut()
+                .ok()
+                .is_some_and(|mut owner| owner.as_mut().is_some_and(rehearsal::window_close_ready))
+        });
+        if ready {
+            return window_proc(hwnd, 0x10, 0, 0);
+        }
+    }
     reply.unwrap_or_else(|| unsafe { DefWindowProcW(hwnd, msg, wp, lp) })
 }
 
@@ -2445,14 +2481,17 @@ pub fn launch() -> Result<(), String> {
             browser_window::close_all();
             let owned = APP.with(|slot| slot.replace(None));
             if let Some(mut app) = owned {
-                document::drain_on_shutdown(&mut app);
-                sound::drain_on_shutdown(&mut app);
                 data::drain_on_shutdown(&mut app);
                 music::legacy::drain_on_shutdown(&mut app);
                 music::drain_on_shutdown(&mut app);
                 if let Some(t) = &mut app.practice {
                     t.close_history();
                 }
+                // Normally finish_diagnostics already consumed the logger.
+                // If an unexpected owner exit bypassed it, retain every late
+                // fault and join the journal before App is dropped. There is
+                // no live window requirement for this fallback snapshot.
+                finish_app_diagnostics(0, &mut app, crate::diagnostics::Kind::LoopFailed);
                 // Complete critical persistence drains before dropping App.
                 // Device-worker teardown remains bounded by its own Drop;
                 // Setup separately waits for actual Studio/Job termination.
