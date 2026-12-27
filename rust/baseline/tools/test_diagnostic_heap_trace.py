@@ -37,7 +37,8 @@ def fixture():
         rows.append(dict(kind="stack", pid=77, tid=9, qpc=stamp,
                          frames=[2010 if freed else 1010, 3000]))
         blocks.append(dict(address=address, size=size, freed=freed,
-                           before_qpc=stamp-1, after_qpc=stamp+1))
+                           before_qpc=stamp-1, after_qpc=stamp+1,
+                           allocation_tag=29 if freed else 11))
     rows.append(dict(kind="free", pid=77, tid=9, qpc=140, heap=30, address=403, frames=[]))
     complete = dict(kind="complete", events=8, heap_events=4, stack_events=3, metadata_events=1)
     ready = dict(phase="ready", pid=77, tid=9, frequency=10_000_000,
@@ -110,6 +111,19 @@ class HeapReceiptTests(unittest.TestCase):
         result = calibration(decode_records(records, 77), ready, allocated)
         self.assertEqual(result["retained_bytes"], 20482)
         self.assertEqual(result["freed_allocations"], 1)
+        self.assertTrue(result["allocation_tags_observed"])
+
+    def test_calibration_requires_observed_allocation_tags_and_distinct_extents(self):
+        for tag in (None, 0, 29, 11.0, True):
+            records, ready, allocated = fixture()
+            allocated["blocks"][0]["allocation_tag"] = tag
+            with self.assertRaisesRegex(ValueError, "allocation oracle differs"):
+                calibration(decode_records(records, 77), ready, allocated)
+        for extent in ([1000, 1100], [1050, 1150], [1099, 2100]):
+            records, ready, allocated = fixture()
+            ready["released_extent"] = extent
+            with self.assertRaisesRegex(ValueError, "extents overlap"):
+                calibration(decode_records(records, 77), ready, allocated)
 
     def test_native_helper_transcript_binds_ready_allocated_and_released_in_order(self):
         _, ready, allocated = fixture()

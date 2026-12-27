@@ -106,8 +106,8 @@ impl Fixture {
     fn assert_selection(&self, selected: u64, focus: Action, page: usize) {
         assert_eq!(self.deck.selected(), Some(selected), "selected composition");
         assert_eq!(self.deck.focus, focus, "keyboard focus");
-        // At the standard 880 x 520 client size the actual canvas shows five
-        // rows per page, and derives the visible page from this same cursor.
+        // These transport fixtures use a five-row page independently of the
+        // canvas size, and derive the page from the same selected cursor.
         assert_eq!(self.deck.cursor / 5, page, "visible queue page");
     }
 
@@ -125,6 +125,222 @@ impl Drop for Fixture {
         self.deck.drain();
         let _ = std::fs::remove_dir_all(&self.directory);
     }
+}
+
+fn library_selection(fixture: &mut Fixture, selected: &[u64]) -> (Library, View) {
+    let mut library = Library::open(fixture.directory.clone()).unwrap();
+    library
+        .add(
+            (1_u64..=12)
+                .map(|id| {
+                    (
+                        fixture.directory.join(format!("{id}.mid")),
+                        pianino_midi::project_file::sha256(&id.to_le_bytes()),
+                    )
+                })
+                .collect(),
+        )
+        .unwrap();
+    let mut view = View::default();
+    view.filter(&library, None);
+    view.set_mark(1, false);
+    for &id in selected {
+        view.set_mark(id, true);
+    }
+    fixture.deck.enter();
+    fixture.deck.library_selection = LibrarySelection::capture(&library, &view);
+    (library, view)
+}
+
+#[test]
+fn library_selection_empty_choice_disables_additions_without_queue_or_library_writes() {
+    let mut fixture = Fixture::new();
+    let (library, view) = library_selection(&mut fixture, &[]);
+    let queue_before = std::fs::read(fixture.directory.join("queue.pnq")).unwrap();
+    let library_before = std::fs::read(fixture.directory.join("music.pnlib")).unwrap();
+    assert_eq!(fixture.deck.library_selection_count(), 0);
+    for action in [Insert, Append] {
+        assert!(!fixture.deck.enabled_in_library(&library, action));
+        assert!(
+            fixture
+                .deck
+                .add_library_selection(&library, &view, action == Insert, 4)
+                .is_err()
+        );
+    }
+    assert_eq!(
+        std::fs::read(fixture.directory.join("queue.pnq")).unwrap(),
+        queue_before
+    );
+    assert_eq!(
+        std::fs::read(fixture.directory.join("music.pnlib")).unwrap(),
+        library_before
+    );
+    assert_eq!(fixture.deck.ownership.starts, 0);
+}
+
+#[test]
+fn library_selection_append_is_durable_deduplicated_and_does_not_start_or_move_the_queue_cursor() {
+    let mut fixture = Fixture::new();
+    let (library, view) = library_selection(&mut fixture, &[10, 11]);
+    let library_before = std::fs::read(fixture.directory.join("music.pnlib")).unwrap();
+    let mut initial = fixture.deck.queue.clone();
+    initial.items.truncate(8);
+    fixture.deck.save(initial).unwrap();
+    fixture.deck.select(6);
+    fixture.deck.focus = Append;
+    let before = (
+        fixture.deck.phase,
+        fixture.deck.position,
+        fixture.deck.queue.current,
+        fixture.deck.selected(),
+        fixture.deck.ownership.starts,
+        view.ids(),
+    );
+    assert_eq!(
+        fixture
+            .deck
+            .add_library_selection(&library, &view, false, 4)
+            .unwrap(),
+        2
+    );
+    assert_eq!(
+        fixture
+            .deck
+            .queue
+            .items
+            .iter()
+            .map(|item| item.id)
+            .collect::<Vec<_>>(),
+        [1, 2, 3, 4, 5, 6, 7, 8, 10, 11]
+    );
+    assert_eq!(
+        (
+            fixture.deck.phase,
+            fixture.deck.position,
+            fixture.deck.queue.current,
+            fixture.deck.selected(),
+            fixture.deck.ownership.starts,
+            view.ids()
+        ),
+        before
+    );
+    assert_eq!(fixture.deck.focus, Append);
+    assert!(fixture.deck.active.is_none() && !fixture.deck.pending_play());
+    let saved = std::fs::read(fixture.directory.join("queue.pnq")).unwrap();
+    assert_eq!(
+        fixture
+            .deck
+            .add_library_selection(&library, &view, false, 4)
+            .unwrap(),
+        0
+    );
+    assert_eq!(
+        std::fs::read(fixture.directory.join("queue.pnq")).unwrap(),
+        saved
+    );
+    let (_, reopened) = Store::open(fixture.directory.clone()).unwrap();
+    assert_eq!(reopened, fixture.deck.queue);
+    assert_eq!(
+        std::fs::read(fixture.directory.join("music.pnlib")).unwrap(),
+        library_before
+    );
+}
+
+#[test]
+fn library_selection_insert_preserves_paused_output_selected_identity_and_saved_shuffle_order() {
+    let mut fixture = Fixture::new();
+    let (library, view) = library_selection(&mut fixture, &[10, 11]);
+    fixture.deck.queue.set_speed(10, 105).unwrap();
+    fixture.start(fixture.prepared(2, 0));
+    fixture.observe_player(Phase::Playing);
+    assert!(fixture.deck.request_pause());
+    fixture.observe_player(Phase::Paused);
+    fixture.deck.position = fixture.deck.active.as_ref().unwrap().read().1;
+    fixture.deck.select(7);
+    fixture.deck.scroll_to(4, 4);
+    let playing = fixture.deck.active.as_ref().unwrap().read();
+    let starts = fixture.deck.ownership.starts;
+    let paused = fixture.deck.access(Pause).unwrap();
+    assert_eq!(
+        fixture
+            .deck
+            .add_library_selection(&library, &view, true, 4)
+            .unwrap(),
+        2
+    );
+    assert_eq!(
+        fixture
+            .deck
+            .queue
+            .items
+            .iter()
+            .map(|item| item.id)
+            .collect::<Vec<_>>(),
+        [1, 2, 10, 11, 3, 4, 5, 6, 7, 8, 9, 12]
+    );
+    assert_eq!(fixture.deck.selected(), Some(8));
+    assert_eq!(fixture.deck.focus, Row(fixture.deck.at(8)));
+    assert_eq!(fixture.deck.queue.items[fixture.deck.first(4)].id, 5);
+    assert_eq!(fixture.deck.queue.current, Some(2));
+    assert_eq!(fixture.deck.active.as_ref().unwrap().read(), playing);
+    assert_eq!(fixture.deck.ownership.starts, starts);
+    assert_eq!(fixture.deck.resolve(&paused), Ok(Pause));
+    assert_eq!(fixture.deck.queue.items[fixture.deck.at(10)].speed, 105);
+    let mut shuffled = fixture.deck.queue.clone();
+    shuffled.toggle_shuffle(7);
+    fixture.deck.save(shuffled).unwrap();
+    fixture
+        .deck
+        .add_library_selection(&library, &view, true, 4)
+        .unwrap();
+    let mut restored = fixture.deck.queue.clone();
+    restored.toggle_shuffle(0);
+    assert_eq!(
+        restored
+            .items
+            .iter()
+            .map(|item| item.id)
+            .collect::<Vec<_>>(),
+        [1, 2, 10, 11, 3, 4, 5, 6, 7, 8, 9, 12]
+    );
+}
+
+#[test]
+fn library_selection_refuses_changed_marks_revision_and_external_library_without_queue_mutation() {
+    let mut fixture = Fixture::new();
+    let (library, mut view) = library_selection(&mut fixture, &[10, 11]);
+    let before = std::fs::read(fixture.directory.join("queue.pnq")).unwrap();
+    view.set_mark(12, true);
+    assert!(
+        fixture
+            .deck
+            .add_library_selection(&library, &view, true, 4)
+            .is_err()
+    );
+    view.set_mark(12, false);
+    let mut external = Library::open(fixture.directory.clone()).unwrap();
+    external.rename(10, "Changed in another window").unwrap();
+    assert!(
+        fixture
+            .deck
+            .add_library_selection(&library, &view, false, 4)
+            .is_err()
+    );
+    assert!(!fixture.deck.enabled_in_library(&external, Append));
+    assert_eq!(
+        std::fs::read(fixture.directory.join("queue.pnq")).unwrap(),
+        before
+    );
+    assert_eq!(fixture.deck.ownership.starts, 0);
+    let insert = fixture.deck.access(Insert).unwrap();
+    let append = fixture.deck.access(Append).unwrap();
+    fixture.deck.queue.current = Some(3);
+    assert_eq!(fixture.deck.resolve(&insert), Err(AccessError::Unavailable));
+    assert_eq!(fixture.deck.resolve(&append), Ok(Append));
+    fixture.deck.leave().unwrap();
+    fixture.deck.enter();
+    assert_eq!(fixture.deck.resolve(&append), Err(AccessError::Unavailable));
 }
 
 #[test]

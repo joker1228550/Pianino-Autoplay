@@ -1,0 +1,14 @@
+{
+  "schema": "pianino.c25.learning-caption.failure-snapshot-analysis.v1",
+  "source_commit": "e459ed43dfc9d2da931ec6a8138caa3af219e4c0",
+  "snapshot_sha256": "966c3ba257f25de079a362b62713add09e44ced6f34bb2012116a6a063995229",
+  "snapshot_command": 256,
+  "prepared_screen_contract": true,
+  "native_execution_completed": false,
+  "original_failure": "AssertionError: timeout: earned-learning-prepared",
+  "reported_caption": "Finished",
+  "portable_accepted": false,
+  "full_tz_accepted": false,
+  "recorded_hits": 0,
+  "transport_phase_directly_measured": false
+}

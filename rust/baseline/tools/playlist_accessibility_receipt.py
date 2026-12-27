@@ -19,7 +19,7 @@ from r2_personal_assist_inputs import (BANK_SHA256, CI_BANK_FIXTURE, CORRUPT_MID
     VARIANT_TITLE, fixture_bytes, variant_bytes)
 from attempt_review_receipt import vlq
 
-SCHEMA = "pianino.playlist-accessibility.native.v2"
+SCHEMA = "pianino.playlist-accessibility.native.v3"
 FLAGS = (*PERSONAL_FLAGS, "narrator_manual", "physical_monitor_dpi")
 METRICS = (0, 43, 70, 286, 315, 316, 979, 981, *range(210, 228))
 LEGACY_METRICS = (600, 601, 602, 603, 604, 607, 609, 617, 618, 619, 620, 621, 622)
@@ -27,18 +27,18 @@ LEGACY_FILES = ("native.manifest", "migration-map.v1", legacy_fixture.ARCHIVE)
 RATE, VARIANT_SECONDS = 44100, 240
 VARIANT_SHA256 = "0300b9c1961beca3e0a7013cccb2db7d2b51dfba3ac9442ea53afabf96138b62"
 STEPS = ("playlist-home", "playlist-library", "playlist-studio", "library", "library-two",
-    "library-appended", "queue-ready", "selected-second", "selected-first", "playing-first",
+    "queue-empty", "queue-appended", "queue-duplicate", "queue-ready", "selected-second", "selected-first", "playing-first",
     "paused-second", "speed-up", "repeat-one", "saved-options", "queue-wide", "queue-closed",
     "reopened", "reselected", "stale-refused", "queue-compact", "resumed-second",
     "playing-hidden", "hidden-actions", "legacy-opened", "legacy-refreshed", "legacy-returned",
     "hidden-returned", "playing-returned", "paused-return", "stopped", "final-library", "final-studio",
     "closing-library", "closing-ready", "closing-playing", "closing-hidden")
-CONTROLS = ("back", "previous", "next", "play", "pause", "stop", "remove", "repeat", "shuffle", "slower", "faster")
-TEXTS = ("summary", "transport", "position", "notice")
+CONTROLS = ("back", "previous", "next", "play", "pause", "stop", "remove", "repeat", "shuffle", "slower", "faster", "insert", "append")
+TEXTS = ("summary", "transport", "position", "notice", "library-selection")
 CAPTURES = {"playlist-wide-1366x768.png": ("queue-wide", (1366, 768)),
             "playlist-compact-880x520.png": ("queue-compact", (880, 520))}
 FILES = ("focused-inputs.json", "original.mid", "variant.mid", "corrupt.mid", "skill-initial.json",
-    "library-before.pnlib", "library-after.pnlib", "queue-selected.pnq", "queue-saved.pnq",
+    "library-before.pnlib", "library-after.pnlib", "queue-appended.pnq", "queue-duplicated.pnq", "queue-selected.pnq", "queue-saved.pnq",
     "queue-reopened.pnq", "queue-stopped.pnq", "queue-before-close.pnq", "queue-window-closed.pnq",
     "source-after.mid", "variant-after.mid", "skill-after.json", legacy_fixture.FIXTURE_NAME,
     *("legacy-" + phase + "-" + name for phase in ("before", "after") for name in LEGACY_FILES))
@@ -63,8 +63,10 @@ ACTIONS = (
     ("open-manager", "invoke", "studio.music"),
     ("select-first", "select", "library.song.43"),
     ("add-second", "add-selection", "library.song.44"),
-    ("append-selected", "invoke", "library.action.append"),
     ("open-queue", "invoke", "library.action.queue"),
+    ("append-selected", "invoke", "playlist.append"),
+    ("duplicate-append", "invoke", "playlist.append"),
+    ("insert-selected", "invoke", "playlist.insert"),
     ("select-second", "select", "playlist.song.44"),
     ("select-start", "select", "playlist.song.43"),
     ("play-first", "invoke", "playlist.play"),
@@ -98,7 +100,7 @@ ACTIONS = (
 )
 BOUNDARIES = dict(zip(STEPS, (
     "playlist-bind", "playlist-open-library", "playlist-open-song", "open-manager", "add-second",
-    "append-selected", "open-queue", "select-second", "select-start", "play-first", "pause-second",
+    "open-queue", "append-selected", "duplicate-append", "insert-selected", "select-second", "select-start", "play-first", "pause-second",
     "speed-up", "repeat-one", "shuffle-on", "shuffle-on", "back-to-library", "reopen-queue",
     "browse-reopened", "stale-invoke", "stale-invoke", "resume-current", "hide-playing",
     "open-hidden-actions", "open-hidden-legacy", "refresh-hidden-legacy", "close-hidden-legacy",
@@ -187,6 +189,8 @@ def saved_queues(files):
     require(selected["current"] == selected["position"] == selected["repeat"] == selected["shuffle"] == 0
             and [item["id"] for item in selected["items"]] == [43, 44]
             and all(item["speed"] == 100 for item in selected["items"]), "SelectItem started or saved a take")
+    require(files["queue-appended.pnq"] == files["queue-duplicated.pnq"] == files["queue-selected.pnq"],
+            "library selection append duplicated, started or changed the queue")
     require(files["queue-saved.pnq"] == files["queue-reopened.pnq"] and saved == reopened,
             "Back/reopen changed saved queue preferences/cursor")
     require(saved["current"] == 44 and saved["position"] > 0 and saved["repeat"] == saved["shuffle"] == 1
@@ -198,7 +202,7 @@ def saved_queues(files):
     return saved
 
 
-def queue_surface(nodes, values, *, fast=False):
+def queue_surface(nodes, values, *, fast=False, selection=2):
     expected = {"playlist." + name for name in (*CONTROLS, *TEXTS, "list", "song.43", "song.44")}
     require({name for name in nodes if name.startswith("playlist.")} == expected, "queue UIA inventory")
     require(values["210"] == 1 and values["211"] == 2 and values["219"] == 0, "queue visible/size/error")
@@ -238,6 +242,11 @@ def queue_surface(nodes, values, *, fast=False):
             "queue named preference/pause state")
     require(nodes["playlist.play"]["name"] == (
         "С начала" if phase in (2, 3) and selected == current else "Играть"), "queue Play destination label")
+    require(nodes["playlist.insert"]["name"] == "Играть следующими"
+            and nodes["playlist.append"]["name"] == "Добавить в конец"
+            and nodes["playlist.library-selection"]["name"] ==
+                f"Выбрано в библиотеке: {selection}. Для изменения выбора вернитесь к моей музыке.",
+            "queue library selection actions or ownership explanation differs")
     state = {0: "Готово" if values["223"] == 0 else "Сохранено", 2: "Звучит", 3: "Пауза", 4: "Остановлено"}[phase]
     title = {0: "Выберите композицию", 43: "Original nine-note exercise", 44: VARIANT_TITLE}[current]
     require(nodes["playlist.transport"]["name"] == f"{state} · {title}", "queue truthful transport status")
@@ -254,6 +263,27 @@ def queue_surface(nodes, values, *, fast=False):
         require(values["224"] == 0 and nodes["playlist.summary"]["name"] in (
             "Очередь: 2 записей. Считаем длительность…",
             "Очередь: 2 записей. Общая длительность неизвестна."), "queue invented unmeasured duration")
+
+
+def empty_queue_surface(nodes, values):
+    expected = {"playlist." + name for name in (*CONTROLS, *TEXTS, "list")}
+    require({name for name in nodes if name.startswith("playlist.")} == expected,
+            "empty queue UIA inventory")
+    require(tuple(values[str(key)] for key in (210, 211, 212, 214, 215, 219, 223)) == (1, 0, 0, 0, 0, 0, 0),
+            "empty queue started or has unexpected entries")
+    require(nodes["playlist.library-selection"].get("name") ==
+            "Выбрано в библиотеке: 2. Для изменения выбора вернитесь к моей музыке.",
+            "empty queue lost the two selected library sources")
+    for name in CONTROLS:
+        node = nodes["playlist." + name]
+        require(node.get("control_type") == (50002 if name == "shuffle" else 50000)
+                and node.get("enabled") is (name in ("back", "repeat", "insert", "append"))
+                and node.get("offscreen") is False and 10000 in node.get("patterns", []),
+                "empty queue control authority differs: " + name)
+    require(nodes["playlist.insert"].get("name") == "Играть следующими"
+            and nodes["playlist.append"].get("name") == "Добавить в конец"
+            and nodes["playlist.list"].get("selection_required") is False
+            and nodes["playlist.list"].get("selection") == [], "empty queue commands or selection")
 
 
 
@@ -503,7 +533,10 @@ def verify(root, commit):
         preserved(before, row)
     require(snapshots[by_step["library-two"]["command"]]["library.list"]["selection"] == ["library.song.43", "library.song.44"],
             "queue ordinary multi-selection missing")
+    require(snapshots[by_step["hidden-returned"]["command"]]["library.list"]["selection"] == ["library.song.44"],
+            "legacy rebuild did not expose the actual current library selection")
     expected = {
+        "queue-appended": (0, 43, 0, 0, 0, False), "queue-duplicate": (0, 43, 0, 0, 0, False),
         "queue-ready": (0, 43, 0, 0, 0, False), "selected-second": (0, 44, 0, 0, 0, False),
         "selected-first": (0, 43, 0, 0, 0, False), "playing-first": (43, 43, 2, 0, 0, False),
         "paused-second": (44, 43, 3, 0, 0, False), "speed-up": (44, 43, 3, 0, 0, True),
@@ -515,12 +548,15 @@ def verify(root, commit):
         "paused-return": (44, 43, 3, 1, 1, True), "stopped": (44, 43, 4, 1, 1, True),
         "closing-ready": (44, 44, 0, 1, 1, True), "closing-playing": (44, 44, 2, 1, 1, True),
     }
+    empty_queue_surface(snapshots[by_step["queue-empty"]["command"]], by_step["queue-empty"]["values"])
     for step, (current, selected, phase, repeat, shuffle, fast) in expected.items():
         row = by_step[step]
         values = row["values"]
         require(tuple(values[str(key)] for key in (212, 214, 215, 216, 217)) == (current, selected, phase, repeat, shuffle),
                 "queue observed state: " + step)
-        queue_surface(snapshots[row["command"]], values, fast=fast)
+        queue_surface(snapshots[row["command"]], values, fast=fast,
+                      selection=1 if step in ("playing-returned", "paused-return", "stopped",
+                          "closing-ready", "closing-playing") else 2)
         require((values["223"] == 0) if current == 0 or step in ("stopped", "closing-ready") else values["223"] > 0,
                 "queue selection/start/Stop position: " + step)
     for step in ("saved-options", "queue-wide", "reopened", "reselected", "stale-refused", "queue-compact"):
@@ -546,6 +582,7 @@ def verify(root, commit):
         capture_pixels(checked(root, capture), capture, size)
     return dict(schema=SCHEMA, passed=True, commit=commit, tree=report["tree"],
         selected_without_start=True, automatic_transition_preserved_selection=True,
+        library_selection_add_without_start=True, duplicate_append_retained_exact_queue=True,
         queue_preferences_saved_and_reopened=True, stale_prior_visit_refused=True,
         hidden_legacy_refresh_preserved_player=True, live_window_close_cursor_saved=True,
         studio_preserved=True, captures=len(captures), native_manual_narrator=False,

@@ -1,0 +1,118 @@
+rustc 1.88.0 (6b00bc388 2025-06-23)
+binary: rustc
+commit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc
+commit-date: 2025-06-23
+host: x86_64-unknown-linux-gnu
+release: 1.88.0
+LLVM version: 20.1.5
+
+BEFORE
+retained_allocation
+_ZN3old6native19retained_allocation17hc17bbb524312a5fbE:
+.Lfunc_begin37:
+	.cv_func_id 651
+	.cv_loc	651 51 53 0
+.seh_proc _ZN3old6native19retained_allocation17hc17bbb524312a5fbE
+	pushq	%rbp
+	.seh_pushreg %rbp
+	movq	%rsp, %rbp
+	.seh_setframe %rbp, 0
+	.seh_endprologue
+	movq	%rdx, %r8
+.Ltmp609:
+	.cv_loc	651 51 54 0
+	xorl	%edx, %edx
+	popq	%rbp
+	rex64 jmpq	*__imp_HeapAlloc(%rip)
+.Ltmp610:
+.Lfunc_end37:
+	.seh_endproc
+
+released_allocation
+_ZN3old6native19released_allocation17hf45802a7f660e181E:
+.Lfunc_begin38:
+	.cv_func_id 652
+	.cv_loc	652 51 60 0
+.seh_proc _ZN3old6native19released_allocation17hf45802a7f660e181E
+	pushq	%rbp
+	.seh_pushreg %rbp
+	movq	%rsp, %rbp
+	.seh_setframe %rbp, 0
+	.seh_endprologue
+	movq	%rdx, %r8
+.Ltmp611:
+	.cv_loc	652 51 61 0
+	xorl	%edx, %edx
+	popq	%rbp
+	rex64 jmpq	*__imp_HeapAlloc(%rip)
+.Ltmp612:
+.Lfunc_end38:
+	.seh_endproc
+
+AFTER
+retained_allocation
+_ZN3new6native19retained_allocation17h57784de9d4d0ba53E:
+.Lfunc_begin37:
+	.cv_func_id 651
+	.cv_loc	651 51 53 0
+.seh_proc _ZN3new6native19retained_allocation17h57784de9d4d0ba53E
+	pushq	%rbp
+	.seh_pushreg %rbp
+	subq	$32, %rsp
+	.seh_stackalloc 32
+	leaq	32(%rsp), %rbp
+	.seh_setframe %rbp, 32
+	.seh_endprologue
+	movq	%rdx, %r8
+.Ltmp609:
+	.cv_loc	651 51 54 0
+	xorl	%edx, %edx
+	callq	*__imp_HeapAlloc(%rip)
+.Ltmp610:
+	.cv_inline_site_id 652 within 651 inlined_at 51 55 0
+	.cv_inline_site_id 653 within 652 inlined_at 35 2825 0
+	.cv_loc	653 35 3814 0
+	movl	$11, _ZN3new6native3TAG17h4730af359c0b4fd8E(%rip)
+.Ltmp611:
+	.cv_loc	651 51 57 0
+	addq	$32, %rsp
+	popq	%rbp
+	retq
+.Ltmp612:
+.Lfunc_end37:
+	.seh_endproc
+
+released_allocation
+_ZN3new6native19released_allocation17h88db56c1aaa95573E:
+.Lfunc_begin38:
+	.cv_func_id 654
+	.cv_loc	654 51 60 0
+.seh_proc _ZN3new6native19released_allocation17h88db56c1aaa95573E
+	pushq	%rbp
+	.seh_pushreg %rbp
+	subq	$32, %rsp
+	.seh_stackalloc 32
+	leaq	32(%rsp), %rbp
+	.seh_setframe %rbp, 32
+	.seh_endprologue
+	movq	%rdx, %r8
+.Ltmp613:
+	.cv_loc	654 51 61 0
+	xorl	%edx, %edx
+	callq	*__imp_HeapAlloc(%rip)
+.Ltmp614:
+	.cv_inline_site_id 655 within 654 inlined_at 51 62 0
+	.cv_inline_site_id 656 within 655 inlined_at 35 2825 0
+	.cv_loc	656 35 3814 0
+	movl	$29, _ZN3new6native3TAG17h4730af359c0b4fd8E(%rip)
+.Ltmp615:
+	.cv_loc	654 51 64 0
+	addq	$32, %rsp
+	popq	%rbp
+	retq
+.Ltmp616:
+.Lfunc_end38:
+	.seh_endproc
+
+PASS: both actual calls retain distinct post-allocation stores and returning frames
+native_execution=false

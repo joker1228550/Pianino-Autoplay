@@ -73,7 +73,11 @@ child and an offline native ETL reader. It is never linked into the application.
 After the tracer attaches, the helper creates its own private heap, keeps blocks
 of 8193 and 12289 bytes alive, and allocates/frees a 4097-byte block through a
 different non-inlined Rust function. It reports the actual addresses, heap,
-thread and QPC bounds around each allocation. `RtlLookupFunctionEntry` supplies
+thread and QPC bounds around each allocation. Each function writes a different
+post-allocation tag, which the helper actually reads, resets and reports; the
+independent reader requires tags 11, 11 and 29. This observable result preserves
+the different allocating functions and prevents a tail call from removing the
+frame. `RtlLookupFunctionEntry` supplies
 the actual runtime function extents of those two functions. The reader must find
 each exact allocation in its actual call interval, the freed block's matching
 free and an allocating stack frame inside the correct function extent. An
@@ -147,6 +151,29 @@ This corrects a proven observation bug. It does not establish that native heap
 calibration or Studio capture succeeds; both must pass in a new Windows run.
 The original resource failure, helper allocation/free oracle, scope limits and
 T34 acceptance conditions remain unchanged.
+
+## C25: observed helper code generation correction
+
+[Run 52112638928](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52112638928)
+confirmed successful native xperf inventory, then refused before any ETW
+session or Studio launch. Its
+[raw artifact 17976664544](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52112638928/artifacts/17976664544)
+retains `helper-native.stderr`: `calibration functions were folded`. The helper
+did not emit a ready response. Both procedure records in its exact PDB point
+to section 1, offset `0x630`, length `0x11`. The corresponding PE instructions
+only tail-jump to `HeapAlloc`; the never-read atomic tag writes disappeared.
+Consequently neither disabling function inlining nor forcing frame pointers
+was enough to provide the required allocating-frame oracle.
+
+The helper now consumes and resets each actual tag with `TAG.swap(0)`, refuses
+a wrong value and includes it in the retained native response. Independent
+replay requires the exact integer tags as well as the original disjoint
+function extents, exact allocation sizes/addresses, lifetimes and ETW stacks.
+No optimization setting or stack check is relaxed. Local Windows-target code
+generation under Rust 1.88.0 and 1.101.0 now contains separate calls with distinct
+post-allocation stores and returning frames. These cross-target observations
+are not Windows execution; the unchanged native helper preflight remains the
+required proof before the original workload can run.
 
 ## Primary contracts
 

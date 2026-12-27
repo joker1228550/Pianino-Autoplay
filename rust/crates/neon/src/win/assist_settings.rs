@@ -1114,7 +1114,7 @@ pub(super) fn drain() {
                         training.active = false;
                     }
                     if pending.input.learning_origin.is_some() {
-                        workspace::learning::offer_prepared(app);
+                        workspace::learning::offer_prepared(pending.owner, app);
                     }
                     workspace::prepared(pending.owner, app);
                 } else {

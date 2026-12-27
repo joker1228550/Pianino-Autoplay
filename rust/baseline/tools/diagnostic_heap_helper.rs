@@ -141,6 +141,15 @@ mod native {
             if address.is_null() {
                 return Err(io::Error::other("calibration allocation failed"));
             }
+            // The post-allocation stores must have an observable consumer.
+            // A never-read atomic was removed in the real optimized MSVC
+            // build, leaving two folded tail jumps with no allocating frame.
+            // Consume and report the actual tag; the independent reader also
+            // checks it. The distinct extent and ETW stack checks stay intact.
+            let tag = TAG.swap(0, Ordering::Relaxed);
+            if tag != if keep { 11 } else { 29 } {
+                return Err(io::Error::other("calibration allocation tag differs"));
+            }
             // Touch only the helper's new block, never another process's memory.
             unsafe { address.cast::<u8>().write_volatile(0x51) };
             let freed = !keep;
@@ -150,8 +159,8 @@ mod native {
                 return Err(io::Error::other("calibration free failed"));
             }
             records.push(format!(
-                "{{\"address\":{},\"size\":{},\"freed\":{},\"before_qpc\":{},\"after_qpc\":{}}}",
-                address as usize, size, freed, before, after
+                "{{\"address\":{},\"size\":{},\"freed\":{},\"before_qpc\":{},\"after_qpc\":{},\"allocation_tag\":{}}}",
+                address as usize, size, freed, before, after, tag
             ));
         }
         println!(

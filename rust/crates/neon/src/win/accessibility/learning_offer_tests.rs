@@ -76,7 +76,10 @@ impl Owner {
         learning::review::prepare(&mut app);
         assert!(learning::offer(&app).is_some());
         APP.with(|slot| assert!(slot.borrow_mut().replace(app).is_none()));
-        with_app(|app| attach(hwnd, initial_frame(hwnd, app)));
+        with_app(|app| {
+            caption(hwnd, app);
+            attach(hwnd, initial_frame(hwnd, app));
+        });
         Self {
             hwnd,
             root,
@@ -86,6 +89,15 @@ impl Owner {
     fn profile(&self) -> PathBuf {
         self.root
             .join("PianinoStudio/NeonPreview/assist-settings.v1")
+    }
+    fn caption(&self) -> String {
+        let mut text = [0u16; 128];
+        // Read the actual HWND text used by the external Portable observer.
+        // Reformatting app.state here would miss the failed publication.
+        let copied =
+            unsafe { SendMessageW(self.hwnd, 0x000d, text.len(), text.as_mut_ptr() as isize) };
+        assert!(copied > 0 && copied < text.len() as isize);
+        String::from_utf16(&text[..copied as usize]).unwrap()
     }
     fn publish(&self) {
         with_app(|app| publish(self.hwnd, initial_frame(self.hwnd, app)));
@@ -250,6 +262,7 @@ fn snapshot() -> Snapshot {
 #[ignore = "isolated native STA, completed learning take and private Assist profile"]
 fn native_learning_next_level_preview_cancel_preserves_review_and_focus() {
     let owner = Owner::new();
+    assert_eq!(owner.caption(), "Pianino Studio | M1 | Finished");
     owner.invoke("learning.review.note.next");
     owner.focus_offer();
     let before = snapshot();
@@ -289,6 +302,7 @@ fn native_learning_next_level_preview_cancel_preserves_review_and_focus() {
         assert_eq!(snapshot(), before);
         drain(&owner, modal);
         assert_eq!(snapshot(), before);
+        assert_eq!(owner.caption(), "Pianino Studio | M1 | Finished");
         assert!(node(OFFER).unwrap().focused);
         assert!(!owner.profile().exists());
     }
@@ -298,6 +312,7 @@ fn native_learning_next_level_preview_cancel_preserves_review_and_focus() {
 #[ignore = "isolated native STA, completed learning take and private Assist profile"]
 fn native_learning_next_level_apply_waits_for_outer_close_and_explicit_start() {
     let owner = Owner::new();
+    assert_eq!(owner.caption(), "Pianino Studio | M1 | Finished");
     owner.focus_offer();
     let before = snapshot();
     let retained = owner.invoke(OFFER);
@@ -305,8 +320,10 @@ fn native_learning_next_level_apply_waits_for_outer_close_and_explicit_start() {
     choose(modal, true);
     assist_settings::drain();
     assert_eq!(snapshot(), before);
+    assert_eq!(owner.caption(), "Pianino Studio | M1 | Finished");
     assert!(!owner.profile().exists());
     drain(&owner, modal);
+    assert_eq!(owner.caption(), "Pianino Studio | M1 | Ready");
     with_app(|app| {
         let t = app.practice.as_ref().unwrap();
         assert_eq!(t.session.ceiling(), Level::Medium);

@@ -7,7 +7,7 @@ import unittest
 from browser_window import png_bytes
 from playlist_accessibility_receipt import (ACTIONS, BOUNDARIES, CONTROLS, METRICS, STEPS, TEXTS, VARIANT_TITLE,
     LEGACY_METRICS, VARIANT_SECONDS, VARIANT_SHA256,
-    capture_pixels, command_contract, fixture_bytes, observation_order, preserved, queue_file, queue_surface,
+    capture_pixels, command_contract, empty_queue_surface, fixture_bytes, observation_order, preserved, queue_file, queue_surface,
     saved_queues, variant_bytes, queue_variant_bytes, hidden_queue_states, legacy_snapshot, library_seed, window_close,
     CORRUPT_MIDI)
 
@@ -52,9 +52,12 @@ def nodes(metrics, fast=False):
         toggle=metrics["217"], patterns=[10000, 10015])
     result["playlist.pause"]["name"] = "Продолжить" if phase == 3 else "Пауза"
     result["playlist.play"]["name"] = "С начала" if phase in (2, 3) and selected == current else "Играть"
+    result["playlist.insert"]["name"] = "Играть следующими"
+    result["playlist.append"]["name"] = "Добавить в конец"
     for name in TEXTS:
         result["playlist." + name] = dict(name=name, control_type=50020)
     result["playlist.summary"]["name"] = "Очередь: 2 записей. Считаем длительность…"
+    result["playlist.library-selection"]["name"] = "Выбрано в библиотеке: 2. Для изменения выбора вернитесь к моей музыке."
     state = {0: "Сохранено" if metrics["223"] else "Готово", 2: "Звучит", 3: "Пауза", 4: "Остановлено"}[phase]
     title = {0: "Выберите композицию", 43: "Original nine-note exercise", 44: VARIANT_TITLE}[current]
     result["playlist.transport"]["name"] = f"{state} · {title}"
@@ -208,15 +211,57 @@ class QueueReceiptTests(unittest.TestCase):
     def test_select_and_back_reopen_preserve_actual_queue_bytes(self):
         saved = queue_bytes(current=44, position=1234, repeat=1, shuffle=True, fast=True)
         files = {"queue-selected.pnq": queue_bytes(), "queue-saved.pnq": saved,
+                 "queue-appended.pnq": queue_bytes(), "queue-duplicated.pnq": queue_bytes(),
                  "queue-reopened.pnq": saved,
                  "queue-stopped.pnq": queue_bytes(current=44, repeat=1, shuffle=True, fast=True)}
         self.assertEqual(saved_queues(files)["position"], 1234)
         for key, invalid in (("queue-selected.pnq", queue_bytes(current=44)),
+                ("queue-appended.pnq", queue_bytes(current=44)),
+                ("queue-duplicated.pnq", queue_bytes(position=1)),
                 ("queue-reopened.pnq", queue_bytes(current=44, position=1235, repeat=1, shuffle=True, fast=True)),
                 ("queue-stopped.pnq", saved),
                 ("queue-saved.pnq", queue_bytes(current=44, position=1234, repeat=1, shuffle=True))):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 saved_queues(dict(files, **{key: invalid}))
+
+    def test_empty_queue_keeps_actual_library_selection_and_has_no_playable_rows(self):
+        metrics = values(selected=0)
+        metrics["211"] = 0
+        scene = nodes(values())
+        scene.pop("playlist.song.43"); scene.pop("playlist.song.44")
+        scene["playlist.list"].update(selection_required=False, selection=[])
+        for name in CONTROLS:
+            scene["playlist." + name]["enabled"] = name in ("back", "repeat", "insert", "append")
+        empty_queue_surface(scene, metrics)
+        for identity, field, value in (
+                ("playlist.append", "enabled", False),
+                ("playlist.insert", "offscreen", True),
+                ("playlist.play", "enabled", True),
+                ("playlist.library-selection", "name", "Выбрано в библиотеке: 0."),
+                ("playlist.list", "selection", ["playlist.song.43"])):
+            changed = deepcopy(scene); changed[identity][field] = value
+            with self.subTest(identity=identity, field=field), self.assertRaises(ValueError):
+                empty_queue_surface(changed, metrics)
+        with self.assertRaises(ValueError):
+            empty_queue_surface(dict(scene, **{"playlist.song.43": {}}), metrics)
+
+    def test_library_selection_controls_require_exact_labels_and_selection_owner(self):
+        metrics = values()
+        scene = nodes(metrics)
+        queue_surface(scene, metrics)
+        for identity, field, value in (
+                ("playlist.insert", "name", "Играть"),
+                ("playlist.append", "enabled", False),
+                ("playlist.library-selection", "name", "Выбрано в библиотеке: 1. Для изменения выбора вернитесь к моей музыке.")):
+            changed = deepcopy(scene); changed[identity][field] = value
+            with self.subTest(identity=identity, field=field), self.assertRaises(ValueError):
+                queue_surface(changed, metrics)
+        reopened = deepcopy(scene)
+        reopened["playlist.library-selection"]["name"] = (
+            "Выбрано в библиотеке: 1. Для изменения выбора вернитесь к моей музыке.")
+        queue_surface(reopened, metrics, selection=1)
+        with self.assertRaises(ValueError):
+            queue_surface(scene, metrics, selection=1)
 
     def test_required_selection_is_distinct_from_current_playing_source(self):
         metrics = values(selected=43, current=44, phase=3, position=1234)

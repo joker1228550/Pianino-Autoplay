@@ -1,6 +1,6 @@
-# One scoped cycle for the merged C9-C24 product. Native GUI inputs are owned local
+# One scoped cycle for the merged C9-C25 product. Native GUI inputs are owned local
 # exercises and existing immutable repository assets; no music corpus is fetched.
-name: Pianino C24 earned learning level and native route verification
+name: Pianino C25 queue actions and synchronized learning state
 'on':
   push:
     branches:
@@ -20,6 +20,7 @@ name: Pianino C24 earned learning level and native route verification
     - implementation/autonomous-cycle-20261227-c22
     - implementation/autonomous-cycle-20261227-c23
     - implementation/autonomous-cycle-20261227-c24
+    - implementation/autonomous-cycle-20261227-c25
     paths:
     - .github/**
     - rust/crates/**
@@ -35,6 +36,11 @@ name: Pianino C24 earned learning level and native route verification
     - Release3187Package/**
     - Release3187Upgrade/Current/**
     - Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/**
+    # The standalone heap collector owns a separate Windows proof on retained
+    # binaries; its changes do not rebuild or retest the current product.
+    - '!.github/workflows/pianino-t34-heap-trace.yml'
+    - '!rust/baseline/tools/diagnostic_heap_*'
+    - '!rust/baseline/tools/test_diagnostic_heap_trace.py'
   workflow_dispatch: null
 permissions:
   contents: read

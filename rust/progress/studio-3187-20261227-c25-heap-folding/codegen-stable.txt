@@ -1,0 +1,126 @@
+rustc 1.101.0 (4fe83d837 2026-12-22)
+binary: rustc
+commit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
+commit-date: 2026-12-22
+host: x86_64-unknown-linux-gnu
+release: 1.101.0
+LLVM version: 23.1.8
+
+BEFORE
+retained_allocation
+_RNvNtCscTNGQkdWzZq_3old6native19retained_allocation:
+.Lfunc_begin25:
+	.cv_func_id 1182
+	.cv_loc	1182 40 53 0
+.seh_proc _RNvNtCscTNGQkdWzZq_3old6native19retained_allocation
+	pushq	%rbp
+	.seh_pushreg %rbp
+	movq	%rsp, %rbp
+	.seh_setframe %rbp, 0
+	.seh_endprologue
+	movq	%rdx, %r8
+.Ltmp1148:
+	.cv_loc	1182 40 54 0
+	xorl	%edx, %edx
+	.seh_startepilogue
+	popq	%rbp
+	.seh_endepilogue
+	rex64 jmpq	*__imp_HeapAlloc(%rip)
+.Ltmp1149:
+.Lfunc_end25:
+	.seh_endproc
+
+released_allocation
+_RNvNtCscTNGQkdWzZq_3old6native19released_allocation:
+.Lfunc_begin24:
+	.cv_func_id 1181
+	.cv_loc	1181 40 60 0
+.seh_proc _RNvNtCscTNGQkdWzZq_3old6native19released_allocation
+	pushq	%rbp
+	.seh_pushreg %rbp
+	movq	%rsp, %rbp
+	.seh_setframe %rbp, 0
+	.seh_endprologue
+	movq	%rdx, %r8
+.Ltmp1146:
+	.cv_loc	1181 40 61 0
+	xorl	%edx, %edx
+	.seh_startepilogue
+	popq	%rbp
+	.seh_endepilogue
+	rex64 jmpq	*__imp_HeapAlloc(%rip)
+.Ltmp1147:
+.Lfunc_end24:
+	.seh_endproc
+
+AFTER
+retained_allocation
+_RNvNtCs2iorSoq8h3t_3new6native19retained_allocation:
+.Lfunc_begin24:
+	.cv_func_id 1167
+	.cv_loc	1167 40 53 0
+.seh_proc _RNvNtCs2iorSoq8h3t_3new6native19retained_allocation
+	pushq	%rbp
+	.seh_pushreg %rbp
+	subq	$32, %rsp
+	.seh_stackalloc 32
+	leaq	32(%rsp), %rbp
+	.seh_setframe %rbp, 32
+	.seh_endprologue
+	movq	%rdx, %r8
+.Ltmp1139:
+	.cv_loc	1167 40 54 0
+	xorl	%edx, %edx
+	callq	*__imp_HeapAlloc(%rip)
+.Ltmp1140:
+	.cv_inline_site_id 1168 within 1167 inlined_at 40 55 0
+	.cv_inline_site_id 1169 within 1168 inlined_at 27 3222 0
+	.cv_loc	1169 27 4303 0
+	movl	$11, _RNvNtCs2iorSoq8h3t_3new6native3TAG(%rip)
+.Ltmp1141:
+	.cv_loc	1167 40 57 0
+	.seh_startepilogue
+	addq	$32, %rsp
+	popq	%rbp
+	.seh_endepilogue
+	retq
+.Ltmp1142:
+.Lfunc_end24:
+	.seh_endproc
+
+released_allocation
+_RNvNtCs2iorSoq8h3t_3new6native19released_allocation:
+.Lfunc_begin23:
+	.cv_func_id 1164
+	.cv_loc	1164 40 60 0
+.seh_proc _RNvNtCs2iorSoq8h3t_3new6native19released_allocation
+	pushq	%rbp
+	.seh_pushreg %rbp
+	subq	$32, %rsp
+	.seh_stackalloc 32
+	leaq	32(%rsp), %rbp
+	.seh_setframe %rbp, 32
+	.seh_endprologue
+	movq	%rdx, %r8
+.Ltmp1135:
+	.cv_loc	1164 40 61 0
+	xorl	%edx, %edx
+	callq	*__imp_HeapAlloc(%rip)
+.Ltmp1136:
+	.cv_inline_site_id 1165 within 1164 inlined_at 40 62 0
+	.cv_inline_site_id 1166 within 1165 inlined_at 27 3222 0
+	.cv_loc	1166 27 4303 0
+	movl	$29, _RNvNtCs2iorSoq8h3t_3new6native3TAG(%rip)
+.Ltmp1137:
+	.cv_loc	1164 40 64 0
+	.seh_startepilogue
+	addq	$32, %rsp
+	popq	%rbp
+	.seh_endepilogue
+	retq
+.Ltmp1138:
+.Lfunc_end23:
+	.seh_endproc
+
+PASS: both actual calls retain distinct post-allocation stores and returning frames
+native_execution=false

@@ -6,6 +6,27 @@ L05 for the parent library preserves listening; closing the owning library ends
 the queue and saves its actual source position. Studio's open document, edits,
 undo history and playback position are not replaced by queue listening.
 
+## Adding the selected library compositions
+
+Select compositions in My Music, then open Queue. L05 shows the number selected
+in the library and provides the approved `L05.A016` **Play next** and `L05.A017`
+**Add to end** commands. These commands use that library selection, independently
+of the row selected inside the queue. Return to My Music to change the source
+selection, then reopen Queue.
+
+Play next inserts the selected group immediately after the currently playing
+composition, or at the beginning if there is no current composition. An existing
+queued composition moves with its personal speed; the current composition stays
+in place. Add to end appends only compositions not already queued. Repeating an
+append with no new items performs no queue write.
+
+Both commands preserve the queue's selected row, keyboard focus, viewport,
+current composition, source position, pause/play state, repeat and shuffle
+preferences. They never start playback. Source IDs, content digests, the library
+revision and the captured selection must still match; a changed library,
+changed source selection or stale accessibility request is refused before
+writing. Saving remains a single checked queue transaction.
+
 ## Retained work and cancellation
 
 Each Deck owns two serial read lanes: one for selected playback and one for
@@ -87,13 +108,19 @@ and use the existing simulated Player. They cover cancellation, replacement,
 stale success refusal, typed decode/identity failure, shutdown, exact queue
 bytes and playback admission against changed source/speed/bank/tone.
 
-Ten queue cases are registered in the exact native runner: six ownership tests
-and four isolated HWND/application routes. Native routes check ready-result
+Eleven queue cases are registered in the exact native runner: six ownership tests
+and five isolated HWND/application routes. Native routes check ready-result
 ordering for Stop/focus/close, retained library close with both reader and
 output, automatic transition refusal on teardown failure, and a terminal
 diagnostic sidecar containing the late queue-output fault. An ignored or
 zero-match native test cannot be accepted as a pass. Cross-compilation checks
 Windows types; it does not execute the native cases.
+
+The additional native route exercises both library-selection commands using
+keyboard traversal and accessibility, including duplicate append and stale
+selection refusal. The external L05 proof independently reads the saved queue
+after empty-queue append, duplicate append and insertion, together with the
+published controls and retained source files.
 
 These tests use only local basic fixtures and controlled output workers. They
 do not replace real Windows audio-device, timing, long-run resource or physical

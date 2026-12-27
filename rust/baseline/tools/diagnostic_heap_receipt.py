@@ -176,7 +176,9 @@ def calibration(reader, ready, allocated):
     require(type(blocks) is list and len(blocks) == 3
             and [row.get("size") for row in blocks] == [8193, 12289, 4097]
             and [row.get("freed") for row in blocks] == [False, False, True]
+            and [row.get("allocation_tag") for row in blocks] == [11, 11, 29]
             and all(type(row.get("freed")) is bool and integer(row.get("address"), 1)
+                    and integer(row.get("allocation_tag"), 1)
                     and integer(row.get("before_qpc"), 1)
                     and integer(row.get("after_qpc"), row["before_qpc"]) for row in blocks),
             "helper allocation oracle differs")
@@ -199,7 +201,8 @@ def calibration(reader, ready, allocated):
         require(any(start <= pc < end for pc in row["frames"]),
                 "known helper allocation has no exact allocating-function stack")
     return dict(passed=True, known_allocations=3, retained_allocations=2,
-                freed_allocations=1, retained_bytes=20482, exact_function_extents=True)
+                freed_allocations=1, retained_bytes=20482, exact_function_extents=True,
+                allocation_tags_observed=True)
 
 
 def helper_transcript(raw, ready, allocated):

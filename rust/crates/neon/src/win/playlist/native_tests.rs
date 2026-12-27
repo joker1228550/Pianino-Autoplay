@@ -95,6 +95,66 @@ impl Drop for Native {
 }
 
 #[test]
+#[ignore = "isolated native L05 library selection and stale UIA without physical output"]
+fn queue_library_add_controls_preserve_selection_and_refuse_retired_or_changed_selection() {
+    let mut case = Native::new();
+    let original = case.app.book.project.snapshot();
+    let panel = case.app.music.as_mut().unwrap();
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures");
+    let songs = ["neon-etude.mid", "t05-streams.autoplay"].map(|name| {
+        let path = fixture.join(name).canonicalize().unwrap();
+        let hash = pianino_midi::project_file::sha256(&std::fs::read(&path).unwrap());
+        (path, hash)
+    });
+    panel.lib.add(songs.to_vec()).unwrap();
+    panel.view.filter(&panel.lib, None);
+    panel.view.set_mark(2, true);
+    panel.deck.save(Queue::default()).unwrap();
+    let library_before = std::fs::read(case.fixture.directory.join("music.pnlib")).unwrap();
+    open(case.hwnd, &mut case.app).unwrap();
+    assert_eq!(case.deck().library_selection_count(), 2);
+    let append = case.deck().access(Append).unwrap();
+    let insert = case.deck().access(Insert).unwrap();
+    case.deck().focus = Remove;
+    case.dispatch(0x100, 9);
+    assert_eq!(case.deck().focus, Insert);
+    case.dispatch(0x100, 9);
+    assert_eq!(case.deck().focus, Append);
+    case.dispatch(0x100, 13);
+    assert_eq!(case.deck().queue.items.len(), 2);
+    assert_eq!(case.deck().queue.current, None);
+    assert_eq!(case.deck().phase, Phase::Ready);
+    case.deck().select(1);
+    accessibility_invoke(case.hwnd, &mut case.app, &insert).unwrap();
+    assert_eq!(case.deck().selected(), Some(2));
+    assert_eq!(case.deck().queue.current, None);
+    assert_eq!(case.deck().ownership.starts, 0);
+    let saved = std::fs::read(case.fixture.directory.join("queue.pnq")).unwrap();
+    accessibility_invoke(case.hwnd, &mut case.app, &append).unwrap();
+    assert_eq!(
+        std::fs::read(case.fixture.directory.join("queue.pnq")).unwrap(),
+        saved
+    );
+    case.app.music.as_mut().unwrap().view.set_mark(2, false);
+    assert_eq!(
+        accessibility_invoke(case.hwnd, &mut case.app, &append),
+        Err(AccessError::Unavailable)
+    );
+    case.app.music.as_mut().unwrap().view.set_mark(2, true);
+    close(case.hwnd, &mut case.app);
+    open(case.hwnd, &mut case.app).unwrap();
+    assert_eq!(
+        accessibility_invoke(case.hwnd, &mut case.app, &insert),
+        Err(AccessError::Unavailable)
+    );
+    assert!(original.matches(&case.app.book.project));
+    assert_eq!(
+        std::fs::read(case.fixture.directory.join("music.pnlib")).unwrap(),
+        library_before
+    );
+}
+
+#[test]
 #[ignore = "isolated native library close and named game preparation"]
 fn deferred_library_mode_keeps_exact_intent_until_join_and_window_close_revokes_it() {
     for cancelled in [false, true] {

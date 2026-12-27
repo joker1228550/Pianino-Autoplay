@@ -18,7 +18,7 @@ from r2_personal_assist_window import Proof as PersonalProof
 from playlist_accessibility_barriers import retain_hidden_close_baseline
 from playlist_accessibility_receipt import (CAPTURES, FLAGS, METRICS, SCHEMA, LEGACY_FILES,
     LEGACY_METRICS, VARIANT_SECONDS, digest, legacy_fixture, preserved,
-    queue_surface, queue_variant_bytes, source_binding)
+    empty_queue_surface, queue_surface, queue_variant_bytes, source_binding)
 
 
 class Proof(PersonalProof):
@@ -83,7 +83,9 @@ class Proof(PersonalProof):
             if current and step not in ("stopped", "closing-ready") and values["223"] == 0:
                 return False
             try:
-                queue_surface(nodes, values, fast=fast)
+                queue_surface(nodes, values, fast=fast,
+                              selection=1 if step in ("playing-returned", "paused-return", "stopped",
+                                  "closing-ready", "closing-playing") else 2)
                 return True
             except (KeyError, ValueError):
                 return False
@@ -120,9 +122,21 @@ class Proof(PersonalProof):
         self.call("add-second", "add-selection", id="library.song.44")
         self.observe("library-two", check=lambda nodes:
             nodes.get("library.list", {}).get("selection") == ["library.song.43", "library.song.44"])
-        self.invoke("append-selected", "library.action.append")
-        self.observe("library-appended", check=lambda _: self.metric(211) == 2)
         self.invoke("open-queue", "library.action.queue")
+        def empty_ready(nodes):
+            try:
+                empty_queue_surface(nodes, self.values())
+                return True
+            except (KeyError, ValueError):
+                return False
+        self.observe("queue-empty", check=empty_ready)
+        self.invoke("append-selected", "playlist.append")
+        self.queue("queue-appended", 0, 43, 0)
+        self.retain(self.music / "queue.pnq", "queue-appended.pnq")
+        self.invoke("duplicate-append", "playlist.append")
+        self.queue("queue-duplicate", 0, 43, 0)
+        self.retain(self.music / "queue.pnq", "queue-duplicated.pnq")
+        self.invoke("insert-selected", "playlist.insert")
         self.queue("queue-ready", 0, 43, 0)
         self.call("select-second", "select", id="playlist.song.44")
         self.queue("selected-second", 0, 44, 0)
@@ -185,7 +199,9 @@ class Proof(PersonalProof):
         self.invoke("close-hidden-legacy", "library.preserved.back")
         self.observe("legacy-returned", check=lambda nodes: "library.action.preserved" in nodes)
         self.invoke("close-hidden-actions", "library.action.arrange")
-        self.observe("hidden-returned", check=lambda nodes: "library.action.queue" in nodes)
+        self.observe("hidden-returned", check=lambda nodes:
+            nodes.get("library.list", {}).get("selection") == ["library.song.44"]
+            and "library.action.queue" in nodes)
         self.invoke("reopen-playing", "library.action.queue")
         self.queue("playing-returned", 44, 43, 2, repeat=1, shuffle=1, fast=True)
         self.invoke("pause-return", "playlist.pause")

@@ -1,0 +1,289 @@
+{
+  "source_sha": "e459ed43dfc9d2da931ec6a8138caa3af219e4c0",
+  "run_id": 52096244715,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52096244715",
+  "total": 39,
+  "success": 37,
+  "failure": 2,
+  "jobs": [
+    {
+      "id": 161086428161,
+      "name": "native-lifetimes",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161086428418,
+      "name": "workspace-tests (windows-2022)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161086428469,
+      "name": "workspace-tests (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161086428491,
+      "name": "lint (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161086428501,
+      "name": "native-build",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161086428631,
+      "name": "lint (windows-2022)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161087760886,
+      "name": "native-local",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161087760888,
+      "name": "native-portable",
+      "status": "completed",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Exercise actual extracted R2 Home, modes, learning and saved review",
+        "Read exact native output independently"
+      ]
+    },
+    {
+      "id": 161089826783,
+      "name": "lifetime-readback",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248284,
+      "name": "catalog-readback",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248487,
+      "name": "local-readback (document-replace, document_replace_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248493,
+      "name": "local-readback (document-export, document_export_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248501,
+      "name": "local-readback (playlist, playlist_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248507,
+      "name": "local-readback (cover-details, cover_details_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248510,
+      "name": "local-readback (notifications, notifications_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248511,
+      "name": "local-readback (source-material, source_material_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248514,
+      "name": "local-readback (settings, r2_settings_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248520,
+      "name": "local-readback (command-navigation, command_navigation_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248522,
+      "name": "local-readback (hud-preferences, hud_preferences_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248523,
+      "name": "local-readback (import, r2_import_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248527,
+      "name": "local-readback (personal-assist, r2_personal_assist_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248535,
+      "name": "local-readback (learning-review, learning_review_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248537,
+      "name": "local-readback (legacy-accessibility, legacy_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248540,
+      "name": "local-readback (score-fragment, score_fragment_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248544,
+      "name": "local-readback (vocal-draft-exit, vocal_draft_exit_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248552,
+      "name": "local-readback (learning-hands, learning_hands_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248556,
+      "name": "local-readback (transfer-operation, transfer_operation_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248558,
+      "name": "local-readback (clear-document, clear_document_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248578,
+      "name": "local-readback (versions-resume, versions_resume_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248580,
+      "name": "local-readback (document-game-export, document_game_export_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248581,
+      "name": "local-readback (duplicate-groups, duplicate_groups_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248586,
+      "name": "local-readback (vocal-library, vocal_library_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248621,
+      "name": "local-readback (motion, motion_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248623,
+      "name": "local-readback (search-rehearsal, search_rehearsal_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248629,
+      "name": "local-readback (library-context, library_context_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248640,
+      "name": "local-readback (data-review, data_review_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248643,
+      "name": "local-readback (metadata-details, metadata_details_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161090248769,
+      "name": "local-readback (score-parts, score_parts_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161091415803,
+      "name": "portable-readback",
+      "status": "completed",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Detached byte and UIA readback without running the Windows binary"
+      ]
+    }
+  ],
+  "scope": "C24 actual completed results only; not acceptance of C25 or the full specification"
+}

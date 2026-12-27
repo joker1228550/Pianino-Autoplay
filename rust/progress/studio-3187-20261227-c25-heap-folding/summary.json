@@ -1,0 +1,109 @@
+{
+  "schema": "pianino.heap-folding-correction.v1",
+  "native_run": 52112638928,
+  "native_job": 161139058153,
+  "native_collector_commit": "68cef66167eb5f742adfa648ea90921d7725acda",
+  "native_artifact": 17976664544,
+  "native_artifact_bytes": 550323,
+  "native_artifact_sha256": "7483319cbfef6ae0be3af7062ba6d945b6349bdadb23ae08e1897b0d1738ff4e",
+  "native_xperf_inventory": "supported",
+  "native_helper_error": "calibration functions were folded",
+  "native_collector_error": "bounded helper response",
+  "native_etw_started": false,
+  "studio_launched": false,
+  "source_defect": "never-read atomic tag stores removed; exact native functions share a tail-call procedure",
+  "controls_count": 21,
+  "controls_exit_code": 0,
+  "windows_target_codegen_versions": [
+    "1.88.0",
+    "1.101.0"
+  ],
+  "new_fix_native_execution": false,
+  "original_resource_failure_preserved": true,
+  "full_t34": false,
+  "root_cause_proven": false,
+  "collector_sources": {
+    "rust/baseline/tools/diagnostic_heap_helper.rs": {
+      "bytes": 20932,
+      "sha256": "2ab7bd950614a58ed851f4c20e773f4d75e9f1e85ed0e5e3922ad94c805cc5cf"
+    },
+    "rust/baseline/tools/diagnostic_heap_receipt.py": {
+      "bytes": 26099,
+      "sha256": "970a03568131b047bae4c8b60a2d03b34ca3113f7c26d5757fefd064e5046cc4"
+    },
+    "rust/baseline/tools/test_diagnostic_heap_trace.py": {
+      "bytes": 20475,
+      "sha256": "eb9fbb177acfb4b942d72163ca15647314bbd3802310a048504a55396dc7b5cb"
+    },
+    "rust/baseline/tools/diagnostic_heap_trace.md": {
+      "bytes": 13275,
+      "sha256": "b236debb7572a7e6a679478a91be55a1e06b00f72561afe96ef7b3bbc46d9dd9"
+    }
+  },
+  "files": {
+    ".gitattributes": {
+      "bytes": 65,
+      "sha256": "efe29c7477458960069c67df13645c5c7a3bdfe9db6701a5608e85089dddce48"
+    },
+    "README.md": {
+      "bytes": 5208,
+      "sha256": "fa2f7abf89ac16dc7b1f2d52ade3dcdc6ce783e65e722c93bc7ac8bd418441f1"
+    },
+    "check_codegen.py": {
+      "bytes": 2196,
+      "sha256": "4bed6768dfccf9cc698e9c008957ca40ca4c8e548899574bb4be01b9e7019e4e"
+    },
+    "codegen-1.88.0.txt": {
+      "bytes": 2633,
+      "sha256": "fa7485ff6f5292bd48ff2fa8423d806e3e5855c89a0fde4dcbd58bcd457baee2"
+    },
+    "codegen-stable.txt": {
+      "bytes": 2793,
+      "sha256": "d045c28acc801086a30c794cd3895e0cba1ca280d53e9e25d6b8a9b8d5625ed5"
+    },
+    "controls.log.gz": {
+      "bytes": 834,
+      "sha256": "20ed5e9fb74e457d63e7cc4790c67d4878810252e039fb28655ccd5f4d3ba734"
+    },
+    "original-heap-commands.jsonl": {
+      "bytes": 498,
+      "sha256": "0fd13ef3ed15293fa49faba11adef3e345624d62712d172b8d623907684859cd"
+    },
+    "original-heap-preflight-refusal.json": {
+      "bytes": 145,
+      "sha256": "24ae3e974ce043dc43378a165a602823f33ae23cfecddae502a9d63782584976"
+    },
+    "original-helper-native.stderr": {
+      "bytes": 59,
+      "sha256": "2f38f59a19cbe44f594c666ce995417bace9ae44b37a9aeefefda27bae507fb4"
+    },
+    "original-helper-transcript.jsonl": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-helper.rs": {
+      "bytes": 20316,
+      "sha256": "3c75b9cdf19804b4b66b26d4910994ee87d5d2a922037ff9937675011f730ed1"
+    },
+    "original-job.log.gz": {
+      "bytes": 11940,
+      "sha256": "69a29f96a979a2bd836a544be5a8344ca2263c064127721c73c5c6c73349b345"
+    },
+    "original-procedure-records.json": {
+      "bytes": 1427,
+      "sha256": "2c9cd247b8c994f65fb051c940839ef295027b30987b34cd51d1f58790d5073f"
+    },
+    "original-rustc-version.txt": {
+      "bytes": 203,
+      "sha256": "2244e48104495fbaf8d87bb7a74c497f6b6ce10ff3a8bbfc303a2ffc054e3bbd"
+    },
+    "original-shared-procedure.txt": {
+      "bytes": 505,
+      "sha256": "8da0989d8ff72335bd902ac0bc35aaee1a2a798366610938e1f42f7f256ac246"
+    },
+    "original-xperf-inventory.json": {
+      "bytes": 18767,
+      "sha256": "f20208968dab90367b6b8dbe49b25c4dcb1b833490a22ca1ece051fc27116f52"
+    }
+  }
+}

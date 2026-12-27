@@ -1,0 +1,41 @@
+{
+  "helper_pe": {
+    "bytes": 187904,
+    "sha256": "06a96dc1ae0935da8462af325b1b3841d009248dbb6fdd2d313f80d454e354fc"
+  },
+  "helper_pdb": {
+    "bytes": 1527808,
+    "sha256": "01aca89c4b8df7218eaa4a497b89919e830d6538cbe8036b5799cdabac88c688"
+  },
+  "procedures": [
+    {
+      "name": "retained_allocation",
+      "record_file_offset": 86156,
+      "kind": "S_LPROC32",
+      "code_size": 17,
+      "code_offset": 1584,
+      "section": 1,
+      "raw_record_hex": "5a000f1100000000082100000000000011000000000000000000000001100000300600000100c1646961676e6f737469635f686561705f68656c7065723a3a6e61746976653a3a72657461696e65645f616c6c6f636174696f6e0000"
+    },
+    {
+      "name": "released_allocation",
+      "record_file_offset": 86028,
+      "kind": "S_LPROC32",
+      "code_size": 17,
+      "code_offset": 1584,
+      "section": 1,
+      "raw_record_hex": "5a000f1100000000882000000000000011000000000000000000000001100000300600000100c1646961676e6f737469635f686561705f68656c7065723a3a6e61746976653a3a72656c65617365645f616c6c6f636174696f6e0000"
+    }
+  ],
+  "text_section": {
+    "name": ".text",
+    "rva": 4096,
+    "raw_offset": 1024,
+    "size": 130078,
+    "raw_size": 130560
+  },
+  "shared_rva": 5680,
+  "shared_bytes_hex": "554889e54989d031d25d48ff2507fa0100",
+  "source": "exact run 52112638928 raw artifact 17976664544",
+  "format_reference": "https://llvm.org/docs/doxygen/SymbolRecordMapping_8cpp_source.html"
+}

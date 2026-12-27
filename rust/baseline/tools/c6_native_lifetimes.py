@@ -45,6 +45,7 @@ CASES = (
     ("win::game::library_mode_tests::native_library_named_modes_open_exact_preparation_without_start_or_profile_write", True),
     ("win::game::library_mode_tests::native_library_manual_choice_commits_only_on_explicit_save_and_returns_idle", True),
     ("win::game::library_mode_tests::native_library_mode_cancel_and_review_close_cannot_replay_into_a_later_open", True),
+    ("win::playlist::native_tests::queue_library_add_controls_preserve_selection_and_refuse_retired_or_changed_selection", True),
     ("win::playlist::native_tests::deferred_library_mode_keeps_exact_intent_until_join_and_window_close_revokes_it", True),
     ("win::workspace::clear::tests::cancel_and_covered_input_keep_the_current_document_and_transport", True),
     ("win::workspace::clear::tests::confirmed_dirty_clear_preserves_original_library_and_exact_recovery", True),

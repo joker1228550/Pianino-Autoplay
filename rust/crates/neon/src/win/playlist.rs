@@ -7,6 +7,7 @@ mod reader;
 #[cfg(windows)]
 use super::*;
 use crate::{
+    collection::View,
     library::{Library, Song},
     queue::{Item, Queue, Repeat, Step, Store},
     runtime::{Phase, Player},
@@ -41,6 +42,8 @@ pub enum Action {
     Remove,
     Cycle,
     Shuffle,
+    Insert,
+    Append,
     Slower,
     Faster,
     Row(usize),
@@ -59,6 +62,8 @@ impl Action {
             Remove => "playlist.remove",
             Cycle => "playlist.repeat",
             Shuffle => "playlist.shuffle",
+            Insert => "playlist.insert",
+            Append => "playlist.append",
             Slower => "playlist.slower",
             Faster => "playlist.faster",
             Row(_) => "playlist.row",
@@ -86,6 +91,8 @@ impl Action {
             },
             Shuffle if deck.queue.shuffle => "Вернуть порядок",
             Shuffle => "Перемешать",
+            Insert => "Играть следующими",
+            Append => "Добавить в конец",
             Slower => "−",
             Faster => "+",
             Row(_) => "Композиция",
@@ -162,6 +169,46 @@ struct Active {
     speed: u8,
     frames: u64,
 }
+
+/// The L05 buttons refer to the library selection which opened this visit,
+/// independently of the row currently browsed or played in the queue.
+struct LibrarySelection {
+    library: (PathBuf, Option<[u8; 32]>),
+    selected: [u8; 32],
+    visible: [u8; 32],
+    songs: Vec<Song>,
+}
+impl LibrarySelection {
+    fn capture(library: &Library, view: &View) -> Option<Self> {
+        let visible = view.visible_digest(library)?;
+        let songs: Vec<_> = view.marked_songs(library).into_iter().cloned().collect();
+        if songs.is_empty() {
+            return None;
+        }
+        let (path, revision) = library.view_stamp();
+        Some(Self {
+            library: (path.to_owned(), revision),
+            selected: view.selected_digest(),
+            visible,
+            songs,
+        })
+    }
+    fn matches_library(&self, library: &Library) -> bool {
+        let (path, revision) = library.view_stamp();
+        self.library.0 == path
+            && self.library.1 == revision
+            && self
+                .songs
+                .iter()
+                .all(|song| library.live_song(song.id) == Some(song))
+    }
+    fn current(&self, library: &Library, view: &View) -> bool {
+        self.matches_library(library)
+            && view.snapshot_current(library)
+            && view.selected_digest() == self.selected
+            && view.visible_digest(library) == Some(self.visible)
+    }
+}
 impl Active {
     fn read(&self) -> (Phase, u64) {
         let (state, elapsed) = self.player.read();
@@ -188,6 +235,7 @@ pub struct Deck {
     owner: u64,
     visited: bool,
     hidden_selection: Option<SongIdentity>,
+    library_selection: Option<LibrarySelection>,
     library_notice: Option<(Phase, String)>,
     viewport: Option<usize>,
     pause_generation: u64,
@@ -264,6 +312,7 @@ impl Deck {
             owner: next_owner(),
             visited: false,
             hidden_selection: None,
+            library_selection: None,
             library_notice: None,
             viewport: None,
             pause_generation: 0,
@@ -293,6 +342,19 @@ impl Deck {
     }
     pub fn measuring(&self) -> bool {
         self.info.is_some()
+    }
+    pub fn library_selection_count(&self) -> usize {
+        self.library_selection
+            .as_ref()
+            .map_or(0, |selection| selection.songs.len())
+    }
+    pub fn enabled_in_library(&self, library: &Library, action: Action) -> bool {
+        self.enabled(action)
+            && (!matches!(action, Insert | Append)
+                || self
+                    .library_selection
+                    .as_ref()
+                    .is_some_and(|selection| selection.matches_library(library)))
     }
     pub fn at(&self, id: u64) -> usize {
         self.queue
@@ -396,7 +458,7 @@ impl Deck {
             selected: matches!(action, Play | Remove | Slower | Faster)
                 .then(|| self.selected_source())
                 .flatten(),
-            current: matches!(action, Play | Pause | Next | Previous)
+            current: matches!(action, Play | Pause | Next | Previous | Insert)
                 .then(|| self.current_source())
                 .flatten(),
             paused: (action == Pause).then_some(self.phase == Phase::Paused),
@@ -418,7 +480,7 @@ impl Deck {
             AccessTarget::Button(action) => {
                 if matches!(action, Play | Remove | Slower | Faster)
                     && request.selected != self.selected_source()
-                    || matches!(action, Play | Pause | Next | Previous)
+                    || matches!(action, Play | Pause | Next | Previous | Insert)
                         && request.current != self.current_source()
                     || action == Pause && request.paused != Some(self.phase == Phase::Paused)
                     || action == Pause && request.pause_generation != Some(self.pause_generation)
@@ -452,6 +514,7 @@ impl Deck {
             }
             Cycle => !self.pending_play(),
             Shuffle => !self.pending_play() && (self.queue.shuffle || self.queue.items.len() > 1),
+            Insert | Append => !self.pending_play() && self.library_selection.is_some(),
             Remove => !self.pending_play() && self.selected().is_some(),
             Slower => !self.pending_play() && self.selected().is_some() && self.speed() > 50,
             Faster => !self.pending_play() && self.selected().is_some() && self.speed() < 150,
@@ -541,6 +604,59 @@ impl Deck {
         let n = q.add(songs, next)?;
         self.save(q)?;
         Ok(n)
+    }
+    fn add_library_selection(
+        &mut self,
+        library: &Library,
+        view: &View,
+        next: bool,
+        visible: usize,
+    ) -> Result<usize, String> {
+        let action = if next { Insert } else { Append };
+        if !self.enabled(action) {
+            return Err("Выберите композиции в библиотеке; дождитесь открытия очереди.".into());
+        }
+        let selection = self.library_selection.as_ref().ok_or(EMPTY)?;
+        if !selection.current(library, view) {
+            return Err(
+                "Выбор или библиотека изменились. Вернитесь к музыке и откройте очередь заново."
+                    .into(),
+            );
+        }
+        library.verify_current()?;
+        let mut queue = self.queue.clone();
+        let count = queue.add(&selection.songs.iter().collect::<Vec<_>>(), next)?;
+        if count == 0 {
+            return Ok(0);
+        }
+        queue.position = self.position;
+        let selected = self.selected_source();
+        let first = self
+            .queue
+            .items
+            .get(self.first(visible))
+            .map(SongIdentity::from);
+        self.save(queue)?;
+        if let Some(index) = selected.and_then(|selected| {
+            self.queue
+                .items
+                .iter()
+                .position(|item| SongIdentity::from(item) == selected)
+        }) {
+            self.cursor = index;
+            if matches!(self.focus, Row(_)) {
+                self.focus = Row(index);
+            }
+        }
+        if let Some(index) = first.and_then(|first| {
+            self.queue
+                .items
+                .iter()
+                .position(|item| SongIdentity::from(item) == first)
+        }) {
+            self.scroll_to(index, visible);
+        }
+        Ok(count)
     }
     #[cfg(windows)]
     fn watch(&mut self, hwnd: Handle) -> Result<(), String> {
@@ -773,9 +889,18 @@ fn accessibility_owner(hwnd: Handle, app: &App, owner: u64) -> Result<(), Access
 #[cfg(windows)]
 fn accessibility_resolve(hwnd: Handle, app: &App, request: &Access) -> Result<Action, AccessError> {
     accessibility_owner(hwnd, app, request.owner)?;
-    let deck = &app.music.as_ref().ok_or(AccessError::Unavailable)?.deck;
+    let panel = app.music.as_ref().ok_or(AccessError::Unavailable)?;
+    let deck = &panel.deck;
     let action = deck.resolve(request)?;
-    if !deck.enabled(action) {
+    if matches!(action, Insert | Append)
+        && !deck
+            .library_selection
+            .as_ref()
+            .is_some_and(|selection| selection.current(&panel.lib, &panel.view))
+    {
+        return Err(AccessError::Unavailable);
+    }
+    if !deck.enabled_in_library(&panel.lib, action) {
         return Err(AccessError::Disabled);
     }
     Ok(action)
@@ -933,13 +1058,16 @@ fn measure(hwnd: Handle, app: &mut App) -> Result<(), String> {
 }
 #[cfg(windows)]
 pub(super) fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
-    let d = &mut app.music.as_mut().unwrap().deck;
+    let panel = app.music.as_mut().unwrap();
+    let selection = LibrarySelection::capture(&panel.lib, &panel.view);
+    let d = &mut panel.deck;
     if d.closing() {
         return Err("Дождитесь завершения закрытия библиотеки.".into());
     }
     let interrupted = d.store.as_ref().map_err(Clone::clone)?.interrupted_notice();
     let first_visit = !d.visited;
     d.enter();
+    d.library_selection = selection;
     if first_visit {
         d.notice(
             interrupted.unwrap_or(if d.position == 0 {
@@ -1170,6 +1298,27 @@ fn begin(hwnd: Handle, app: &mut App, step: Step) -> Result<(), String> {
 #[cfg(windows)]
 fn action(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
     let visible = app_layout(hwnd, app).queue_count();
+    if matches!(a, Insert | Append) {
+        let panel = app.music.as_mut().unwrap();
+        let count =
+            panel
+                .deck
+                .add_library_selection(&panel.lib, &panel.view, a == Insert, visible)?;
+        panel.deck.notice(
+            if count == 0 {
+                "Выбранные композиции уже в очереди. Повторные записи не добавлены.".into()
+            } else if a == Insert {
+                format!("Следующими поставлено: {count}. Текущее прослушивание сохранено; новый запуск не выполнялся.")
+            } else {
+                format!("В конец добавлено: {count}. Текущее прослушивание сохранено; новый запуск не выполнялся.")
+            },
+            false,
+        );
+        if count > 0 {
+            measure(hwnd, app)?;
+        }
+        return Ok(());
+    }
     let d = &mut app.music.as_mut().unwrap().deck;
     match a {
         Back => close(hwnd, app),
@@ -1197,6 +1346,7 @@ fn action(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
                 },
             );
         }
+        Insert | Append => unreachable!("library selection handled above"),
         Cycle | Shuffle | Slower | Faster | Remove => {
             if d.pending_play() {
                 return Err("Дождитесь открытия или нажмите «Стоп».".into());
@@ -1275,7 +1425,7 @@ fn dispatch(hwnd: Handle, app: &mut App, action_requested: Action) {
     if !app
         .music
         .as_ref()
-        .is_some_and(|panel| panel.deck.enabled(action_requested))
+        .is_some_and(|panel| panel.deck.enabled_in_library(&panel.lib, action_requested))
     {
         return;
     }
@@ -1581,6 +1731,8 @@ fn key(d: &mut Deck, bindings: &sc::Bindings, wp: usize, lp: isize, n: usize) ->
                 Slower,
                 Faster,
                 Remove,
+                Insert,
+                Append,
                 Row(i),
                 Back,
                 Previous,

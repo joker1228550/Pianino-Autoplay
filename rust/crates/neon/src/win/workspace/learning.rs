@@ -308,8 +308,12 @@ pub fn offer(app: &App) -> Option<crate::training::setup::Offer> {
 
 /// Only the explicit native Apply reaches this handoff. The new level opens
 /// as a fresh setup; the following Start remains a separate user command.
-pub(in crate::win) fn offer_prepared(app: &mut App) {
+pub(in crate::win) fn offer_prepared(hwnd: Handle, app: &mut App) {
     app.state = app.player.read().0;
+    // Desk must see the new Ready state instead of the completed old take.
+    // Publish it to the owner at the same boundary: the following refresh
+    // sees equal states and cannot repair a still-Finished window caption.
+    caption(hwnd, app);
     app.workspace.learning_tab = Tab::Exercises;
     app.workspace.assess_after_setup = false;
     app.workspace.learning_fragment = None;

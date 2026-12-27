@@ -1,0 +1,13 @@
+
+/workspace/scratch/9af72a653f82/heap-c25-native/diagnostic-heap-helper.exe:     file format pei-x86-64
+
+
+Disassembly of section .text:
+
+0000000140001630 <.text+0x630>:
+   140001630:	55                   	push   %rbp
+   140001631:	48 89 e5             	mov    %rsp,%rbp
+   140001634:	49 89 d0             	mov    %rdx,%r8
+   140001637:	31 d2                	xor    %edx,%edx
+   140001639:	5d                   	pop    %rbp
+   14000163a:	48 ff 25 07 fa 01 00 	rex.W jmp *0x1fa07(%rip)        # 0x140021048

@@ -20,7 +20,13 @@ fn clock(frame: u64) -> String {
     }
 }
 
-fn control(deck: &Deck, action: Action, bounds: Bounds, label: String) -> (Node, Option<Command>) {
+fn control(
+    deck: &Deck,
+    library: &Library,
+    action: Action,
+    bounds: Bounds,
+    label: String,
+) -> (Node, Option<Command>) {
     let request = deck.access(action).expect("visible queue owner");
     let name = match action {
         Action::Slower => "Замедлить выбранную композицию на 5 %".into(),
@@ -29,7 +35,7 @@ fn control(deck: &Deck, action: Action, bounds: Bounds, label: String) -> (Node,
     };
     let mut node = Node::button(request.id(), name, bounds);
     node.identity = format!("{request:?}");
-    node.enabled = deck.enabled(action);
+    node.enabled = deck.enabled_in_library(library, action);
     node.focused = deck.focus == action;
     node.help = match action {
         Action::Play => "Начать с выбранной записи; недоступные источники пропускаются. Студия остаётся без изменений.",
@@ -39,6 +45,8 @@ fn control(deck: &Deck, action: Action, bounds: Bounds, label: String) -> (Node,
         Action::Remove => "Убрать только выбранную запись из очереди. Библиотека и исходный файл сохраняются.",
         Action::Cycle => "Переключить повтор: без повтора, одна композиция, вся очередь.",
         Action::Shuffle => "Перемешать очередь или вернуть прежний порядок. Порядок библиотеки сохраняется.",
+        Action::Insert => "Поставить выбранные в библиотеке композиции после текущей записи. Выбор строки очереди и состояние прослушивания сохраняются.",
+        Action::Append => "Добавить выбранные в библиотеке композиции в конец без повторных записей. Выбор строки очереди и состояние прослушивания сохраняются.",
         Action::Slower | Action::Faster => "Темп только выбранной записи, 50–150 %. Для звучащей записи изменение применяется при следующем запуске.",
         Action::Back => "Вернуться в «Мою музыку». Состояние очереди сохраняется для следующего явного запуска.",
         Action::Row(_) => "Выбрать композицию без запуска.",
@@ -59,8 +67,8 @@ fn nodes(layout: &canvas::Layout, deck: &Deck, library: &Library) -> Vec<(Node, 
         notice_bounds,
     ] = layout.accessible_queue_text();
     let controls = layout.accessible_queue_controls(deck);
-    for (action, bounds, name) in controls.iter().take(5) {
-        out.push(control(deck, *action, *bounds, name.clone()));
+    for (action, bounds, name) in controls.iter().take(7) {
+        out.push(control(deck, library, *action, *bounds, name.clone()));
     }
     let visible = layout.queue_count();
     let first = deck.first(visible);
@@ -134,9 +142,21 @@ fn nodes(layout: &canvas::Layout, deck: &Deck, library: &Library) -> Vec<(Node, 
         );
         out.push((row, Some(Command::Playlist(request))));
     }
-    for (action, bounds, name) in controls.into_iter().skip(5) {
-        out.push(control(deck, action, bounds, name));
+    for (action, bounds, name) in controls.into_iter().skip(7) {
+        out.push(control(deck, library, action, bounds, name));
     }
+    out.push((
+        Node::new(
+            "playlist.library-selection",
+            format!(
+                "Выбрано в библиотеке: {}. Для изменения выбора вернитесь к моей музыке.",
+                deck.library_selection_count()
+            ),
+            Role::Text,
+            layout.accessible_queue_selection(),
+        ),
+        None,
+    ));
     let summary = if deck.measuring() {
         format!(
             "Очередь: {} записей. Считаем длительность…",
@@ -322,7 +342,7 @@ mod tests {
         assert!(scene.node("playlist.list").unwrap().selection_required);
         assert_eq!(
             scene.node("playlist.list").unwrap().scroll,
-            Some(fixture.deck.scroll(5))
+            Some(fixture.deck.scroll(layout.queue_count()))
         );
         assert!(!scene.node("playlist.pause").unwrap().enabled);
         assert!(scene.node("playlist.stop").unwrap().enabled);
@@ -343,7 +363,7 @@ mod tests {
                 .iter()
                 .filter(|node| node.role == Role::ListItem)
                 .count(),
-            6
+            layout.queue_count() + 1
         );
         assert_eq!(
             std::fs::read(fixture.directory.join("music.pnlib")).unwrap(),

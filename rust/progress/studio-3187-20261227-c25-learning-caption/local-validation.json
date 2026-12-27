@@ -1,0 +1,49 @@
+{
+  "schema": "pianino.c25.learning-caption.local-validation.v1",
+  "base_commit": "e459ed43dfc9d2da931ec6a8138caa3af219e4c0",
+  "toolchains": {
+    "pinned": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+    "additional_check": "rustc 1.101.0 stable"
+  },
+  "results": [
+    {
+      "command": "/home/agent/.cargo/bin/cargo +1.88.0 clippy --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+      "exit_code": 0,
+      "log": "msvc-clippy-1.88.log.gz",
+      "uncompressed_log_sha256": "34ddbd5d2973658f5c43a7f367dc8c7396024eca955382e5b191c08e8f65f5ed",
+      "uncompressed_bytes": 14041
+    },
+    {
+      "command": "/home/agent/.cargo/bin/rustfmt +1.88.0 --edition 2024 --config skip_children=true --check rust/crates/neon/src/win/accessibility/learning_offer_tests.rs rust/crates/neon/src/win/assist_settings.rs rust/crates/neon/src/win/workspace/learning.rs",
+      "exit_code": 0,
+      "log": "format-1.88.log.gz",
+      "uncompressed_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "uncompressed_bytes": 0
+    },
+    {
+      "command": "/home/agent/.cargo/bin/cargo +stable check --workspace --all-targets --target x86_64-pc-windows-msvc",
+      "exit_code": 0,
+      "log": "msvc-check.log.gz",
+      "uncompressed_log_sha256": "b7094fd7b8cad06a0ee699478a4cf61fbd7dda8c2517ad693536f5fb78f15d62",
+      "uncompressed_bytes": 45959
+    }
+  ],
+  "input_files": [
+    {
+      "path": "rust/crates/neon/src/win/accessibility/learning_offer_tests.rs",
+      "sha256": "4cb118b74c2d9dbe082862755e5de21334db29319b6793170eafe4e94fe3ba71"
+    },
+    {
+      "path": "rust/crates/neon/src/win/assist_settings.rs",
+      "sha256": "ff5bcb38b58fef741c9b071464dd27180611f9cefb7dfd1a31205a7eb2f1a058"
+    },
+    {
+      "path": "rust/crates/neon/src/win/workspace/learning.rs",
+      "sha256": "0819018fbeae5a98dba0982ed720a8fecc84edccb377d8b605c7c671cebba8ad"
+    }
+  ],
+  "native_executed": false,
+  "native_retest_required": true,
+  "full_tz_accepted": false,
+  "exploratory_latest_clippy": "Rust 1.101.0 strict Clippy refused pre-existing midi lints; no unrelated code or lint thresholds changed. The repository-pinned 1.88.0 strict Clippy passed."
+}

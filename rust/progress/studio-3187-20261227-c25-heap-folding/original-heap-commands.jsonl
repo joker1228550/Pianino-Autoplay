@@ -1,0 +1,3 @@
+{"args":["C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance Toolkit\\xperf.exe","-help","start"],"label":"xperf-help-start","started_ns":270640000000}
+{"args":["C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance Toolkit\\xperf.exe","-help","stackwalk"],"label":"xperf-help-stackwalk","started_ns":270703000000}
+{"args":["C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance Toolkit\\xperf.exe","-help","heap"],"label":"xperf-help-heap","started_ns":270718000000}
