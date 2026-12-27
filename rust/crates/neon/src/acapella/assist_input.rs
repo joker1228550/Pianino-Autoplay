@@ -59,6 +59,25 @@ pub struct CapturedEdge {
 }
 
 impl CapturedEdge {
+    #[cfg(test)]
+    pub(crate) fn fixture(
+        token: Token,
+        sequence: u64,
+        at_ns: u64,
+        pitch: Option<u8>,
+        down: bool,
+    ) -> Self {
+        Self {
+            token,
+            sequence,
+            at_ns,
+            code: if pitch.is_some() { 30 } else { 0x2a },
+            down,
+            pitch,
+            alt_context: false,
+        }
+    }
+
     pub fn token(self) -> Token {
         self.token
     }
@@ -103,6 +122,11 @@ pub struct Watermark {
 }
 
 impl Watermark {
+    #[cfg(test)]
+    pub(crate) fn fixture(token: Token, through_ns: u64) -> Self {
+        Self { token, through_ns }
+    }
+
     pub fn token(self) -> Token {
         self.token
     }

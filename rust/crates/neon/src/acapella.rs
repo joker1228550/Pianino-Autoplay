@@ -8,6 +8,7 @@ pub mod chord_hint;
 pub mod commands;
 pub mod configuration;
 pub mod continuous_cue;
+pub mod game_clock;
 pub mod game_collision;
 pub mod input;
 pub mod launch;
