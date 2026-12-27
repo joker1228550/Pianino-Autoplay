@@ -9,6 +9,9 @@ thread_local! { static METRICS: RefCell<Letters> = RefCell::new(Letters::default
 impl Layout {
     pub fn with_app(mut self, app: &App) -> Self {
         self.r2_studio = crate::win::studio_mode::visible(app);
+        if self.r2_studio {
+            self.prepare_studio_transport(app);
+        }
         if app.studio.learning
             || app.catalog.is_some()
             || app.music.is_some()
@@ -117,7 +120,11 @@ impl Layout {
                         (!text.is_empty())
                             .then(|| measure(&text, self.font_at(self.h - 57, 12), 700).0 + 10)
                     });
-                    self.transport_reflow = Some(reflow::transport(self.w, self.h, widths, keys));
+                    self.transport_reflow = Some(if self.r2_studio {
+                        pianino_neon::studio_navigation::transport(self.w, self.h, widths, keys)
+                    } else {
+                        reflow::transport(self.w, self.h, widths, keys)
+                    });
                 }
                 3 => {
                     let height = measure("C4 Тр. 12 0:00.000", self.font_at(160, 15), 700).1;
@@ -135,7 +142,56 @@ impl Layout {
                 self.source_reflow = None;
             }
         });
+        if self.r2_studio && self.transport_reflow.is_none() {
+            self.prepare_studio_transport(app);
+        }
         self
+    }
+
+    fn prepare_studio_transport(&mut self, app: &App) {
+        let paused = matches!(app.state, Phase::Paused | Phase::CountPaused);
+        let names = [
+            if app.studio.place == crate::win::studio_mode::Place::Game {
+                "Подготовка"
+            } else if app.state == Phase::Finished {
+                "Повторить"
+            } else if app.practice.is_some() {
+                "Начать"
+            } else {
+                "Слушать"
+            },
+            if paused {
+                "Продолжить"
+            } else {
+                "Пауза"
+            },
+            "Стоп",
+        ];
+        let (widths, keys) = METRICS.with(|cache| {
+            let mut letters = cache.borrow_mut();
+            let widths = std::array::from_fn(|i| {
+                let size = if i == 1 && paused { 13 } else { 15 };
+                letters
+                    .measure(names[i], size, 700, self.scale)
+                    .map_or([115, 116, 52][i], |(w, _)| {
+                        (w as f32 / self.scale).ceil() as i32
+                    })
+            });
+            let keys = std::array::from_fn(|i| {
+                let text = sc::name(app.keys.0[i]);
+                if text.is_empty() {
+                    None
+                } else {
+                    letters
+                        .measure(&text, 12, 700, self.scale)
+                        .map(|(w, _)| (w as f32 / self.scale).ceil() as i32 + 10)
+                }
+            });
+            (widths, keys)
+        });
+        self.transport_reflow = Some(pianino_neon::studio_navigation::transport(
+            self.w, self.h, widths, keys,
+        ));
     }
 
     pub fn text_percent(&self) -> u8 {

@@ -3,6 +3,8 @@
 use super::{Assignment, valid_utc};
 use pianino_midi::legacy::JsonReader;
 
+mod transfer;
+
 const BAD: &str = "Повреждён профиль навыков 3.18.7";
 const LAYOUT: &str = "piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm";
 const FIELDS: &[&str] = &[

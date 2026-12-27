@@ -188,7 +188,7 @@ impl Builder<'_> {
         ];
         for (index, bounds, name) in self.layout.accessible_navigation() {
             let mut node = Node::button(format!("navigation.{}", IDS[index]), name, bounds);
-            node.enabled = !self.app.state.busy() && !self.app.loading.active();
+            node.enabled = studio_mode::navigation_enabled(self.app);
             node.focused = self.app.focus == Some(studio_mode::NAV_FOCUS + index);
             self.add(node, Some(Command::Section(index)));
         }
@@ -335,6 +335,7 @@ impl Builder<'_> {
             return;
         }
         if studio_mode::visible(self.app) {
+            self.navigation();
             self.studio_header();
         } else {
             let mut sound = Node::button(
@@ -433,6 +434,18 @@ impl Builder<'_> {
                 n.focused = self.app.focus == Some([9, 11, 8, 7][key]);
                 self.add(n, Some(Command::Entry(key)));
             }
+        } else if self.app.practice.as_ref().is_some_and(|t| t.desk.is_none())
+            && !self.app.state.busy()
+            && !self.app.placement.editing()
+        {
+            let mut n = Node::button(
+                "studio.source",
+                "Разбор нот",
+                self.layout.accessible_note_entry(self.app),
+            );
+            n.enabled = source::available(self.app);
+            n.focused = self.app.focus == Some(11);
+            self.add(n, Some(Command::Entry(1)));
         }
         if game::entry_available(self.app) {
             let mut n = Node::button(

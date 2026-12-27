@@ -20,8 +20,8 @@ VERSION="3.18.1.0"
 BASE_TREE="19c3a0bd8e3bd1aacd21194df8a22070e5271f67a76c4f5c3eb6bff428e80f58"
 def gitblob(data):
     return hashlib.sha1(("blob "+str(len(data))+"\0").encode("ascii")+data).hexdigest()
-def prepare(root):
-    native.prepare(root,OLD/"Overlay")
+def prepare(root, *, source_only=False):
+    native.prepare(root,OLD/"Overlay",source_only=source_only)
     receipt_path=root/"Evidence/source-identity.json"
     old=native.read(receipt_path)
     require(old["candidate_version"]=="3.18.0.0" and old["candidate_tree_sha256"]==BASE_TREE

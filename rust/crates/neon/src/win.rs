@@ -1828,6 +1828,16 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             let x = (lp as i16) as i32;
             let y = ((lp >> 16) as i16) as i32;
             if studio_mode::visible(app)
+                && app.pressed.is_none()
+                && let Some(index) = layout.navigation_hit(x, y)
+            {
+                if msg == 0x201 {
+                    studio_mode::navigate(hwnd, app, index);
+                }
+                return Some(0);
+            }
+            if studio_mode::visible(app)
+                && app.pressed.is_none()
                 && let Some(control) = layout.studio_header_hit(x, y)
             {
                 if msg == 0x201 {

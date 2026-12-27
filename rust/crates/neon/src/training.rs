@@ -213,6 +213,9 @@ impl Training {
         chart: &mut Chart,
         player: &mut Player,
     ) -> Result<u64, &'static str> {
+        if self.reviews.busy() {
+            return Err("Дождитесь завершения сохранения разбора перед началом упражнения");
+        }
         if self.session.virtual_skill_identity()
             != self.skill.as_ref().map(|skill| skill.identity_bytes())
         {
@@ -243,6 +246,8 @@ impl Training {
             player.configure_range(d.speed, clip.assigned().to_vec(), Some(range.clone()))?;
             d.backup = Some(std::mem::replace(&mut self.session, clip));
             d.review_candidate = self.review_candidate.take().map(Box::new);
+            d.review_saved = self.reviews.saved.take();
+            d.review_status = Some(std::mem::take(&mut self.reviews.status));
             d.review_binding = self.review_binding.take();
             d.attempt_binding = self.attempt_binding.take();
             d.ladder = Default::default();
@@ -271,6 +276,8 @@ impl Training {
         player.rehearse = d.old_count;
         self.session = d.backup.take().unwrap();
         self.review_candidate = d.review_candidate.take().map(|detail| *detail);
+        self.reviews.saved = d.review_saved.take();
+        self.reviews.status = d.review_status.take().unwrap_or_default();
         let review_binding = d.review_binding.take();
         let attempt_binding = d.attempt_binding.take();
         self.restored = d.finished;

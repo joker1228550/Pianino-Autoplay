@@ -16,7 +16,10 @@ from accessibility_window import Client
 from browser_window import MAIN_CLASS, Win32
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 
-MAX_TABS = 32
+# Upper union of the ordinary Studio keyboard slots in shortcuts.rs: eight
+# sections, eight mode/place actions, four transports and fourteen conditional
+# actions. Some cannot coexist, but every supported starting focus fits once.
+MAX_TABS = 8 + 8 + 4 + 14
 TARGET = "studio.play"
 MAX_UIA_COMMANDS = (MAX_TABS + 1) * SNAPSHOT_ATTEMPTS + 2  # bind, initial read, Tabs, quit
 CLIENT_COMMAND_LIMIT = 8192
@@ -24,7 +27,7 @@ CLIENT_COMMAND_LIMIT = 8192
 
 def start_client(output, evidence):
     # The managed channel accepts only its fixed 256/8192 budgets. This proof's
-    # own 32 Tab / 20 read bounds require at most 662 commands, even if every
+    # own 34 Tab / 20 read bounds require at most 702 commands, even if every
     # observation uses its final permitted attempt.
     require(MAX_UIA_COMMANDS <= CLIENT_COMMAND_LIMIT, "Tab proof exceeds the UIA channel budget")
     evidence["bounds"] = dict(tabs=MAX_TABS, snapshot_attempts=SNAPSHOT_ATTEMPTS,

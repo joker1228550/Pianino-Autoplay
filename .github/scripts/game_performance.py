@@ -88,7 +88,7 @@ def main():
             "source commit differs")
     require(not subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip(),
             "dirty source is not an exact coordinator proof")
-    paths = sorted((ROOT / "rust/crates/neon/src/acapella/game_performance").glob("*.rs"))
+    paths = sorted((ROOT / "rust/crates/neon/src/acapella/game_performance").rglob("*.rs"))
     paths += [ROOT / "rust/crates/neon/src/acapella/game_performance.rs", ROOT / "rust/crates/neon/src/acapella.rs",
               Path(__file__), ROOT / ".github/workflows/pianino-game-assist-supervisor.yml"]
     before = {str(path.relative_to(ROOT)): digest(path) for path in paths}
@@ -110,6 +110,8 @@ def main():
 
     try:
         evidence["core_tests"] = run([*base, PREFIX + "tests::", "--", "--test-threads=1"], "core.log", 12)
+        evidence["payload_tests"] = run([*base, PREFIX + "payload::tests::", "--", "--test-threads=1"],
+                                        "payload.log", 7)
         if args.native:
             require(os.name == "nt", "native coordinator proof requires Windows")
             native = output / "native"

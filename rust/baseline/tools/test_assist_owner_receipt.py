@@ -154,6 +154,28 @@ class Refusals(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 native_tree(bad, 4242)
 
+        recovery = deepcopy(nodes["1007"])
+        recovery.update(automation_id="1008", name="Восстановить выбор",
+                        native_window_handle=20008, runtime_id=[42, 20008])
+        snapshot["nodes"].append(recovery)
+        next(row for row in snapshot["nodes"] if row["automation_id"] == "1005")["name"] = \
+            "Сохранённый выбор Assist повреждён. Выберите параметры заново."
+        self.assertIn("1008", native_tree(snapshot, 4242))
+        for field, value in (("control_type", 50020), ("class_name", "Static"),
+                             ("name", "Удалить профиль"), ("patterns", []),
+                             ("enabled", False), ("offscreen", True)):
+            bad = deepcopy(snapshot)
+            bad["nodes"][-1][field] = value
+            with self.subTest(recovery_field=field), self.assertRaises(ValueError):
+                native_tree(bad, 4242)
+        healthy = deepcopy(snapshot)
+        next(row for row in healthy["nodes"] if row["automation_id"] == "1005")["name"] = \
+            "Настройки готовы."
+        with self.assertRaisesRegex(ValueError, "visibility"):
+            native_tree(healthy, 4242)
+        healthy["nodes"][-1].update(offscreen=True, enabled=False)
+        self.assertIn("1008", native_tree(healthy, 4242))
+
     def test_ordinary_startup_rejects_hidden_practice_or_positional_source(self):
         process = dict(pid=4242, hwnd=1000, args=[r"C:\bundle\Pianino_Studio.exe", "--ci",
                        "--extended-keys", "--layout", "studio", r"C:\bundle\bank.bin"])

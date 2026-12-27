@@ -45,7 +45,8 @@ class TabFocus(unittest.TestCase):
                 self.assertEqual(client.command_limit, CLIENT_COMMAND_LIMIT)
                 args = spawn.call_args.args[0]
                 self.assertEqual(args[args.index("-MaxCommands") + 1], str(CLIENT_COMMAND_LIMIT))
-                self.assertEqual(evidence["bounds"]["maximum_commands"], 662)
+                self.assertEqual(evidence["bounds"]["tabs"], 34)
+                self.assertEqual(evidence["bounds"]["maximum_commands"], 702)
             finally:
                 client.cleanup()
 

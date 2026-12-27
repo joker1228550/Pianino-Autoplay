@@ -3,7 +3,7 @@
 //! Native lists retain Windows keyboard navigation and accessibility roles.
 use super::playback_settings::theme;
 use super::*;
-use crate::training::setup::{Choice, preview_label};
+use crate::training::setup::{Choice, preferences, preview_label};
 use pianino_midi::{Project, project_file};
 use pianino_preview::practice::Level;
 use std::{cell::Cell, sync::Arc};
@@ -15,10 +15,11 @@ const PREVIEW: usize = 1004;
 const STATUS: usize = 1005;
 const START: usize = 1006;
 const CANCEL: usize = 1007;
+const RECOVER: usize = 1008;
 const LEVEL_LABEL: usize = 204;
 const METRIC: u32 = 0x81e4;
 const WIDTH: i32 = 680;
-const HEIGHT: i32 = 410;
+const HEIGHT: i32 = 452;
 const STYLE: u32 = 0x00ca0000;
 const EX: u32 = 0x00010000;
 const TAB: u32 = 0x10000;
@@ -142,6 +143,7 @@ struct Panel {
     input: Input,
     choice: Choice,
     preview: Result<source::PreparedDocument, &'static str>,
+    remembered: Result<Option<preferences::Editor>, &'static str>,
     accepted: bool,
     font: Handle,
     dpi: u32,
@@ -159,6 +161,8 @@ struct Pending {
     owner: Handle,
     input: Input,
     prepared: source::PreparedDocument,
+    choice: Choice,
+    remembered: Result<Option<preferences::Editor>, &'static str>,
 }
 thread_local! {
     static PANEL: RefCell<Option<Panel>> = const { RefCell::new(None) };
@@ -208,6 +212,53 @@ fn selection(hwnd: Handle, id: usize) -> Option<usize> {
     usize::try_from(unsafe { SendMessageW(child(hwnd, id), 0x147, 0, 0) }).ok()
 }
 
+fn preference_path(ci: bool) -> Result<Option<PathBuf>, &'static str> {
+    const UNAVAILABLE: &str =
+        "Папка выбора Assist недоступна. Выбор действует только для этой попытки.";
+    if ci {
+        return std::env::var_os("PIANINO_ASSIST_PROFILE")
+            .map(PathBuf::from)
+            .map(|path| path.is_absolute().then_some(path).ok_or(UNAVAILABLE))
+            .transpose();
+    }
+    sc::location()
+        .map(|path| Some(path.with_file_name(preferences::NAME)))
+        .ok_or(UNAVAILABLE)
+}
+
+fn remember(
+    ci: bool,
+    editor: &Result<Option<preferences::Editor>, &'static str>,
+    keyboard: keys::Mapping,
+    choice: Choice,
+) -> Result<(), &'static str> {
+    match editor {
+        Ok(Some(editor)) => editor.save(
+            &preference_path(ci)?.ok_or("Папка выбора Assist изменилась. Выбор не сохранён.")?,
+            keyboard,
+            choice,
+        ),
+        Ok(None) => Ok(()),
+        Err(error) => Err(error),
+    }
+}
+
+fn select_choice(hwnd: Handle, choice: Choice) {
+    for (id, index) in [
+        (DIFFICULTY, choice.difficulty()),
+        (LEVEL, choice.level as usize),
+        (
+            SPEED,
+            crate::desk::SPEEDS
+                .iter()
+                .position(|&speed| speed == choice.speed)
+                .unwrap_or(3),
+        ),
+    ] {
+        unsafe { SendMessageW(child(hwnd, id), 0x14e, index, 0) };
+    }
+}
+
 impl Panel {
     fn update(&self) {
         let profile = self.input.skill.as_ref().map_or_else(
@@ -238,8 +289,27 @@ impl Panel {
         } else {
             "Во время игры сложность не поднимется выше выбранной. Доли показаны на старте."
         };
-        put(self.hwnd, STATUS, status);
+        let remembered = match &self.remembered {
+            Ok(Some(editor)) if editor.recovery() => {
+                "Базовый выбор подготовлен. «Начать» сохранит новый выбор и копию прежнего файла."
+            }
+            Ok(Some(editor)) if editor.damaged() => preferences::BAD,
+            Ok(Some(_)) => {
+                "«Начать» запомнит выбор для этой раскладки. Профиль навыка выбирается отдельно."
+            }
+            Ok(None) => "",
+            Err(reason) => reason,
+        };
+        put(self.hwnd, STATUS, &format!("{status}\n{remembered}"));
+        let recover = self
+            .remembered
+            .as_ref()
+            .ok()
+            .and_then(Option::as_ref)
+            .is_some_and(|editor| editor.damaged() && !editor.recovery());
         unsafe {
+            ShowWindow(child(self.hwnd, RECOVER), if recover { 5 } else { 0 });
+            EnableWindow(child(self.hwnd, RECOVER), i32::from(recover));
             ShowWindow(
                 child(self.hwnd, LEVEL),
                 if self.choice.fixed { 0 } else { 5 },
@@ -263,6 +333,18 @@ impl Panel {
             if self.preview.is_ok() {
                 self.accepted = true;
                 return true;
+            }
+            return false;
+        }
+        if id == RECOVER && notification == 0 {
+            if let Ok(Some(editor)) = &mut self.remembered
+                && editor.damaged()
+            {
+                editor.recover();
+                self.choice = Choice::default();
+                self.preview = self.input.prepare(self.choice);
+                select_choice(self.hwnd, self.choice);
+                self.update();
             }
             return false;
         }
@@ -299,6 +381,13 @@ impl Panel {
             6 => counts.map_or(-1, |(_, backing)| backing as isize),
             7 => isize::from(self.accepted),
             8 => self.dpi as isize,
+            9 => match &self.remembered {
+                Ok(Some(editor)) if editor.recovery() => 3,
+                Ok(Some(editor)) if editor.damaged() => 2,
+                Ok(Some(_)) => 1,
+                Ok(None) => 0,
+                Err(_) => -1,
+            },
             _ => -1,
         }
     }
@@ -311,7 +400,7 @@ struct Control {
     style: u32,
     rect: [i32; 4],
 }
-fn controls() -> [Control; 12] {
+fn controls() -> [Control; 13] {
     let c = |id, class, text, style, rect| Control {
         id,
         class,
@@ -353,9 +442,16 @@ fn controls() -> [Control; 12] {
             [180, 188, 180, 160],
         ),
         c(PREVIEW, "STATIC", "", 0, [20, 236, 640, 42]),
-        c(STATUS, "STATIC", "", 0, [20, 286, 640, 44]),
-        c(CANCEL, "BUTTON", "Отмена", TAB | 0xb, [360, 350, 130, 38]),
-        c(START, "BUTTON", "Начать", TAB | 0xb, [500, 350, 160, 38]),
+        c(STATUS, "STATIC", "", 0, [20, 286, 640, 86]),
+        c(
+            RECOVER,
+            "BUTTON",
+            "Восстановить выбор",
+            TAB | 0xb,
+            [20, 392, 300, 38],
+        ),
+        c(CANCEL, "BUTTON", "Отмена", TAB | 0xb, [360, 392, 130, 38]),
+        c(START, "BUTTON", "Начать", TAB | 0xb, [500, 392, 160, 38]),
     ]
 }
 fn scaled(value: i32, dpi: u32) -> i32 {
@@ -475,6 +571,8 @@ pub(super) fn reap(hwnd: Handle) {
                         owner: panel.owner,
                         input,
                         prepared,
+                        choice: panel.choice,
+                        remembered: std::mem::replace(&mut panel.remembered, Ok(None)),
                     }))
                 });
             }
@@ -558,10 +656,24 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
         return Err("Остановите исполнение и закройте другое окно перед выбором сложности.".into());
     }
     let input = Input::capture(app).map_err(str::to_owned)?;
+    let remembered = preference_path(app.ci).and_then(|path| {
+        path.map(|path| preferences::Editor::new(preferences::Store::new(path)))
+            .transpose()
+    });
     let choice = app
         .practice
         .as_ref()
-        .map_or_else(Choice::default, Choice::current);
+        .filter(|training| training.layout == app.keyboard)
+        .map(Choice::current)
+        .filter(|choice| crate::desk::SPEEDS.contains(&choice.speed))
+        .or_else(|| {
+            remembered
+                .as_ref()
+                .ok()
+                .and_then(Option::as_ref)
+                .and_then(|editor| editor.selected(app.keyboard))
+        })
+        .unwrap_or_default();
     let preview = input.prepare(choice);
     let class = wide("Pianino.Neon.Assist.Settings");
     let module = unsafe { GetModuleHandleW(null()) };
@@ -612,6 +724,7 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
             input,
             choice,
             preview,
+            remembered,
             accepted: false,
             font: 0,
             dpi: 96,
@@ -671,19 +784,7 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
             )
         };
     }
-    for (id, index) in [
-        (DIFFICULTY, choice.difficulty()),
-        (LEVEL, choice.level as usize),
-        (
-            SPEED,
-            crate::desk::SPEEDS
-                .iter()
-                .position(|&speed| speed == choice.speed)
-                .unwrap_or(3),
-        ),
-    ] {
-        unsafe { SendMessageW(child(hwnd, id), 0x14e, index, 0) };
-    }
+    select_choice(hwnd, choice);
     theme::refresh(hwnd);
     layout(hwnd, owner);
     PANEL.with(|slot| {
@@ -763,6 +864,16 @@ pub(super) fn drain() {
         };
         match result {
             Ok(mut take) => {
+                // Only a fully prepared, explicitly accepted choice may be
+                // remembered. Storage failure is a visible preference warning;
+                // it does not turn a valid Start into an unavailable instrument.
+                let preference_warning = remember(
+                    app.ci,
+                    &pending.remembered,
+                    pending.input.keyboard,
+                    pending.choice,
+                )
+                .err();
                 take.ordinary_assist();
                 if let Some(training) = &mut app.practice {
                     training.close_history();
@@ -770,7 +881,7 @@ pub(super) fn drain() {
                 take.activate(app);
                 app.focus = None;
                 app.hover = None;
-                app.hud_error = None;
+                app.hud_error = preference_warning.map(str::to_owned);
                 // finish_assist has already configured the exact previewed
                 // Session and Player. Only endpoint calibration remains;
                 // never rebuild or silently replace the selected plan here.

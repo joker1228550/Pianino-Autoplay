@@ -370,8 +370,11 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
         }
         (Command::Studio(_), Operation::Select(2)) => return ffi::INVALID_OPERATION,
         (Command::Section(index), Operation::Invoke) => {
-            if !(app.studio.learning || app.book.is_home()) {
+            if !(app.studio.learning || app.book.is_home() || studio_mode::visible(app)) {
                 return ffi::UNAVAILABLE;
+            }
+            if !studio_mode::navigation_enabled(app) {
+                return ffi::NOT_ENABLED;
             }
             studio_mode::navigate(hwnd, app, *index);
         }

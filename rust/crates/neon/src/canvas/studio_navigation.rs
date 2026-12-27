@@ -4,6 +4,14 @@ use crate::win::studio_mode;
 use pianino_neon::studio_navigation::{self as navigation, Action};
 
 impl Layout {
+    pub(super) fn studio_inset(&self) -> i32 {
+        if self.r2_studio {
+            navigation::STUDIO_INSET
+        } else {
+            0
+        }
+    }
+
     pub fn studio_header_hit(&self, x: i32, y: i32) -> Option<Action> {
         let (x, y) = self.logical_point(x, y);
         navigation::header(self.w)
@@ -144,6 +152,7 @@ impl Canvas<'_> {
                 index == 0
             };
             let focused = app.focus == Some(studio_mode::NAV_FOCUS + index);
+            let enabled = studio_mode::navigation_enabled(app);
             self.round(
                 r.x,
                 r.y,
@@ -163,7 +172,13 @@ impl Canvas<'_> {
                 name,
                 14,
                 if selected { 700 } else { 500 },
-                if selected { CYAN } else { WHITE },
+                if !enabled {
+                    MUTED
+                } else if selected {
+                    CYAN
+                } else {
+                    WHITE
+                },
                 0,
             );
         }

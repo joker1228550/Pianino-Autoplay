@@ -5,6 +5,8 @@ use crate::{keys, model::Chart};
 use pianino_midi::{Project, Song};
 use pianino_preview::practice::{Level, Session};
 
+pub(crate) mod preferences;
+
 pub(super) fn compatible_skill(
     keyboard: keys::Mapping,
     skill: Option<&pianino_assist::fixed::Skill>,

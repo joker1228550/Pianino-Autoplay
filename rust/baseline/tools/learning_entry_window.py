@@ -66,9 +66,42 @@ class Proof(OwnerProof):
         self.until(step + " source", lambda n: "studio.mode.automatic" in n and self.metric(981) == 0)
         self.quiet(step, source=source)
 
+    def local_retry_returns_source(self, label, interrupted=False):
+        source = self.source_snapshot()
+        score = tuple(self.metric(key) for key in (1, 2, 3, 5, 7, 8, 20))
+        require(source[3] == 5 and source[2] > 0 and self.metric(12) == 1,
+                "local retry did not retain a real completed source")
+        self.invoke("lesson.command.13", label + " prepare fragment")
+        self.until(label + " setup", lambda n: "lesson.command.13" in n and self.metric(12) == 2)
+        require(self.source_snapshot() == source, "fragment setup changed the source player")
+        self.invoke("lesson.command.13", label + " explicit Start")
+        if interrupted:
+            self.until(label + " playing", lambda n: self.phase() == "Playing"
+                       and n.get("studio.stop", {}).get("enabled") is True)
+            self.invoke("studio.stop", label + " explicit Stop")
+            self.until(label + " stopped", lambda n: self.phase() == "Stopped"
+                       and n.get("lesson.command.66", {}).get("enabled") is True)
+        else:
+            self.until(label + " completed", lambda n: self.phase() == "Finished"
+                       and self.metric(12) == 3
+                       and n.get("lesson.command.66", {}).get("enabled") is True)
+        self.invoke("lesson.command.66", label + " return to source review")
+        rows = self.until(label + " original review", lambda n: self.metric(12) == 1
+                          and "lesson.command.13" in n)
+        require(self.source_snapshot() == source,
+                "Return fabricated a finished UI over a reset source player")
+        require(tuple(self.metric(key) for key in (1, 2, 3, 5, 7, 8, 20)) == score,
+                "local retry overwrote the source score, speed or detailed events")
+        require(not rows.get("review.save", {}).get("enabled", True),
+                "Return forgot that the original detail was already saved")
+        self.evidence["observations"].append(dict(step=label,
+            interrupted=interrupted, source=list(source), restored=list(self.source_snapshot()),
+            score=list(score), original_detail_still_saved=True))
+        self.capture(label + ".png")
+
     def run(self):
-        self.evidence.update(schema="pianino.learning-entry.native.v1",
-            scope="direct fragment, direct saved review, explicit completed result, nested return",
+        self.evidence.update(schema="pianino.learning-entry.native.v2",
+            scope="direct fragment, completed local retry and Stop, direct saved review, exact nested return",
             physical_sound=False, physical_input=False, full_acceptance=False)
         work = self.output / "work"
         work.mkdir()
@@ -96,6 +129,20 @@ class Proof(OwnerProof):
         self.quiet("fragment setup is silent")
         self.capture("direct-fragment.png")
         self.back_to_source("cancel fragment", saved_source)
+
+        self.learning("direct started fragment from ordinary source")
+        self.invoke("learning.step.2", "prepare nested local fragment")
+        self.until("nested local setup", lambda n: "lesson.command.13" in n and self.metric(12) == 2)
+        self.invoke("lesson.command.13", "start the direct local fragment")
+        self.until("nested local playing", lambda n: self.phase() == "Playing"
+                   and n.get("studio.stop", {}).get("enabled") is True)
+        self.invoke("studio.stop", "stop the direct local fragment")
+        self.until("nested local stopped", lambda n: self.phase() == "Stopped"
+                   and n.get("lesson.command.66", {}).get("enabled") is True)
+        self.invoke("lesson.command.66", "return to the retained Learning setup")
+        self.until("retained Learning setup", lambda n: self.metric(12) == 2 and "review.back" in n)
+        self.quiet("returned Learning setup kept its idle player")
+        self.back_to_source("leave started direct local fragment", saved_source)
 
         self.learning("direct saved list from ordinary source")
         self.invoke("learning.step.4", "open saved list without Assist Start")
@@ -140,6 +187,10 @@ class Proof(OwnerProof):
         original_detail = details[0].read_bytes()
         self.evidence["completed_attempt"] = completed
         self.retain(details[0], "completed-detail.pnreview")
+        self.local_retry_returns_source("local-completed-return")
+        self.local_retry_returns_source("local-stopped-return", interrupted=True)
+        require(details[0].read_bytes() == original_detail,
+                "local retry changed the original saved detail")
         self.invoke("review.back", "close completed result")
         self.until("completed studio", lambda n: "studio.mode.automatic" in n)
         self.invoke("studio.mode.automatic", "return to ordinary automatic preview")

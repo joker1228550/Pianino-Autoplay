@@ -170,8 +170,8 @@ def native_tree(snapshot, pid):
     require(isinstance(snapshot, dict) and snapshot.get("process_id") == pid
             and type(pid) is int and pid > 0, "Assist native snapshot owner")
     rows = snapshot.get("nodes")
-    known = {str(i) for i in (*range(201, 206), *range(1001, 1008))}
-    required = known - {"204", "1002"}
+    known = {str(i) for i in (*range(201, 206), *range(1001, 1009))}
+    required = known - {"204", "1002", "1008"}
     require(isinstance(rows, list) and len(required) <= len(rows) <= len(known), "Assist native child bound")
     nodes, runtimes, handles = {}, set(), set()
     for row in rows:
@@ -183,7 +183,7 @@ def native_tree(snapshot, pid):
                 and all(type(value) is int for value in runtime) and tuple(runtime) not in runtimes
                 and type(hwnd) is int and hwnd > 0 and hwnd not in handles, "Assist native child HWND/runtime identity")
         role, klass = ((50003, "combobox") if ident in ("1001", "1002", "1003") else
-                       (50000, "button") if ident in ("1006", "1007") else (50020, "static"))
+                       (50000, "button") if ident in ("1006", "1007", "1008") else (50020, "static"))
         require(row.get("control_type") == role and isinstance(row.get("class_name"), str)
                 and row["class_name"].casefold() == klass
                 and isinstance(row.get("name"), str) and 0 < len(row["name"]) <= 4096,
@@ -203,6 +203,13 @@ def native_tree(snapshot, pid):
             require(10000 in patterns, "Assist native button has no Invoke pattern")
         runtimes.add(tuple(runtime)); handles.add(hwnd); nodes[ident] = row
     require(required <= set(nodes) and isinstance(snapshot.get("focused"), str), "Assist native controls missing")
+    if "1008" in nodes:
+        recover = nodes["1008"]
+        require(recover["name"] == "Восстановить выбор", "Unknown Assist recovery action")
+        require((recover["offscreen"] and not recover["enabled"])
+                or (not recover["offscreen"] and recover["enabled"]
+                    and "повреждён" in nodes["1005"]["name"]),
+                "Assist recovery visibility lacks a damaged preference")
     return nodes
 
 

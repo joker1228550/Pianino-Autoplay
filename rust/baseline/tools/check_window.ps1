@@ -694,7 +694,7 @@ function Tab-PianinoToPlay {
     if ($LASTEXITCODE -ne 0) { throw 'Keyboard Tab navigation did not reach the owned Play action' }
     $focus = ($raw -join "`n") | ConvertFrom-Json
     if ($focus.hwnd -ne $handle -or $focus.pid -ne $child.Id -or $focus.target -cne 'studio.play' -or
-        $focus.focused -cne 'studio.play' -or $focus.tabs -lt 1 -or $focus.tabs -gt 32) {
+        $focus.focused -cne 'studio.play' -or $focus.tabs -lt 1 -or $focus.tabs -gt 34) {
         throw 'Keyboard Tab receipt changed its owned destination'
     }
     $evidence.keyboard_focus.Add([ordered]@{pid=$child.Id;hwnd=$handle;target=$focus.target;tabs=$focus.tabs;receipt="$relative/tab-focus.json"})

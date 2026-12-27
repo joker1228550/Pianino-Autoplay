@@ -30,8 +30,8 @@ def patch_identity(path):
         digest.update(part.encode("utf-8")+b"\0"+len(data).to_bytes(8,"big")+data)
     return digest.hexdigest()
 
-def prepare(root):
-    previous.prepare(root)
+def prepare(root, *, source_only=False):
+    previous.prepare(root,source_only=source_only)
     receipt_path=root/"Evidence/source-identity.json"
     old=native.read(receipt_path)
     require(old["candidate_version"]=="3.18.6.0" and old["candidate_tree_sha256"]==BASE_TREE
@@ -109,12 +109,12 @@ def require_new_audio(root):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage",choices=("prepare","build","neon","early","focused","test","integrations","performance-ui"))
+    parser.add_argument("stage",choices=("prepare","prepare-source-only","build","neon","early","focused","test","integrations","performance-ui"))
     parser.add_argument("--root",type=Path,required=True)
     args=parser.parse_args()
     root=args.root.resolve()
-    if args.stage=="prepare":
-        prepare(root)
+    if args.stage in ("prepare","prepare-source-only"):
+        prepare(root,source_only=args.stage=="prepare-source-only")
         return
     receipt=native.read(root/"Evidence/source-identity.json")
     require(receipt["candidate_version"]==VERSION and receipt["predecessor_source_tree_sha256"]==BASE_TREE

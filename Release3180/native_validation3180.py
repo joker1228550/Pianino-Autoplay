@@ -82,7 +82,8 @@ def modules(root):
     return common, native
 
 
-def prepare(root, overlay):
+def prepare(root, overlay, *, source_only=False):
+    require(type(source_only) is bool, 'Preparation scope must be explicit')
     require(not root.exists(), 'Use a fresh validation root; preserve previous attempts')
     root.mkdir(parents=True)
     evidence = root / 'Evidence'
@@ -90,7 +91,7 @@ def prepare(root, overlay):
     # Optional CI cache contains only the already public, hash-pinned
     # legacy SOURCE archive. Never cache playlist, profiles or model output.
     cache = PinnedSourceCache.from_environment(CONFIG['source'])
-    for role in ('source', 'playlist'):
+    for role in (('source',) if source_only else ('source', 'playlist')):
         archive_path = root / (role + '.zip')
         log = evidence / ('download-' + role + '.log')
         if role == 'source' and cache is not None and cache.restore(archive_path):
@@ -102,6 +103,16 @@ def prepare(root, overlay):
         received = command_log([sys.executable, HERE / 'download_exact_public3180.py', role, archive_path],
                                log, timeout=210)
         require(received['exit_code'] == 0 and not received['timed_out'], 'Failed exact public ' + role + ' input')
+    input_scope = dict(
+        schema='pianino.validation-input-scope.v1',
+        mode='source-only' if source_only else 'source-and-pinned-playlist',
+        source_archive_sha256=CONFIG['source']['sha256'],
+        playlist=None if source_only else dict(
+            origin='pinned-project-archive', sha256=CONFIG['playlist']['sha256'],
+            bytes=(root / 'playlist.zip').stat().st_size),
+        corpus_input_present=not source_only, corpus_validated=False,
+        playlist_downloaded=not source_only)
+    write_new(evidence / 'input-scope.json', input_scope)
     baseline = root / 'Baseline31710'
     baseline.mkdir()
     require(sha(root / 'source.zip') == CONFIG['source']['sha256'], 'Source archive identity differs')
@@ -162,7 +173,9 @@ def prepare(root, overlay):
                'source_files_sha256': after, 'recognition_worker_unchanged': True,
                'validation_helpers_sha256': {p.name: sha(p) for p in HERE.iterdir() if p.is_file()},
                'repository_commit': os.environ.get('GITHUB_SHA'), 'run_id': os.environ.get('GITHUB_RUN_ID'),
-               'scope': 'Exact reviewed source and offline corpus; no inference model changes or updater publication.'}
+               'validation_input_scope': input_scope,
+               'scope': ('Exact reviewed source only; no playlist or corpus prepared.' if source_only else
+                         'Exact reviewed source and offline corpus; no inference model changes or updater publication.')}
     write_new(evidence / 'source-identity.json', receipt)
     print(json.dumps({'prepared': True, 'source_files': len(after), 'changed_files': len(manifest['files'])}))
 

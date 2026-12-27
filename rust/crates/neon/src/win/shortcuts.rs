@@ -888,6 +888,9 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
             9 => {
                 let mut slots = Vec::new();
                 if studio_mode::visible(app) {
+                    if studio_mode::navigation_enabled(app) {
+                        slots.extend((0..8).map(|i| studio_mode::NAV_FOCUS + i));
+                    }
                     slots.extend(
                         studio_mode::ACTIONS
                             .iter()
@@ -920,6 +923,9 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                 if game::assist_available(app) {
                     slots.push(game::ASSIST_FOCUS);
                 }
+                if app.practice.is_some() && source::available(app) {
+                    slots.push(11);
+                }
                 slots.push(10);
                 if playback::seek_visible(app) {
                     slots.push(playback::SEEK_FOCUS);
@@ -943,6 +949,15 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                 invalidate(hwnd);
             }
             13 | 32 => {
+                if studio_mode::visible(app)
+                    && let Some(index) = app
+                        .focus
+                        .and_then(|focus| focus.checked_sub(studio_mode::NAV_FOCUS))
+                        .filter(|&index| index < 8)
+                {
+                    studio_mode::navigate(hwnd, app, index);
+                    return Some(0);
+                }
                 if let Some(control) = studio_mode::focus_action(app.focus) {
                     studio_mode::command(hwnd, app, control);
                     return Some(0);

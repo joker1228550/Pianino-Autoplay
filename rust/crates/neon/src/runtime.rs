@@ -594,6 +594,12 @@ impl Player {
         self.studio_cue = 0;
     }
 
+    /// A temporary exercise uses the source's selected tone and loudness
+    /// compensation while keeping its own range and transport position.
+    pub(crate) fn sound_settings(&self) -> (Tone, f32) {
+        (self.sound.tone, self.sound.gain)
+    }
+
     /// A bank substitute belongs only to this idle player. New documents
     /// create a new player with Requested, and a dispatched job owns its copy.
     pub fn set_bank_selection(&mut self, selection: BankSelection) -> Result<(), &'static str> {

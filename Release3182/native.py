@@ -27,8 +27,8 @@ BASE_TREE="235a40827dd731f97b03094c34417a2ca640a98e25246e71bcc24f541f6bd0c3"
 def gitblob(data):
     return hashlib.sha1(("blob "+str(len(data))+"\0").encode("ascii")+data).hexdigest()
 
-def prepare(root):
-    previous.prepare(root)
+def prepare(root, *, source_only=False):
+    previous.prepare(root,source_only=source_only)
     receipt_path=root/"Evidence/source-identity.json"
     old=native.read(receipt_path)
     require(old["candidate_version"]=="3.18.1.0" and old["candidate_tree_sha256"]==BASE_TREE

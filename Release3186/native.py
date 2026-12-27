@@ -29,8 +29,8 @@ def patch_identity(path):
         digest.update(part.encode("utf-8")+b"\0"+len(data).to_bytes(8,"big")+data)
     return digest.hexdigest()
 
-def prepare(root):
-    previous.prepare(root)
+def prepare(root, *, source_only=False):
+    previous.prepare(root,source_only=source_only)
     receipt_path=root/"Evidence/source-identity.json"
     old=native.read(receipt_path)
     require(old["candidate_version"]=="3.18.5.0" and old["candidate_tree_sha256"]==BASE_TREE

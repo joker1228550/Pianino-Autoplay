@@ -32,6 +32,8 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
+pub mod payload;
+
 #[cfg(windows)]
 mod native;
 #[cfg(windows)]

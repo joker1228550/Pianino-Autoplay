@@ -86,7 +86,8 @@ impl Layout {
     }
 
     pub(crate) fn accessible_seek(&self) -> crate::accessibility::Bounds {
-        self.accessible_rect(92, self.h - 131, self.w - 184, 29)
+        let inset = self.studio_inset();
+        self.accessible_rect(92 + inset, self.h - 131, self.w - 184 - inset, 29)
     }
 
     pub(crate) fn accessible_compact_panel(&self) -> crate::accessibility::Bounds {

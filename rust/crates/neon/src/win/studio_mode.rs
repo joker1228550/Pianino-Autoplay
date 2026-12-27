@@ -235,7 +235,7 @@ pub fn learn(hwnd: Handle, app: &mut App, index: usize) {
 }
 
 pub fn navigate(hwnd: Handle, app: &mut App, index: usize) {
-    if app.loading.active() || app.state.busy() {
+    if index >= 8 || !navigation_enabled(app) {
         return;
     }
     app.studio.learning = false;
@@ -262,6 +262,10 @@ pub fn navigate(hwnd: Handle, app: &mut App, index: usize) {
     }
     sync_layer(hwnd, app);
     invalidate(hwnd);
+}
+
+pub fn navigation_enabled(app: &App) -> bool {
+    !app.loading.active() && !app.state.busy() && app.pending.is_none() && app.pressed.is_none()
 }
 
 pub(super) fn learning_route(

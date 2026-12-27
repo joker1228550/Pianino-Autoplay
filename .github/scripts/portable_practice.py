@@ -69,6 +69,55 @@ def lesson_keyboard_focus(app, identity):
             client.cleanup()
 
 
+def home_keyboard_focus(app):
+    """Reach Import before resource sampling, keeping old immutable routes.
+
+    The read-only saved-review query distinguishes the current semantic client
+    from historical binaries. Current Home observes every Tab; the native UIA
+    client exits before the unchanged pressure warm-up or measurements begin.
+    """
+    capability = app.message(app.hwnd, 0x816a, 6)
+    check(capability in (-1, 0), "Unexpected Home saved-review capability")
+    if capability == 0:
+        # The historical executables used by the previous/candidate/previous
+        # comparison have seven Home actions and no modern navigation rail.
+        for _ in range(7):
+            app.tap(9)
+        return 7
+
+    from accessibility_window import Client
+    from portable_stock import reach_home_import
+    from portable_stock_receipt import CLIENT_COMMAND_LIMIT, TARGET
+
+    evidence = dict(commands=[], navigation=[], keyboard=[])
+    owner = dict(name="cancel_import", pid=app.process.pid, hwnd=int(app.hwnd))
+    with tempfile.TemporaryDirectory(prefix="pianino-home-keyboard-") as temporary:
+        client = Client(Path(temporary), evidence, startup_timeout=45,
+                        command_limit=CLIENT_COMMAND_LIMIT)
+        try:
+            client.call("home_bind", "bind", hwnd=owner["hwnd"], pid=owner["pid"])
+            check(api("SetForegroundWindow", W.BOOL, W.HWND)(app.hwnd),
+                  "Owned Home could not receive native keyboard focus")
+
+            def press(key):
+                check(key == 9, "Home observer may only navigate with Tab")
+                app.tap(key)
+                evidence["keyboard"].append(dict(name=owner["name"], pid=owner["pid"],
+                                                  hwnd=owner["hwnd"], key=key))
+
+            reach_home_import(app, client, owner, press, app.metric)
+            route = evidence["navigation"][0]["observations"]
+            count = len(route) - 1
+            print("PORTABLE_HOME_KEYBOARD", json.dumps(dict(pid=app.process.pid,
+                hwnd=int(app.hwnd), control=TARGET, focused=route[-1]["focused"],
+                tabs=count, observed_focus=[row["focused"] for row in route],
+                measurement_started=False), separators=(",", ":")), flush=True)
+            client.finish()
+            return count
+        finally:
+            client.cleanup()
+
+
 class Studio(Window):
     def __init__(self, exe, root, speed):
         self.hwnd = None
@@ -235,8 +284,7 @@ def cancel_imports(exe, root):
     with Home(exe, root) as app:
         app.wait(app.locate, "clean profile window")
         check(app.metric(315) == 1, "home expected")
-        for _ in range(7):
-            app.tap(9)
+        home_keyboard_focus(app)
 
         def enter():
             app.tap(13)

@@ -64,6 +64,10 @@ impl Layout {
     /// minimum logical width is 850; no actions hide in a menu or overlap.
     /// Keep the legacy adaptation route separate from performance setup.
     pub(super) fn studio_nav_button(&self, slot: usize) -> Button {
+        if self.r2_studio {
+            let rect = pianino_neon::studio_navigation::workflow(self.w, self.h)[slot];
+            return Button(slot, rect.x, rect.y, rect.width, rect.height);
+        }
         let widths = [160, 112, 104, 112, 78, 70, 82];
         let extra = ((self.w - 850).max(0) / 7).min(64);
         let x = 48 + widths[..slot].iter().sum::<i32>() + slot as i32 * (6 + extra);
@@ -94,11 +98,26 @@ impl Layout {
     }
     fn assist_button(&self, app: &App) -> Button {
         if app.practice.is_some() {
-            let top = if self.h < 680 { 149 } else { 170 };
-            Button(2, 48, top + 9, 164, 34)
+            let rect = self.practice_toolbar().exit;
+            Button(2, rect.x, rect.y, rect.width, rect.height)
         } else {
             self.studio_nav_button(2)
         }
+    }
+    pub(super) fn practice_toolbar(&self) -> pianino_neon::studio_navigation::PracticeToolbar {
+        pianino_neon::studio_navigation::practice_toolbar(self.w, self.h, self.studio_inset())
+    }
+    pub(super) fn notes_button(&self, app: &App) -> Button {
+        if app.practice.is_some() {
+            let rect = self.practice_toolbar().notes;
+            Button(5, rect.x, rect.y, rect.width, rect.height)
+        } else {
+            self.studio_nav_button(5)
+        }
+    }
+    pub(crate) fn accessible_note_entry(&self, app: &App) -> crate::accessibility::Bounds {
+        let Button(_, x, y, w, h) = self.notes_button(app);
+        self.accessible_rect(x, y, w, h)
     }
     pub(crate) fn assist_hit(&self, app: &App, x: i32, y: i32) -> bool {
         let (x, y) = self.logical_point(x, y);
@@ -377,16 +396,20 @@ impl Canvas<'_> {
             false,
         );
     }
-    pub(super) fn preview_exit(&mut self, app: &App, top: i32) {
-        // Local Assist keeps its existing toolbar and note area; a separate
-        // explicit return replaces the otherwise unused left heading.
-        let x = 48;
-        self.cta(x, top + 9, 164, 34, false);
+    pub(super) fn preview_exit(&mut self, app: &App) {
+        let Button(_, x, y, w, h) = self.layout.assist_button(app);
         if app.focus == Some(crate::win::game::ASSIST_FOCUS) {
-            self.round(x - 2, top + 7, 168, 38, 10, PURPLE);
-            self.cta(x, top + 9, 164, 34, false);
+            self.round(x - 2, y - 2, w + 4, h + 4, 10, PURPLE);
         }
-        self.label((x + 4, top + 26, 156), "Выйти из Assist", 13, 700, WHITE, 1);
+        self.cta(x, y, w, h, false);
+        self.label(
+            (x + 4, y + h / 2, w - 8),
+            "Выйти из Assist",
+            13,
+            700,
+            WHITE,
+            1,
+        );
     }
     fn game_music(&mut self, b: Button, song: &Song, app: &App) {
         let Button(key, x, y, w, h) = b;

@@ -20,8 +20,8 @@ from prepare_overlay3180 import inventory,require,safe_name,sha,tree_hash,write_
 VERSION="3.18.5.0"
 BASE_TREE="d7236f5d8d547f6e7b551de221462cefdf4876220039d114fe7de5bc6cc22c39"
 
-def prepare(root):
-    previous.prepare(root)
+def prepare(root, *, source_only=False):
+    previous.prepare(root,source_only=source_only)
     receipt_path=root/"Evidence/source-identity.json"
     old=native.read(receipt_path)
     require(old["candidate_version"]=="3.18.4.0" and old["candidate_tree_sha256"]==BASE_TREE

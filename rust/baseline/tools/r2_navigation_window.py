@@ -27,7 +27,7 @@ HEADER = ("studio.mode.automatic", "studio.mode.assisted", "studio.mode.manual",
 class Proof(OwnerProof):
     def run(self):
         self.evidence["schema"] = "pianino.r2-navigation.native.v1"
-        self.evidence["scope"] = "header, Home navigation, learning entry, manual return, game preparation"
+        self.evidence["scope"] = "header, persistent Studio/Home navigation, learning entry, manual return, game preparation"
         self.evidence["full_r2_accepted"] = False
         work = self.output / "work"
         music = work / "Music"
@@ -71,11 +71,61 @@ class Proof(OwnerProof):
         self.until("source library", lambda nodes: "library.song.43" in nodes)
         self.invoke("library.song.43", "open original source")
         studio = self.until("source ready", lambda nodes: all(key in nodes for key in HEADER))
-        self.check_visible("header-880", studio, HEADER)
+        self.check_visible("header-and-rail-880", studio, NAV + HEADER)
         require(studio["studio.mode.automatic"]["selected"]
                 and studio["studio.place.computer"]["selected"], "default selections differ")
         self.idle("source ready")
         self.capture("header-880.png")
+        # The opened source keeps the same labelled rail as Home. Verify its
+        # actual keyboard and pointer routes without reopening the document.
+        original_duration = self.metric(316)
+        self.call("focus Studio learning rail", "focus", id="navigation.learning")
+        self.key(13)
+        self.until("rail keyboard opened learning", lambda nodes: "learning.step.6" in nodes)
+        self.invoke("learning.step.6", "return after rail keyboard")
+        studio = self.until("rail keyboard source return", lambda nodes: all(key in nodes for key in NAV + HEADER))
+        x, y, w, h = studio["navigation.learning"]["bounds"]
+        root = studio["pianino.studio"]["bounds"]
+        self.click(round(x - root[0] + w / 2), round(y - root[1] + h / 2))
+        self.until("rail pointer opened learning", lambda nodes: "learning.step.6" in nodes)
+        self.invoke("learning.step.6", "return after rail pointer")
+        studio = self.until("rail pointer source return", lambda nodes: all(key in nodes for key in NAV + HEADER))
+        require(self.metric(286) == 43 and self.metric(316) == original_duration,
+                "rail visit replaced the opened document")
+        self.idle("persistent rail returned without playback")
+        rail_right = max(studio[key]["bounds"][0] + studio[key]["bounds"][2] for key in NAV)
+        for key in ("studio.play", "studio.pause", "studio.stop", "studio.seek", "studio.compact"):
+            require(key in studio and studio[key]["bounds"][0] > rail_right,
+                    "Studio workspace overlaps the navigation rail: " + key)
+        self.evidence["observations"].append(dict(step="rail source and workspace preserved",
+            duration=original_duration, library=43, rail_right=rail_right,
+            controls={key: studio[key]["bounds"] for key in
+                      ("studio.play", "studio.pause", "studio.stop", "studio.seek", "studio.compact")}))
+        # Releasing a captured volume drag over navigation must reach the
+        # transport cleanup. A rail/header hit must not swallow mouse-up.
+        for destination in ("navigation.learning", "studio.learning"):
+            studio = self.read("before captured drag " + destination)
+            root = studio["pianino.studio"]["bounds"]
+            volume = studio["studio.volume"]["range"][0]
+            def point(key):
+                x, y, width, height = studio[key]["bounds"]
+                return round(x - root[0] + width / 2) | (round(y - root[1] + height / 2) << 16)
+            self.ui.message(self.hwnd, 0x201, 1, point("studio.volume"))
+            self.until("captured volume drag acquired " + destination, lambda nodes:
+                       all(key in nodes and not nodes[key]["enabled"] for key in NAV)
+                       and abs(nodes["studio.volume"]["range"][0] - 50) <= 1)
+            self.ui.message(self.hwnd, 0x200, 1, point(destination))
+            self.ui.message(self.hwnd, 0x202, 0, point(destination))
+            self.until("captured drag released " + destination, lambda nodes:
+                       all(nodes.get(key, {}).get("enabled") for key in NAV)
+                       and "learning.step.0" not in nodes)
+            require(self.metric(286) == 43 and self.metric(316) == original_duration,
+                    "captured drag navigated away from its source")
+            self.idle("captured drag " + destination)
+            self.call("restore explicit volume " + destination, "range", id="studio.volume", number=volume)
+        self.resize(1366, 768)
+        self.until("opened Studio 1366", lambda nodes: all(key in nodes for key in NAV + HEADER))
+        self.capture("studio-1366.png")
         self.resize(1920, 1080)
         # The native client may exceed the CI desktop. Global FromPoint is
         # already checked at 880; wide bounds and pixels remain the real app.
@@ -159,6 +209,31 @@ class Proof(OwnerProof):
         self.idle("destination changed without playback")
         self.invoke("manual.back", "return to original source")
         self.until("final source", lambda nodes: nodes.get("studio.place.computer", {}).get("selected") is True)
+        studio = self.read("prepare compact Assist toolbar")
+        if "Virtual Piano" in studio["studio.mapping"]["name"]:
+            self.invoke("studio.mapping", "select Studio for original Assist exercise")
+        self.invoke("studio.mode.assisted", "open toolbar exercise choices")
+        self.assist_choices("toolbar exercise")
+        self.wait(lambda: self.metric(0) > 0, "explicit Assist Start reached its transport", 20)
+        self.invoke("studio.stop", "stop toolbar exercise")
+        studio = self.until("compact idle Assist toolbar", lambda nodes:
+            nodes.get("studio.assist", {}).get("name") == "Выйти из Assist"
+            and nodes["studio.assist"]["enabled"] and "studio.source" in nodes)
+        self.check_visible("Assist exit and Notes remain separate", studio,
+                           NAV + ("studio.assist", "studio.source"))
+        self.capture("assist-toolbar-880.png")
+        x, y, width, height = studio["studio.source"]["bounds"]
+        root = studio["pianino.studio"]["bounds"]
+        self.click(round(x - root[0] + width / 2), round(y - root[1] + height / 2))
+        self.until("Notes pointer opened original source", lambda nodes: "source.notes" in nodes)
+        self.key(27)
+        studio = self.until("Notes returned to retained Assist", lambda nodes:
+            nodes.get("studio.assist", {}).get("name") == "Выйти из Assist")
+        x, y, width, height = studio["studio.assist"]["bounds"]
+        root = studio["pianino.studio"]["bounds"]
+        self.click(round(x - root[0] + width / 2), round(y - root[1] + height / 2))
+        self.until("explicit Assist exit restored source", lambda nodes:
+                   nodes.get("studio.mode.automatic", {}).get("selected") is True)
         require(self.midi.read_bytes() == source and self.metric(286) == 43,
                 "navigation changed source or library identity")
         self.idle("final source")

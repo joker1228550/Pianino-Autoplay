@@ -48,6 +48,94 @@ pub const SECTIONS: [&str; 8] = [
     "Помощь",
 ];
 
+/// Keep the same labelled rail on Home and on an opened Studio. Main score,
+/// keyboard and transport reserve this strip; panels opened from it retain
+/// their own full-width workspace and explicit return action.
+pub const STUDIO_INSET: i32 = 176;
+
+pub struct PracticeToolbar {
+    pub exit: Rect,
+    pub notes: Rect,
+    pub human: Rect,
+    pub program: Rect,
+    pub compact: bool,
+}
+
+/// A short practice toolbar keeps both note ownership labels visible beside
+/// the explicit exit and note editor. The compact captions use the same
+/// rectangles for painting, pointer input and accessibility.
+pub fn practice_toolbar(width: i32, height: i32, inset: i32) -> PracticeToolbar {
+    let top = if height < 680 { 149 } else { 170 };
+    let compact = inset != 0 && width < 960;
+    let exit = Rect::new(48 + inset, top + 9, 164, 34);
+    PracticeToolbar {
+        exit,
+        notes: if compact {
+            Rect::new(exit.right() + 12, top + 9, 68, 34)
+        } else {
+            Rect::new(width - 547, top + 9, 106, 34)
+        },
+        human: if compact {
+            Rect::new(width - 344, top + 9, 120, 34)
+        } else {
+            Rect::new(width - 427, top + 9, 176, 34)
+        },
+        program: if compact {
+            Rect::new(width - 210, top + 9, 162, 34)
+        } else {
+            Rect::new(width - 245, top + 9, 196, 34)
+        },
+        compact,
+    }
+}
+
+pub fn workflow(width: i32, height: i32) -> [Rect; 7] {
+    let minimum = [120, 88, 82, 78, 66, 54, 62];
+    let extra = ((width - 850).max(0) / 7).min(96);
+    let top = if height < 680 { 149 } else { 170 };
+    let mut x = 48 + STUDIO_INSET;
+    minimum.map(|w| {
+        let rect = Rect::new(x, top + 9, w + extra, 34);
+        x += w + extra + 6;
+        rect
+    })
+}
+
+/// Main transport keeps the full measured words. Optional key badges yield
+/// before the labels; the volume slider retains at least 64 logical pixels.
+pub fn transport(
+    width: i32,
+    height: i32,
+    names: [i32; 3],
+    keys: [Option<i32>; 3],
+) -> crate::appearance::reflow::Transport {
+    use crate::appearance::reflow::{Transport, caption};
+    let left = 36 + STUDIO_INSET;
+    let room = width - 93 - left - 36 - 64;
+    let floor = names.map(|name| name + 49);
+    let ideal = std::array::from_fn::<_, 3, _>(|i| {
+        [188, 166, 145][i].max(floor[i] + keys[i].map_or(0, |key| key + 12))
+    });
+    let spare = (room - floor.iter().sum::<i32>()).max(0);
+    let wanted = ideal.iter().zip(floor).map(|(a, b)| a - b).sum::<i32>();
+    let widths = std::array::from_fn::<_, 3, _>(|i| {
+        floor[i] + (ideal[i] - floor[i]) * spare.min(wanted) / wanted.max(1)
+    });
+    let mut x = left;
+    let actions = std::array::from_fn(|i| {
+        let rect = Rect::new(x, height - 80, widths[i], 46);
+        x += widths[i] + 12;
+        rect
+    });
+    let slider_left = x.max(width - 225);
+    Transport {
+        actions,
+        captions: std::array::from_fn(|i| caption(widths[i], names[i], keys[i], 33)),
+        slider: Rect::new(slider_left, height - 80, width - 93 - slider_left, 46),
+        top: height - 80,
+    }
+}
+
 impl Action {
     pub const fn id(self) -> &'static str {
         match self {
@@ -152,5 +240,64 @@ mod tests {
         assert_eq!(ids.len(), ACTIONS.len());
         assert_eq!(Mode::default(), Mode::Automatic);
         assert_eq!(Place::default(), Place::Computer);
+    }
+
+    #[test]
+    fn opened_studio_reserves_the_navigation_rail_at_compact_and_wide_sizes() {
+        for width in [850, 880, 1024, 1366, 1920] {
+            for height in [500, 520, 768, 1080] {
+                let buttons = workflow(width, height);
+                for (index, rect) in buttons.iter().enumerate() {
+                    assert!(rect.x >= 208 && rect.right() <= width - 32);
+                    for section in 0..SECTIONS.len() {
+                        assert!(!overlap(*rect, section_rect(height, section)));
+                    }
+                    for other in &buttons[index + 1..] {
+                        assert!(!overlap(*rect, *other));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn practice_exit_notes_and_ownership_labels_keep_distinct_slots() {
+        for width in 850..=1920 {
+            for height in [500, 520, 768, 1080] {
+                for inset in [0, STUDIO_INSET] {
+                    let row = practice_toolbar(width, height, inset);
+                    let slots = [row.exit, row.notes, row.human, row.program];
+                    for (i, rect) in slots.iter().enumerate() {
+                        assert!(rect.x >= 48 + inset && rect.right() <= width - 32);
+                        for other in &slots[i + 1..] {
+                            assert!(!overlap(*rect, *other), "width={width}, inset={inset}");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn sidebar_transport_preserves_words_slider_and_keyboard_badges_when_they_fit() {
+        for width in 850..=1920 {
+            // Worst ordinary labels at normal and enlarged text, including
+            // game preparation, Resume and longer remapped F-key captions.
+            for names in [[65, 41, 35], [93, 94, 45], [115, 116, 52]] {
+                for keys in [[None; 3], [Some(30); 3], [Some(46); 3]] {
+                    let geometry = transport(width, 520, names, keys);
+                    for (i, rect) in geometry.actions.iter().enumerate() {
+                        assert!(rect.x >= 208 && rect.right() <= width - 32);
+                        assert!(geometry.captions[i].available >= names[i]);
+                        assert!(!overlap(*rect, geometry.slider));
+                        for other in &geometry.actions[i + 1..] {
+                            assert!(!overlap(*rect, *other));
+                        }
+                    }
+                    assert!(geometry.slider.width >= 64);
+                    assert!(geometry.slider.right() + 59 <= width - 32);
+                }
+            }
+        }
     }
 }

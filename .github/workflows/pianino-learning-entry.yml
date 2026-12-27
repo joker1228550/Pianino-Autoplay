@@ -8,6 +8,9 @@ on:
       - 'rust/crates/neon/src/training.rs'
       - 'rust/crates/neon/src/training/**'
       - 'rust/baseline/tools/learning_entry_window.py'
+      - 'Release3180/native_validation3180.py'
+      - 'Release3180/test_source_only_prepare.py'
+      - 'Release318*/native.py'
       - '.github/workflows/pianino-learning-entry.yml'
   workflow_dispatch:
 permissions:
@@ -35,10 +38,12 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Recover pinned application piano and fonts
+      - name: Recover pinned application source without a playlist or corpus
         shell: pwsh
         run: |
-          python -B Release3187/native.py prepare --root "$env:RUNNER_TEMP/learning-entry"
+          python -B -m unittest discover -s Release3180 -p test_source_only_prepare.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Source-only input isolation failed' }
+          python -B Release3187/native.py prepare-source-only --root "$env:RUNNER_TEMP/learning-entry"
           if ($LASTEXITCODE -ne 0) { throw 'Pinned application assets unavailable' }
       - name: Check direct Learning guards and build exact native app
         working-directory: rust
@@ -48,6 +53,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Learning entry guards failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::lesson::tests::
           if ($LASTEXITCODE -ne 0) { throw 'Retained player regression failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon training::clip_tests::
+          if ($LASTEXITCODE -ne 0) { throw 'Local retry and saved review regression failed' }
           cargo build --frozen --release --bin pianino-neon --bin pianino-profile
           if ($LASTEXITCODE -ne 0) { throw 'Exact native build failed' }
       - name: Verify ordinary Learning entries and nested source restoration
@@ -71,3 +78,5 @@ jobs:
           path: |
             ${{ runner.temp }}/learning-entry/proof/learning/**
             ${{ runner.temp }}/learning-entry/proof/inputs.json
+            ${{ runner.temp }}/learning-entry/Evidence/input-scope.json
+            ${{ runner.temp }}/learning-entry/Evidence/source-identity.json

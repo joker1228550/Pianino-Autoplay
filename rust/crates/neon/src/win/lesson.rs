@@ -9,6 +9,7 @@ use std::sync::Arc;
 enum VisitKind {
     Saved(u64),
     Learning,
+    Local,
 }
 
 /// The live take is suspended as owned objects, including its transport cursor.
@@ -34,6 +35,13 @@ impl ReturnView {
             && match self.visit {
                 VisitKind::Saved(visit) => training.saved_clip_id() == Some(visit),
                 VisitKind::Learning => !training.is_saved_clip_active(),
+                VisitKind::Local => {
+                    !training.is_saved_clip_active()
+                        && training
+                            .desk
+                            .as_ref()
+                            .is_some_and(|desk| desk.backup.is_some())
+                }
             }
     }
 }
@@ -325,6 +333,86 @@ fn return_saved(app: &mut App) -> Result<(), &'static str> {
     Ok(())
 }
 
+/// A local retry owns a separate player just like a saved-review visit.
+/// Reconfiguring the source player would erase the completed run, its exact
+/// position and output receipt even when the UI later drew "Finished" again.
+fn prepare_local(app: &mut App) -> Result<u64, &'static str> {
+    if app.state.busy() || app.player.read().0.busy() {
+        return Err("Остановите исполнение перед тренировкой фрагмента");
+    }
+    let training = app.practice.as_ref().ok_or("Нет текущей тренировки")?;
+    if training.active
+        || training.is_saved_clip_active()
+        || training
+            .desk
+            .as_ref()
+            .is_none_or(|desk| desk.backup.is_some())
+    {
+        return Err("Сначала вернитесь к настройке текущего упражнения");
+    }
+    let mut player = Player::new(
+        training.song.clone(),
+        Arc::clone(&app.bank),
+        app.ci,
+        training.length,
+        Some(training.session.assigned().to_vec()),
+    )
+    .map_err(|_| "Не удалось подготовить проигрыватель упражнения")?;
+    let (tone, gain) = app.player.sound_settings();
+    player.set_sound(tone, gain, 0, training.length);
+    player.set_bank_selection(app.player.bank_selection())?;
+    player.set_volume(app.player.volume());
+    player.rehearse = app.player.rehearse;
+    let mut chart = Chart::new(&training.song);
+    let training = app.practice.as_mut().unwrap();
+    let duration = training.start_clip(&mut chart, &mut player)?;
+    app.saved_review_visit = Some(ReturnView {
+        owner: training.reviews.owner,
+        visit: VisitKind::Local,
+        parent: app.saved_review_visit.take().map(Box::new),
+        place: app.studio.place,
+        selected_skill: app.selected_skill.clone(),
+        player: std::mem::replace(&mut app.player, player),
+        chart: std::mem::replace(&mut app.chart, chart),
+        overlay: std::mem::take(&mut app.overlay),
+        duration: app.duration,
+        frame: app.frame,
+        state: app.state,
+        countdown: app.countdown,
+    });
+    app.duration = duration;
+    app.frame = 0;
+    app.state = Phase::Ready;
+    app.countdown = 0;
+    app.cache = canvas::Cache::default();
+    Ok(duration)
+}
+
+fn local_return_available(app: &App) -> bool {
+    app.saved_review_visit.as_ref().is_some_and(|saved| {
+        matches!(saved.visit, VisitKind::Local)
+            && app
+                .practice
+                .as_ref()
+                .is_some_and(|training| saved.matches(training) && !training.active)
+    }) && !app.player.read().0.busy()
+}
+
+fn return_local(app: &mut App) -> Result<(), &'static str> {
+    if !local_return_available(app) {
+        return Err("Остановите упражнение перед возвратом к исходной попытке");
+    }
+    // Restore the original scoring owner first. Any refused reconfiguration
+    // leaves the retained view owned and available for another Return.
+    app.practice
+        .as_mut()
+        .ok_or("Нет текущей тренировки")?
+        .leave_clip(&mut app.chart, &mut app.player)?;
+    let saved = app.saved_review_visit.take().unwrap();
+    restore_view(app, saved);
+    Ok(())
+}
+
 fn returned_player(saved: Player, current: &Player) -> Player {
     // Volume is an explicit shared listening preference. Its atomic setter
     // leaves the retained run, source cursor, sound and count-in untouched.
@@ -362,7 +450,7 @@ pub(super) fn enabled(app: &App, key: usize) -> bool {
             && t.review_enabled(key);
     }
     if app.state == Phase::Error {
-        return false;
+        return matches!(key, 27 | 0x42) && local_return_available(app);
     }
     if t.reviews.opened() {
         return t.review_enabled(key);
@@ -381,10 +469,23 @@ pub(super) fn running(app: &App) -> bool {
 }
 pub(super) fn start(app: &mut App) -> bool {
     super::calibrate::snapshot(app);
-    let Some(t) = &mut app.practice else {
+    let Some(training) = app.practice.as_ref() else {
         return false;
     };
-    match t.start_clip(&mut app.chart, &mut app.player) {
+    let first_local = !training.is_saved_clip_active()
+        && training
+            .desk
+            .as_ref()
+            .is_some_and(|desk| desk.backup.is_none());
+    let result = if first_local {
+        prepare_local(app)
+    } else {
+        app.practice
+            .as_mut()
+            .unwrap()
+            .start_clip(&mut app.chart, &mut app.player)
+    };
+    match result {
         Ok(duration) => {
             app.duration = duration;
             app.frame = 0;
@@ -392,11 +493,13 @@ pub(super) fn start(app: &mut App) -> bool {
             true
         }
         Err(reason) => {
-            if let Some(d) = &mut t.desk {
-                d.error = Some(reason);
-                d.ladder.next = None;
+            if let Some(t) = &mut app.practice {
+                if let Some(d) = &mut t.desk {
+                    d.error = Some(reason);
+                    d.ladder.next = None;
+                }
+                t.notice = Some(reason);
             }
-            t.notice = Some(reason);
             false
         }
     }
@@ -535,9 +638,21 @@ fn command(hwnd: Handle, app: &mut App, k: usize) {
     match d.page {
         Page::Playing => {
             if matches!(k, 27 | 0x42) && !app.state.busy() {
-                match t.leave_clip(&mut app.chart, &mut app.player) {
-                    Ok(duration) => app.duration = duration,
-                    Err(e) => t.notice = Some(e),
+                if app
+                    .saved_review_visit
+                    .as_ref()
+                    .is_some_and(|saved| matches!(saved.visit, VisitKind::Local))
+                {
+                    if let Err(error) = return_local(app)
+                        && let Some(training) = &mut app.practice
+                    {
+                        training.notice = Some(error);
+                    }
+                } else {
+                    match t.leave_clip(&mut app.chart, &mut app.player) {
+                        Ok(duration) => app.duration = duration,
+                        Err(e) => t.notice = Some(e),
+                    }
                 }
             }
         }
@@ -624,15 +739,27 @@ mod tests {
     #[test]
     fn returning_a_saved_player_keeps_cursor_and_count_with_the_latest_volume() {
         let mut saved = crate::runtime::idle_player_fixture();
+        saved.set_sound(pianino_preview::Tone::Expressive, 0.73, 0, 1_000_000);
         saved.cue(123_456).unwrap();
         saved.set_volume(20);
         saved.rehearse = true;
+        saved
+            .set_bank_selection(pianino_preview::BankSelection::Builtin)
+            .unwrap();
         let current = crate::runtime::idle_player_fixture();
         current.set_volume(87);
         let restored = returned_player(saved, &current);
         assert_eq!(restored.read(), (Phase::Ready, 123_456));
         assert_eq!(restored.volume(), 87);
         assert!(restored.rehearse);
+        assert_eq!(
+            restored.sound_settings(),
+            (pianino_preview::Tone::Expressive, 0.73)
+        );
+        assert_eq!(
+            restored.bank_selection(),
+            pianino_preview::BankSelection::Builtin
+        );
         assert_eq!(restored.repeat_snapshot().run_id, 0);
         assert!(!restored.needs_poll(Phase::Ready));
     }

@@ -18,6 +18,9 @@ on:
       - 'rust/baseline/tools/assist_owner_window.py'
       - 'rust/baseline/tools/assist_owner_receipt.py'
       - 'rust/baseline/tools/test_assist_owner_receipt.py'
+      - 'Release3180/native_validation3180.py'
+      - 'Release3180/test_source_only_prepare.py'
+      - 'Release318*/native.py'
       - '.github/workflows/pianino-r2-navigation.yml'
   workflow_dispatch:
 permissions:
@@ -50,10 +53,12 @@ jobs:
         run: |
           python -B -m unittest discover -s rust/baseline/tools -p 'test_assist_owner_receipt.py' -v
           if ($LASTEXITCODE -ne 0) { throw 'Assist owner reader controls failed' }
-      - name: Recover pinned application piano and fonts
+      - name: Recover pinned application source without a playlist or corpus
         shell: pwsh
         run: |
-          python -B Release3187/native.py prepare --root "$env:RUNNER_TEMP/r2-navigation"
+          python -B -m unittest discover -s Release3180 -p test_source_only_prepare.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Source-only input isolation failed' }
+          python -B Release3187/native.py prepare-source-only --root "$env:RUNNER_TEMP/r2-navigation"
           if ($LASTEXITCODE -ne 0) { throw 'Pinned application assets unavailable' }
       - name: Compile and check navigation geometry
         working-directory: rust
@@ -92,3 +97,5 @@ jobs:
             ${{ runner.temp }}/r2-navigation/proof/r2/**
             ${{ runner.temp }}/r2-navigation/proof/assist-manual/**
             ${{ runner.temp }}/r2-navigation/proof/inputs.json
+            ${{ runner.temp }}/r2-navigation/Evidence/input-scope.json
+            ${{ runner.temp }}/r2-navigation/Evidence/source-identity.json

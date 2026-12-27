@@ -258,5 +258,142 @@ class KeyboardRoutes(unittest.TestCase):
             self.assertEqual(app.keys, [9] * tabs + [13])
 
 
+class HomeKeyboardRoutes(unittest.TestCase):
+    controls = tuple("navigation." + name for name in
+        ("studio", "learning", "midi", "notes", "import", "recognition", "settings", "help")) + tuple(
+        "home." + name for name in ("open", "new", "music", "versions", "controls", "recognition", "import"))
+
+    def app(self, capability=-1):
+        class Home:
+            hwnd = 41
+            process = types.SimpleNamespace(pid=81, poll=lambda: None)
+
+            def __init__(self):
+                self.keys, self.opened = [], False
+
+            def message(self, hwnd, message, key):
+                assert (hwnd, message, key) == (41, 0x816a, 6)
+                return capability
+
+            def metric(self, key):
+                return {0: 0, 43: 0, 315: 1, 317: int(self.opened), 318: 0}[key]
+
+            def tap(self, key):
+                self.keys.append(key)
+                if key == 13:
+                    self.opened = True
+                elif key == 27:
+                    self.opened = False
+
+            def wait(self, predicate, label):
+                assert predicate(), label
+
+            def locate(self):
+                return True
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+        return Home()
+
+    def client(self, app, *, wrong=False, missing=False):
+        commands, controls = [], self.controls
+        if missing:
+            controls = controls[:-1]
+
+        class Client:
+            def __init__(self, output, evidence, **options):
+                assert options == dict(startup_timeout=45, command_limit=8192)
+                self.evidence = evidence
+
+            def call(self, label, operation, **args):
+                commands.append(operation)
+                self.evidence["commands"].append(dict(label=label, request=dict(op=operation)))
+                if operation == "bind":
+                    assert (args["hwnd"], args["pid"]) == (41, 81)
+                    return {"ok": True}
+                assert operation == "snapshot", "Home must not mutate UIA focus or invoke a control"
+                tabs = app.keys.count(9)
+                focused = controls[0 if wrong else tabs - 1] if tabs else ""
+                nodes = []
+                for index, name in enumerate(("pianino.studio", *controls)):
+                    nodes.append(dict(automation_id=name, runtime_id=[42, index + 1], process_id=81,
+                        name=name, parent="pianino.studio" if index else "",
+                        control_type=50000 if index else 50033, enabled=True, focusable=bool(index),
+                        focused=focused == name, offscreen=False, control=True, content=True,
+                        bounds_empty=False, bounds=[0, 0, 20, 20], patterns=[10000] if index else []))
+                return dict(ok=True, result=dict(process_id=81, focused=focused, nodes=nodes))
+
+            def finish(self):
+                commands.append("quit")
+
+            def cleanup(self):
+                commands.append("cleanup")
+
+        module = types.ModuleType("accessibility_window")
+        module.Client = Client
+        return patch.dict(sys.modules, {"accessibility_window": module}), commands
+
+    def test_home_observes_the_full_r2_keyboard_order(self):
+        app = self.app()
+        client, commands = self.client(app)
+        with client, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(practice.home_keyboard_focus(app), 15)
+        self.assertEqual(app.keys, [9] * 15)
+        self.assertEqual(commands, ["bind"] + ["snapshot"] * 16 + ["quit", "cleanup"])
+
+    def test_pressure_starts_only_after_owned_focus_and_client_cleanup(self):
+        app = self.app()
+        client, commands = self.client(app)
+        sampled = []
+
+        def pressure(owner, label, count, enter, leave):
+            self.assertIs(owner, app)
+            self.assertEqual((label, count), ("cancel_import", 100))
+            self.assertEqual(commands[-2:], ["quit", "cleanup"])
+            self.assertEqual(app.keys, [9] * 15)
+            before = len(commands)
+            enter()
+            leave()
+            self.assertEqual(len(commands), before, "A UIA client entered resource sampling")
+            sampled.append(True)
+
+        with tempfile.TemporaryDirectory() as directory, client, \
+                patch.object(practice, "Home", return_value=app), \
+                patch.object(practice, "pressure", side_effect=pressure), \
+                contextlib.redirect_stdout(io.StringIO()):
+            practice.cancel_imports(Path(directory) / "Pianino_Studio.exe", Path(directory) / "local")
+        self.assertEqual(sampled, [True])
+        self.assertEqual(app.keys, [9] * 15 + [13, 27])
+
+    def test_wrong_or_missing_home_focus_never_reaches_pressure(self):
+        for variant in (dict(wrong=True), dict(missing=True)):
+            app = self.app()
+            client, commands = self.client(app, **variant)
+            with tempfile.TemporaryDirectory() as directory, client, \
+                    patch.object(practice, "Home", return_value=app), \
+                    patch.object(practice, "pressure") as pressure, \
+                    patch.object(portable_stock.time, "sleep"), self.assertRaises(ValueError):
+                practice.cancel_imports(Path(directory) / "Pianino_Studio.exe", Path(directory) / "local")
+            pressure.assert_not_called()
+            self.assertNotIn(13, app.keys)
+            self.assertEqual(commands[-1], "cleanup")
+
+    def test_immutable_historical_home_keeps_seven_tabs_without_uia(self):
+        app = self.app(capability=0)
+        with patch.object(portable_stock, "reach_home_import", side_effect=AssertionError("Historical UIA")):
+            self.assertEqual(practice.home_keyboard_focus(app), 7)
+        self.assertEqual(app.keys, [9] * 7)
+
+    def test_unknown_capability_is_rejected_before_navigation(self):
+        app = self.app(capability=1)
+        with self.assertRaises(AssertionError):
+            practice.home_keyboard_focus(app)
+        self.assertEqual(app.keys, [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -88,6 +88,23 @@ impl Layout {
                 (crate::hud::IMPORT, 32, 168, "Прежний HUD…"),
             ];
         }
+        if self.r2_studio && app.practice.is_none() {
+            let mut tools = vec![(
+                0x48,
+                w - 100,
+                68,
+                if app.placement.visible() {
+                    "HUD ✓"
+                } else {
+                    "HUD"
+                },
+            )];
+            if !app.state.busy() {
+                tools.push((0x804, w - 236, 128, "Управление"));
+                tools.push((sc::FILE, w - 338, 94, "Открыть"));
+            }
+            return tools;
+        }
         self.playback_tools(app.practice.as_ref(), app.state, app.placement.visible())
     }
     pub(super) fn playback_tools(
