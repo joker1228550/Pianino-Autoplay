@@ -2,17 +2,23 @@
 //! capture, FinalReceipt, a live Session or a completed local ranking.
 use super::*;
 use crate::acapella::{game_performance::Closed, scheduler::TimingStats};
+use crate::review_archive::{self, Context as ReviewContext, Detail};
 use pianino_assist::{Level, Results, Score};
 use pianino_preview::{
     RATE,
     practice::{MAX_REVIEW_PREROLL_FRAMES, ReviewOutcome},
 };
-use std::io::{Read, Write};
+use std::{
+    io::{Read, Write},
+    sync::Arc,
+};
 
-const MAGIC: &[u8; 4] = b"G9F2";
+const MAGIC: &[u8; 4] = b"G9F3";
 const HEADER: usize = 16;
 const MAX_BODY: usize = 2048;
 const MAX_TEXT: usize = 512;
+/// Optional game review is bounded independently of the small control frames.
+pub(super) const MAX_GAME_REVIEW: usize = 8 * 1024 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Binding {
@@ -24,6 +30,14 @@ impl Binding {
     pub fn new(descriptor: Descriptor, summary: Summary) -> Result<Self, Error> {
         let n = summary.original_notes;
         if summary.document == 0
+            || [
+                summary.digest,
+                summary.source_digest,
+                summary.project_digest,
+                summary.input_digest,
+                summary.review_plan_digest,
+            ]
+            .contains(&[0; 32])
             || !(2..=pianino_midi::MAX_NOTES).contains(&n)
             || summary.human_notes == 0
             || summary.accompaniment_notes == 0
@@ -52,6 +66,9 @@ impl Binding {
         bytes.extend(d.mapping.0);
         bytes.extend(self.summary.digest);
         bytes.extend(self.summary.source_digest);
+        bytes.extend(self.summary.project_digest);
+        bytes.extend(self.summary.input_digest);
+        bytes.extend(self.summary.review_plan_digest);
         bytes.extend(self.summary.document.to_le_bytes());
         bytes.extend([self.summary.level as u8, self.summary.speed, 0, 0]);
         for count in [
@@ -72,7 +89,9 @@ impl Binding {
             target: super::super::protocol::TargetIdentity::new(r.long()?, r.word()?, r.word()?)?,
             mapping: Mapping::decode(&r.take::<256>()?)?,
         };
-        let (digest, source_digest, document) = (r.take()?, r.take()?, r.long()?);
+        let (digest, source_digest) = (r.take()?, r.take()?);
+        let (project_digest, input_digest, review_plan_digest) = (r.take()?, r.take()?, r.take()?);
+        let document = r.long()?;
         let [level, speed, a, b] = r.take()?;
         if a != 0 || b != 0 {
             return Err(Error::Frame);
@@ -82,6 +101,9 @@ impl Binding {
             Summary {
                 digest,
                 source_digest,
+                project_digest,
+                input_digest,
+                review_plan_digest,
                 document,
                 level: *Level::ALL.get(usize::from(level)).ok_or(Error::Frame)?,
                 speed,
@@ -238,9 +260,9 @@ impl Progress {
     }
 }
 
-/// A terminal observation, distinct from native FinalReceipt. Detailed
-/// review export remains unavailable in G9F2; summary results may never be
-/// promoted to a complete PNREVIEW journal or a fixed-local score record.
+/// A terminal observation, distinct from native FinalReceipt. Optional
+/// PNREVIEW3 bytes contain the actual child journal after confirmed cleanup.
+/// A summary alone never becomes a detailed review or local score record.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Finished {
     progress: Progress,
@@ -254,6 +276,7 @@ pub struct Finished {
     detail_captured: bool,
     failure: Option<String>,
     archive_error: Option<String>,
+    detail: Option<Arc<Vec<u8>>>,
 }
 impl Finished {
     pub fn progress(&self) -> Progress {
@@ -291,7 +314,15 @@ impl Finished {
         self.detail_captured
     }
     pub fn detail_available(&self) -> bool {
-        false
+        self.detail.is_some()
+    }
+    pub fn detail_bytes(&self) -> Option<&[u8]> {
+        self.detail.as_deref().map(Vec::as_slice)
+    }
+    /// Re-validate immutable data before publication. This never reconstructs
+    /// a live Session, native capture capability or input permission.
+    pub fn review(&self) -> Result<Option<Detail>, &'static str> {
+        self.detail_bytes().map(Detail::decode).transpose()
     }
     pub fn failure(&self) -> Option<&str> {
         self.failure.as_deref()
@@ -315,7 +346,7 @@ impl Finished {
             .failure
             .clone()
             .or_else(|| closed.take.error.as_ref().map(ToString::to_string));
-        let result = Self {
+        let mut result = Self {
             progress: Progress::new(
                 binding,
                 sequence,
@@ -332,7 +363,40 @@ impl Finished {
             detail_captured: closed.take.snapshot.is_some(),
             failure: error.as_deref().map(bounded_text).transpose()?,
             archive_error: closed.take.archive_error.map(bounded_text).transpose()?,
+            detail: None,
         };
+        // A partial result is saveable only after the same owner confirmed
+        // cleanup. Failed cleanup retains the counters and diagnostic alone.
+        if result.program_clean() && result.lease_clean && !result.storage_error {
+            if let Some(mut snapshot) = closed.take.snapshot.clone() {
+                snapshot.plan.mode = pianino_preview::practice::ReviewMode::GameFixed;
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_nanos();
+                let detail = Detail {
+                    id: now,
+                    created_ms: (now / 1_000_000).min(u128::from(u64::MAX)) as u64,
+                    title: "Игровой Assist".into(),
+                    context: ReviewContext {
+                        source_digest: binding.summary.source_digest,
+                        project_digest: binding.summary.project_digest,
+                        input_digest: binding.summary.input_digest,
+                    },
+                    snapshot,
+                };
+                match detail.encode() {
+                    Ok(bytes) if bytes.len() <= MAX_GAME_REVIEW => {
+                        result.detail = Some(Arc::new(bytes))
+                    }
+                    Ok(_) => {
+                        result.archive_error =
+                            Some("Подробный игровой разбор превышает предел 8 МиБ.".into())
+                    }
+                    Err(error) => result.archive_error = Some(error.into()),
+                }
+            }
+        }
         result.check(binding)?;
         Ok(result)
     }
@@ -351,6 +415,12 @@ impl Finished {
             || self.remaining & !allowed != 0
             || (self.remaining != 0 && (self.lease_clean || self.storage_error))
             || (self.storage_error && self.lease_clean)
+            || (self.detail_captured
+                && self.program_clean()
+                && self.lease_clean
+                && !self.storage_error
+                && self.archive_error.is_none()
+                && self.detail.is_none())
             || (self.completed
                 && (self.cause != Cause::Completed
                     || !self.program_clean()
@@ -369,6 +439,33 @@ impl Finished {
             || (!self.completed && self.cause == Cause::Completed)
         {
             return Err(Error::Frame);
+        }
+        if let Some(bytes) = &self.detail {
+            if bytes.len() > MAX_GAME_REVIEW
+                || !self.detail_captured
+                || self.archive_error.is_some()
+                || !self.program_clean()
+                || !self.lease_clean
+                || self.storage_error
+            {
+                return Err(Error::Frame);
+            }
+            let detail = Detail::decode(bytes).map_err(|_| Error::Frame)?;
+            if detail.context
+                != (ReviewContext {
+                    source_digest: binding.summary.source_digest,
+                    project_digest: binding.summary.project_digest,
+                    input_digest: binding.summary.input_digest,
+                })
+                || detail.snapshot.plan.mode != pianino_preview::practice::ReviewMode::GameFixed
+                || detail.snapshot.score != self.progress.score
+                || detail.snapshot.outcome != self.outcome()
+                || detail.snapshot.reached_source_frame() != self.progress.musical_frame()
+                || review_archive::plan_identity(&detail.snapshot.plan).map_err(|_| Error::Frame)?
+                    != binding.summary.review_plan_digest
+            {
+                return Err(Error::Identity);
+            }
         }
         Ok(())
     }
@@ -398,6 +495,9 @@ impl Finished {
         }
         write_text(self.failure.as_deref(), bytes);
         write_text(self.archive_error.as_deref(), bytes);
+        let detail = self.detail_bytes().unwrap_or_default();
+        bytes.extend((detail.len() as u32).to_le_bytes());
+        bytes.extend(detail);
     }
     fn decode(r: &mut Reader<'_>) -> Result<Self, Error> {
         let (progress, epoch) = (Progress::decode(r)?, r.long()?);
@@ -405,7 +505,7 @@ impl Finished {
         if flags[1..6].iter().any(|&v| v > 1) || flags[6..] != [0, 0] {
             return Err(Error::Frame);
         }
-        Ok(Self {
+        let mut result = Self {
             progress,
             epoch,
             cause: Cause::decode(flags[0])?,
@@ -425,7 +525,17 @@ impl Finished {
             },
             failure: r.text()?,
             archive_error: r.text()?,
-        })
+            detail: None,
+        };
+        let size = r.word()? as usize;
+        if size > MAX_GAME_REVIEW || size != r.0.len() {
+            return Err(Error::Capacity);
+        }
+        if size != 0 {
+            result.detail = Some(Arc::new(r.0.to_vec()));
+            r.0 = &[];
+        }
+        Ok(result)
     }
 }
 
@@ -505,7 +615,12 @@ impl Message {
             return Err(Error::Frame);
         }
         let size = u32::from_le_bytes(header[4..8].try_into().unwrap()) as usize;
-        if !(1..=MAX_BODY).contains(&size) {
+        let limit = if header[8] == 5 {
+            MAX_BODY + MAX_GAME_REVIEW
+        } else {
+            MAX_BODY
+        };
+        if !(1..=limit).contains(&size) {
             return Err(Error::Capacity);
         }
         let mut bytes = vec![0; size];

@@ -15,6 +15,16 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 PREFIX = "acapella::game_performance::"
 NATIVE = PREFIX + "native_tests::native_fixed_game_performance_completes_cancels_and_rejects_focus_loss"
+PAYLOAD_TESTS = {PREFIX + "payload::tests::" + name for name in (
+    "historical_binding_survives_a_new_attempt_but_changes_with_real_conditions",
+    "payload_restores_exact_fixed_assignment_clock_and_pending_timing_at_every_speed",
+    "payload_preserves_measured_profile_without_inventing_calibration_or_replanning",
+    "payload_keeps_applied_project_edits_controls_unisons_and_percussion_projection",
+    "payload_binds_document_timing_display_and_source_without_mutating_the_retained_take",
+    "decoded_payload_rejects_changed_source_mapping_ownership_and_settings_even_with_a_new_digest",
+    "bounded_reader_consumes_one_payload_and_refuses_truncation_or_oversized_admission",
+    "capture_rejects_adaptive_used_or_cancelled_takes_before_a_replacement_can_be_admitted",
+)}
 
 
 def require(condition, message):
@@ -115,7 +125,8 @@ def main():
     try:
         evidence["core_tests"] = run([*base, PREFIX + "tests::", "--", "--test-threads=1"], "core.log", 12)
         evidence["payload_tests"] = run([*base, PREFIX + "payload::tests::", "--", "--test-threads=1"],
-                                        "payload.log", 7)
+                                        "payload.log", len(PAYLOAD_TESTS))
+        require(set(evidence["payload_tests"]) == PAYLOAD_TESTS, "payload test identities changed")
         if args.native:
             require(os.name == "nt", "native coordinator proof requires Windows")
             native = output / "native"

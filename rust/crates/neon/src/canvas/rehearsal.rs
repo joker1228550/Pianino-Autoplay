@@ -1,5 +1,5 @@
 //! The same logical rectangles drive the MIDI panel and pointer commands.
-//! The keyboard reads only this take's input state, never the backing track.
+//! The keyboard reads only the selected input or take, never the backing track.
 use super::*;
 use crate::desk::{pitch, time};
 use crate::win::rehearsal::Panel;
@@ -497,8 +497,27 @@ impl Canvas<'_> {
                 };
             }
         } else {
-            // The verification step remembers an attack, not its duration.
-            self.label((w - 302, cy, 242), "Контрольная нота", 14, 700, MUTED, 2);
+            self.label(
+                (w - 302, cy, 242),
+                m.monitor_state.pedal_label(),
+                14,
+                700,
+                if m.monitor_state.pedal() == Some(true) {
+                    PURPLE
+                } else {
+                    MUTED
+                },
+                2,
+            );
+            for (idx, color) in lit.iter_mut().enumerate() {
+                *color = if m.monitor_state.held(idx as u8) {
+                    CYAN
+                } else if m.monitor_state.sounding(idx as u8) {
+                    PURPLE
+                } else {
+                    0
+                };
+            }
         }
         let bottom = a.top + a.height - 50;
         let top = cy + 30;
@@ -506,9 +525,20 @@ impl Canvas<'_> {
         self.keyboard(keys, &lit, top, bottom);
         if m.step == 2
             && let Some((n, _, _)) = m.last
+            && m.monitor_state.sounding(n)
         {
             let key = keys.key(n);
-            self.beam(key.x, top - 7, key.width, 3, CYAN);
+            self.beam(
+                key.x,
+                top - 7,
+                key.width,
+                3,
+                if m.monitor_state.held(n) {
+                    CYAN
+                } else {
+                    PURPLE
+                },
+            );
         }
         for p in (0..=120).step_by(12) {
             let key = keys.key(p);

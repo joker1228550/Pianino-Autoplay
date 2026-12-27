@@ -53,7 +53,9 @@ impl Outbox {
         Ok(id)
     }
     fn terminal(&mut self, message: Message) -> bool {
-        let until = Instant::now() + Duration::from_millis(250);
+        // Output has already been released before a final journal is sent.
+        // Its bounded bytes may take longer than a small control frame.
+        let until = Instant::now() + Duration::from_secs(2);
         let mut queued = None;
         while Instant::now() < until && !self.failed.load(Ordering::Acquire) {
             if queued.is_none() {

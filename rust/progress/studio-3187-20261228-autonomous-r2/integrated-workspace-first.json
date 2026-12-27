@@ -1,0 +1,33 @@
+{
+  "schema": "pianino.integrated.local.v1",
+  "date": "2026-12-28",
+  "timezone": "Europe/Moscow",
+  "source_commit": "70043ba0b8a44acc1e73811547a406b728242073",
+  "rust_crates_tree": "62cf6c4e42b0621b2e11d4cf4f84e73f8b7b8991",
+  "rust_toolchain": "1.88.0",
+  "command": "cargo +1.88.0 test --frozen --workspace --manifest-path rust/Cargo.toml",
+  "exit_code": 0,
+  "platform": "linux",
+  "passed": 3097,
+  "failed": 0,
+  "ignored": 83,
+  "result_groups": 51,
+  "log": {
+    "file": "integrated-workspace-first.log",
+    "bytes": 349545,
+    "sha256": "f12c2af3a317711a8790c21130fc45e07701ca5007e7c72f4bb65f324e34ebcc"
+  },
+  "windows_execution": false,
+  "physical_acceptance": false,
+  "full_tz_complete": false,
+  "windows_msvc_all_target_clippy": {
+    "passed": true,
+    "command": "cargo +1.88.0 clippy --frozen --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+    "execution": false,
+    "log": {
+      "file": "integrated-windows-first.log",
+      "bytes": 13947,
+      "sha256": "1bc950dd84fdc51f5487cc6e36a5e52680aa8d7d415ca84aeec30dc137be89ba"
+    }
+  }
+}

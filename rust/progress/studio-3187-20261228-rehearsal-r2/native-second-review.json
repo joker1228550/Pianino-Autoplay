@@ -1,0 +1,35 @@
+{
+  "schema": "pianino.rehearsal.native-second-review.v1",
+  "commit": "00aac1e0ed257f4e692988642952fd46801de72d",
+  "run": 52179376490,
+  "job": 161352895513,
+  "artifact": 18003691913,
+  "archive_sha256": "e85d42b8f5061b03a4fa88344f03f196ecacfd318314950e9452fd4f15762240",
+  "run_passed": false,
+  "verified": {
+    "captured_source_entries": 16,
+    "recorded_files": [
+      {
+        "file": "first-recorded-take.mid",
+        "source_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+        "input_events": 4,
+        "interrupted": false
+      },
+      {
+        "file": "later-recorded-take.mid",
+        "source_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+        "input_events": 4,
+        "interrupted": true
+      }
+    ],
+    "png_captures": 7,
+    "uia_commands": 30,
+    "system_picker_calls": 6,
+    "input_packets": 11
+  },
+  "failure_boundary": "probe queried shared 0x8153 key80; dispatcher selected Sound panel before rehearsal metrics",
+  "comparison_position_observed": false,
+  "fix": "dedicated read-only CI message0x81b0; old Sound channel unchanged",
+  "physical_midi": false,
+  "full_acceptance": false
+}

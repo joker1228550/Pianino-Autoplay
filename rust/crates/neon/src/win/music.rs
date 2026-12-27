@@ -10,7 +10,7 @@ use std::{
     fs,
     sync::{
         Arc,
-        atomic::{AtomicBool, AtomicUsize, Ordering},
+        atomic::{AtomicBool, Ordering},
     },
     thread::JoinHandle,
 };
@@ -21,17 +21,23 @@ pub(crate) mod covers;
 pub(crate) mod legacy;
 pub(crate) mod quick;
 mod resume;
+mod scan;
 pub use audit::Audit;
 pub use resume::{Pane, ResumeAction};
+pub(super) use scan::Scan;
 mod sets;
 mod storage;
 mod transfer;
 pub use sets::{Picker, SetAction};
 pub use transfer::{Command, Stage, Transfer};
+#[cfg(test)]
+mod import_tests;
 
 pub(super) const TIMER: usize = 7;
 type Files = Vec<(PathBuf, [u8; 32])>;
 const LIMIT: usize = 10_000;
+const CANCELLED: &str = "Импорт отменён. Список не изменился.";
+const DRAINING: &str = "Импорт отменён. Завершаем чтение. Esc — в студию.";
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Back,
@@ -82,17 +88,6 @@ enum Confirm {
     Changed(Id, [u8; 32]),
 }
 
-#[derive(Default)]
-struct Counts {
-    done: AtomicUsize,
-    total: AtomicUsize,
-}
-struct Scan {
-    counts: Arc<Counts>,
-    displayed: (usize, usize),
-    cancelled: Arc<AtomicBool>,
-    job: JoinHandle<Result<Files, String>>,
-}
 pub struct Card {
     pub ids: Vec<Id>,
     pub editing: Option<Action>,
@@ -128,8 +123,47 @@ pub struct Panel {
     surrogate: Option<u16>,
     composing: bool,
     scan: Option<Scan>,
+    scan_displayed: (usize, usize),
 }
 impl Panel {
+    fn new(lib: Library, deck: playlist::Deck, scan: Option<Scan>, selected: Option<Id>) -> Self {
+        let mut panel = Self {
+            art: covers::Art::default(),
+            resume: None,
+            legacy: None,
+            writer: None,
+            performance_after_save: false,
+            saves: 0,
+            audit: None,
+            audit_lane: pianino_neon::queue_work::Lane::new("music-duplicates"),
+            arranging: false,
+            transfer: None,
+            picker: None,
+            card: None,
+            lib,
+            deck,
+            view: View::default(),
+            focus: Row(0),
+            name: None,
+            message: String::new(),
+            error: false,
+            favorite_count: 0,
+            confirm: None,
+            surrogate: None,
+            composing: false,
+            scan,
+            scan_displayed: (0, 0),
+        };
+        panel.rebuild(selected);
+        if let Some(notice) = panel.lib.interrupted_notice() {
+            panel.notice(notice, false);
+        }
+        panel.finish_cancelled_import();
+        if panel.cancelling() {
+            panel.notice(DRAINING, false);
+        }
+        panel
+    }
     pub(super) fn accessibility_writing(&self) -> bool {
         self.writer.is_some()
     }
@@ -149,11 +183,50 @@ impl Panel {
     pub fn busy(&self) -> bool {
         self.scan.is_some()
     }
+    pub fn cancelling(&self) -> bool {
+        self.scan.as_ref().is_some_and(Scan::cancelled)
+    }
     pub fn progress(&self) -> Option<(usize, usize)> {
-        let scan = self.scan.as_ref()?;
-        let count = scan.counts.done.load(Ordering::Acquire);
-        let total = scan.counts.total.load(Ordering::Relaxed);
-        Some((count, total))
+        self.scan.as_ref()?.progress()
+    }
+    fn cancel_import(&mut self) -> bool {
+        if !self.scan.as_ref().is_some_and(Scan::cancel) {
+            return false;
+        }
+        self.notice(DRAINING, false);
+        true
+    }
+    fn finish_import(&mut self) -> bool {
+        let Some(completed) = Scan::take_finished(&mut self.scan) else {
+            return false;
+        };
+        let scan::Completed::Ready(result) = completed else {
+            self.notice(CANCELLED, false);
+            return true;
+        };
+        let keep = self.view.selected(&self.lib);
+        // The reader's late success is discarded before this sole commit
+        // point whenever the request has been cancelled or its view closed.
+        match result.and_then(|files| self.lib.add(files)) {
+            Ok(n) => {
+                let focus = self.focus;
+                self.rebuild(keep);
+                if focus == Search {
+                    self.focus = Search;
+                }
+                self.notice(
+                    format!("Добавлено или восстановлено  {n}. Повторы пропущены."),
+                    false,
+                );
+            }
+            Err(e) => self.notice(format!("Группа не добавлена. {e}"), true),
+        }
+        true
+    }
+    fn finish_cancelled_import(&mut self) {
+        if self.cancelling() {
+            self.finish_import();
+        }
     }
     pub fn removing(&self) -> bool {
         matches!(self.confirm, Some(Confirm::Remove(_)))
@@ -467,10 +540,15 @@ pub(super) fn directory(ci: bool) -> Option<PathBuf> {
     }
 }
 pub(super) fn open(hwnd: Handle, app: &mut App) {
+    open_at(hwnd, app, None);
+}
+
+pub(super) fn open_at(hwnd: Handle, app: &mut App, selected: Option<Id>) {
     if !source::available(app)
         || app.book.open
         || app.practice.is_some()
         || app.music.is_some()
+        || !app.quick_music.can_open()
         || app.player.read().0.busy()
     {
         return;
@@ -494,37 +572,12 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
             return;
         }
     };
-    let mut p = Panel {
-        art: covers::Art::default(),
-        resume: None,
-        legacy: None,
-        writer: None,
-        performance_after_save: false,
-        saves: 0,
-        audit: None,
-        audit_lane: pianino_neon::queue_work::Lane::new("music-duplicates"),
-        arranging: false,
-        transfer: None,
-        picker: None,
-        card: None,
+    app.music = Some(Panel::new(
         lib,
         deck,
-        view: View::default(),
-        focus: Row(0),
-        name: None,
-        message: String::new(),
-        error: false,
-        favorite_count: 0,
-        confirm: None,
-        surrogate: None,
-        composing: false,
-        scan: None,
-    };
-    p.rebuild(None);
-    if let Some(notice) = p.lib.interrupted_notice() {
-        p.notice(notice, false);
-    }
-    app.music = Some(p);
+        app.retired_music_scan.take(),
+        selected,
+    ));
     covers::sync(hwnd, app, &client_layout(hwnd));
     app.hover = None;
     app.shifts = 0;
@@ -624,46 +677,42 @@ fn prepare(
     Ok(valid)
 }
 fn start(hwnd: Handle, p: &mut Panel, paths: Vec<PathBuf>, ci: bool) -> Result<(), String> {
+    p.finish_cancelled_import();
     if paths.is_empty() || p.busy() {
         return Ok(());
     }
-    let cancelled = Arc::new(AtomicBool::new(false));
-    let flag = cancelled.clone();
-    let counts = Arc::new(Counts::default());
-    let worker = counts.clone();
     // Only the private test process can hold a batch at a known file boundary.
     let pause = ci
         && paths.len() == 1
         && std::env::var_os("PIANINO_PAUSE_SCAN")
             .is_some_and(|name| paths[0].file_name() == Some(name.as_os_str()));
-    let job = std::thread::Builder::new()
-        .name("music-import".into())
-        .spawn(move || {
-            prepare(paths, &flag, |done, total| {
-                if done == 0 {
-                    worker.total.store(total, Ordering::Relaxed);
-                }
-                worker.done.store(done, Ordering::Release);
-                if pause && done == 1 {
-                    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
-                    while !flag.load(Ordering::Relaxed) && std::time::Instant::now() < deadline {
-                        std::thread::sleep(std::time::Duration::from_millis(10));
-                    }
-                }
-            })
-        })
-        .map_err(|_| "Не удалось начать проверку файлов")?;
+    // Obtain the completion route before creating a reader. A failed timer
+    // must never leave an unowned worker running behind a reusable panel.
     // SAFETY: owned timer, no callback, no data pointers.
     if unsafe { SetTimer(hwnd, TIMER, 80, 0) } == 0 {
-        cancelled.store(true, Ordering::Relaxed);
         return Err("Импорт недоступен".into());
     }
-    p.scan = Some(Scan {
-        cancelled,
-        job,
-        counts,
-        displayed: (0, 0),
+    let scan = Scan::spawn(move |flag, worker| {
+        prepare(paths, flag, |done, total| {
+            worker.update(done, total);
+            if pause && done == 1 {
+                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+                while !flag.load(Ordering::Acquire) && std::time::Instant::now() < deadline {
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                }
+            }
+        })
     });
+    match scan {
+        Ok(scan) => {
+            p.scan = Some(scan);
+            p.scan_displayed = (0, 0);
+        }
+        Err(error) => {
+            stop_timer(hwnd);
+            return Err(error);
+        }
+    }
     p.notice(
         "Проверяем файлы. Esc отменит добавление всей группы.",
         false,
@@ -678,7 +727,7 @@ fn stop_timer(hwnd: Handle) {
 }
 pub(super) fn tick(hwnd: Handle, app: &mut App) {
     let Some(p) = &mut app.music else {
-        stop_timer(hwnd);
+        drain_retired_import(hwnd, app);
         return;
     };
     if p.legacy.is_some() {
@@ -697,48 +746,50 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         transfer::tick(hwnd, app);
         return;
     }
-    if !p.scan.as_ref().is_some_and(|s| s.job.is_finished()) {
+    if p.scan.is_none() {
+        stop_timer(hwnd);
+        return;
+    }
+    if !p.finish_import() {
         // Existing timer coalesces fast readers into one repaint per tick.
         if let Some(counts) = p.progress()
-            && let Some(s) = p.scan.as_mut()
-            && s.displayed != counts
+            && p.scan_displayed != counts
         {
-            s.displayed = counts;
+            p.scan_displayed = counts;
             invalidate(hwnd);
         }
         return;
     }
     stop_timer(hwnd);
-    let scan = p.scan.take().unwrap();
-    let keep = p.view.selected(&p.lib);
-    // Restore focus by ID even when re-adding a previously removed song.
-    let result = scan
-        .job
-        .join()
-        .unwrap_or_else(|_| Err("Проверка файлов прервалась".into()))
-        .and_then(|files| p.lib.add(files));
-    match result {
-        Ok(n) => {
-            let focus = p.focus;
-            p.rebuild(keep);
-            if focus == Search {
-                p.focus = Search;
-            }
-            p.notice(
-                format!("Добавлено или восстановлено  {n}. Повторы пропущены."),
-                false,
-            );
-        }
-        Err(e) => p.notice(format!("Группа не добавлена. {e}"), true),
-    }
     invalidate(hwnd)
+}
+/// A closed library owns no commit authority. App keeps the one cancelled
+/// reader alive until terminal/join, including while another view is open.
+pub(super) fn drain_retired_import(hwnd: Handle, app: &mut App) -> bool {
+    let _ = Scan::take_finished(&mut app.retired_music_scan);
+    if app.retired_music_scan.is_none() {
+        if app.music.is_none() {
+            stop_timer(hwnd);
+        }
+        false
+    } else {
+        true
+    }
+}
+fn retire_scan(visible: &mut Option<Scan>, retired: &mut Option<Scan>) {
+    debug_assert!(retired.is_none());
+    if let Some(scan) = visible.as_ref() {
+        scan.cancel();
+    }
+    *retired = visible.take();
+    let _ = Scan::take_finished(retired);
 }
 pub(super) fn close(hwnd: Handle, app: &mut App) {
     covers::stop(hwnd);
-    stop_timer(hwnd);
-    if let Some(s) = app.music.take().and_then(|p| p.scan) {
-        s.cancelled.store(true, Ordering::Relaxed)
+    if let Some(mut panel) = app.music.take() {
+        retire_scan(&mut panel.scan, &mut app.retired_music_scan);
     }
+    drain_retired_import(hwnd, app);
     app.focus = None;
     app.hover = None;
     app.shifts = 0;
@@ -844,6 +895,7 @@ pub(super) fn finish_loaded(
 
 fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
     let p = app.music.as_mut().unwrap();
+    p.finish_cancelled_import();
     let confirmed = p.confirm.take();
     p.notice("", false);
     p.surrogate = None;
@@ -873,17 +925,23 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
             Back | Row(_) | Mark(_) | Search | Sort | Starred | All | Reset
         )
     {
-        p.notice("Идёт проверка файлов. Esc отменяет импорт.", false);
+        p.notice(
+            if p.cancelling() {
+                DRAINING
+            } else {
+                "Идёт проверка файлов. Esc отменяет импорт."
+            },
+            false,
+        );
         return Ok(());
     }
     let selected = p.view.selected(&p.lib);
     match a {
         Preserved => legacy::show(hwnd, p)?,
         Back if p.busy() => {
-            stop_timer(hwnd);
-            let task = p.scan.take().unwrap();
-            task.cancelled.store(true, Ordering::Relaxed);
-            p.notice("Импорт отменён. Список не изменился.", false);
+            if !p.cancel_import() {
+                close(hwnd, app);
+            }
         }
         Arrange | Back if p.arranging => {
             p.arranging = false;
@@ -1289,6 +1347,7 @@ pub(super) fn route(
         return playlist::route(hwnd, app, l, msg, wp, lp);
     }
     let p = app.music.as_mut().unwrap();
+    p.finish_cancelled_import();
     let mut set_action = None;
     let a = match msg {
         0x233 => {

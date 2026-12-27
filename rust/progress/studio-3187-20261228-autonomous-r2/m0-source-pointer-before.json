@@ -1,0 +1,39 @@
+{
+  "schema": "pianino.m0.source-pointer.before.v1",
+  "run_id": 52179376710,
+  "job_id": 161352896687,
+  "commit": "00aac1e0ed257f4e692988642952fd46801de72d",
+  "artifact_id": 18003123707,
+  "artifact_bytes": 19910185,
+  "artifact_sha256": "3f0179b0ce70b818bd94f5ea45e578dde20558e4b532bde39c34e1932336bea0",
+  "passed": false,
+  "original_failure": "Editor Click keyboard C4 for sources. Metric 30 expected 1, observed 0.",
+  "original_editor": {
+    "source_sha256": "e39fb0584ad437d5ea7fc7051b8ceb92db18b6e7d5376ed219ecbcddcd0a47f1",
+    "ppq": 480,
+    "source_start_ticks": [
+      510,
+      510,
+      960,
+      1440
+    ],
+    "tempos_bpm": [
+      120,
+      90
+    ],
+    "checks": []
+  },
+  "c4_white_key": {
+    "left": 599,
+    "right_exclusive": 623,
+    "old_point": [
+      640,
+      535
+    ],
+    "new_point": [
+      612,
+      535
+    ]
+  },
+  "new_native_result": "pending"
+}

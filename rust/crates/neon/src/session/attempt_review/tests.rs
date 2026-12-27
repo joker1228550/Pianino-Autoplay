@@ -128,6 +128,30 @@ fn detail() -> Detail {
     value
 }
 
+#[test]
+fn game_detail_has_an_explicit_version_and_cannot_be_relabelled_as_local() {
+    let local = detail();
+    let local_bytes = local.encode().unwrap();
+    let mut game = local.clone();
+    game.snapshot.plan.mode = ReviewMode::GameFixed;
+    game.snapshot.plan.virtual_keys = true;
+    let bytes = game.encode().unwrap();
+    assert_eq!(&bytes[..9], b"PNREVIEW3");
+    assert_eq!(Detail::decode(&bytes).unwrap(), game);
+    assert_eq!(
+        Detail::decode(&local_bytes).unwrap().encode().unwrap(),
+        local_bytes
+    );
+    let mut swapped = bytes.clone();
+    swapped[..9].copy_from_slice(b"PNREVIEW2");
+    let length = swapped.len() - 32;
+    let digest = sha256(&swapped[..length]);
+    swapped[length..].copy_from_slice(&digest);
+    assert!(Detail::decode(&swapped).is_err());
+    game.snapshot.plan.virtual_keys = false;
+    assert!(game.encode().is_err());
+}
+
 struct Temp(PathBuf);
 impl Temp {
     fn new() -> Self {

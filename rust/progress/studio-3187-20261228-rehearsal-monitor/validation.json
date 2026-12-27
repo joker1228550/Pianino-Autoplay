@@ -1,0 +1,153 @@
+{
+  "schema": "pianino.rehearsal-monitor.review.v1",
+  "date": "2026-12-28",
+  "timezone": "Europe/Moscow",
+  "base_commit": "97256ff3f316a9ecfb123720092f6296f20a2b12",
+  "requirements": [
+    "RUST_MIGRATION_3.18.7_RU.md §8.3 P05 and T29",
+    "Approved R2 P07.F005"
+  ],
+  "changes": [
+    "live selected-input channel/held/sustain/pedal state before recording",
+    "only real NoteOn grants Record",
+    "monitor/count-in events excluded from saved take",
+    "disconnect and input change clear monitor and require a new note",
+    "existing screen and UIA summary show pitch/velocity/channel/pedal",
+    "native proof checks two same-named inputs and independent saved port/channel metadata"
+  ],
+  "checks": [
+    {
+      "name": "bounded monitor unit tests",
+      "platform": "Linux",
+      "toolchain": "1.88.0",
+      "status": "PASS",
+      "passed": 5,
+      "log": "linux-monitor-tests.log"
+    },
+    {
+      "name": "additional monitor unit tests",
+      "platform": "Linux",
+      "toolchain": "1.101.0",
+      "status": "PASS",
+      "passed": 5,
+      "log": "linux-monitor-tests-rust-1.101.log",
+      "note": "Initial invocation from worktree root used host toolchain; repeated with project pin."
+    },
+    {
+      "name": "all-target Windows MSVC Clippy",
+      "toolchain": "1.88.0",
+      "status": "PASS",
+      "log": "windows-clippy.log",
+      "new_panel_tests_compiled": 2,
+      "new_panel_tests_executed": false
+    },
+    {
+      "name": "cargo fmt --all --check",
+      "status": "PASS",
+      "log": "format.log"
+    },
+    {
+      "name": "Python AST, YAML, paths, metadata reader and diff",
+      "status": "PASS",
+      "log": "static-checks.log"
+    }
+  ],
+  "prior_artifact_reader": {
+    "run_id": 52179376490,
+    "source_run_conclusion": "failure",
+    "status": "PASS",
+    "files": [
+      {
+        "file": "first-recorded-take.mid",
+        "source_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+        "payload_sha256": "29ab8ba5472f3c4efb55b5545bfd9d0973ac9102f0e7285f294e05fe795d9da8",
+        "port": 0,
+        "channel_mask": 65535,
+        "interrupted": false,
+        "input_events": 4
+      },
+      {
+        "file": "later-recorded-take.mid",
+        "source_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+        "payload_sha256": "aa4f3db6f9f3b75b7207a167f4d499f91cfca020c34373011d98cbff4984a3d1",
+        "port": 0,
+        "channel_mask": 65535,
+        "interrupted": true,
+        "input_events": 4
+      }
+    ]
+  },
+  "native_current_commit_executed": false,
+  "physical_midi": false,
+  "physical_sound": false,
+  "full_acceptance": false,
+  "source_files": [
+    {
+      "file": ".github/workflows/pianino-rehearsal-take.yml",
+      "bytes": 4995,
+      "sha256": "a21ee7da6c8bfec1d2ed1a7a16412b8ea1c45f103c25520f77fd6eaaf6b9ba9a"
+    },
+    {
+      "file": "rust/baseline/tools/rehearsal_take_window.py",
+      "bytes": 30841,
+      "sha256": "7509d91ed9ea8a192cb18d0e89fada32129da9cb27f243c67d028f89137cc3d7"
+    },
+    {
+      "file": "rust/crates/neon/src/lib.rs",
+      "bytes": 752,
+      "sha256": "b6179033fbbed41ea12c4dc2cac6a74d455c1cd8c355654df04176f04dd237f7"
+    },
+    {
+      "file": "rust/crates/neon/src/rehearsal_monitor.rs",
+      "bytes": 3458,
+      "sha256": "2c2d80afdaa11bc76b2d80efba8bb8bb23277d6ab7ae129e9f3cba2dd5429d4f"
+    },
+    {
+      "file": "rust/crates/neon/src/rehearsal_monitor/tests.rs",
+      "bytes": 3380,
+      "sha256": "761185ff09b24df04791010892bc341cf77faea7a03702d6c391be03ef140a1a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/rehearsal.rs",
+      "bytes": 51887,
+      "sha256": "724c54ebac1699c6b44c218d525e4cc94822fdf9e36d1d8258bdeaaee32b375e"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/rehearsal.rs",
+      "bytes": 20879,
+      "sha256": "babdeb1f5b963e2d6262a0906b3e275c0fc47ee8d02938d40494466b6a939e82"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/rehearsal.rs",
+      "bytes": 6905,
+      "sha256": "350d742e15ca6a434a98e71e421eafe78763ee0e49d0b8e0b451b70ad2211673"
+    }
+  ],
+  "logs": [
+    {
+      "file": "rust/progress/studio-3187-20261228-rehearsal-monitor/format.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "rust/progress/studio-3187-20261228-rehearsal-monitor/linux-monitor-tests-rust-1.101.log",
+      "bytes": 38206,
+      "sha256": "cb7ec634e1349e595b78f8a3e362b09b370add35b48d9abb01adca57d88d4831"
+    },
+    {
+      "file": "rust/progress/studio-3187-20261228-rehearsal-monitor/linux-monitor-tests.log",
+      "bytes": 14676,
+      "sha256": "9860841ddbf3f90ab64cfd3a901e5d6c6157fe1cf46d7dfb950c79acc42be9ad"
+    },
+    {
+      "file": "rust/progress/studio-3187-20261228-rehearsal-monitor/static-checks.log",
+      "bytes": 218,
+      "sha256": "800d25572dcd779f427af3fedf642b6ad2bb9fb6951fc00a75c0b2956abf075c"
+    },
+    {
+      "file": "rust/progress/studio-3187-20261228-rehearsal-monitor/windows-clippy.log",
+      "bytes": 13877,
+      "sha256": "18691db88b0e122769309a73a722a6e161c9ed9aaebb54054f1ed01d7ddb894f"
+    }
+  ]
+}

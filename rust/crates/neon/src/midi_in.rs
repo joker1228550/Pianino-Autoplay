@@ -116,6 +116,7 @@ const MIM_CLOSE: u32 = 0x3c2;
 const MIM_DATA: u32 = 0x3c3;
 const MIM_ERROR: u32 = 0x3c5;
 const MIM_MOREDATA: u32 = 0x3cc;
+pub(crate) const BUFFER_EVENTS: usize = 2048;
 
 struct Route {
     cookie: usize,
@@ -124,9 +125,23 @@ struct Route {
 }
 impl Route {
     fn receive(&self, cookie: usize, msg: u32, word: u32, ms: u32) {
+        self.receive_with_boundary(cookie, msg, word, ms, || {});
+    }
+
+    fn receive_with_boundary(
+        &self,
+        cookie: usize,
+        msg: u32,
+        word: u32,
+        ms: u32,
+        admitted: impl FnOnce(),
+    ) {
         if cookie != self.cookie || self.state.load(Acquire) != RUN {
             return;
         }
+        // Production passes a no-op. Tests interleave the owner's Stop at
+        // this admission boundary without sleeping or skipping the guard.
+        admitted();
         let error = match msg {
             MIM_CLOSE => LOST,
             MIM_ERROR => INVALID,
@@ -151,7 +166,13 @@ impl Route {
             }
             _ => return,
         };
-        let _ = self.state.compare_exchange(RUN, error, AcqRel, Acquire);
+        // This callback was admitted while RUN. The owner may now be waiting
+        // for our read guard after requesting STOP; its request must not hide
+        // a gap discovered by the already admitted callback. Keep the first
+        // fault, and leave callbacks admitted after STOP rejected above.
+        let _ = self.state.fetch_update(AcqRel, Acquire, |state| {
+            matches!(state, RUN | STOP).then_some(error)
+        });
     }
 }
 
@@ -239,7 +260,7 @@ impl Input {
         let port = port.clone();
         let state = Arc::new(AtomicU8::new(RUN));
         let (opened, ready) = mpsc::sync_channel(1);
-        let (queue, data) = mpsc::sync_channel(2048);
+        let (queue, data) = mpsc::sync_channel(BUFFER_EVENTS);
         let signal = state.clone();
         let worker = thread::Builder::new()
             .name("Pianino MIDI input".into())
@@ -298,18 +319,52 @@ impl Input {
             Ok(data) => Ok(Some(data)),
             Err(error) => match self.state.load(Acquire) {
                 RUN if error == TryRecvError::Empty => Ok(None),
+                STOP => Ok(None),
                 OVERFLOW => Err("Переполнение очереди MIDI".into()),
                 INVALID => Err("Ошибка сообщения MIDI".into()),
                 _ => Err("MIDI-вход отключён".into()),
             },
         }
     }
+
+    /// Stop accepting callbacks before the owner drains the bounded prefix.
+    /// Preserve a fault that already ended the route; a user Stop must not
+    /// turn an overflow or disconnect into a complete recording.
+    pub fn stop_accepting(&self) {
+        let _ = self.state.compare_exchange(RUN, STOP, AcqRel, Acquire);
+        // A callback that observed RUN may already hold the read guard.
+        // Wait for that bounded callback to leave before the owner drains;
+        // otherwise its last packet could arrive just after an empty read.
+        // This guard never covers a WinMM call, and callbacks use try_read.
+        drop(ROUTE.write().unwrap_or_else(|error| error.into_inner()));
+        self.worker.unpark();
+    }
 }
 
 impl Drop for Input {
     fn drop(&mut self) {
-        self.state.store(STOP, Release);
-        self.worker.unpark();
+        self.stop_accepting();
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn queued_input_fixture(
+    anchor: Instant,
+    events: &[(u32, [u8; 3])],
+    disconnected: bool,
+) -> Input {
+    let (opened, ready) = mpsc::sync_channel(1);
+    opened.try_send(Ok(anchor)).unwrap();
+    let (queue, data) = mpsc::sync_channel(BUFFER_EVENTS);
+    for &(ms, bytes) in events {
+        queue.try_send(Event::Data { ms, bytes }).unwrap();
+    }
+    Input {
+        worker: thread::current(),
+        state: Arc::new(AtomicU8::new(if disconnected { LOST } else { RUN })),
+        ready,
+        data,
+        started: false,
     }
 }
 
@@ -389,5 +444,123 @@ mod tests {
             }))
         );
         assert!(input.poll().is_err());
+    }
+
+    #[test]
+    fn stopping_acceptance_keeps_the_buffered_prefix_and_refuses_late_callbacks() {
+        let anchor = Instant::now();
+        let packets = [(31, [0x92, 60, 81]), (52, [0x82, 60, 33])];
+        let mut input = queued_input_fixture(anchor, &packets, false);
+        let (queue, late) = mpsc::sync_channel(1);
+        let route = Route {
+            cookie: 7,
+            queue,
+            state: input.state.clone(),
+        };
+        input.stop_accepting();
+        route.receive(7, MIM_DATA, 0x7f4092, 71);
+        assert_eq!(late.try_recv(), Err(TryRecvError::Empty));
+        assert_eq!(input.poll(), Ok(Some(Event::Started(anchor))));
+        for (ms, bytes) in packets {
+            assert_eq!(input.poll(), Ok(Some(Event::Data { ms, bytes })));
+        }
+        assert_eq!(input.poll(), Ok(None));
+        assert_eq!(input.poll(), Ok(None));
+    }
+
+    #[test]
+    fn user_stop_preserves_a_preceding_disconnect_after_its_last_packet() {
+        let anchor = Instant::now();
+        let mut input = queued_input_fixture(anchor, &[(71, [0x92, 60, 81])], true);
+        input.stop_accepting();
+        assert_eq!(input.poll(), Ok(Some(Event::Started(anchor))));
+        assert_eq!(
+            input.poll(),
+            Ok(Some(Event::Data {
+                ms: 71,
+                bytes: [0x92, 60, 81]
+            }))
+        );
+        assert_eq!(input.poll(), Err("MIDI-вход отключён".into()));
+    }
+
+    #[test]
+    fn an_admitted_callback_fault_survives_stop_between_admission_and_packet_processing() {
+        for (message, word, fault, expected) in [
+            (MIM_CLOSE, 0, LOST, "MIDI-вход отключён"),
+            (MIM_ERROR, 0, INVALID, "Ошибка сообщения MIDI"),
+            (MIM_DATA, 0x7f8090, INVALID, "Ошибка сообщения MIDI"),
+            (MIM_DATA, 0x7f4090, OVERFLOW, "Переполнение очереди MIDI"),
+        ] {
+            let (opened, ready) = mpsc::sync_channel(1);
+            let anchor = Instant::now();
+            opened.try_send(Ok(anchor)).unwrap();
+            let (queue, data) = mpsc::sync_channel(1);
+            let prefix = Event::Data {
+                ms: 31,
+                bytes: [0x90, 60, 81],
+            };
+            queue.try_send(prefix).unwrap();
+            let state = Arc::new(AtomicU8::new(RUN));
+            let route = Route {
+                cookie: 7,
+                queue,
+                state: state.clone(),
+            };
+            let mut input = Input {
+                worker: thread::current(),
+                state: state.clone(),
+                ready,
+                data,
+                started: false,
+            };
+            route.receive_with_boundary(7, message, word, 52, || {
+                assert_eq!(state.compare_exchange(RUN, STOP, AcqRel, Acquire), Ok(RUN));
+            });
+            assert_eq!(state.load(Acquire), fault);
+            input.stop_accepting();
+            assert_eq!(input.poll(), Ok(Some(Event::Started(anchor))));
+            assert_eq!(input.poll(), Ok(Some(prefix)));
+            assert_eq!(input.poll(), Err(expected.into()));
+        }
+    }
+
+    #[test]
+    fn callbacks_arriving_after_stop_cannot_add_a_packet_or_fault() {
+        let state = Arc::new(AtomicU8::new(STOP));
+        let (queue, data) = mpsc::sync_channel(1);
+        let route = Route {
+            cookie: 7,
+            queue,
+            state: state.clone(),
+        };
+        for message in [MIM_DATA, MIM_MOREDATA, MIM_ERROR, MIM_CLOSE] {
+            route.receive_with_boundary(7, message, 0x7f4090, 52, || {
+                panic!("callback was admitted after Stop")
+            });
+            assert_eq!(state.load(Acquire), STOP);
+            assert_eq!(data.try_recv(), Err(TryRecvError::Empty));
+        }
+    }
+
+    #[test]
+    fn stop_waits_for_an_already_entered_callback_before_allowing_the_final_drain() {
+        let input = queued_input_fixture(Instant::now(), &[], false);
+        let state = input.state.clone();
+        let callback = ROUTE.read().unwrap_or_else(|error| error.into_inner());
+        let (closed, receiver) = mpsc::sync_channel(1);
+        let thread = thread::spawn(move || {
+            input.stop_accepting();
+            closed.try_send(()).unwrap();
+        });
+        let until = Instant::now() + Duration::from_secs(5);
+        while state.load(Acquire) == RUN && Instant::now() < until {
+            thread::yield_now();
+        }
+        assert_eq!(state.load(Acquire), STOP);
+        assert_eq!(receiver.try_recv(), Err(TryRecvError::Empty));
+        drop(callback);
+        receiver.recv_timeout(Duration::from_secs(5)).unwrap();
+        thread.join().unwrap();
     }
 }

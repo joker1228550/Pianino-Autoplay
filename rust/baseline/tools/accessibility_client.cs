@@ -209,7 +209,21 @@ public static class PianinoUiaClient
         foreach (AutomationElement element in all)
             if (element.Current.ProcessId == process &&
                 (nativeSettings ? NativeControlId(element.Current.AutomationId) : Ours(element.Current.AutomationId)))
-                nodes.Add(Read(element));
+            {
+                Dictionary<string, object> row = Read(element);
+                // Only a read-only snapshot may classify a confirmed scene
+                // retirement. Retained()/Keep()/Node()/Point() must observe
+                // the provider's own HRESULT, never a client-made refusal.
+                if (!nativeSettings && (string)row["automation_id"] != "pianino.studio" &&
+                    (string)row["parent"] == "")
+                {
+                    if (!StillInOwnedTree((string)row["automation_id"], (int[])row["runtime_id"]))
+                        throw new ElementNotAvailableException(
+                            "The owned UIA element retired while reading its parent.");
+                    throw new InvalidOperationException("A live owned UIA child has no parent.");
+                }
+                nodes.Add(row);
+            }
         if (nativeSettings && nodes.Count == 0)
             throw new InvalidOperationException("The bound native panel has no accessible child controls.");
         Dictionary<string, object> result = Map();
@@ -239,6 +253,26 @@ public static class PianinoUiaClient
         return bounds;
     }
 
+    static bool StillInOwnedTree(string id, int[] identity)
+    {
+        // RawViewWalker can return null when a scene retires a fragment
+        // between property reads. Confirm that exact runtime identity has
+        // disappeared; an unchanged malformed tree must still fail.
+        AutomationElementCollection current = root.FindAll(TreeScope.Descendants,
+            new PropertyCondition(AutomationElement.AutomationIdProperty, id));
+        foreach (AutomationElement candidate in current)
+        {
+            if (candidate.Current.ProcessId != process) continue;
+            int[] live = candidate.GetRuntimeId();
+            if (live.Length != identity.Length) continue;
+            bool same = true;
+            for (int i = 0; i < live.Length; ++i)
+                if (live[i] != identity[i]) { same = false; break; }
+            if (same) return true;
+        }
+        return false;
+    }
+
     static Dictionary<string, object> Read(AutomationElement element)
     {
         AutomationElement.AutomationElementInformation info = element.Current;
@@ -257,7 +291,8 @@ public static class PianinoUiaClient
         row["process_id"] = info.ProcessId;
         row["bounds_empty"] = rect.IsEmpty;
         row["bounds"] = Bounds(rect, offscreen);
-        row["runtime_id"] = element.GetRuntimeId();
+        int[] identity = element.GetRuntimeId();
+        row["runtime_id"] = identity;
         row["framework"] = info.FrameworkId;
         // NativeWindowHandle is an Int32 UIA property even in the x64 client.
         // Preserve its unsigned HWND bits in a JSON integer instead of

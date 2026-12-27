@@ -75,7 +75,10 @@ class Proof(AssistProof):
 
     def game_panel(self, label):
         self.ordinary(label)
+        self.choices(label + "-local-before-game", 5, 3, 1)
         self.panel_close(label + "-leave-local", 1007)
+        self.observe(label + "-studio-before-mapping", phase="Ready", check=lambda rows:
+                     rows.get("studio.mapping", {}).get("enabled") is True)
         self.invoke(label + "-virtual", "studio.mapping")
         self.observe(label + "-virtual-ready", phase="Ready", check=lambda rows:
                      "Virtual Piano" in rows.get("studio.mapping", {}).get("name", ""))

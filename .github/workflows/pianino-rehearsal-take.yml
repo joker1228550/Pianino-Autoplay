@@ -4,9 +4,13 @@ on:
     branches: ['implementation/neon-studio-20261207', 'verification/rehearsal-take-*']
     paths:
       - 'rust/crates/neon/src/lib.rs'
+      - 'rust/crates/neon/src/win.rs'
       - 'rust/crates/neon/src/rehearsal_take*'
       - 'rust/crates/neon/src/rehearsal_take/**'
+      - 'rust/crates/neon/src/rehearsal_monitor*'
+      - 'rust/crates/neon/src/rehearsal_monitor/**'
       - 'rust/crates/neon/src/win/rehearsal.rs'
+      - 'rust/crates/neon/src/midi_in.rs'
       - 'rust/crates/neon/src/runtime.rs'
       - 'rust/crates/neon/src/canvas/rehearsal.rs'
       - 'rust/crates/neon/src/win/accessibility/rehearsal.rs'
@@ -59,6 +63,10 @@ jobs:
         run: |
           cargo test --frozen --release -p pianino-neon --lib rehearsal_take::tests::
           if ($LASTEXITCODE -ne 0) { throw 'Saved-take file guards failed' }
+          cargo test --frozen --release -p pianino-neon --lib rehearsal_monitor::tests::
+          if ($LASTEXITCODE -ne 0) { throw 'Bounded MIDI monitor regressions failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon midi_in::tests::
+          if ($LASTEXITCODE -ne 0) { throw 'MIDI input retained-prefix regressions failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::rehearsal::tests::
           if ($LASTEXITCODE -ne 0) { throw 'Rehearsal retained-state regressions failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon runtime::tests::comparison_start_carries_position_and_pause_before_the_worker_can_play -- --exact

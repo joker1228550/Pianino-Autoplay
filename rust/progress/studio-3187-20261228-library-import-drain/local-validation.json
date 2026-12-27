@@ -1,0 +1,80 @@
+{
+  "schema": "pianino.full-library-import.local-validation.v1",
+  "base": "c6852b1",
+  "date": "2026-12-28",
+  "checks": [
+    {
+      "command": "rustc --edition=2024 --test -D warnings rust/crates/neon/src/win/music/scan.rs -o <scratch>/import-scan-tests",
+      "result": "PASS",
+      "scope": "exact production worker module, compiled on Linux"
+    },
+    {
+      "command": "import-scan-tests --test-threads=1",
+      "result": "PASS",
+      "executed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "command": "cargo clippy --frozen -j2 --target x86_64-pc-windows-msvc -p pianino-neon --all-targets -- -D warnings",
+      "result": "PASS",
+      "scope": "Windows application and all test targets typechecked; not executed"
+    },
+    {
+      "command": "cargo fmt --all -- --check",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "sources": [
+    {
+      "file": "rust/crates/neon/src/win/music.rs",
+      "sha256": "315c4223ae38bb8a754643e9e44154a74d94cf8c33f771e02c82b80cac2d3ada"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music/scan.rs",
+      "sha256": "2e37928d14ed83ecd200136f32f4ad0ceda0050f3f2a896708a2a2f683ec4922"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music/import_tests.rs",
+      "sha256": "5682d8f344b239f416a9f77cc2c4e7c033bd586b5c476e5b78d8f4349ed350eb"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music/quick.rs",
+      "sha256": "5714cb6c02ae29a0cffec3a282590929d0d24677a6c128b616cdc4b7871aab1e"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "sha256": "332f175fe141dc90a4b0e16937f75f6289277c33546ce973ac10481026b02187"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/music.rs",
+      "sha256": "c265cc2b5d90f41af2ff0c696ff05607308258aacd2bdd37d4ea1e776f9103bc"
+    },
+    {
+      "file": ".github/workflows/pianino-compact-context.yml",
+      "sha256": "a1371e8bb762f00b893e403abfc3600c2f9ed2ab6313b39ddaed6522a1c68ddd"
+    }
+  ],
+  "logs": [
+    {
+      "file": "scan-tests.log",
+      "sha256": "5b53f3b5bc4ffc8fa69e6846d8fa051266b7115d13dba110114781038bc0b9d3",
+      "bytes": 383
+    },
+    {
+      "file": "windows-clippy.log",
+      "sha256": "7a36c085ffe367e82237f2da45ee7a5f9a5b2687498776e07e5132458a522763",
+      "bytes": 12995
+    }
+  ],
+  "native_unit_tests": "awaiting exact-head Windows run",
+  "native_window_route": "awaiting exact-head Windows run",
+  "physical_input": false,
+  "physical_audio": false,
+  "physical_game": false,
+  "full_acceptance": false
+}

@@ -20,6 +20,7 @@ use std::{
 
 const MAGIC: &[u8; 9] = b"PNREVIEW1";
 const SIGNED_MAGIC: &[u8; 9] = b"PNREVIEW2";
+const GAME_MAGIC: &[u8; 9] = b"PNREVIEW3";
 const PLAN_MAGIC: &[u8; 8] = b"PNRPLAN1";
 pub const MAX_BYTES: usize = 64 * 1024 * 1024;
 pub const MAX_DETAILS: usize = 500;
@@ -83,6 +84,8 @@ pub struct Summary {
     pub created_ms: u64,
     pub context: Context,
     pub outcome: ReviewOutcome,
+    pub mode: ReviewMode,
+    pub plan_digest: [u8; 32],
     pub event_count: usize,
     pub score: Score,
 }
@@ -107,6 +110,7 @@ fn mode(value: ReviewMode) -> u8 {
         ReviewMode::Adaptive => 1,
         ReviewMode::Fixed => 2,
         ReviewMode::Fragment => 3,
+        ReviewMode::GameFixed => 4,
     }
 }
 
@@ -197,6 +201,13 @@ fn encode_plan(plan: &ReviewPlan) -> Vec<u8> {
     raw
 }
 
+/// Stable full plan identity, including every original owner, timing and
+/// grading window. This hash is data binding, never an authority to play.
+pub fn plan_identity(plan: &ReviewPlan) -> Result<[u8; 32], &'static str> {
+    plan.validate()?;
+    Ok(sha256(&encode_plan(plan)))
+}
+
 fn decode_plan(raw: &[u8]) -> Result<ReviewPlan, &'static str> {
     let mut r = Reader(raw);
     if r.bytes(PLAN_MAGIC.len())? != PLAN_MAGIC || r.u32()? != RATE {
@@ -211,6 +222,7 @@ fn decode_plan(raw: &[u8]) -> Result<ReviewPlan, &'static str> {
         1 => ReviewMode::Adaptive,
         2 => ReviewMode::Fixed,
         3 => ReviewMode::Fragment,
+        4 => ReviewMode::GameFixed,
         _ => return Err(BAD),
     };
     let flags = r.u8()?;
@@ -305,7 +317,9 @@ impl Detail {
 
     pub fn encode(&self) -> Result<Vec<u8>, &'static str> {
         self.validate()?;
-        let signed = self.snapshot.reached_before_source.is_some()
+        let game = self.snapshot.plan.mode == ReviewMode::GameFixed;
+        let signed = game
+            || self.snapshot.reached_before_source.is_some()
             || self
                 .snapshot
                 .events
@@ -313,7 +327,14 @@ impl Detail {
                 .any(|event| event.actual_before_source.is_some());
         // Existing nonnegative archives retain their exact PNREVIEW1 bytes.
         // Version two is explicit and only used when signed data is present.
-        let mut raw = if signed { SIGNED_MAGIC } else { MAGIC }.to_vec();
+        let mut raw = if game {
+            GAME_MAGIC
+        } else if signed {
+            SIGNED_MAGIC
+        } else {
+            MAGIC
+        }
+        .to_vec();
         raw.extend(self.id.to_le_bytes());
         raw.extend(self.created_ms.to_le_bytes());
         raw.extend((self.title.len() as u16).to_le_bytes());
@@ -398,7 +419,7 @@ impl Detail {
         let magic = r.bytes(MAGIC.len())?;
         let signed = if magic == MAGIC {
             false
-        } else if magic == SIGNED_MAGIC {
+        } else if magic == SIGNED_MAGIC || magic == GAME_MAGIC {
             true
         } else {
             return Err(BAD);
@@ -419,6 +440,9 @@ impl Detail {
         };
         let length = r.u32()? as usize;
         let plan = decode_plan(r.bytes(length)?)?;
+        if (magic == GAME_MAGIC) != (plan.mode == ReviewMode::GameFixed) {
+            return Err(BAD);
+        }
         let outcome = match r.u8()? {
             1 => ReviewOutcome::Completed,
             2 => ReviewOutcome::Interrupted,
@@ -504,7 +528,7 @@ impl Detail {
                 .events
                 .iter()
                 .any(|event| event.actual_before_source.is_some());
-        if signed != contains_signed {
+        if magic != GAME_MAGIC && signed != contains_signed {
             return Err(BAD);
         }
         value.validate()?;
@@ -524,6 +548,9 @@ impl Detail {
             title: self.title.clone(),
             created_ms: self.created_ms,
             context: self.context.clone(),
+            mode: self.snapshot.plan.mode,
+            plan_digest: plan_identity(&self.snapshot.plan)
+                .expect("summary is created only after detail validation"),
             outcome: self.snapshot.outcome,
             event_count: self.snapshot.events.len(),
             score: self.snapshot.score,

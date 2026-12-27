@@ -22,12 +22,17 @@ from studio_owner_workflow_window import Proof as OwnerProof
 ROOT = Path(__file__).resolve().parents[3]
 SOURCES = (
     "rust/crates/neon/src/lib.rs",
+    "rust/crates/neon/src/rehearsal_monitor.rs",
+    "rust/crates/neon/src/rehearsal_monitor/tests.rs",
     "rust/crates/neon/src/rehearsal_take.rs",
     "rust/crates/neon/src/rehearsal_take/tests.rs",
     "rust/crates/neon/src/win/rehearsal.rs",
+    "rust/crates/neon/src/win.rs",
+    "rust/crates/neon/src/midi_in.rs",
     "rust/crates/neon/src/runtime.rs",
     "rust/crates/neon/src/canvas/rehearsal.rs",
     "rust/crates/neon/src/win/accessibility/rehearsal.rs",
+    "rust/crates/neon/src/accessibility.rs",
     "rust/crates/neon/src/win/accessibility/scene.rs",
     "rust/crates/neon/src/win/accessibility/actions.rs",
     "rust/crates/neon/src/win/shortcuts.rs",
@@ -59,16 +64,32 @@ def recording_identity(data, source):
             "saved take is not bound to the actual opened source bytes")
     require(payload[42] in (0, 1), "saved take outcome is invalid")
     return dict(source_sha256=payload[:32].hex(), payload_sha256=digest.hex(),
+                port=int.from_bytes(payload[32:40], "big"),
+                channel_mask=int.from_bytes(payload[40:42], "big"),
                 interrupted=bool(payload[42]), input_events=int.from_bytes(payload[43:47], "big"))
 
 
 class Proof(OwnerProof):
+    def rehearsal_metric(self, key):
+        # Dedicated read-only channel: 0x8153 keys 80..99 belong to Sound.
+        return self.ui.message(self.hwnd, 0x81b0, key)
+
     def source_snapshot(self):
         return tuple(self.metric(key) for key in (0, 316, 740, 741, 747, 981, 43))
 
     def take_snapshot(self):
-        return {str(key): self.sound(key) for key in
-                (60, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 78)}
+        return {str(key): self.rehearsal_metric(key) for key in
+                (60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 78,
+                 83, 84, 85)}
+
+    def monitor_state(self, step, verified, pedal, held, sounding):
+        actual = {name: self.rehearsal_metric(key) for name, key in
+                  (("verified", 63), ("pedal", 83), ("held", 84), ("sounding", 85),
+                   ("recorded_attacks", 64), ("recorded_events", 73))}
+        expected = dict(verified=verified, pedal=pedal, held=held, sounding=sounding,
+                        recorded_attacks=0, recorded_events=0)
+        self.evidence["observations"].append(dict(step=step, monitor=actual, expected=expected))
+        require(actual == expected, "live monitor state or recording boundary differs: " + step)
 
     def retained_source(self, step):
         require(self.source_snapshot() == self.original,
@@ -81,7 +102,7 @@ class Proof(OwnerProof):
         if self.process is not None and self.process.poll() is None and self.hwnd:
             try:
                 state["rehearsal"] = self.take_snapshot()
-                state["notice_fingerprint"] = self.sound(79)
+                state["notice_fingerprint"] = self.rehearsal_metric(79)
             except Exception as error:
                 state["rehearsal_readback_error"] = f"{type(error).__name__}: {error}"
         return state
@@ -126,64 +147,109 @@ class Proof(OwnerProof):
         self.wait(lambda: not self.ui.find(self.process, "#32770"), step + " returned to owner")
         self.retained_source(step)
 
-    def packet(self, label, ms, status, key=0, value=0):
+    def packet(self, label, ms, status, key=0, value=0, expected=1):
         word = status | (key << 8) | (value << 16)
         accepted = self.ui.message(self.hwnd, 0x8154, word, ms)
         self.evidence["input_packets"].append(dict(step=label, ms=ms,
-            data=[status, key, value], accepted=accepted, synthetic_ci_input=True))
-        require(accepted == 1, "owned CI recorder refused its explicit packet: " + label)
+            data=[status, key, value], accepted=accepted, expected=expected, synthetic_ci_input=True))
+        require(accepted == expected, "owned CI input acceptance differs: " + label)
+
+    def monitor_disconnect(self):
+        self.invoke("rehearsal.verify", "verify the first same-named input")
+        self.wait(lambda: self.rehearsal_metric(60) == 2, "first input monitor")
+        self.packet("first input control note", 0, 0x92, 55, 77)
+        self.packet("first input pedal down", 1, 0xb2, 64, 64)
+        self.packet("first input release under pedal", 2, 0x92, 55, 0)
+        self.monitor_state("first input before disconnect", 1, 1, 0, 1)
+        self.packet("explicit monitor-only fixture disconnect", 3, 0)
+        self.wait(lambda: self.rehearsal_metric(60) == 1, "disconnect returned to input setup")
+        self.monitor_state("monitor disconnect cleared keys and pedal", 0, -1, 0, 0)
+        self.retained_source("monitor-only disconnect")
+        self.capture("monitor-disconnected-without-a-take.png")
 
     def record(self, label, interrupted):
-        if self.sound(60) == 4:
+        if self.rehearsal_metric(60) == 4:
             self.key(27)
-        self.wait(lambda: self.sound(60) == 1, label + " input setup")
+        self.wait(lambda: self.rehearsal_metric(60) == 1, label + " input setup")
         self.invoke("rehearsal.verify", label + " verify input")
-        self.wait(lambda: self.sound(60) == 2, label + " monitor")
-        self.packet(label + " control note", 0, 0x90, 60, 80)
-        self.wait(lambda: self.sound(63) == 1, label + " input verified")
+        self.wait(lambda: self.rehearsal_metric(60) == 2, label + " monitor")
+        require(self.rehearsal_metric(61) == 1 and self.rehearsal_metric(62) == 3,
+                "verification changed the explicitly selected second port or channel 3")
+        self.monitor_state(label + " fresh monitor", 0, -1, 0, 0)
+        self.packet(label + " refuse another channel note", 0, 0x91, 60, 80, expected=0)
+        self.packet(label + " refuse another channel pedal", 0, 0xb1, 64, 127, expected=0)
+        self.packet(label + " refuse unowned release", 0, 0x82, 60, 31, expected=0)
+        self.monitor_state(label + " other channel did not authorize Record", 0, -1, 0, 0)
+        self.packet(label + " pedal boundary 63", 0, 0xb2, 64, 63)
+        self.monitor_state(label + " pedal released before note", 0, 0, 0, 0)
+        self.packet(label + " pedal boundary 64", 1, 0xb2, 64, 64)
+        self.monitor_state(label + " pedal cannot authorize Record", 0, 1, 0, 0)
+        self.until(label + " pedal visible without enabling Record", lambda rows:
+                   rows.get("rehearsal.record", {}).get("enabled") is False
+                   and "Педаль нажата" in rows.get("rehearsal.summary", {}).get("name", ""))
+        self.packet(label + " control note", 2, 0x92, 60, 80)
+        self.wait(lambda: self.rehearsal_metric(63) == 1, label + " input verified")
+        self.monitor_state(label + " real control note held", 1, 1, 1, 1)
+        self.packet(label + " NoteOn zero releases control note", 3, 0x92, 60, 0)
+        self.monitor_state(label + " control note only sustained", 1, 1, 0, 1)
+        self.until(label + " port channel velocity and pedal exposed", lambda rows:
+                   rows.get("rehearsal.record", {}).get("enabled") is True
+                   and all(value in rows.get("rehearsal.summary", {}).get("name", "")
+                           for value in ("MIDI-вход №2", "C4", "канал 3", "сила 80", "Педаль нажата")))
+        self.capture(label + "-monitor-sustain.png")
+        self.packet(label + " lift pedal at 63", 4, 0xb2, 64, 63)
+        self.monitor_state(label + " pedal released sounding keys", 1, 0, 0, 0)
+        self.packet(label + " leave control key held", 5, 0x92, 67, 83)
+        self.packet(label + " leave control pedal held", 6, 0xb2, 64, 64)
         self.invoke("rehearsal.record", label + " explicit record")
-        self.wait(lambda: self.sound(60) == 3, label + " actual count-in finished", 8)
-        require(self.sound(64) == 0, "the control note leaked into the recorded take")
+        require(self.rehearsal_metric(75) != 0, "record bypassed the explicit count-in")
+        self.monitor_state(label + " count-in cleared monitor state", 1, -1, 0, 0)
+        self.packet(label + " count-in note excluded", 7, 0x92, 72, 87, expected=0)
+        self.packet(label + " count-in pedal excluded", 8, 0xb2, 64, 127, expected=0)
+        self.wait(lambda: self.rehearsal_metric(60) == 3, label + " actual count-in finished", 8)
+        self.monitor_state(label + " recording starts with an empty take", 1, -1, 0, 0)
+        require(self.rehearsal_metric(66) == 0, "the control pedal leaked into the recorded take")
+        self.packet(label + " old control release excluded", 0, 0x82, 67, 31, expected=0)
         if interrupted:
-            events = ((0, 0x90, 64, 91), (50, 0x90, 67, 73),
-                      (100, 0xb0, 64, 127), (200, 0x80, 64, 19))
+            events = ((0, 0x92, 64, 91), (50, 0x92, 67, 73),
+                      (100, 0xb2, 64, 127), (200, 0x82, 64, 19))
         else:
-            events = ((0, 0x90, 60, 83), (100, 0xb0, 64, 127),
-                      (4500, 0x80, 60, 31), (5000, 0xb0, 64, 0))
+            events = ((0, 0x92, 60, 83), (100, 0xb2, 64, 127),
+                      (4500, 0x82, 60, 31), (5000, 0xb2, 64, 0))
         for ms, status, key, value in events:
             self.packet(label, ms, status, key, value)
         if interrupted:
             self.packet(label + " explicit fixture disconnect", 5500, 0)
         else:
             self.key(0x73)
-        self.wait(lambda: self.sound(60) == 4, label + " compare")
-        require(self.sound(67) == int(interrupted), "interrupted outcome differs")
-        require(self.sound(64) == (2 if interrupted else 1), "recorded attacks differ")
+        self.wait(lambda: self.rehearsal_metric(60) == 4, label + " compare")
+        require(self.rehearsal_metric(67) == int(interrupted), "interrupted outcome differs")
+        require(self.rehearsal_metric(64) == (2 if interrupted else 1), "recorded attacks differ")
         # Unsaved material must not be discarded just by opening a file.
         before = self.take_snapshot()
         self.key(27)
         require(self.take_snapshot() == before
-                and self.sound(79) == fingerprint("Ещё раз Esc — отказаться от дубля. «Сохранить» — записать в файл".encode()),
+                and self.rehearsal_metric(79) == fingerprint("Ещё раз Esc — отказаться от дубля. «Сохранить» — записать в файл".encode()),
                 "first Escape discarded a recorded take")
         self.key(0x52)
         require(not self.ui.find(self.process, "#32770") and self.take_snapshot() == before
-                and self.sound(79) == fingerprint("Сначала сохраните дубль или отмените его".encode()),
+                and self.rehearsal_metric(79) == fingerprint("Сначала сохраните дубль или отмените его".encode()),
                 "unsaved take was replaced or its refusal was hidden")
         self.key(27)
         require(self.take_snapshot() == before
-                and self.sound(79) == fingerprint("Ещё раз Esc — отказаться от дубля. «Сохранить» — записать в файл".encode()),
+                and self.rehearsal_metric(79) == fingerprint("Ещё раз Esc — отказаться от дубля. «Сохранить» — записать в файл".encode()),
                 "intervening file request did not cancel the earlier discard confirmation")
         self.invoke("rehearsal.save", label + " save separately")
-        self.wait(lambda: self.sound(68) == 1, label + " explicit separate save")
+        self.wait(lambda: self.rehearsal_metric(68) == 1, label + " explicit separate save")
         self.retained_source(label)
         self.capture(label + ".png")
 
     def selected(self, step, path, expected, interrupted):
         self.choose(step, path, via="uia")
-        self.wait(lambda: self.sound(60) == 4 and self.sound(74) == 1, step + " restored")
-        require(self.sound(78) == fingerprint(expected), "selected take content differs: " + step)
-        require(self.sound(67) == int(interrupted) and self.sound(68) == 1
-                and self.sound(69) == 0 and self.sound(76) == -1,
+        self.wait(lambda: self.rehearsal_metric(60) == 4 and self.rehearsal_metric(74) == 1, step + " restored")
+        require(self.rehearsal_metric(78) == fingerprint(expected), "selected take content differs: " + step)
+        require(self.rehearsal_metric(67) == int(interrupted) and self.rehearsal_metric(68) == 1
+                and self.rehearsal_metric(69) == 0 and self.rehearsal_metric(76) == -1,
                 "opening a saved take started or changed its outcome: " + step)
         require(path.read_bytes() == expected, "opening rewrote the selected take: " + step)
         self.evidence["observations"].append(dict(step=step, source=list(self.original),
@@ -192,8 +258,8 @@ class Proof(OwnerProof):
         self.capture(step + ".png")
 
     def run(self):
-        self.evidence.update(schema="pianino.rehearsal-take.native.v2",
-            scope="P05 saved-take chooser, retained source, UIA controls and common-position paused A/B",
+        self.evidence.update(schema="pianino.rehearsal-take.native.v3",
+            scope="P05 live MIDI monitor, selected channel, saved-take chooser, retained source and common-position paused A/B",
             picker_calls=[], input_packets=[], source_files=[], physical_midi=False,
             physical_sound=False, full_acceptance=False)
         for name in SOURCES:
@@ -225,7 +291,7 @@ class Proof(OwnerProof):
         self.until("MIDI rehearsal entry available", lambda rows:
                    rows.get("learning.step.5", {}).get("enabled") is True)
         self.invoke("learning.step.5", "open MIDI rehearsal through the R2 entry")
-        self.wait(lambda: self.sound(60) == 1, "ordinary MIDI input panel")
+        self.wait(lambda: self.rehearsal_metric(60) == 1, "ordinary MIDI input panel")
         controls = self.until("MIDI input controls exposed", lambda rows: "rehearsal.verify" in rows)
         self.check_visible("native MIDI input geometry", controls,
             ("rehearsal.back", "rehearsal.open", "rehearsal.refresh", "rehearsal.verify",
@@ -239,14 +305,21 @@ class Proof(OwnerProof):
         self.key(9)
         self.until("ordinary Tab selects dynamics", lambda rows: rows["rehearsal.dynamics"]["focused"])
         self.key(13)
-        self.wait(lambda: self.sound(71) == 0, "Enter toggles focused dynamics")
+        self.wait(lambda: self.rehearsal_metric(71) == 0, "Enter toggles focused dynamics")
         self.call("restore dynamics through UIA", "toggle", id="rehearsal.dynamics")
-        self.wait(lambda: self.sound(71) == 1, "dynamics restored")
-        self.call("retain input command before recording", "keep", id="rehearsal.verify", key="input-verify")
+        self.wait(lambda: self.rehearsal_metric(71) == 1, "dynamics restored")
         self.capture("input-controls-accessible.png")
         empty = self.take_snapshot()
         self.choose("cancel-from-input")
         require(self.take_snapshot() == empty, "Cancel changed the input setup")
+        for channel in range(1, 4):
+            self.invoke("rehearsal.next-channel", f"select MIDI channel {channel}")
+            self.wait(lambda: self.rehearsal_metric(62) == channel, f"selected channel {channel}")
+        self.monitor_disconnect()
+        self.invoke("rehearsal.next-port", "explicitly select the second same-named input")
+        self.wait(lambda: self.rehearsal_metric(61) == 1, "second same-named input selected")
+        self.monitor_state("different input still requires its own control note", 0, -1, 0, 0)
+        self.call("retain input command before recording", "keep", id="rehearsal.verify", key="input-verify")
 
         first = self.midi.with_suffix(".take.mid")
         later = self.midi.with_suffix(".take-2.mid")
@@ -257,16 +330,18 @@ class Proof(OwnerProof):
                 and stale.get("error") == "System.Windows.Automation.ElementNotAvailableException",
                 "retained input provider controlled a later take")
         original_first = first.read_bytes()
-        require(self.sound(78) == fingerprint(original_first), "first saved content differs")
+        require(self.rehearsal_metric(78) == fingerprint(original_first), "first saved content differs")
         self.record("later-interrupted-take", True)
         original_later = later.read_bytes()
-        require(self.sound(78) == fingerprint(original_later), "later saved content differs")
+        require(self.rehearsal_metric(78) == fingerprint(original_later), "later saved content differs")
         require(original_first != original_later, "two recorded fixture takes unexpectedly match")
         first_identity = recording_identity(original_first, self.source)
         later_identity = recording_identity(original_later, self.source)
         require(first_identity["interrupted"] is False and later_identity["interrupted"] is True
-                and first_identity["input_events"] == later_identity["input_events"] == 4,
-                "saved take outcome or actual input count differs")
+                and first_identity["input_events"] == later_identity["input_events"] == 4
+                and first_identity["port"] == later_identity["port"] == 1
+                and first_identity["channel_mask"] == later_identity["channel_mask"] == 4,
+                "saved take outcome, selected input/channel or actual input count differs")
         self.evidence["recorded_source_bindings"] = [first_identity, later_identity]
         self.retain(first, "first-recorded-take.mid")
         self.retain(later, "later-recorded-take.mid")
@@ -277,21 +352,21 @@ class Proof(OwnerProof):
         shutil.move(str(first), moved)
         require(not first.exists() and later.exists(), "fixture did not create the numbered gap")
         self.key(27)
-        self.wait(lambda: self.sound(60) == 1, "input after recorded take")
+        self.wait(lambda: self.rehearsal_metric(60) == 1, "input after recorded take")
         self.selected("open-after-first-number-gap", later, original_later, True)
         self.selected("choose-older-moved-take", moved, original_first, False)
 
         retained = self.take_snapshot()
-        notice = self.sound(79)
+        notice = self.rehearsal_metric(79)
         self.choose("cancel-with-retained-take")
-        require(self.take_snapshot() == retained and self.sound(79) == notice,
+        require(self.take_snapshot() == retained and self.rehearsal_metric(79) == notice,
                 "Cancel replaced the selected take or its status")
         corrupt = moved_folder / "Damaged take.mid"
         corrupt.write_bytes(original_later[:-1])
         damaged = corrupt.read_bytes()
         self.choose("refuse-corrupt-selected-file", corrupt)
         require(self.take_snapshot() == retained
-                and self.sound(79) == fingerprint("Повреждён или изменён MIDI-дубль".encode())
+                and self.rehearsal_metric(79) == fingerprint("Повреждён или изменён MIDI-дубль".encode())
                 and corrupt.read_bytes() == damaged,
                 "corrupt selection replaced a take, changed a file or hid its failure")
         self.capture("damaged-selection-retained.png")
@@ -306,60 +381,86 @@ class Proof(OwnerProof):
         foreign.write_bytes(foreign_bytes)
         self.choose("refuse-take-from-another-source", foreign, via="uia")
         require(self.take_snapshot() == retained
-                and self.sound(79) == fingerprint("Этот дубль записан для другой композиции".encode())
+                and self.rehearsal_metric(79) == fingerprint("Этот дубль записан для другой композиции".encode())
                 and foreign.read_bytes() == foreign_bytes,
                 "foreign-source selection replaced a take or hid its refusal")
 
         # The file chooser must not silently stop a comparison on Cancel.
         # Retain the ordinary focus-loss rule; request Stop before choosing.
         self.invoke("rehearsal.take", "explicit take audition through UIA")
-        self.wait(lambda: self.sound(69) == 2 and self.sound(76) == 2, "explicit take audition")
-        self.wait(lambda: self.sound(80) >= 22050, "actual nonzero comparison position")
+        self.wait(lambda: self.rehearsal_metric(69) == 2 and self.rehearsal_metric(76) == 2, "explicit take audition")
+        self.wait(lambda: self.rehearsal_metric(80) >= 22050, "actual nonzero comparison position")
+        require(self.sound(80) == 0,
+                "the rehearsal position probe aliased the Sound panel or opened it")
+        self.evidence["metric_channels"] = dict(rehearsal_message=0x81b0,
+            rehearsal_frame=self.rehearsal_metric(80), sound_message=0x8153, sound_open=self.sound(80))
         self.invoke("rehearsal.pause", "pause comparison through UIA")
-        self.wait(lambda: self.sound(76) == 3, "comparison paused explicitly")
-        cursor, common_duration = self.sound(80), self.sound(81)
-        require(cursor > 0 and common_duration > cursor and self.sound(82) == 1,
+        self.wait(lambda: self.rehearsal_metric(76) == 3, "comparison paused explicitly")
+        cursor, common_duration = self.rehearsal_metric(80), self.rehearsal_metric(81)
+        require(cursor > 0 and common_duration > cursor and self.rehearsal_metric(82) == 1,
                 "paused comparison has no actual retained cursor")
         for index, (name, mode) in enumerate((("original", 1), ("take", 2), ("original", 1))):
             self.invoke("rehearsal." + name, f"paused A/B switch {index}")
-            self.wait(lambda: self.sound(69) == mode and self.sound(76) == 3,
+            self.wait(lambda: self.rehearsal_metric(69) == mode and self.rehearsal_metric(76) == 3,
                       f"paused A/B acknowledgement {index}")
-            require(self.sound(80) == cursor and self.sound(81) == common_duration
-                    and self.sound(82) == 1 and self.sound(78) == fingerprint(original_first),
+            require(self.rehearsal_metric(80) == cursor and self.rehearsal_metric(81) == common_duration
+                    and self.rehearsal_metric(82) == 1 and self.rehearsal_metric(78) == fingerprint(original_first),
                     "A/B restarted, unpaused, changed its timeline or changed the take")
             self.evidence["observations"].append(dict(step=f"paused-ab-{index}",
-                mode=mode, frame=self.sound(80), duration=self.sound(81), phase=self.sound(76),
-                pause_requested=bool(self.sound(82))))
+                mode=mode, frame=self.rehearsal_metric(80), duration=self.rehearsal_metric(81), phase=self.rehearsal_metric(76),
+                pause_requested=bool(self.rehearsal_metric(82))))
             self.retained_source(f"paused A/B {index}")
         self.capture("paused-ab-position-retained.png")
+        for name, metric in (("pedal", 72), ("dynamics", 71),
+                             ("pedal", 72), ("dynamics", 71)):
+            previous = self.rehearsal_metric(metric)
+            self.call("paused comparison option " + name, "toggle", id="rehearsal." + name)
+            self.wait(lambda: self.rehearsal_metric(69) == 1 and self.rehearsal_metric(76) == 3,
+                      "paused comparison option retained its source")
+            require(self.rehearsal_metric(metric) == 1 - previous and self.rehearsal_metric(80) == cursor
+                    and self.rehearsal_metric(81) == common_duration and self.rehearsal_metric(82) == 1
+                    and self.rehearsal_metric(78) == fingerprint(original_first),
+                    "audition option restarted, unpaused or changed the recorded take")
+            self.retained_source("paused comparison option " + name)
+        self.capture("paused-options-position-retained.png")
         paused = self.take_snapshot()
         self.key(0x52)
         require(not self.ui.find(self.process, "#32770") and self.take_snapshot() == paused
-                and self.sound(79) == fingerprint("Остановите прослушивание перед выбором дубля".encode()),
+                and self.rehearsal_metric(79) == fingerprint("Остановите прослушивание перед выбором дубля".encode()),
                 "picker stopped or replaced the paused comparison")
         self.capture("paused-comparison-picker-refused.png")
         self.invoke("rehearsal.pause", "explicit A/B resume")
-        self.wait(lambda: self.sound(76) == 2 and self.sound(80) > cursor,
+        self.wait(lambda: self.rehearsal_metric(76) == 2 and self.rehearsal_metric(80) > cursor,
                   "comparison resumes only after explicit command")
-        before_switch = self.sound(80)
+        before_switch = self.rehearsal_metric(80)
         self.invoke("rehearsal.take", "playing A/B switch")
-        self.wait(lambda: self.sound(69) == 2 and self.sound(76) == 2,
+        self.wait(lambda: self.rehearsal_metric(69) == 2 and self.rehearsal_metric(76) == 2,
                   "playing A/B acknowledgement")
-        require(self.sound(80) >= before_switch and self.sound(81) == common_duration
-                and self.sound(82) == 0,
+        require(self.rehearsal_metric(80) >= before_switch and self.rehearsal_metric(81) == common_duration
+                and self.rehearsal_metric(82) == 0,
                 "playing A/B rewound or unexpectedly paused")
+        for name, metric in (("dynamics", 71), ("pedal", 72)):
+            previous, before_option = self.rehearsal_metric(metric), self.rehearsal_metric(80)
+            self.call("playing comparison option " + name, "toggle", id="rehearsal." + name)
+            self.wait(lambda: self.rehearsal_metric(69) == 2 and self.rehearsal_metric(76) == 2,
+                      "playing comparison option retained the take")
+            require(self.rehearsal_metric(metric) == 1 - previous and self.rehearsal_metric(80) >= before_option
+                    and self.rehearsal_metric(81) == common_duration and self.rehearsal_metric(82) == 0
+                    and self.rehearsal_metric(78) == fingerprint(original_first),
+                    "playing audition option reset the cursor, changed the take or paused")
+            self.retained_source("playing comparison option " + name)
         self.invoke("rehearsal.stop", "explicit comparison Stop")
-        self.wait(lambda: self.sound(69) == 0 and self.sound(76) == -1, "comparison stopped explicitly")
-        require(self.sound(80) == self.sound(81) == self.sound(82) == 0,
+        self.wait(lambda: self.rehearsal_metric(69) == 0 and self.rehearsal_metric(76) == -1, "comparison stopped explicitly")
+        require(self.rehearsal_metric(80) == self.rehearsal_metric(81) == self.rehearsal_metric(82) == 0,
                 "Stop kept a live comparison cursor")
         self.retained_source("after explicit comparison")
         self.selected("select-later-take-again", later, original_later, True)
         require(moved.read_bytes() == original_first and later.read_bytes() == original_later,
                 "saved-take selection changed the archived recordings")
         self.key(27)
-        self.wait(lambda: self.sound(60) == 1, "leave comparison")
+        self.wait(lambda: self.rehearsal_metric(60) == 1, "leave comparison")
         self.key(27)
-        self.wait(lambda: self.sound(60) == 0, "return to ordinary Studio")
+        self.wait(lambda: self.rehearsal_metric(60) == 0, "return to ordinary Studio")
         self.retained_source("Studio after saved-take selection")
         self.capture("source-player-retained.png")
         self.close()

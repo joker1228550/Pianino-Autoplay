@@ -1,0 +1,89 @@
+2026-12-27T22:17:20.6055142Z [36;1mpython -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA[0m
+2026-12-27T22:17:20.6055474Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Exact assets unavailable' }[0m
+2026-12-27T22:17:20.6055912Z [36;1mpython -B rust/baseline/tools/rehearsal_take_window.py "$bin/pianino-neon.exe" "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/rehearsal-take" $env:GITHUB_SHA[0m
+2026-12-27T22:17:20.6056433Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Saved-take native route failed; preserve original evidence' }[0m
+2026-12-27T22:17:20.6080543Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-27T22:17:20.6080729Z env:
+2026-12-27T22:17:20.6080831Z   GIT_CONFIG_COUNT: 3
+2026-12-27T22:17:20.6080957Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-27T22:17:20.6081092Z   GIT_CONFIG_VALUE_0: false
+2026-12-27T22:17:20.6081218Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-27T22:17:20.6081351Z   GIT_CONFIG_VALUE_1: lf
+2026-12-27T22:17:20.6081477Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-27T22:17:20.6081615Z   GIT_CONFIG_VALUE_2: true
+2026-12-27T22:17:20.6081733Z   PYTHONUTF8: 1
+2026-12-27T22:17:20.6081850Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-27T22:17:20.6081980Z   CARGO_INCREMENTAL: 0
+2026-12-27T22:17:20.6082097Z ##[endgroup]
+2026-12-27T22:17:20.8433510Z WEBVIEW2_LOADER_VERIFIED sdk=1.0.4402.50 sha256=aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3; installed runtime only
+2026-12-27T22:17:21.1516958Z {"bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6", "commit": "00aac1e0ed257f4e692988642952fd46801de72d", "exe_sha256": "f0943c27f80b6ad932ec05916bed21674a36e6623d366c5fd546a721fcb38202", "fonts": {"Manrope-Bold.ttf": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c", "Manrope-OFL.txt": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b", "Manrope-Regular.ttf": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1", "Manrope-SemiBold.ttf": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7", "Unbounded-Medium.ttf": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831", "Unbounded-OFL.txt": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23", "font-provenance.json": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"}, "full_corpus": false, "loader_sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3", "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403", "physical_game": false, "physical_input": false, "physical_sound": false, "portable_built": false, "production_acceptance": false, "schema": "pianino.draft-transfer.focused-inputs.v1", "source_asset_tree_sha256": "0a8b1616f51b79963863b196d41e4084b274f76728786f52c0f69063b36b0909", "user_playlist": false, "worker_sha256": "12f711054dae840951ecd387f3d07b1ba888f3c23c3ac0b0d1ad70d63f9d8c2b"}
+2026-12-27T22:17:49.9010094Z Traceback (most recent call last):
+2026-12-27T22:17:49.9010489Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\rehearsal_take_window.py", line 400, in <module>
+2026-12-27T22:17:49.9011535Z     main()
+2026-12-27T22:17:49.9014040Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\rehearsal_take_window.py", line 376, in main
+2026-12-27T22:17:49.9015133Z     proof.run()
+2026-12-27T22:17:49.9015461Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\rehearsal_take_window.py", line 317, in run
+2026-12-27T22:17:49.9018163Z     self.wait(lambda: self.sound(80) >= 22050, "actual nonzero comparison position")
+2026-12-27T22:17:49.9018543Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\desktop_settings_window.py", line 68, in wait
+2026-12-27T22:17:49.9018819Z     raise AssertionError(f"timeout: {why}")
+2026-12-27T22:17:49.9019015Z AssertionError: timeout: actual nonzero comparison position
+2026-12-27T22:17:50.0306978Z [31;1mException: [0mD:\a\_temp\7ccaf1ac-7375-47b4-8209-337788e34c15.ps1:9[0m
+2026-12-27T22:17:50.0307336Z [31;1m[0m[36;1mLine |[0m
+2026-12-27T22:17:50.0307707Z [31;1m[0m[36;1m[36;1m   9 | [0m … DE -ne 0) { [36;1mthrow 'Saved-take native route failed; preserve original [0m …[0m
+2026-12-27T22:17:50.0308100Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m     | [31;1m               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+2026-12-27T22:17:50.0308473Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m[31;1m[31;1m[36;1m     | [31;1mSaved-take native route failed; preserve original evidence[0m
+2026-12-27T22:17:50.0470300Z ##[error]Process completed with exit code 1.
+2026-12-27T22:17:50.0605817Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-27T22:17:50.0606059Z with:
+2026-12-27T22:17:50.0606189Z   name: pianino-rehearsal-take-52179376490-1
+2026-12-27T22:17:50.0606345Z   if-no-files-found: error
+2026-12-27T22:17:50.0606462Z   retention-days: 14
+2026-12-27T22:17:50.0606972Z   path: D:\a\_temp/rehearsal-take/proof/rehearsal-take/**
+D:\a\_temp/rehearsal-take/proof/inputs.json
+D:\a\_temp/rehearsal-take/Evidence/input-scope.json
+D:\a\_temp/rehearsal-take/Evidence/source-identity.json
+
+2026-12-27T22:17:50.0607394Z   compression-level: 6
+2026-12-27T22:17:50.0607502Z   overwrite: false
+2026-12-27T22:17:50.0607611Z   include-hidden-files: false
+2026-12-27T22:17:50.0607731Z env:
+2026-12-27T22:17:50.0607823Z   GIT_CONFIG_COUNT: 3
+2026-12-27T22:17:50.0607942Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-27T22:17:50.0608069Z   GIT_CONFIG_VALUE_0: false
+2026-12-27T22:17:50.0608187Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-27T22:17:50.0608335Z   GIT_CONFIG_VALUE_1: lf
+2026-12-27T22:17:50.0608457Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-27T22:17:50.0608584Z   GIT_CONFIG_VALUE_2: true
+2026-12-27T22:17:50.0608692Z   PYTHONUTF8: 1
+2026-12-27T22:17:50.0608802Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-27T22:17:50.0608919Z   CARGO_INCREMENTAL: 0
+2026-12-27T22:17:50.0609157Z ##[endgroup]
+2026-12-27T22:17:50.1736612Z (node:7032) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-27T22:17:50.1737022Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-27T22:17:50.1834522Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-27T22:17:50.1836394Z The least common ancestor is D:\a\_temp\rehearsal-take. This will be the root directory of the artifact
+2026-12-27T22:17:50.1836834Z With the provided path, there will be 22 files uploaded
+2026-12-27T22:17:50.1839734Z Artifact name is valid!
+2026-12-27T22:17:50.1840750Z Root directory input is valid!
+2026-12-27T22:17:50.5077271Z Beginning upload of artifact content to blob storage
+2026-12-27T22:17:50.5617979Z (node:7032) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-27T22:17:51.0221800Z Uploaded bytes 464458
+2026-12-27T22:17:51.0796031Z Finished uploading artifact content to blob storage!
+2026-12-27T22:17:51.0797017Z SHA256 digest of uploaded artifact zip is e85d42b8f5061b03a4fa88344f03f196ecacfd318314950e9452fd4f15762240
+2026-12-27T22:17:51.0798636Z Finalizing artifact upload
+2026-12-27T22:17:51.4048847Z Artifact pianino-rehearsal-take-52179376490-1.zip successfully finalized. Artifact ID 18003691913
+2026-12-27T22:17:51.4049625Z Artifact pianino-rehearsal-take-52179376490-1 has been successfully uploaded! Final size is 464458 bytes. Artifact ID is 18003691913
+2026-12-27T22:17:51.4057979Z Artifact download URL: https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52179376490/artifacts/18003691913
+2026-12-27T22:17:51.4320703Z Post job cleanup.
+2026-12-27T22:17:51.5300212Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-27T22:17:51.5487276Z git version 2.56.1.windows.2
+2026-12-27T22:17:51.5522745Z Temporarily overriding HOME='D:\a\_temp\d49b02b7-e041-4bff-829b-239b7819bed3' before making global git config changes
+2026-12-27T22:17:51.5523259Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-27T22:17:51.5529760Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Pianino-Autoplay\Pianino-Autoplay
+2026-12-27T22:17:51.5726136Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-27T22:17:51.5918565Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-27T22:17:51.9261008Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-27T22:17:51.9455414Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-27T22:17:52.3071274Z Cleaning up orphan processes
+2026-12-27T22:17:52.3474956Z Terminate orphan process: pid (8172) (vctip)
+2026-12-27T22:17:52.3709047Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

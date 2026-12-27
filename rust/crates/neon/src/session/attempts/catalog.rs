@@ -343,10 +343,15 @@ impl Catalog {
             Section::Attempts => self.attempts.items.get(index).map(Attempt::label),
             Section::Reviews => self.reviews.items.get(index).map(|row| {
                 format!(
-                    "{} · {} · {} · событий {}",
+                    "{} · {} · {}{} · событий {}",
                     utc_ms(u128::from(row.created_ms)),
                     text(&row.title, 100),
                     outcome(row.outcome),
+                    if row.mode == pianino_preview::practice::ReviewMode::GameFixed {
+                        " · Игровой Assist"
+                    } else {
+                        ""
+                    },
                     row.event_count
                 )
             }),

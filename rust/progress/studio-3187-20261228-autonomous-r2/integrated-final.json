@@ -1,0 +1,29 @@
+{
+  "schema": "pianino.integrated.local.v1",
+  "source_commit": "059aece60fb7823b70c568acd6cc3c7c63a43420",
+  "rust_crates_tree": "02b11cc5336064e24de08a2305554b1a852532dc",
+  "rust_toolchain": "1.88.0",
+  "neon_command": "cargo +1.88.0 test --frozen -p pianino-neon --lib --bin pianino-neon",
+  "windows_command": "cargo +1.88.0 clippy --frozen --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+  "logs": [
+    {
+      "file": "integrated-neon-final.log",
+      "bytes": 186491,
+      "sha256": "c0a6d03a1b038636b1aa4e635b1f79f0854c3ecd23d69c544a5dcaf1fbb64923",
+      "exit_code": 0,
+      "passed": 1625,
+      "failed": 0,
+      "ignored": 29,
+      "result_groups": 2
+    },
+    {
+      "file": "integrated-windows-final.log",
+      "bytes": 13947,
+      "sha256": "f0ef3d3b5be40fa6f528ee1f81cf593e7ae9b7d6bda57402904f50bedcdb5716",
+      "exit_code": 0
+    }
+  ],
+  "windows_execution": false,
+  "physical_acceptance": false,
+  "full_tz_complete": false
+}

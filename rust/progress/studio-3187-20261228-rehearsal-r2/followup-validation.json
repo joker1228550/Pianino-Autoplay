@@ -1,0 +1,54 @@
+{
+  "schema": "pianino.rehearsal.followup-validation.v1",
+  "parent_product_commit": "13e47a6",
+  "review_fix": "an already admitted callback can preserve its first fault across the owner Stop; late callbacks remain refused",
+  "diagnostic_fix": "isolate read-only rehearsal message0x81b0 from Sound metrics and semantic capture",
+  "sources": [
+    {
+      "file": "rust/crates/neon/src/midi_in.rs",
+      "sha256": "8b6873707a684206e38ad05b47fddee5028079d01f793b7d7868874cea3ac727"
+    },
+    {
+      "file": "rust/crates/neon/src/accessibility.rs",
+      "sha256": "8cb8af8e29a650995fb0793e7ba1cd13e394e392efb73110c3ce81e4a617e69a"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "sha256": "b1c0874fb0f8553091bcd2cb530d97304b6cd256d498227c956a6af3d9f5cee1"
+    },
+    {
+      "file": "rust/crates/neon/src/win/rehearsal.rs",
+      "sha256": "240d2402f910b2d626bde09daf5a8b81b61b9727de553c555ff0e46a7ae0fb70"
+    },
+    {
+      "file": "rust/baseline/tools/rehearsal_take_window.py",
+      "sha256": "043c953db0ffc1bc6bb6537b92958d0bd15b69bf63da937bf6e338fff07f2aaf"
+    },
+    {
+      "file": ".github/workflows/pianino-rehearsal-take.yml",
+      "sha256": "8575dde3ab6e093d387893b579395a8cdbfdf4ec51d26717032234ee3cffd879"
+    }
+  ],
+  "local_checks": {
+    "windows_msvc_clippy_all_targets": "pass",
+    "linux_executed_capture_classification_tests": 1,
+    "python_syntax": "pass",
+    "workflow_structure": "pass"
+  },
+  "added_windows_tests_total_since_a1ab4e90": 10,
+  "windows_new_test_execution": "not_run",
+  "native_ui_execution_for_followup": "not_run",
+  "production_acceptance": false,
+  "logs": [
+    {
+      "file": "followup-windows-clippy.log",
+      "bytes": 12989,
+      "sha256": "20da465df22e85ec0f61ec8c2c9548fc17baa79a678947c44e96c71e3adb444f"
+    },
+    {
+      "file": "followup-linux-capture.log",
+      "bytes": 13325,
+      "sha256": "032af106bfa8bff98540514e98e908a178a44604a24d4d40430940002bafaf85"
+    }
+  ]
+}

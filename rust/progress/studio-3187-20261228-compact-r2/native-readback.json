@@ -1,0 +1,307 @@
+{
+  "schema": "pianino.compact-k01.independent-readback.v1",
+  "date": "2026-12-28",
+  "results": [
+    {
+      "run_id": 52179376429,
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52179376429",
+      "head": "00aac1e0ed257f4e692988642952fd46801de72d",
+      "artifact_id": 18003622325,
+      "artifact_bytes": 343593,
+      "artifact_sha256": "dd7c7d691219860efcf4f443e7bbc04612eb72f047860d41dc190081ee41d9d9",
+      "receipt": "check.json",
+      "receipt_sha256": "dbb62fe087e8b7a73cff7edb2858d4c1c9199c0f1006b1af2bbf5a70199e0b47",
+      "exe_sha256": "f0943c27f80b6ad932ec05916bed21674a36e6623d366c5fd546a721fcb38202",
+      "passed": true,
+      "clean_exits": 1,
+      "captured_files": [
+        {
+          "file": "ready-seek",
+          "sha256": "d30b9c0b853c98d4713b7189422466e8a56889ed7d9c20708a63d481b3a343f5"
+        },
+        {
+          "file": "compact-library",
+          "sha256": "515ecfe903996ff22bcb0d34df6cf4fbc39ccfd696a0dc6a1c6a105c5086a058"
+        },
+        {
+          "file": "compact-filtered-switch.png",
+          "sha256": "7623194f432c8471599c9ab88e4fc662539928d912a9b78064c9be26193be048"
+        },
+        {
+          "file": "acapella-settings",
+          "sha256": "a738ef694a9164d3fdbcca95b161fe12946841e141fb1f53fdb92c2ac1669f1d"
+        },
+        {
+          "file": "acapella-window",
+          "sha256": "d84fa77c93b4e134d91870350495b2b70e0fcade8773ff51f7e9f08e4b74f12a"
+        }
+      ],
+      "verified_transcripts": [
+        {
+          "group": "main",
+          "sha256": "d7466bb6c16b5fa8b35db227eb89874caba825128a95f45436ab878bf0a09b92",
+          "bytes": 102389,
+          "verified_responses": 33
+        },
+        {
+          "group": "seek_pointer",
+          "sha256": "c3b9e348fa3013b9639f66eb6c5e2f6a865e8d0ecbd20382f12edd632e8d54dd",
+          "bytes": 20693,
+          "verified_responses": 3
+        },
+        {
+          "group": "compact_uia",
+          "sha256": "6060259ff6802ee5d321a1b33be5059fbcc9c2461f33fd71b60447868425df07",
+          "bytes": 5555,
+          "verified_responses": 31
+        },
+        {
+          "group": "compact_filtered_switch",
+          "sha256": "e1910bf9336df4d956c598883d47b275e49ace4c5714d156640cdcbfa4af513e",
+          "bytes": 764,
+          "verified_responses": 6
+        }
+      ],
+      "unchanged_library_sha256": "bbda3aea23bf76fcd63fdd167f5858b060ab32ddfa375bfb0149925c339fa701",
+      "filtered_switch_observations": [
+        {
+          "stage": "accepted search",
+          "rows": 1,
+          "selected": 1,
+          "document": 2
+        },
+        {
+          "stage": "deferred switch reaches decode",
+          "rows": 1,
+          "selected": 1,
+          "document": 2
+        },
+        {
+          "stage": "cancelled decode",
+          "rows": 1,
+          "selected": 1,
+          "document": 2
+        },
+        {
+          "stage": "completed deferred switch",
+          "rows": 1,
+          "selected": 1,
+          "document": 1
+        }
+      ],
+      "visually_inspected": "compact-filtered-switch.png",
+      "native_unit_tests_passed": 6
+    },
+    {
+      "run_id": 52179677094,
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52179677094",
+      "head": "4d3f40e231f2444460e1e647f8ea5b0fdd0d2369",
+      "artifact_id": 18004705801,
+      "artifact_bytes": 757321,
+      "artifact_sha256": "8869e9bdfe7db9434253c8d0fe11bdcd94a2b686f93cdd3077681fcf152b60ed",
+      "receipt": "k01-search.json",
+      "receipt_sha256": "140122ca3e905eab28813bc7344b7fdd00cfee59f8c4a2db41b0bf244bade6ab",
+      "exe_sha256": "3ad2805152064a56fd93911f5a126a02428784a93200823ddecc807cb6dac064",
+      "passed": true,
+      "clean_exits": 2,
+      "captured_files": [
+        {
+          "file": "ctrl-k-search.png",
+          "sha256": "4a74dd93f0eff4819bf2fb56e96aef08c0e42054ad7e5e80dbeb748d61a882e8"
+        },
+        {
+          "file": "ctrl-k-source-restored.png",
+          "sha256": "8c230b8bca6ff2e18a7f4eed974bd55ec815b5638b4ee418821382439aec36dc"
+        },
+        {
+          "file": "search-route.png",
+          "sha256": "7f585bdd5d3f77b67e3dc2765d0c103f0aef526ebcb96a3ce841ff0b601ff731"
+        },
+        {
+          "file": "dirty-refusal.png",
+          "sha256": "6450016b6812e65064ebfdd9e2066ee352a5c7ca4339d912af79df424e9d9c88"
+        },
+        {
+          "file": "fragment-setup.png",
+          "sha256": "f093c743adb9511393d32ab34b6bf47d2773285036d2a51ec9a92b286c89e55e"
+        },
+        {
+          "file": "saved-list.png",
+          "sha256": "ac766a314d14188d3ca1c9a4ef4357fcd49beabeb7f3a1e935d154e2d4627ef9"
+        },
+        {
+          "file": "searched-history.png",
+          "sha256": "8af09603b2f2702c58733c32ed59e79c658fe42456c4d36a2f51cfb2ab423fd0"
+        },
+        {
+          "file": "searched-rehearsal.png",
+          "sha256": "a69a9fed75b142b3c6967e7606c3236823a835ead0207e2681a2b59e2970d450"
+        },
+        {
+          "file": "manual-setup.png",
+          "sha256": "3609e286b250d0f14c7d467cb77f4885e499921dfa7840558c740a612fadaf66"
+        },
+        {
+          "file": "assist-setup.png",
+          "sha256": "67f08424f3cba8a8fb9eb13238c7e5c3c491c2808a9507106f5d1e88fc824281"
+        },
+        {
+          "file": "completed-review.png",
+          "sha256": "d534f888b4b20ab8ce57ac53e08d58211d4860d63b05e3fac0fb80b1bca58d86"
+        },
+        {
+          "file": "completed-source-restored.png",
+          "sha256": "5da0dc52df8c11ed4b866ea09ef0d4967290ef79d5d21c6cdbaea015edeb4054"
+        },
+        {
+          "file": "missing-source-refusal.png",
+          "sha256": "93ae2491fc75cc25bfe0f90f7a5961fbe8bc224a8b8ec8012b707b882156403e"
+        },
+        {
+          "file": "home-searched-history.png",
+          "sha256": "8af09603b2f2702c58733c32ed59e79c658fe42456c4d36a2f51cfb2ab423fd0"
+        }
+      ],
+      "verified_transcripts": [
+        {
+          "group": "main",
+          "sha256": "cfb5da1cd45572829431bbb496db66528cffc09be7a26e0fa75a2f87eac0de88",
+          "bytes": 921953,
+          "verified_responses": 186
+        }
+      ],
+      "unchanged_midi_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "rehearsal_controls": [
+        {
+          "id": "rehearsal.back",
+          "enabled": true,
+          "name": "В студию  Esc"
+        },
+        {
+          "id": "rehearsal.dynamics",
+          "enabled": true,
+          "name": "Динамика прослушивания дубля"
+        },
+        {
+          "id": "rehearsal.pedal",
+          "enabled": true,
+          "name": "Педаль прослушивания дубля"
+        },
+        {
+          "id": "rehearsal.open",
+          "enabled": true,
+          "name": "Открыть сохранённый MIDI-дубль"
+        },
+        {
+          "id": "rehearsal.previous-port",
+          "enabled": true,
+          "name": "Предыдущий MIDI-вход"
+        },
+        {
+          "id": "rehearsal.next-port",
+          "enabled": true,
+          "name": "Следующий MIDI-вход"
+        },
+        {
+          "id": "rehearsal.previous-channel",
+          "enabled": true,
+          "name": "Предыдущий MIDI-канал"
+        },
+        {
+          "id": "rehearsal.next-channel",
+          "enabled": true,
+          "name": "Следующий MIDI-канал"
+        },
+        {
+          "id": "rehearsal.refresh",
+          "enabled": true,
+          "name": "Обновить MIDI-входы"
+        },
+        {
+          "id": "rehearsal.verify",
+          "enabled": true,
+          "name": "Проверить выбранный MIDI-вход"
+        },
+        {
+          "id": "rehearsal.summary",
+          "enabled": true,
+          "name": "MIDI-вход №1: Studio Keys. Канал: Все. Запись не идёт"
+        }
+      ],
+      "source_observations": [
+        {
+          "step": "dirty refusal and Undo kept original source",
+          "frame": 5513,
+          "duration": 238140,
+          "run_id": 0,
+          "player_phase": 0,
+          "training": 0,
+          "source_restored": true
+        },
+        {
+          "step": "rehearsal route retained source and cue",
+          "frame": 5513,
+          "duration": 238140,
+          "run_id": 0,
+          "player_phase": 0,
+          "training": 0,
+          "source_restored": true
+        },
+        {
+          "step": "MIDI setup return retained source",
+          "frame": 5513,
+          "duration": 238140,
+          "run_id": 0,
+          "player_phase": 0,
+          "training": 0,
+          "source_restored": true
+        },
+        {
+          "step": "missing MIDI source",
+          "frame": 0,
+          "duration": 0,
+          "run_id": 0,
+          "player_phase": 0,
+          "training": 0,
+          "source_restored": true
+        }
+      ],
+      "refusals": [
+        {
+          "step": "missing completed attempt refusal",
+          "query": "разбор завершённой игры",
+          "status": "Завершённого разбора пока нет. Откройте сохранённые разборы",
+          "draft_matches_live": true
+        },
+        {
+          "step": "dirty draft refusal",
+          "query": "учить фрагмент",
+          "status": "Сначала сохраните или отмените изменения клавиш",
+          "draft_matches_live": false
+        },
+        {
+          "step": "missing source refusal",
+          "query": "учить фрагмент",
+          "status": "Сначала откройте композицию",
+          "draft_matches_live": true
+        },
+        {
+          "step": "missing MIDI source refusal",
+          "query": "запись дубля",
+          "status": "Сначала откройте композицию",
+          "draft_matches_live": true
+        }
+      ],
+      "native_ctrl_k_tested": true,
+      "visually_inspected": "searched-rehearsal.png"
+    }
+  ],
+  "scope": {
+    "new_anchor_and_handoff": false,
+    "full_library_import_drain": false,
+    "physical_input": false,
+    "physical_audio": false,
+    "physical_game": false,
+    "full_acceptance": false
+  }
+}

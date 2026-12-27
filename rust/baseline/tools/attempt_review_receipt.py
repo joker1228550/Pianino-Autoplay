@@ -145,6 +145,8 @@ class Reader:
 
 def millis(frame):
     # The musical journal uses binary fractions; retain its exact sub-ms value.
+    if frame < 0:
+        return -millis(-frame)
     scale = 1 << 20
     return math.floor(frame * (1000.0 * scale) / RATE + .5) / scale
 
@@ -181,9 +183,10 @@ def validate_detail(detail):
     require(0 < len(targets) <= len(mapping) <= MAX_NOTES and p["windows"] and p["phrases"]
             and 0 <= p["start"] < p["end"] <= p["source_duration"] <= MAX_FRAMES
             and p["speed"] in (50, 70, 85, 100) and 0 <= p["level"] <= p["ceiling"] <= 4
-            and p["mode"] in (1, 2, 3) and abs(p["offset_ms"]) <= 250
+            and p["mode"] in (1, 2, 3, 4) and abs(p["offset_ms"]) <= 250
             and (p["mode"] == 3 or (p["start"], p["end"]) == (0, p["source_duration"]))
-            and (not p["virtual_keys"] or p["mode"] == 2), "attempt detail musical plan")
+            and (not p["virtual_keys"] or p["mode"] in (2, 4))
+            and (p["mode"] != 4 or p["virtual_keys"]), "attempt detail musical plan")
     scaled = lambda frame: (frame * 100 + p["speed"] // 2) // p["speed"]
     duration = scaled(p["end"] - p["start"])
     require(duration <= MAX_FRAMES and 0 <= s["reached_frame"] <= duration + 26460,
@@ -226,7 +229,14 @@ def validate_detail(detail):
     require(end == len(targets) and (p["mode"] == 1 or
             len(p["phrases"]) == 1 and p["phrases"][0]["level"] == p["level"]),
             "attempt detail phrase level")
-    resolved, last_actual = set(), 0
+    before = s.get("reached_before_source")
+    require(before is None or type(before) is int and 0 < before <= 2_890_094
+            and s["reached_frame"] == 0 and s["outcome"] == 2, "invalid signed reached position")
+    reached = -before if before is not None else s["reached_frame"]
+    signed = before is not None or any(event.get("actual_before_source") is not None for event in s["events"])
+    require(not signed or p["mode"] in (2, 4) and p["virtual_keys"]
+            and (p["start"], p["end"]) == (0, p["source_duration"]), "signed detail scope")
+    resolved, last_actual = set(), None
     score = dict(points=0, combo=0, best_combo=0, results=[0] * 5)
     require(0 < len(s["events"]) <= MAX_NOTES * 2 and s["outcome"] in (1, 2),
             "attempt detail event/outcome bound")
@@ -234,8 +244,14 @@ def validate_detail(detail):
         grade = event["grade"]
         require(event["id"] == index + 1 and grade in range(5), "attempt detail event identity/grade")
         actual = event["actual_frame"]
+        before = event.get("actual_before_source")
+        require(before is None or type(before) is int and 0 < before <= 2_890_094
+                and actual is None, "invalid signed attack position")
+        if before is not None:
+            actual = -before
         if actual is not None:
-            require(last_actual <= actual <= s["reached_frame"], "attempt detail non-monotonic input clock")
+            require((last_actual is None or last_actual <= actual) and actual <= reached,
+                    "attempt detail non-monotonic input clock")
             last_actual = actual
         if grade == 4:
             require(all(event[key] is None for key in ("attack_id", "expected_frame", "expected_pitch", "error_ms"))
@@ -251,7 +267,7 @@ def validate_detail(detail):
                     "attempt detail expected event differs from target")
             if grade == 3:
                 require(actual is None and event["actual_pitch"] is None and event["error_ms"] is None
-                        and (s["outcome"] == 1 or millis(s["reached_frame"]) - p["offset_ms"] > millis(expected) + hit_windows[slot]),
+                        and (s["outcome"] == 1 or millis(reached) - p["offset_ms"] > millis(expected) + hit_windows[slot]),
                         "attempt detail premature or synthetic miss")
             else:
                 require(actual is not None and event["actual_pitch"] == target["pitch"] and event["error_ms"] is not None,
@@ -275,7 +291,9 @@ def decode_detail(raw):
     require(isinstance(raw, bytes) and 41 <= len(raw) <= 64 * 1024 * 1024
             and sha256(raw[:-32]).digest() == raw[-32:], "attempt detail checksum/size")
     r = Reader(raw[:-32])
-    require(r.take(9) == b"PNREVIEW1", "attempt detail format")
+    magic = r.take(9)
+    require(magic in (b"PNREVIEW1", b"PNREVIEW2", b"PNREVIEW3"), "attempt detail format")
+    signed = magic != b"PNREVIEW1"
     detail = dict(id=r.integer(16), created_ms=r.integer(8))
     length = r.integer(2)
     require(0 < length <= 4096, "attempt detail title bound")
@@ -283,19 +301,28 @@ def decode_detail(raw):
     detail["context"] = {key: r.take(32) for key in ("source", "project", "input")}
     plan_raw = r.take(r.integer(4))
     snapshot = dict(plan=decode_plan(plan_raw), outcome=r.integer(1), reached_frame=r.integer(8))
+    require((magic == b"PNREVIEW3") == (snapshot["plan"]["mode"] == 4), "game detail mode/version")
+    if signed:
+        before = r.integer(8)
+        if before:
+            snapshot["reached_before_source"] = before
     snapshot["score"] = dict(points=int.from_bytes(r.take(8), "little", signed=True),
         combo=r.integer(8), best_combo=r.integer(8), results=[r.integer(4) for _ in range(5)])
     events = []
     for _ in range(r.count(MAX_NOTES * 2, 10)):
         event = dict(id=r.integer(8), grade=r.integer(1))
         flags = r.integer(1)
-        require(flags <= 63, "attempt detail unknown event flags")
+        require(flags <= (127 if signed else 63), "attempt detail unknown event flags")
         for bit, key, size in ((0, "attack_id", 8), (1, "expected_frame", 8), (2, "actual_frame", 8),
-                               (3, "expected_pitch", 1), (4, "actual_pitch", 1)):
-            event[key] = r.integer(size) if flags & (1 << bit) else None
+                               (6, "actual_before_source", 8), (3, "expected_pitch", 1), (4, "actual_pitch", 1)):
+            if bit != 6 or flags & 64:
+                event[key] = r.integer(size) if flags & (1 << bit) else None
         event["error_ms"] = r.floating() if flags & 32 else None
         events.append(event)
     snapshot["events"] = events
+    contains_signed = snapshot.get("reached_before_source") is not None or any(
+        event.get("actual_before_source") is not None for event in events)
+    require(magic == b"PNREVIEW3" or signed == contains_signed, "noncanonical signed detail")
     detail["snapshot"] = snapshot
     detail["plan_sha256"] = digest(plan_raw)
     r.finish()
@@ -861,19 +888,27 @@ def encode_test_detail(detail):
     plan += struct.pack("<I", len(p["phrases"]))
     for phrase in p["phrases"]: plan += struct.pack("<IIB", phrase["start"], phrase["end"], phrase["level"])
     title = detail["title"].encode("utf-8")
-    data = bytearray(b"PNREVIEW1" + detail["id"].to_bytes(16, "little")
+    signed = p["mode"] == 4 or s.get("reached_before_source") is not None or any(
+        event.get("actual_before_source") is not None for event in s["events"])
+    magic = b"PNREVIEW3" if p["mode"] == 4 else b"PNREVIEW2" if signed else b"PNREVIEW1"
+    data = bytearray(magic + detail["id"].to_bytes(16, "little")
         + struct.pack("<QH", detail["created_ms"], len(title)) + title)
     data += b"".join(detail["context"][key] for key in ("source", "project", "input"))
     data += struct.pack("<I", len(plan)) + plan
     score = s["score"]
-    data += struct.pack("<BQqQQ5II", s["outcome"], s["reached_frame"], score["points"], score["combo"],
+    data += struct.pack("<BQ", s["outcome"], s["reached_frame"])
+    if signed:
+        data += struct.pack("<Q", s.get("reached_before_source") or 0)
+    data += struct.pack("<qQQ5II", score["points"], score["combo"],
                         score["best_combo"], *score["results"], len(s["events"]))
     fields = ("attack_id", "expected_frame", "actual_frame", "expected_pitch", "actual_pitch", "error_ms")
     for event in s["events"]:
         flags = sum(1 << bit for bit, key in enumerate(fields) if event[key] is not None)
+        if event.get("actual_before_source") is not None:
+            flags |= 64
         data += struct.pack("<QBB", event["id"], event["grade"], flags)
-        for key, fmt in zip(fields, ("Q", "Q", "Q", "B", "B", "d")):
-            if event[key] is not None: data += struct.pack("<" + fmt, event[key])
+        for key, fmt in zip((*fields[:3], "actual_before_source", *fields[3:]), ("Q", "Q", "Q", "Q", "B", "B", "d")):
+            if event.get(key) is not None: data += struct.pack("<" + fmt, event[key])
     return bytes(data) + sha256(data).digest()
 
 

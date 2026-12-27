@@ -1,0 +1,119 @@
+{
+  "schema": "pianino.r2.snapshot-retirement.before.v1",
+  "run_id": 52179376547,
+  "job_id": 161352895537,
+  "commit": "00aac1e0ed257f4e692988642952fd46801de72d",
+  "artifact_id": 18003782540,
+  "artifact_sha256": "ce2b21ac39bd2857f8b20282ee687508c86ba4735dfc53d7ecb5ebce401d6447",
+  "passed": false,
+  "response_ordinal": 76,
+  "original_response": {
+    "ok": true,
+    "result": {
+      "process_id": 1784,
+      "nodes": [
+        {
+          "automation_id": "pianino.studio",
+          "name": "Pianino Studio",
+          "control_type": 50033,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 1784,
+          "bounds_empty": false,
+          "bounds": [
+            28,
+            51,
+            880,
+            520
+          ],
+          "runtime_id": [
+            42,
+            197100
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 197100,
+          "class_name": "Pianino.Semantic",
+          "help": "Original nine-note exercise",
+          "parent": "",
+          "patterns": [
+            10009,
+            10016
+          ]
+        },
+        {
+          "automation_id": "game.back",
+          "name": "Назад в Студию",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 1784,
+          "bounds_empty": false,
+          "bounds": [
+            62,
+            503,
+            130,
+            42
+          ],
+          "runtime_id": [
+            42,
+            197100,
+            4,
+            384
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "game.preparing",
+          "name": "Проверяем клавиши, темп и длинные ноты…",
+          "control_type": 50020,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 1784,
+          "bounds_empty": false,
+          "bounds": [
+            64,
+            299,
+            808,
+            24
+          ],
+          "runtime_id": [
+            42,
+            197100,
+            4,
+            385
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "",
+          "patterns": []
+        }
+      ],
+      "focused": "p09.mode"
+    },
+    "elapsed_ms": 177.9539
+  },
+  "original_failure": "UIA orphan node",
+  "repair": "Recheck exact runtime identity before classifying a parentless owned child as retired; never fabricate parent links or relax strict tree validation.",
+  "native_recheck": "pending"
+}

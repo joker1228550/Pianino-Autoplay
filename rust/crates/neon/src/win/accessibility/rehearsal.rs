@@ -42,7 +42,7 @@ impl Builder<'_> {
                 } else {
                     panel.sustain
                 });
-                node.help = "Меняет только прослушивание дубля. Исходная динамика, каналы и события педали сохраняются в файле.".into();
+                node.help = "Меняет только прослушивание дубля с сохранением позиции, паузы и выбранной стороны сравнения. Исходная динамика, каналы и события педали сохраняются в файле.".into();
             } else if key == 0x52 {
                 node.help = "Можно выбрать старый, переименованный или перемещённый дубль этой композиции. Сначала сохраните текущий дубль и остановите сравнение. Отмена и непригодный файл сохраняют прежний результат.".into();
             } else if matches!(key, 0x41 | 0x42) {
@@ -76,8 +76,24 @@ impl Builder<'_> {
                 crate::desk::time(panel.comparison_duration),
             )
         } else {
+            let detail = if panel.step == 2 {
+                let note = panel.last.map_or_else(
+                    || "Нажатие ещё не получено".into(),
+                    |(pitch, velocity, channel)| {
+                        format!(
+                            "Последнее нажатие: {}, канал {}, сила {}",
+                            crate::desk::pitch(pitch),
+                            channel,
+                            velocity,
+                        )
+                    },
+                );
+                format!(" {note}. {}.", panel.monitor_state.pedal_label())
+            } else {
+                String::new()
+            };
             format!(
-                "MIDI-вход №{}: {}. Канал: {}. {}",
+                "MIDI-вход №{}: {}. Канал: {}. {}{}",
                 panel.port + 1,
                 port,
                 if panel.channel == 0 {
@@ -93,7 +109,8 @@ impl Builder<'_> {
                     "Контрольная нота получена"
                 } else {
                     "Запись не идёт"
-                }
+                },
+                detail,
             )
         };
         self.add(

@@ -1,0 +1,20 @@
+2026-12-27T22:23:27.4825344Z Click play -> Playing
+2026-12-27T22:23:28.3104694Z Click pause -> Paused
+2026-12-27T22:23:29.1084428Z Click resume -> Playing
+2026-12-27T22:23:29.9703924Z Click stop -> Stopped
+2026-12-27T22:23:34.9270399Z Tab Enter play -> Playing
+2026-12-27T22:23:34.9583354Z Tab Space pause -> Paused
+2026-12-27T22:23:34.9896990Z Tab Enter stop -> Stopped
+2026-12-27T22:24:22.3390055Z T27 four-bar performance -> Ready
+2026-12-27T22:24:22.3907470Z T27 start -> Playing
+2026-12-27T22:24:28.5074782Z T27 pause in fourth bar -> Paused
+2026-12-27T22:24:28.8046848Z T27 resume -> Playing
+2026-12-27T22:24:30.8860921Z T27 full result -> Finished
+2026-12-27T22:24:32.9117959Z M1_PRACTICE_CSV_PASS exact session, score, plan, missed and extra notes
+2026-12-27T22:24:34.7066927Z T27 start selected bar with count-in -> CountIn
+2026-12-27T22:24:37.7425536Z T27 repeat after count-in -> Playing
+2026-12-27T22:24:40.0747445Z T27 single completed repeat -> Finished
+2026-12-27T22:24:51.0336622Z Start six phrases -> Playing
+2026-12-27T22:26:06.7705799Z Completed within chosen ceiling -> Finished
+2026-12-27T22:26:07.6538328Z T25 two-track unison -> Ready
+2026-12-27T22:26:10.4212378Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m[31;1m[31;1m[36;1m     | [31;1mEditor Click keyboard C4 for sources. Metric 30 expected 1, observed 0.[0m

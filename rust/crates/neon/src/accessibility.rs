@@ -35,7 +35,7 @@ impl CaptureKind {
     pub(crate) fn win32_message(msg: u32, wp: usize) -> Self {
         if matches!(
             msg,
-            0x0f | 0x14 | 0x200 | 0x20 | 0x84 | 0x8152 | 0x8158 | 0x317 | 0x318
+            0x0f | 0x14 | 0x200 | 0x20 | 0x84 | 0x8152 | 0x8158 | 0x317 | 0x318 | 0x81b0
         ) {
             Self::Transient
         } else if msg == 0x113 && wp == 1 {
@@ -1205,6 +1205,7 @@ mod tests {
         assert!(policy.after_dispatch(classify(0x201, 0), || panic!("click")));
         assert!(policy.after_dispatch(classify(0x113, 1), || ready.clone()));
         assert!(!policy.after_dispatch(classify(0x8152, 984), || panic!("metric")));
+        assert!(!policy.after_dispatch(classify(0x81b0, 80), || panic!("rehearsal metric")));
         assert!(!policy.after_dispatch(classify(0x113, 1), || ready));
     }
 

@@ -1,0 +1,147 @@
+{
+  "schema": "pianino.game-history.local.v1",
+  "date": "2026-12-28",
+  "base_commit": "ec65d04bc729f59ef390b9662c522bbf00774ecc",
+  "source_sha256": {
+    ".github/scripts/game_performance_helper.py": "7bc5c769ae91d57c9f9226de018133c742239bdd4017ef8bf5c64f1b9439645e",
+    ".github/workflows/pianino-game-assist-supervisor.yml": "5dbac48b2688a3ddbf15e5c827dd47e3e62a9c1eae733809eab9fd08ed70bbce",
+    "rust/baseline/tools/attempt_review_receipt.py": "5bb547a16ca821356f1c9703f86e6f2d84e309e8f947685bab77e384669be305",
+    "rust/crates/neon/src/acapella/game_performance/payload.rs": "aab2a45df19bad690e7c3f20802638c0384ebfdd946eaccfaa0a9e8012ec20b4",
+    "rust/crates/neon/src/acapella/game_performance/payload/tests.rs": "6a328aa3e7fd46f720a9a4e2616f28b9aca836af63bc4ef20d0d7c17783de86c",
+    "rust/crates/neon/src/acapella/game_performance_live.rs": "73994966ec1f47f4ee657b1bb47ad9a9f1dd2f57d6ebe422f631df5d6763fd6f",
+    "rust/crates/neon/src/acapella/game_performance_live/archive.rs": "851c6e8e9b7dfe2ee75666538fbf7f060b5600e578fbc7b5fb7c73f6ed20a71d",
+    "rust/crates/neon/src/acapella/game_performance_live/runtime.rs": "280b631745497021748413b68f9e5eeb36ebaae7c38f0720f52cd5a1f6955745",
+    "rust/crates/neon/src/acapella/game_performance_live/tests.rs": "6300aeaef253985dae8bb240954560cd676c4256991165b56c84b9fe06609ed6",
+    "rust/crates/neon/src/acapella/input/game_supervisor.rs": "47969751c599d5bf7bac7ed45b33fd59d33a1ecc9503ef3d942b79df73321fc6",
+    "rust/crates/neon/src/acapella/input/game_supervisor/performance.rs": "613b99191c2e0153c0238a80f6acfc2d75071be80c59dfae1cbb23b5cedb0f37",
+    "rust/crates/neon/src/acapella/input/game_supervisor/performance/native_tests.rs": "f1a83bdbb11b44413f2f082db76ae245d3760b135804d3df2902fff13bfeb581",
+    "rust/crates/neon/src/acapella/input/game_supervisor/performance/protocol.rs": "e37d20a6e0ee32fc30c061e59622ac511b95f80680ca0c57b9337612fbcb340a",
+    "rust/crates/neon/src/acapella/input/game_supervisor/performance/tests.rs": "95ffd9fb674bbfa83d92ba756e8c6c32255d87615057e936d805ff01444f8448",
+    "rust/crates/neon/src/acapella/input/game_supervisor/performance/worker.rs": "91b373d086a0175309c476e2428f3319784b31f31133e72d37639c72dcec9ed4",
+    "rust/crates/neon/src/lib.rs": "dbb8f37bf2ce55bd159bd2b0c2665b2c6026f1323100b5fc4c7cc4f0401d6a52",
+    "rust/crates/neon/src/session/attempt_review.rs": "3cad288a8a546e9f8c40e271fd9309e70f6d29fccaca168ab0007b1351b6f6f4",
+    "rust/crates/neon/src/session/attempt_review/tests.rs": "fab79b819e58948355a64da35bf8538b3fea1917fa74024b7d96114f50401167",
+    "rust/crates/neon/src/session/attempts/catalog.rs": "99d092d340cfc58b482c06a38649fd4b4f80e56963047322be2b012427cbf78d",
+    "rust/crates/neon/src/session/attempts/catalog/detail.rs": "40122241dbb799e05274cee5eb2e668e40aae706ef3f526faa185313f1fde275",
+    "rust/crates/neon/src/session/attempts/catalog/tests.rs": "0736b344723777fe6ead547e9a5d65eabf99353051a3ccea44e0ff72c9c2ee6e",
+    "rust/crates/neon/src/win/assist_settings.rs": "9798d9b70c9b1ab91e0af96b0e5fdeeb5f9dc0ef9aeae34f9d486a570c33b859",
+    "rust/crates/neon/src/win/assist_settings/game.rs": "a29c674d9c791b9fd48dd7df22790f8475d88e6b0162201673a7892a3ba891c0",
+    "rust/crates/neon/src/win/practice_history.rs": "9eacb08427e207983258cf7b09cb409a835bbe574c38fb8435a56c6f80b4bdea",
+    "rust/crates/preview/src/practice/session/archive.rs": "bf4dc0bee8e278cc8a38b5a42a77804064b074574932aa35acdb7c05224244bb",
+    "rust/fixtures/attempt-review-short.pnreview": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+  },
+  "functional_test_rust": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "clippy_rust": "1.88.0",
+  "commands": [
+    [
+      "cargo",
+      "test",
+      "--manifest-path",
+      "rust/Cargo.toml",
+      "--frozen",
+      "-p",
+      "pianino-neon",
+      "--lib",
+      "game_",
+      "-j",
+      "2"
+    ],
+    [
+      "cargo",
+      "test",
+      "--manifest-path",
+      "rust/Cargo.toml",
+      "--frozen",
+      "-p",
+      "pianino-neon",
+      "--bin",
+      "pianino-neon",
+      "session::attempt",
+      "-j",
+      "2"
+    ],
+    [
+      "cargo",
+      "test",
+      "--manifest-path",
+      "rust/Cargo.toml",
+      "--frozen",
+      "-p",
+      "pianino-preview",
+      "--lib",
+      "practice::session::",
+      "-j",
+      "2"
+    ],
+    [
+      "cargo",
+      "+1.88.0",
+      "clippy",
+      "--frozen",
+      "-p",
+      "pianino-neon",
+      "--all-targets",
+      "-j",
+      "2",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    [
+      "cargo",
+      "+1.88.0",
+      "clippy",
+      "--frozen",
+      "-p",
+      "pianino-neon",
+      "--target",
+      "x86_64-pc-windows-msvc",
+      "--all-targets",
+      "-j",
+      "2",
+      "--",
+      "-D",
+      "warnings"
+    ]
+  ],
+  "logs": [
+    {
+      "file": "game-tests.log",
+      "bytes": 54165,
+      "sha256": "efa18099cf91b2ca1add5dddc226021e9897720035e129bdab423ee824c4af25",
+      "passed": 143,
+      "exit_code": 0
+    },
+    {
+      "file": "catalog-tests.log",
+      "bytes": 42237,
+      "sha256": "d5da198281dfef3e0e1e4082856465785f2ea4cbbcc809a426ab20072bb1ac6d",
+      "passed": 39,
+      "exit_code": 0
+    },
+    {
+      "file": "preview-tests.log",
+      "bytes": 6898,
+      "sha256": "4ad954030fb4da4da4b1437edffa1c7e2ef0e18bde6b6e5d6c0c5ec5fcf43d1c",
+      "passed": 51,
+      "exit_code": 0
+    },
+    {
+      "file": "clippy-linux-188.log",
+      "bytes": 13907,
+      "sha256": "e9f7c37516d3c913b2c8b2179e2a0d249ee00db7feae412a4635815495aaec4a",
+      "passed": null,
+      "exit_code": 0
+    },
+    {
+      "file": "clippy-windows-188.log",
+      "bytes": 13907,
+      "sha256": "04943d06f1d4e177855936b8f08a780c8522467afe15cc8f7831db52c2bf0775",
+      "passed": null,
+      "exit_code": 0
+    }
+  ],
+  "native_game_history_executed": false,
+  "physical_game": false,
+  "production_acceptance": false
+}

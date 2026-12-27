@@ -1,0 +1,73 @@
+   Compiling pianino-preview v3.18.7 (/workspace/scratch/d9b2d9f48fde/game-history/rust/crates/preview)
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> crates/preview/src/live.rs:129:14
+    |
+129 |             .fetch_update(AcqRel, Acquire, |v| (start > v >> 1).then_some(v ^ 1))
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+129 -             .fetch_update(AcqRel, Acquire, |v| (start > v >> 1).then_some(v ^ 1))
+129 +             .try_update(AcqRel, Acquire, |v| (start > v >> 1).then_some(v ^ 1))
+    |
+
+warning: `pianino-preview` (lib test) generated 1 warning (run `cargo fix --lib -p pianino-preview --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.50s
+     Running unittests src/lib.rs (/workspace/scratch/63b021851023/target-game/debug/build/pianino-preview/457583ae97f46240/out/pianino_preview-457583ae97f46240)
+
+running 51 tests
+test practice::session::archive::tests::same_pitch_49_percent_window_refuses_regraded_perfect_and_good ... ok
+test practice::session::archive::tests::interruption_keeps_only_resolved_music_and_cancellation_cannot_recreate_it ... ok
+test practice::session::archive::tests::saved_plan_repeat_keeps_fractional_timing_and_rejects_nonfragment_staging ... ok
+test practice::session::archive::tests::saved_plan_repeat_checks_the_representative_of_a_folded_unison ... ok
+test practice::session::archive::tests::saved_plan_repeat_keeps_a_partial_first_window_inside_the_saved_fragment ... ok
+test practice::session::archive::tests::mismatched_note_score_assignment_delta_and_duplicate_resolution_are_refused ... ok
+test practice::session::archive::tests::saved_plan_repeat_refuses_same_size_wrong_song_mapping_and_measure_windows ... ok
+test practice::session::archive::tests::complete_review_refuses_changed_original_identity_even_with_same_folded_attacks ... ok
+test practice::session::archive::tests::saved_plan_repeat_is_a_fresh_fragment_with_exact_owners_and_no_old_score ... ok
+test practice::session::game::pre_roll::tests::bad_phase_scope_range_and_clock_order_refuse_without_changing_the_take ... ok
+test practice::session::game::pre_roll::tests::fractional_calibration_is_applied_once_to_the_signed_physical_clock ... ok
+test practice::session::game::pre_roll::tests::first_signed_advance_freezes_timing_without_retiming_notes_or_pending_choice ... ok
+test practice::session::archive::tests::saved_review_preserves_score_events_assignments_and_problem_order ... ok
+test practice::session::game::pre_roll::tests::negative_expiry_and_interrupted_miss_use_signed_reached_time ... ok
+test practice::session::game::pre_roll::tests::source_zero_irreversibly_closes_pre_roll_and_completed_review_retains_early_hit ... ok
+test practice::session::game::pre_roll::tests::signed_archive_rejects_dual_zero_reversed_future_and_foreign_context_times ... ok
+test practice::session::game::tests::fixed_c2_assignment_is_exported_without_replanning_or_scoring ... ok
+test practice::session::game::tests::folded_unisons_keep_the_longest_representative_and_original_mask ... ok
+test practice::session::game::pre_roll::tests::early_first_note_keeps_signed_position_and_existing_inclusive_grade_windows ... ok
+test practice::session::review_tests::t26_exact_density_boundary_survives_partial_frame_rounding ... ok
+test practice::session::game::tests::committed_clock_is_read_only_signed_and_retained_after_cancellation ... ok
+test practice::session::review_tests::t26_fixed_clip_is_half_open_and_finishes_without_a_tail ... ok
+test practice::session::review_tests::t26_fixed_mask_preflight_checks_actual_capacity_and_unisons ... ok
+test practice::session::game::tests::prepared_context_binds_channel_controls_even_when_notes_and_owners_match ... ok
+test practice::session::review_tests::bounded_review_refuses_incomplete_archive_but_preserves_score_and_latest_hit ... ok
+test practice::session::game::tests::measured_identity_and_fractional_offset_come_from_the_owned_session ... ok
+test practice::session::game::tests::fractional_tempo_all_speeds_keep_exact_note_frames_and_full_rest_tail ... ok
+test practice::session::game::tests::stale_song_started_take_other_modes_and_cancel_refuse_without_mutation ... ok
+test practice::session::review_tests::t27_ties_omit_silent_and_perfect_bars_and_preserve_score_order ... ok
+test practice::session::review_tests::t27_crossing_a_measure_line_and_unmetered_time_windows ... ok
+test practice::session::tests::horizon_survives_shrinking_hud_and_a_long_pause ... ok
+test practice::session::tests::live_scenarios ... ok
+test practice::session::tests::t28_frames_stay_raw_and_each_signed_correction_is_applied_once ... ok
+test practice::session::tests::fixed_song_keeps_all_owners_after_misses_and_rejects_early_finish ... ok
+test practice::session::tests::t28_identity_breaks_comparison_and_training_speed_does_not_scale_offset ... ok
+test practice::session::virtual_skill_tests::measured_accompaniment_never_creates_human_hits_or_plays_back_a_miss ... ok
+test practice::session::virtual_skill_tests::measured_chord_exercise_and_saved_review_keep_exact_profile_and_timing ... ok
+test practice::session::tests::pause_cancel_restart_unison_and_backing ... ok
+test practice::session::tests::short_piece_only_offers_after_two_strong_comparable_finishes ... ok
+test practice::session::virtual_skill_tests::measured_exercise_refuses_faster_repeat_without_replacing_its_original_mask ... ok
+test practice::session::tests::full_etude_and_early_late_frames_on_the_scaled_clock ... ok
+test practice::session::virtual_skill_tests::personalized_restart_retains_profile_and_rejected_admission_retains_the_take ... ok
+test practice::session::virtual_skill_tests::personal_profile_and_comparable_series_survive_repeat_and_explicit_level_offer ... ok
+test practice::session::review_tests::t27_review ... ok
+test practice::session::virtual_skill_tests::actual_measured_session_scores_only_played_human_attacks_across_adaptation ... ok
+test practice::session::virtual_skill_tests::unmeasured_virtual_saved_plan_requires_explicit_keyboard_and_keeps_capacity_limits ... ok
+test practice::session::virtual_skill_tests::measured_late_fragment_uses_its_own_duration_without_moving_source_or_score_clock ... ok
+test practice::session::virtual_skill_tests::unmeasured_virtual_fixed_exercise_retains_keyboard_without_claiming_measured_profile ... ok
+test practice::session::review_tests::t26_original_etude_mask_is_playable_at_the_same_speed ... ok
+test practice::session::tests::studio_commit_matches_rebuilt_pcm_and_never_scores_the_backing ... ok
+test practice::session::tests::local_bounds_and_rejected_reconfiguration_are_atomic ... ok
+
+test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 59 filtered out; finished in 3.37s
+

@@ -5,6 +5,9 @@ fn summary() -> Summary {
     Summary {
         digest: [7; 32],
         source_digest: [8; 32],
+        project_digest: [5; 32],
+        input_digest: [6; 32],
+        review_plan_digest: [7; 32],
         document: 17,
         level: Level::Medium,
         speed: 100,

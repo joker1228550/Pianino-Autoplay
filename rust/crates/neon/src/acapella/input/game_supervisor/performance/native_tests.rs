@@ -35,10 +35,10 @@ use std::{
 type Raw = *mut c_void;
 const FIXTURE: &str =
     "acapella::input::game_supervisor::performance::native_tests::native_launcher_fixture";
-const ROLE: &str = "PIANINO_G9F2_FIXTURE_ROOT";
-const CASE: &str = "PIANINO_G9F2_FIXTURE_CASE";
-const HWND: &str = "PIANINO_G9F2_FIXTURE_HWND";
-const RECEIVER_PID: &str = "PIANINO_G9F2_RECEIVER_PID";
+const ROLE: &str = "PIANINO_G9F3_FIXTURE_ROOT";
+const CASE: &str = "PIANINO_G9F3_FIXTURE_CASE";
+const HWND: &str = "PIANINO_G9F3_FIXTURE_HWND";
+const RECEIVER_PID: &str = "PIANINO_G9F3_RECEIVER_PID";
 const EXE: &str = "PIANINO_GAME_SUPERVISOR_EXE";
 const ARTIFACTS: &str = "PIANINO_GAME_PERFORMANCE_HELPER_ARTIFACTS";
 const WAIT: Duration = Duration::from_secs(20);
@@ -243,7 +243,7 @@ fn await_value<T>(what: &str, mut next: impl FnMut() -> Option<T>) -> T {
         if let Some(value) = next() {
             return value;
         }
-        assert!(Instant::now() < until, "native G9F2 timeout: {what}");
+        assert!(Instant::now() < until, "native G9F3 timeout: {what}");
         thread::sleep(Duration::from_millis(2));
     }
 }
@@ -416,6 +416,10 @@ impl Drop for ChildSafety {
     }
 }
 
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
 fn result_json(root: &Path, child_pid: u32, result: &Finished, source_duration_frames: u64) {
     let score = result.progress().score();
     let stats = result.scheduler();
@@ -424,7 +428,7 @@ fn result_json(root: &Path, child_pid: u32, result: &Finished, source_duration_f
         "result.json",
         format!(
             concat!(
-                "{{\"schema\":\"pianino.game-performance-helper-native.v2\",",
+                "{{\"schema\":\"pianino.game-performance-helper-native.v3\",",
                 "\"launcher_pid\":{},\"child_pid\":{},\"generation\":{},\"document\":{},",
                 "\"epoch\":{},\"musical_frame\":{},\"source_duration_frames\":{},\"completed\":{},\"cause\":\"{:?}\",",
                 "\"program_clean\":{},\"lease_clean\":{},\"storage_error\":{},",
@@ -482,8 +486,13 @@ fn native_launcher_fixture() {
         &root,
         "source-binding.txt",
         format!(
-            "{} {digest} {}\n",
-            summary.document, summary.source_duration_frames
+            "{} {digest} {} {} {} {} {}\n",
+            summary.document,
+            summary.source_duration_frames,
+            hex(&summary.source_digest),
+            hex(&summary.project_digest),
+            hex(&summary.input_digest),
+            hex(&summary.review_plan_digest)
         )
         .as_bytes(),
     );
@@ -535,7 +544,7 @@ fn native_launcher_fixture() {
             "result.json",
             format!(
                 concat!(
-                    "{{\"schema\":\"pianino.game-performance-helper-native.v2\",",
+                    "{{\"schema\":\"pianino.game-performance-helper-native.v3\",",
                     "\"launcher_pid\":{},\"child_pid\":{},\"pre_arm_refused\":true,",
                     "\"output_possible\":false,\"terminal_claimed\":false,",
                     "\"physical_input\":false,\"physical_game\":false,\"production_ui_launch\":false}}\n"
@@ -566,6 +575,10 @@ fn native_launcher_fixture() {
                 .is_none_or(|&(sequence, _)| sequence != progress.sequence())
             {
                 positions.push((progress.sequence(), progress.musical_frame()));
+            }
+            if case == "partial" && progress.score().results.miss == 1 {
+                assert!(progress.musical_frame().unwrap() < summary.source_duration_frames as i64);
+                break run.cancel_and_wait().unwrap();
             }
         }
         if case == "cancel" && root.join("trigger").exists() {
@@ -625,10 +638,33 @@ fn native_launcher_fixture() {
     assert!(result.progress().musical_frame().is_some());
     assert_eq!(result.progress().document(), summary.document);
     assert_eq!(result.progress().score().results.hits(), 0);
-    assert!(!result.detail_available());
-    // An early stop happened before the only Human attack. It has no
-    // resolved musical events, so it must not claim a review journal.
-    assert_eq!(result.detail_captured(), case == "normal");
+    let has_detail = matches!(case.as_str(), "normal" | "partial");
+    assert_eq!(result.detail_available(), has_detail);
+    let publication = crate::acapella::game_performance_live::archive::publish(
+        &result,
+        summary,
+        Some(
+            &crate::acapella::game_performance_live::archive::Destination {
+                root: root.join("Practice"),
+                title: "Game Assist native exercise".into(),
+            },
+        ),
+    );
+    if has_detail {
+        assert!(matches!(
+            publication,
+            crate::acapella::game_performance_live::archive::Publication::Saved(_)
+        ));
+    } else {
+        assert_eq!(
+            publication,
+            crate::acapella::game_performance_live::archive::Publication::Unavailable
+        );
+        assert!(!root.join("Practice").exists());
+    }
+    // Empty interruptions cannot invent events. The separate partial case
+    // cancels after an actual Miss but before the unchanged source end.
+    assert_eq!(result.detail_captured(), has_detail);
     assert_eq!(result.scheduler().total, summary.program_edges);
     if case == "normal" {
         assert_eq!(result.outcome(), ReviewOutcome::Completed);
@@ -639,11 +675,19 @@ fn native_launcher_fixture() {
         assert_eq!(result.progress().score().results.miss, 1);
     } else {
         assert_eq!(result.outcome(), ReviewOutcome::Interrupted);
-        assert_eq!(result.progress().score().results.miss, 0);
+        assert_eq!(
+            result.progress().score().results.miss,
+            u32::from(case == "partial")
+        );
+        if case == "partial" {
+            assert!(
+                result.progress().musical_frame().unwrap() < summary.source_duration_frames as i64
+            );
+        }
         assert_eq!(
             result.cause(),
             match case.as_str() {
-                "cancel" | "source-change" => Cause::Cancelled,
+                "cancel" | "partial" | "source-change" => Cause::Cancelled,
                 "watchdog" => Cause::Watchdog,
                 "focus-loss" => Cause::Coordinator,
                 _ => panic!("unknown native case"),
@@ -704,6 +748,7 @@ fn native_performance_helper_preserves_results_and_cleans_up_independently() {
     OTHER.store(other.hwnd as isize, Ordering::Relaxed);
     for case in [
         "normal",
+        "partial",
         "cancel",
         "focus-loss",
         "source-change",
@@ -834,7 +879,11 @@ fn native_performance_helper_preserves_results_and_cleans_up_independently() {
             } else {
                 assert_eq!(exit, 72);
                 assert_eq!(result.outcome(), ReviewOutcome::Interrupted);
-                if case != "watchdog" {
+                if case == "partial" {
+                    assert_eq!(received.len(), 16);
+                    assert_eq!(result.scheduler().delivered, 16);
+                    assert!(result.detail_available());
+                } else if case != "watchdog" {
                     assert_eq!(received.len(), 2);
                     assert_eq!(result.scheduler().delivered, 1);
                 }

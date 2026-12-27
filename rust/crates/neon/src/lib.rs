@@ -24,7 +24,11 @@ pub mod notifications;
 pub mod queue_work;
 pub mod recognition_selection;
 pub mod recognition_source;
+pub mod rehearsal_monitor;
 pub mod rehearsal_take;
+/// Shared immutable review codec. Decoding grants no input/output authority.
+#[path = "session/attempt_review.rs"]
+pub mod review_archive;
 pub mod saved_draft;
 pub mod shortcut_key;
 pub mod studio_navigation;

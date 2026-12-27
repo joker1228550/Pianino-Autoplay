@@ -8,6 +8,9 @@ on:
       - 'rust/crates/neon/src/lib.rs'
       - 'rust/crates/neon/src/main.rs'
       - 'rust/crates/neon/src/keys.rs'
+      - 'rust/crates/neon/src/session/attempt_review.rs'
+      - 'rust/crates/neon/src/session/attempt_review/**'
+      - 'rust/baseline/tools/attempt_review_receipt.py'
       - 'rust/crates/neon/Cargo.toml'
       - 'rust/crates/assist/src/majestic.rs'
       - 'rust/crates/assist/src/majestic/**'
@@ -78,7 +81,7 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: python3 -B .github/scripts/game_performance_helper.py --output "$RUNNER_TEMP/game-assist-supervisor/performance-helper" --commit "$GITHUB_SHA"
-      - name: Execute seven real fixed performance helper lifecycles on Windows
+      - name: Execute eight fixed performance helper lifecycles with completed and partial game reviews on Windows
         if: runner.os == 'Windows'
         shell: bash
         run: python -B .github/scripts/game_performance_helper.py --output "$RUNNER_TEMP/game-assist-supervisor/performance-helper" --commit "$GITHUB_SHA" --native

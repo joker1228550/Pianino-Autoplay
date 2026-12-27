@@ -177,6 +177,68 @@ fn detail_comparison_uses_exact_plan_and_context_not_title_or_latest_date() {
 }
 
 #[test]
+fn game_history_is_labelled_and_compares_only_completed_game_takes_of_the_same_plan() {
+    use pianino_preview::practice::ReviewMode;
+    let temp = Temp::new();
+    let store = Store::open(temp.0.join("AttemptReviews")).unwrap();
+    let mut previous = detail(1);
+    previous.snapshot.plan.mode = ReviewMode::GameFixed;
+    previous.snapshot.plan.virtual_keys = true;
+    store.save(&previous).unwrap();
+    let mut local = previous.clone();
+    local.id = 2;
+    local.created_ms += 1000;
+    local.snapshot.plan.mode = ReviewMode::Fixed;
+    store.save(&local).unwrap();
+    let mut partial = previous.clone();
+    partial.id = 3;
+    partial.created_ms += 2000;
+    partial.snapshot.outcome = ReviewOutcome::Interrupted;
+    let partial_receipt = store.save(&partial).unwrap();
+    let mut current = previous.clone();
+    current.id = 4;
+    current.created_ms += 3000;
+    let receipt = store.save(&current).unwrap();
+    let stop = AtomicBool::new(false);
+    let catalogue = Catalog::read(&temp.0, &stop).unwrap();
+    assert_eq!(catalogue.count(Section::Reviews), 4);
+    assert_eq!(catalogue.count(Section::Attempts), 0);
+    assert_eq!(catalogue.count(Section::Records), 0);
+    assert!(
+        catalogue
+            .label(Section::Reviews, 0)
+            .unwrap()
+            .contains("Игровой Assist")
+    );
+    let opened = open_detail(&temp.0, &receipt, &catalogue.reviews.items, &stop).unwrap();
+    assert!(opened.compared);
+    assert!(
+        opened
+            .progress
+            .contains(&utc_ms(u128::from(previous.created_ms)))
+    );
+    assert!(
+        !opened
+            .progress
+            .contains(&utc_ms(u128::from(local.created_ms)))
+    );
+    assert!(
+        !opened
+            .progress
+            .contains(&utc_ms(u128::from(partial.created_ms)))
+    );
+    assert!(opened.information().contains("Игровой Assist"));
+    assert!(opened.event(0).is_some());
+    let partial_opened =
+        open_detail(&temp.0, &partial_receipt, &catalogue.reviews.items, &stop).unwrap();
+    assert!(!partial_opened.compared);
+    assert!(partial_opened.information().contains("ранг не присвоен"));
+    assert!(partial_opened.progress.contains("прервана"));
+    assert!(!temp.0.join("Records").exists());
+    assert!(!temp.0.join("practice.pnh").exists());
+}
+
+#[test]
 fn changed_selected_receipt_is_refused_without_loading_a_replacement() {
     let temp = Temp::new();
     let store = Store::open(temp.0.join("AttemptReviews")).unwrap();

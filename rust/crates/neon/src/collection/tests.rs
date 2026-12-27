@@ -798,6 +798,80 @@ fn compact_title_index_refines_broadens_and_rebinds_exact_order() {
 }
 
 #[test]
+fn compact_refresh_follows_song_id_and_viewport_anchor_after_library_reorder() {
+    let before = [41, 7, 93, 12, 58, 2];
+    let anchor = CompactBrowseAnchor::capture(&before, Some(12), 2);
+    // A new row and a different manual order must not turn selected song
+    // 12 into row 12, or replace viewport song 93 with its old ordinal.
+    let after = [100, 58, 93, 2, 41, 7, 12];
+    let positions = after.iter().enumerate().map(|(i, &id)| (id, i)).collect();
+    assert_eq!(anchor.restore(&after, &positions), (Some(12), 2));
+    let reordered = [100, 12, 7, 93, 41, 2, 58];
+    let positions = reordered
+        .iter()
+        .enumerate()
+        .map(|(i, &id)| (id, i))
+        .collect();
+    assert_eq!(anchor.restore(&reordered, &positions), (Some(12), 3));
+}
+
+#[test]
+fn compact_refresh_uses_nearest_survivor_for_removed_cursor_and_empty_library() {
+    let before = [41, 7, 93, 12, 58, 2];
+    let anchor = CompactBrowseAnchor::capture(&before, Some(12), 2);
+    // Deleting the selected item chooses its successor, preserving the
+    // previous top row. Removing the tail falls back to the predecessor.
+    let after = [41, 7, 93, 58, 2];
+    let positions = after.iter().enumerate().map(|(i, &id)| (id, i)).collect();
+    assert_eq!(anchor.restore(&after, &positions), (Some(58), 2));
+    // A batch may also remove earlier rows. The old ordinal would skip
+    // song 58; the next surviving identity still has to win.
+    let batch = [41, 93, 58, 2];
+    let positions = batch.iter().enumerate().map(|(i, &id)| (id, i)).collect();
+    assert_eq!(anchor.restore(&batch, &positions), (Some(58), 1));
+    let tail = CompactBrowseAnchor::capture(&after, Some(2), 4);
+    let short = [41, 7, 93];
+    let positions = short.iter().enumerate().map(|(i, &id)| (id, i)).collect();
+    assert_eq!(tail.restore(&short, &positions), (Some(93), 2));
+    assert_eq!(tail.restore(&[], &Default::default()), (None, 0));
+    let empty = CompactBrowseAnchor::capture(&[], None, 0);
+    assert_eq!(empty.restore(&short, &positions), (Some(41), 0));
+    let replacement = [900, 800];
+    let positions = replacement
+        .iter()
+        .enumerate()
+        .map(|(i, &id)| (id, i))
+        .collect();
+    assert_eq!(anchor.restore(&replacement, &positions), (Some(900), 0));
+}
+
+#[test]
+fn compact_refresh_keeps_the_accepted_query_when_renamed_song_leaves_it() {
+    let mut index = CompactTitleIndex::default();
+    index.reset(vec![
+        (19, "этюд a".into()),
+        (81, "этюд b".into()),
+        (3, "этюд c".into()),
+        (42, "другая партия".into()),
+    ]);
+    let query = "ЭТЮД";
+    let mut rows = Vec::new();
+    index.filter(query, &mut rows);
+    let anchor = CompactBrowseAnchor::capture(&rows, Some(81), 1);
+    index.reset(vec![
+        (19, "этюд a".into()),
+        (81, "новое название".into()),
+        (3, "этюд c".into()),
+        (42, "другая партия".into()),
+    ]);
+    index.filter(query, &mut rows);
+    let positions = rows.iter().enumerate().map(|(i, &id)| (id, i)).collect();
+    assert_eq!(rows, [19, 3]);
+    assert_eq!(anchor.restore(&rows, &positions), (Some(3), 1));
+    assert!(!rows.contains(&42));
+}
+
+#[test]
 #[ignore = "paired compact title search and exact full-scan oracle"]
 fn measured_compact_search_10000() {
     use std::{hint::black_box, time::Instant};

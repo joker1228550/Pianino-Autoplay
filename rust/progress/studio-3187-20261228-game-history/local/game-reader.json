@@ -1,0 +1,11 @@
+{
+  "corruptions_rejected": 16,
+  "detailed_journal": {
+    "legacy_sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1",
+    "rehashed_and_transport_negatives": 14,
+    "truncated_finals_rejected": 1160,
+    "valid": 4
+  },
+  "truncations_rejected": 204,
+  "valid": 1
+}

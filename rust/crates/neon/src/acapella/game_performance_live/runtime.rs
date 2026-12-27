@@ -25,6 +25,7 @@ pub struct Request {
     pub target: Selection,
     pub commands: MidiCommands,
     pub authorized: bool,
+    pub review: Option<archive::Destination>,
 }
 
 pub struct Job {
@@ -147,8 +148,27 @@ impl Drop for Job {
     }
 }
 
-fn start_failure(control: &Control, failure: performance::StartFailure) {
+fn publish_returned(
+    control: &Control,
+    result: &Finished,
+    destination: Option<&archive::Destination>,
+) {
+    control.phase(Phase::Cleaning);
+    let publication = archive::publish(result, control.read().summary, destination);
+    control
+        .snapshot
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .review = publication;
+}
+
+fn start_failure(
+    control: &Control,
+    failure: performance::StartFailure,
+    destination: Option<&archive::Destination>,
+) {
     let terminal = if let Some(result) = failure.final_result {
+        publish_returned(control, &result, destination);
         Terminal::Returned(Arc::from(result))
     } else if !failure.output_possible && failure.lease_clean != Some(false) {
         Terminal::NotStarted
@@ -186,7 +206,7 @@ fn run(request: Request, control: &Control) {
     ) {
         Ok(prepared) => prepared,
         Err(error) => {
-            start_failure(control, error);
+            start_failure(control, error, request.review.as_ref());
             return;
         }
     };
@@ -242,7 +262,7 @@ fn run(request: Request, control: &Control) {
     let running = match prepared.arm(true, control.digest) {
         Ok(running) => running,
         Err(error) => {
-            start_failure(control, error);
+            start_failure(control, error, request.review.as_ref());
             return;
         }
     };
@@ -299,6 +319,7 @@ fn run(request: Request, control: &Control) {
     match result {
         Ok(result) => {
             let error = result.failure().map(str::to_owned);
+            publish_returned(control, &result, request.review.as_ref());
             control.close(Terminal::Returned(Arc::new(result)), error);
         }
         Err(error) => control.close(Terminal::Unconfirmed, Some(error.to_string())),

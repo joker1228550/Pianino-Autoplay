@@ -113,7 +113,7 @@ impl Layout {
                 36,
                 b,
                 99,
-                if p.busy() {
+                if p.busy() && !p.cancelling() {
                     "Отменить"
                 } else {
                     "Назад"

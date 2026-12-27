@@ -43,6 +43,11 @@ pub struct Summary {
     /// Original source identity for review context; edits are additionally
     /// bound by the complete project/payload digest.
     pub source_digest: [u8; 32],
+    /// Stable across repeated attempts of the same source and conditions.
+    pub project_digest: [u8; 32],
+    pub input_digest: [u8; 32],
+    /// Exact note/owner/timing plan; independent of attempt generation.
+    pub review_plan_digest: [u8; 32],
     pub document: u64,
     pub level: Level,
     pub speed: u8,
@@ -359,11 +364,32 @@ impl Payload {
         let session = restore_session(&song, level, speed, skill.as_ref(), hints, mask, stop)?;
         let human_notes = session.assigned().iter().filter(|&&human| human).count();
         let expected_attacks = session.total();
+        let mut review_plan = session.review_plan(&song, settings.timing)?;
+        review_plan.mode = pianino_preview::practice::ReviewMode::GameFixed;
+        let review_plan_digest = crate::review_archive::plan_identity(&review_plan)?;
+        let project_digest = project_file::sha256(&project_file::encode_layers(
+            &project,
+            [None, None],
+            0,
+            "review",
+        )?);
+        let mut input = b"Pianino.GameAttemptInput.v1\0".to_vec();
+        input.extend(&h[44..]);
+        input.extend(settings.timing.0.to_bits().to_le_bytes());
+        input.extend(settings.timing.1.to_le_bytes());
+        input.extend(settings.source_lead_ms.to_le_bytes());
+        input.extend(settings.max_late_ms.to_le_bytes());
+        input.extend((skill_bytes.len() as u32).to_le_bytes());
+        input.extend(skill_bytes);
+        let input_digest = project_file::sha256(&input);
         let prepared = Prepared::new(session, song, &layout, settings, stop)
             .map_err(|rejected| rejected.error)?;
         let summary = Summary {
             digest: *digest,
             source_digest: project_file::sha256(project.bytes()),
+            project_digest,
+            input_digest,
+            review_plan_digest,
             document: settings.document,
             level,
             speed,

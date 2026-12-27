@@ -1,7 +1,10 @@
 //! Compact Studio controls for the same live library as «Моя музыка».
 //! The background worker validates imports; the owner alone commits them.
 use super::*;
-use crate::{collection::CompactTitleIndex, library::Song};
+use crate::{
+    collection::{CompactBrowseAnchor, CompactTitleIndex},
+    library::Song,
+};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
@@ -167,6 +170,7 @@ impl State {
         self.error = error;
     }
     fn rebuild(&mut self) {
+        let anchor = CompactBrowseAnchor::capture(&self.rows, self.selected, self.first);
         let mut titles = Vec::new();
         if let Some(library) = &self.library {
             let songs = library.songs();
@@ -178,6 +182,7 @@ impl State {
         }
         self.titles.reset(titles);
         self.filter_rows();
+        (self.selected, self.first) = anchor.restore(&self.rows, &self.positions);
     }
 
     fn filter_rows(&mut self) {
@@ -568,6 +573,9 @@ fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
 }
 
 fn start_import(hwnd: Handle, app: &mut App) -> Result<(), String> {
+    if super::drain_retired_import(hwnd, app) {
+        return Err("Предыдущее чтение завершается. Через мгновение повторите добавление.".into());
+    }
     if app.quick_music.library.is_none() {
         return Err("Библиотека недоступна".into());
     }
@@ -625,8 +633,11 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
     }
     if cmd == Library {
         // Reuse the full manager for batches, folders, sets and export.
+        // The selected ID determines the entry row, not the ordinal in a
+        // filtered compact view. Each view keeps its own search afterwards.
+        let selected = app.quick_music.selected;
         app.quick_music.dismiss_menu();
-        super::open(hwnd, app);
+        super::open_at(hwnd, app, selected);
         return if app.music.is_some() {
             Ok(())
         } else {
@@ -1258,6 +1269,52 @@ mod tests {
         assert!(!valid_edit(EditKind::Rename, "bad\nline"));
         assert_eq!(EditAction::Value.next(false), EditAction::Accept);
         assert_eq!(EditAction::Value.next(true), EditAction::Cancel);
+    }
+
+    #[test]
+    fn refreshed_library_keeps_top_identity_and_nearest_selection_after_removal() {
+        let dir =
+            std::env::temp_dir().join(format!("pianino-compact-refresh-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let mut lib = Library::open(dir.clone()).unwrap();
+        lib.add(
+            (1..=9)
+                .map(|id| (dir.join(format!("song-{id}.mid")), [id as u8; 32]))
+                .collect(),
+        )
+        .unwrap();
+        let mut state = State::empty();
+        state.library = Some(lib);
+        state.query = "song".into();
+        state.rebuild();
+        state.select(5, 3);
+        assert_eq!(
+            (state.selected, state.item(state.first).unwrap().id),
+            (Some(6), 4)
+        );
+        state.library_mut().unwrap().remove(&[2]).unwrap();
+        state.rebuild();
+        assert_eq!(
+            (state.selected, state.item(state.first).unwrap().id),
+            (Some(6), 4)
+        );
+        assert_eq!(state.first, 2);
+        state.library_mut().unwrap().remove(&[6]).unwrap();
+        state.rebuild();
+        assert_eq!(
+            (state.selected, state.item(state.first).unwrap().id),
+            (Some(7), 4)
+        );
+        assert_eq!(state.query, "song");
+        state.library_mut().unwrap().undo().unwrap();
+        state.rebuild();
+        assert_eq!(
+            (state.selected, state.item(state.first).unwrap().id),
+            (Some(7), 4)
+        );
+        assert!(state.rows.contains(&6));
+        drop(state);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
 

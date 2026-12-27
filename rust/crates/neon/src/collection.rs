@@ -86,6 +86,55 @@ impl CompactTitleIndex {
     }
 }
 
+/// A library refresh may insert, remove or reorder rows while the compact
+/// view is hidden. Keep its own cursor and top row attached to stable IDs;
+/// only a removed/filtered-out ID falls back to its former neighbour.
+#[cfg(any(windows, test))]
+pub(crate) struct CompactBrowseAnchor {
+    order: Vec<Id>,
+    selected: Option<Id>,
+    selected_row: usize,
+    first_row: usize,
+}
+
+#[cfg(any(windows, test))]
+impl CompactBrowseAnchor {
+    pub(crate) fn capture(rows: &[Id], selected: Option<Id>, first: usize) -> Self {
+        Self {
+            order: rows.to_vec(),
+            selected,
+            selected_row: selected
+                .and_then(|id| rows.iter().position(|&row| row == id))
+                .unwrap_or(0),
+            first_row: first,
+        }
+    }
+
+    pub(crate) fn restore(
+        &self,
+        rows: &[Id],
+        positions: &std::collections::HashMap<Id, usize>,
+    ) -> (Option<Id>, usize) {
+        let neighbour = |at: usize| {
+            let at = at.min(self.order.len());
+            self.order[at..]
+                .iter()
+                .chain(self.order[..at].iter().rev())
+                .copied()
+                .find(|id| positions.contains_key(id))
+        };
+        let selected = self
+            .selected
+            .filter(|id| positions.contains_key(id))
+            .or_else(|| neighbour(self.selected_row))
+            .or_else(|| rows.first().copied());
+        let first = neighbour(self.first_row)
+            .and_then(|id| positions.get(&id).copied())
+            .unwrap_or(0);
+        (selected, first)
+    }
+}
+
 #[derive(Clone, Debug)]
 struct FilterKey {
     scope: Scope,

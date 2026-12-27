@@ -18,6 +18,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+pub mod archive;
 pub mod guide;
 
 #[cfg(windows)]
@@ -84,6 +85,7 @@ pub struct Snapshot {
     pub progress: Option<Progress>,
     pub terminal: Option<Terminal>,
     pub error: Option<String>,
+    pub review: archive::Publication,
 }
 impl Snapshot {
     fn new(summary: Summary) -> Self {
@@ -94,6 +96,7 @@ impl Snapshot {
             progress: None,
             terminal: None,
             error: None,
+            review: archive::Publication::Unavailable,
         }
     }
     pub fn cleanup_confirmed(&self) -> bool {

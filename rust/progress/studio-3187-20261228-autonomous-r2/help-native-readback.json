@@ -1,0 +1,10 @@
+{
+  "schema": "pianino.help.readback.v1",
+  "commit": "4d3f40e231f2444460e1e647f8ea5b0fdd0d2369",
+  "passed": true,
+  "real_processes": 5,
+  "native_observations": 15,
+  "bounded_help_storage": true,
+  "physical_monitor_dpi": false,
+  "production_acceptance": false
+}

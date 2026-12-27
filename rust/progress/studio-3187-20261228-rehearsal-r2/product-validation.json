@@ -1,0 +1,63 @@
+{
+  "schema": "pianino.rehearsal.product-validation.v1",
+  "base_commit": "a1ab4e90d77182827d33af74c0ae1e37415bde45",
+  "changes": [
+    "close MIDI callback acceptance before draining the complete bounded prefix",
+    "retain earlier disconnect or overflow outcome on user Stop",
+    "retain A/B cursor, pause, selected side and volume when changing dynamics or sustain",
+    "retain active comparison horizon across shortened pedal tail until explicit Stop"
+  ],
+  "sources": [
+    {
+      "file": "rust/crates/neon/src/midi_in.rs",
+      "sha256": "31be180bab16e03b8ee43a637486364dcfdd690ca2cdc8b7e8c92cd4e29ffe98"
+    },
+    {
+      "file": "rust/crates/neon/src/win/rehearsal.rs",
+      "sha256": "10c2ff8f288a666a977f21c0a2454e483588fa78021746f79724f31b4a99adef"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/rehearsal.rs",
+      "sha256": "3cb612b7d26252b91e77b591277ea9e3231ac9c49359c859f28f3cd00b4f4b58"
+    },
+    {
+      "file": "rust/baseline/tools/rehearsal_take_window.py",
+      "sha256": "e744ac2681570ecb3683ec15e415e99f0585b6fe408ef02d497d7e3a11227b60"
+    },
+    {
+      "file": ".github/workflows/pianino-rehearsal-take.yml",
+      "sha256": "064bac474229102e1aeb11c26456317efb1835f0640f17268c08c6e4a30c13a4"
+    }
+  ],
+  "local_checks": {
+    "linux_saved_take_tests": {
+      "passed": 6,
+      "failed": 0
+    },
+    "windows_msvc_clippy_all_targets": "pass",
+    "format": "pass",
+    "python_syntax": "pass",
+    "workflow_structure": "pass"
+  },
+  "added_windows_unit_tests": 8,
+  "native_execution_for_product_changes": "not_run",
+  "physical_midi": false,
+  "production_acceptance": false,
+  "logs": [
+    {
+      "file": "windows-clippy.log",
+      "bytes": 12989,
+      "sha256": "cfe31a5d6418c3b166ad616019b7ad9ccd0e5bd038f32ec8604ba5e08fc978f3"
+    },
+    {
+      "file": "linux-take-tests.log",
+      "bytes": 14711,
+      "sha256": "b0c41d762306888250893ce40acb3c8a60d515e9b2c2a016e60823c56a8357dc"
+    },
+    {
+      "file": "format.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

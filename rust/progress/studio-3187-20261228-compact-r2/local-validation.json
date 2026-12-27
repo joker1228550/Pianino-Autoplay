@@ -1,0 +1,41 @@
+{
+  "schema": "pianino.compact-library.return.local.v1",
+  "base_commit": "a1ab4e90d77182827d33af74c0ae1e37415bde45",
+  "source_sha256": {
+    "rust/crates/neon/src/collection.rs": "32fd5758d21ff79479374974ffe12998a37ad64cea8f5d1d7ef509fe285c7e69",
+    "rust/crates/neon/src/collection/tests.rs": "f6c6adac2b0882f4555ddc2f1a7db64f9691e056a01cf67ac7bf64d157381472",
+    "rust/crates/neon/src/win/music.rs": "f4805d7ed4ec924ddb5b73c3276a9797849afc273bbf8cfc46120e225811eb8a",
+    "rust/crates/neon/src/win/music/quick.rs": "f421b282e7f28837c55f926781c52bb52c9c1ffd3b931ea8009e88a2750faf94",
+    "rust/baseline/tools/manual_feedback_window.py": "3030a23c83a694555cb1d614264ef023c89f2e85d1aa8d441bee82618e155299",
+    ".github/workflows/pianino-compact-context.yml": "2cfef350421fc5b0c9908005c5a8c0c275e0c9f69bec47af09a5ec61500b5775"
+  },
+  "linux_compact_core": {
+    "passed": 4,
+    "failed": 0,
+    "ignored": 0,
+    "command": "cargo test --frozen -j2 -p pianino-neon --bin pianino-neon collection::tests::compact_ -- --test-threads=1"
+  },
+  "windows_cross_clippy": {
+    "passed": true,
+    "executed_windows_exe": false,
+    "command": "cargo clippy --frozen -j2 --target x86_64-pc-windows-msvc -p pianino-neon --all-targets -- -D warnings"
+  },
+  "python_seek_geometry": {
+    "passed": 3,
+    "failed": 0
+  },
+  "format_check": true,
+  "diff_check": true,
+  "native_handoff": "pending",
+  "full_acceptance": false,
+  "logs": {
+    "compact-refresh-tests.log": {
+      "sha256": "052c2e276109c756516f8690aaaca1d6c5cb4083df96fc364aec43306804e4ba",
+      "bytes": 13640
+    },
+    "compact-windows-clippy.log": {
+      "sha256": "2c8cd226901b27e625e00eba6d6e1056d4b707237dab97e07cc993bf6c255251",
+      "bytes": 12995
+    }
+  }
+}

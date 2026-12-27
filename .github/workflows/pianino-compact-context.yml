@@ -4,6 +4,13 @@ on:
     branches: ['implementation/neon-studio-20261207', 'verification/compact-context-*']
     paths:
       - 'rust/crates/neon/src/win/music/quick.rs'
+      - 'rust/crates/neon/src/win/music.rs'
+      - 'rust/crates/neon/src/win/music/scan.rs'
+      - 'rust/crates/neon/src/win/music/import_tests.rs'
+      - 'rust/crates/neon/src/canvas/music.rs'
+      - 'rust/crates/neon/src/win.rs'
+      - 'rust/crates/neon/src/collection.rs'
+      - 'rust/crates/neon/src/collection/**'
       - 'rust/crates/neon/src/win/document/loading.rs'
       - 'rust/baseline/tools/manual_feedback_window.py'
       - 'rust/baseline/tools/test_manual_feedback_seek.py'
@@ -49,14 +56,20 @@ jobs:
         shell: pwsh
         run: |
           $log = "$env:RUNNER_TEMP/compact-context/compact-tests.log"
-          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::music::quick::tests:: -- --test-threads=1 2>&1 | Tee-Object -FilePath $log
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::music:: -- --test-threads=1 2>&1 | Tee-Object -FilePath $log
           if ($LASTEXITCODE -ne 0) { throw 'Compact ownership regressions failed' }
           foreach ($test in @(
             'deferred_song_switch_keeps_filter_selection_and_viewport_until_the_loader',
             'abandoned_or_expired_song_switch_keeps_browsing_context_and_drops_intent',
             'escape_cancels_the_song_switch_before_an_idle_escape_clears_search',
             'cancelled_import_keeps_search_and_owns_its_reader_until_drained',
-            'keyboard_selection_obeys_the_same_pending_and_loading_admission'
+            'keyboard_selection_obeys_the_same_pending_and_loading_admission',
+            'refreshed_library_keeps_top_identity_and_nearest_selection_after_removal',
+            'cancelled_import_retains_blocked_reader_across_close_reopen_and_discards_late_success',
+            'import_terminal_panic_and_ready_cancel_are_drained_once',
+            'final_shutdown_cancels_a_blocked_import_without_waiting_for_filesystem',
+            'full_library_cancel_close_reopen_retains_one_reader_and_never_commits_its_late_batch',
+            'full_library_failed_batch_does_not_commit_a_valid_prefix'
           )) {
             if (-not (Select-String -LiteralPath $log -SimpleMatch "$test ... ok")) {
               throw "Required compact regression did not execute: $test"

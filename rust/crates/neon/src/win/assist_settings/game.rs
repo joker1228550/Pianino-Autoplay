@@ -19,6 +19,7 @@ impl Run {
         target: Selection,
         root: PathBuf,
         commands: MidiCommands,
+        review: Option<live::archive::Destination>,
     ) -> Result<Self, String> {
         let mut strip = crate::win::game::acapella::controls::Strip::new(
             &target,
@@ -31,6 +32,7 @@ impl Run {
             target,
             commands,
             authorized: true,
+            review,
         })?;
         strip.attach_assist(job.ui_handle());
         Ok(Self {
@@ -115,8 +117,24 @@ impl Run {
                 "Освобождение клавиш не подтверждено. Повторный запуск заблокирован."
             };
             return format!(
-                "{outcome} {cleanup}\n{score_text}\n{}",
-                s.error.as_deref().unwrap_or("")
+                "{outcome} {cleanup}\n{score_text}\n{}\n{}",
+                s.error.as_deref().unwrap_or(""),
+                match &s.review {
+                    live::archive::Publication::Saved(_) =>
+                        "Игровой разбор сохранён: «История и прогресс» → «Сохранённые разборы».",
+                    live::archive::Publication::Failed(error) => error.as_str(),
+                    live::archive::Publication::Unavailable => s
+                        .terminal
+                        .as_ref()
+                        .and_then(|terminal| {
+                            if let live::Terminal::Returned(result) = terminal {
+                                result.archive_error()
+                            } else {
+                                None
+                            }
+                        })
+                        .unwrap_or(""),
+                },
             );
         }
         let phase = match s.phase {
@@ -267,7 +285,11 @@ impl Panel {
                 let Prepared::Game(prepared) = prepared else {
                     return Err("Подготовлена локальная партия вместо игровой.".into());
                 };
-                Run::start(*prepared, target, root, self.input.game_commands)
+                let review = sc::location().map(|path| live::archive::Destination {
+                    root: path.with_file_name("Practice"),
+                    title: self.input.title.clone(),
+                });
+                Run::start(*prepared, target, root, self.input.game_commands, review)
             })();
             match result {
                 Ok(game) => {

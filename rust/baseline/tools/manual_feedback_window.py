@@ -176,6 +176,72 @@ class Proof(Desktop):
         self.evidence["observations"].append(dict(step="compact menu keyboard and click isolation"))
         self.confirm_compact_uia(work, expected, other)
         self.confirm_filtered_switch(work, expected, other)
+        self.confirm_library_handoff(work, expected, other)
+
+    def confirm_library_handoff(self, work, expected, other):
+        """The full manager starts at the compact ID; its search is independent."""
+        from accessibility_window import Client
+        folder = self.output / "compact-library-handoff"
+        folder.mkdir()
+        evidence = dict(schema="pianino.compact-library-handoff.native.v1", commands=[],
+                        observations=[], selected_song=other, original_song=other)
+        self.evidence["compact_library_handoff"] = evidence
+        client = Client(folder, evidence, startup_timeout=30)
+        library = work / "Music/music.pnlib"
+        before = library.read_bytes()
+        try:
+            client.call("bind", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
+            client.call("compact menu", "invoke", id="studio.compact.more")
+            self.wait(lambda: self.metric(797) == 1, "handoff compact menu")
+            client.call("compact search", "invoke", id="studio.compact.search")
+            self.wait(lambda: self.metric(795) == 1, "handoff compact search")
+            client.call("filter B", "set-value", id="studio.compact.editor.value", text="B")
+            self.wait(lambda: self.metric(791) == 1 and self.metric(792) == other,
+                      "handoff second identity filtered")
+            client.call("accept filter", "invoke", id="studio.compact.editor.accept")
+            self.wait(lambda: self.metric(795) == 0, "handoff filter accepted")
+            client.call("library menu", "invoke", id="studio.compact.more")
+            self.wait(lambda: self.metric(797) == 1, "handoff library menu")
+            client.call("open selected in full library", "invoke", id="studio.compact.library")
+            self.wait(lambda: self.metric(190) == 1 and self.metric(192) == 2
+                      and self.metric(194) == 1, "full library selects B by identity")
+            selected = client.call("full selection", "node", id="library.list")["result"]
+            search = client.call("full independent search", "node", id="library.search")["result"]
+            require(selected["selection"] == [f"library.song.{other}"]
+                    and search["value"] == "", "full library copied an ordinal or compact filter")
+            client.call("full search A", "set-value", id="library.search", text="A")
+            self.wait(lambda: self.metric(192) == 1 and self.metric(194) == 0,
+                      "full library independent A filter")
+            selected = client.call("full A selection", "node", id="library.list")["result"]
+            require(selected["selection"] == [f"library.song.{expected}"],
+                    "full library did not select its own A result")
+            self.capture("compact-library-handoff.png")
+            client.call("return to compact B", "invoke", id="library.back")
+            self.wait(lambda: self.metric(790) == 1 and self.metric(791) == 1
+                      and self.metric(792) == other and self.metric(794, 0) == other,
+                      "return preserves compact B result and selection")
+            client.call("return menu", "invoke", id="studio.compact.more")
+            self.wait(lambda: self.metric(797) == 1, "return search menu")
+            client.call("inspect preserved query", "invoke", id="studio.compact.search")
+            self.wait(lambda: self.metric(795) == 1, "preserved query editor")
+            query = client.call("preserved B query", "node", id="studio.compact.editor.value")["result"]
+            require(query["value"] == "B", "full manager replaced the accepted compact query")
+            client.call("leave query unchanged", "invoke", id="studio.compact.editor.cancel")
+            self.wait(lambda: self.metric(795) == 0, "preserved query editor closed")
+            require(self.metric(286) == other and self.metric(979) == 0
+                    and library.read_bytes() == before, "library handoff changed document, playback or index")
+            evidence["observations"].append(dict(step="independent full and compact searches",
+                compact_query="B", compact_selected=other, full_query="A", full_selected=expected,
+                retained_document=other, index_sha256=sha256(before).hexdigest()))
+            self.key(27)
+            self.wait(lambda: self.metric(791) == 2, "handoff idle Escape restores full compact list")
+            client.call("restore A selection", "select", id=f"studio.compact.song.{expected}")
+            self.wait(lambda: self.metric(792) == expected, "handoff original compact selection")
+            evidence["passed"] = True
+            client.finish()
+        finally:
+            if client.process is not None and client.process.poll() is None:
+                client.cleanup()
 
     def confirm_filtered_switch(self, work, expected, other):
         """The actual deferred switch must keep the accepted list context."""

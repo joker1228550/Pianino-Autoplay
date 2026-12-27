@@ -26,6 +26,9 @@ pub enum ReviewMode {
     Adaptive,
     Fixed,
     Fragment,
+    /// Fixed input observed by the independent game owner. Historical data
+    /// is never eligible for the local fixed-performance leaderboard.
+    GameFixed,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -198,7 +201,7 @@ impl ReviewPlan {
         Ok(session)
     }
 
-    fn validate(&self) -> Result<(), &'static str> {
+    pub fn validate(&self) -> Result<(), &'static str> {
         if self.mapping.is_empty()
             || self.mapping.len() > MAX_REVIEW_NOTES
             || self.targets.is_empty()
@@ -220,7 +223,9 @@ impl ReviewPlan {
             || !self.offset_ms.is_finite()
             || self.offset_ms.abs() > 250.0
             || (self.mode != ReviewMode::Fragment && self.range != (0..self.source_duration))
-            || (self.virtual_keys && self.mode != ReviewMode::Fixed)
+            || (self.virtual_keys
+                && !matches!(self.mode, ReviewMode::Fixed | ReviewMode::GameFixed))
+            || (self.mode == ReviewMode::GameFixed && !self.virtual_keys)
         {
             return Err(BAD);
         }
@@ -370,7 +375,7 @@ impl ReviewSnapshot {
                 .iter()
                 .any(|event| event.actual_before_source.is_some());
         if signed
-            && (self.plan.mode != ReviewMode::Fixed
+            && (!matches!(self.plan.mode, ReviewMode::Fixed | ReviewMode::GameFixed)
                 || !self.plan.virtual_keys
                 || self.plan.range != (0..self.plan.source_duration))
         {
@@ -506,24 +511,12 @@ impl ReviewSnapshot {
 }
 
 impl Session {
-    /// Capture a selected completed take, or a stopped take immediately
-    /// before cancel() clears its in-memory events. This cannot revive a take.
-    pub fn review_snapshot(
-        &self,
-        song: &Song,
-        outcome: ReviewOutcome,
-    ) -> Result<ReviewSnapshot, &'static str> {
-        if !self.source.matches_song(song)
-            || (outcome == ReviewOutcome::Completed && !self.take.closed)
-            || (outcome == ReviewOutcome::Interrupted && self.take.closed)
-        {
+    /// Immutable exact plan for a prospective or historical take. This
+    /// neither starts a Session nor admits capture. The caller must bind the
+    /// supplied timing before any input is evaluated.
+    pub fn review_plan(&self, song: &Song, timing: (f64, u64)) -> Result<ReviewPlan, &'static str> {
+        if !self.source.matches_song(song) {
             return Err(BAD);
-        }
-        if !self.take.journal.complete() {
-            return Err("Полный журнал разбора недоступен: превышен лимит событий или памяти.");
-        }
-        if self.events().is_empty() || self.events().len() > MAX_REVIEW_EVENTS {
-            return Err(LIMIT);
         }
         let duration = song
             .tempo_map
@@ -534,7 +527,6 @@ impl Session {
             .fixed
             .as_ref()
             .map_or(0..duration, |p| p.range.clone());
-        let timing = self.take.timing.ok_or("Исполнение ещё не началось.")?;
         let bars = song.bar_boundaries(RATE);
         let metered = bars.is_some();
         let edges = bars.unwrap_or_else(|| {
@@ -592,29 +584,54 @@ impl Session {
                     .collect()
             },
         );
-        let snapshot = ReviewSnapshot {
-            plan: ReviewPlan {
-                source_duration: duration,
-                range,
-                speed: self.speed(),
-                ceiling: self.ceiling(),
-                level: self.level(),
-                mode: if self.source.fixed.is_some() {
-                    ReviewMode::Fragment
-                } else if self.fixed_song() {
-                    ReviewMode::Fixed
-                } else {
-                    ReviewMode::Adaptive
-                },
-                virtual_keys: self.take.virtual_keys,
-                hints: self.hints,
-                offset_ms: f64::from_bits(timing.offset_bits),
-                timing_identity: timing.identity,
-                targets,
-                mapping: self.source.mapping.iter().map(|&i| i as u32).collect(),
-                windows,
-                phrases,
+        let plan = ReviewPlan {
+            source_duration: duration,
+            range,
+            speed: self.speed(),
+            ceiling: self.ceiling(),
+            level: self.level(),
+            mode: if self.source.fixed.is_some() {
+                ReviewMode::Fragment
+            } else if self.fixed_song() {
+                ReviewMode::Fixed
+            } else {
+                ReviewMode::Adaptive
             },
+            virtual_keys: self.take.virtual_keys,
+            hints: self.hints,
+            offset_ms: timing.0,
+            timing_identity: timing.1,
+            targets,
+            mapping: self.source.mapping.iter().map(|&i| i as u32).collect(),
+            windows,
+            phrases,
+        };
+        plan.validate()?;
+        Ok(plan)
+    }
+
+    /// Capture a selected completed take, or a stopped take immediately
+    /// before cancel() clears its in-memory events. This cannot revive a take.
+    pub fn review_snapshot(
+        &self,
+        song: &Song,
+        outcome: ReviewOutcome,
+    ) -> Result<ReviewSnapshot, &'static str> {
+        if !self.source.matches_song(song)
+            || (outcome == ReviewOutcome::Completed && !self.take.closed)
+            || (outcome == ReviewOutcome::Interrupted && self.take.closed)
+        {
+            return Err(BAD);
+        }
+        if !self.take.journal.complete() {
+            return Err("Полный журнал разбора недоступен: превышен лимит событий или памяти.");
+        }
+        if self.events().is_empty() || self.events().len() > MAX_REVIEW_EVENTS {
+            return Err(LIMIT);
+        }
+        let timing = self.take.timing.ok_or("Исполнение ещё не началось.")?;
+        let snapshot = ReviewSnapshot {
+            plan: self.review_plan(song, (f64::from_bits(timing.offset_bits), timing.identity))?,
             events: self.events().to_vec(),
             score: self.score(),
             outcome,

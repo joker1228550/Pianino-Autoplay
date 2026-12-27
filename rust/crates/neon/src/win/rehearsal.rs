@@ -3,12 +3,15 @@
 use super::*;
 use crate::midi_in::{self, Event, Input, Port};
 use pianino_midi::{Song, project_file, take::Take};
-use pianino_neon::rehearsal_take;
+use pianino_neon::{rehearsal_monitor, rehearsal_take};
 use pianino_preview::RATE;
 use std::time::{Duration, Instant};
 const TIMER: usize = 3;
 const COUNT: Duration = Duration::from_secs(3);
 const MAX_TIME: u64 = 4 * 3600 * RATE as u64;
+// Read-only --ci diagnostics have their own message. The legacy shared
+// 0x8153 channel reserves 80..99 for the Sound panel.
+pub(super) const CI_METRIC: u32 = 0x81b0;
 
 #[derive(Default)]
 pub struct Panel {
@@ -32,6 +35,7 @@ pub struct Panel {
     pub elapsed: u64,
     pub matched: usize,
     pub expected: usize,
+    pub monitor_state: rehearsal_monitor::Monitor,
     devices: Vec<Port>,
     input: Option<Input>,
     driver: Option<Instant>,
@@ -113,6 +117,7 @@ impl Panel {
         self.ports.clear();
         self.devices.clear();
         self.notice.clear();
+        self.monitor_state.clear();
         if self.test {
             self.ports = vec!["Studio Keys".to_owned(); 2];
             return;
@@ -136,6 +141,7 @@ impl Panel {
         self.driver = None;
         self.verified = false;
         self.last = None;
+        self.monitor_state.clear();
         self.step = 2;
         Ok(())
     }
@@ -144,6 +150,8 @@ impl Panel {
             return Err("Сначала сыграйте контрольную ноту на выбранном канале".into());
         }
         if self.origin.is_none() {
+            self.monitor_state.clear();
+            self.last = None;
             self.origin = Some(Instant::now() + COUNT);
             self.count = 3;
         }
@@ -158,6 +166,7 @@ impl Panel {
         self.take = Some(Take::start(self.sha, self.port as u64, mask)?);
         self.count = 0;
         self.last = None;
+        self.monitor_state.clear();
         self.elapsed = 0;
         self.step = 3;
         self.matched = 0;
@@ -196,11 +205,13 @@ impl Panel {
         }
         let on = status & 0xf0 == 0x90 && velocity > 0;
         if self.step == 2 {
-            if self.origin.is_some() || !on {
+            if self.origin.is_some() || !self.monitor_state.accept(self.channel, data)? {
                 return Ok(false);
             }
-            self.verified = true;
-            self.notice.clear();
+            if on {
+                self.verified = true;
+                self.notice.clear();
+            }
         } else if self.step == 3 {
             // WinMM counts milliseconds from midiInStart. A queued note
             // from the monitor/count-in must never land at frame zero.
@@ -231,7 +242,7 @@ impl Panel {
     }
     fn poll(&mut self) -> Result<bool, String> {
         let mut change = self.advance(Instant::now())?;
-        for _ in 0..2048 {
+        for _ in 0..midi_in::BUFFER_EVENTS {
             let Some(input) = &mut self.input else { break };
             match input.poll()? {
                 Some(Event::Started(t)) => self.driver = Some(t),
@@ -275,6 +286,7 @@ impl Panel {
         self.count = 0;
         self.step = 1;
         self.last = None;
+        self.monitor_state.clear();
         self.take = None;
         self.discard = false;
         self.verified = false;
@@ -282,12 +294,39 @@ impl Panel {
         self.restored = false;
         self.focus = None;
     }
-    fn finish(&mut self, song: &Song, reason: Option<String>) {
+    fn drain_input(&mut self) -> Result<(), String> {
+        let Some(input) = &self.input else {
+            return Ok(());
+        };
+        input.stop_accepting();
+        if self.step != 3 {
+            return Ok(());
+        }
+        // The queue is now closed to callbacks. Keep every already accepted
+        // packet, including an unconsumed clock anchor, before sealing.
+        for _ in 0..midi_in::BUFFER_EVENTS + 2 {
+            match self.input.as_mut().unwrap().poll()? {
+                Some(Event::Started(at)) => self.driver = Some(at),
+                Some(Event::Data { ms, bytes }) => {
+                    self.accept(ms, bytes)?;
+                }
+                None => return Ok(()),
+            }
+        }
+        Err("Не удалось завершить очередь MIDI".into())
+    }
+
+    fn finish(&mut self, song: &Song, mut reason: Option<String>) {
+        if let Err(error) = self.drain_input() {
+            reason.get_or_insert(error);
+        }
         self.input = None;
+        self.monitor_state.clear();
         self.verified = false;
         self.count = 0;
         let origin = self.origin.take();
         let Some(take) = self.take.as_mut() else {
+            self.last = None;
             self.step = 1;
             self.notice = reason.unwrap_or_default();
             return;
@@ -369,6 +408,36 @@ impl Panel {
         bank: &std::sync::Arc<Bank>,
         volume: u8,
     ) -> Result<(), String> {
+        self.listen_options(mode, song, bank, volume, self.dynamics, self.sustain)
+    }
+
+    fn audition_option(
+        &mut self,
+        dynamics: bool,
+        sustain: bool,
+        song: &Song,
+        bank: &std::sync::Arc<Bank>,
+        volume: u8,
+    ) -> Result<(), String> {
+        // A comparison option changes the projection, never the recorded
+        // events. Prepare it before committing either the setting or owner.
+        if self.listening != 0 {
+            self.listen_options(self.listening, song, bank, volume, dynamics, sustain)?;
+        }
+        self.dynamics = dynamics;
+        self.sustain = sustain;
+        Ok(())
+    }
+
+    fn listen_options(
+        &mut self,
+        mode: usize,
+        song: &Song,
+        bank: &std::sync::Arc<Bank>,
+        volume: u8,
+        dynamics: bool,
+        sustain: bool,
+    ) -> Result<(), String> {
         if !matches!(mode, 1 | 2) {
             return Err("Выберите оригинал или дубль".into());
         }
@@ -376,7 +445,7 @@ impl Panel {
             .take
             .as_ref()
             .ok_or("Нет дубля")?
-            .song(self.dynamics, self.sustain)?;
+            .song(dynamics, sustain)?;
         if mode == 2 && recorded.notes.is_empty() {
             return Err("Нет нот для прослушивания".into());
         }
@@ -389,7 +458,12 @@ impl Panel {
         } else {
             Preview::prepare(&recorded, bank)?.status().duration
         };
-        let duration = source_duration.max(take_duration);
+        // Turning the pedal off can shorten the take. Retain the active
+        // comparison horizon, including a cursor already inside that tail.
+        // Explicit Stop ends this horizon; the next audition starts fresh.
+        let duration = source_duration
+            .max(take_duration)
+            .max(self.comparison_duration);
         let selected = if mode == 1 { song.clone() } else { recorded };
         let mut player = Player::new(selected, bank.clone(), self.test, duration, None)?;
         player.set_volume(volume);
@@ -533,21 +607,14 @@ fn command_inner(
         }
         (1, 0x26 | 0x28) => p.channel = (p.channel + if key == 0x26 { 1 } else { 16 }) % 17,
         (1 | 4, 0x44 | 0x50) => {
-            p.stop_listening();
-            if key == 0x44 {
-                p.dynamics = !p.dynamics
-            } else {
-                p.sustain = !p.sustain
-            }
+            let dynamics = p.dynamics ^ (key == 0x44);
+            let sustain = p.sustain ^ (key == 0x50);
+            p.audition_option(dynamics, sustain, song, bank, volume)?;
         }
         (1, 13) => p.monitor()?,
         (2, 13) => p.start()?,
         (2, 27 | 0x73) => p.setup(),
-        (3, 0x73 | 27) => {
-            // Drain messages already accepted by the driver before sealing.
-            let error = p.poll().err();
-            p.finish(song, error)
-        }
+        (3, 0x73 | 27) => p.finish(song, None),
         (4, 0x41 | 0x42) => p.listen(if key == 0x41 { 1 } else { 2 }, song, bank, volume)?,
         (4, sc::PAUSE) => {
             if let Some(player) = &mut p.player {
@@ -723,6 +790,13 @@ impl Panel {
             80 => self.comparison_position() as isize,
             81 => self.comparison_duration as isize,
             82 => self.player.as_ref().is_some_and(Player::requested_pause) as isize,
+            83 => self.monitor_state.pedal().map_or(-1, isize::from),
+            84 => (0..128)
+                .filter(|&pitch| self.monitor_state.held(pitch))
+                .count() as isize,
+            85 => (0..128)
+                .filter(|&pitch| self.monitor_state.sounding(pitch))
+                .count() as isize,
             _ => -1,
         }
     }
@@ -859,6 +933,126 @@ mod tests {
         panel.stop_listening();
         assert_eq!(panel.comparison_position(), 0);
         assert!(panel.player.is_none());
+    }
+
+    #[test]
+    fn audition_options_keep_the_paused_cursor_even_after_the_pedal_tail_shortens() {
+        let source = include_bytes!("../../../../fixtures/neon-etude.mid");
+        let song = pianino_midi::parse(source).unwrap();
+        let bank = bank();
+        let source_duration = Preview::prepare(&song, &bank).unwrap().status().duration;
+        let mut take = Take::start(project_file::sha256(source), 7, 1).unwrap();
+        take.push(7, 0, [0x90, 60, 79]).unwrap();
+        take.push(7, 441, [0xb0, 64, 127]).unwrap();
+        take.push(7, 882, [0x80, 60, 31]).unwrap();
+        take.finish(source_duration + 3 * u64::from(RATE), false);
+        let bytes = take.smf().unwrap();
+        let duration = Preview::prepare(&take.song(true, true).unwrap(), &bank)
+            .unwrap()
+            .status()
+            .duration;
+        let short_duration = Preview::prepare(&take.song(true, false).unwrap(), &bank)
+            .unwrap()
+            .status()
+            .duration;
+        let cursor = source_duration + u64::from(RATE);
+        assert!(short_duration < cursor && cursor < duration);
+        let mut previous = Player::new(song.clone(), bank.clone(), true, duration, None).unwrap();
+        previous.start_at(cursor, true).unwrap();
+        let mut panel = Panel {
+            step: 4,
+            take: Some(take),
+            player: Some(previous),
+            listening: 2,
+            paused: true,
+            saved: true,
+            dynamics: true,
+            sustain: true,
+            comparison_duration: duration,
+            test: true,
+            ..Panel::default()
+        };
+        for (key, dynamics, sustain) in [
+            (0x50, true, false),
+            (0x44, false, false),
+            (0x50, false, true),
+            (0x44, true, true),
+        ] {
+            command_inner(&mut panel, key, &song, &bank, 41).unwrap();
+            let player = panel.player.as_ref().unwrap();
+            let until = Instant::now() + Duration::from_secs(5);
+            while player.read().0 == Phase::Opening && Instant::now() < until {
+                std::thread::yield_now();
+            }
+            assert_eq!(player.read(), (Phase::Paused, cursor));
+            assert_eq!(player.volume(), 41);
+            assert!(player.requested_pause() && panel.paused && panel.saved);
+            assert_eq!(panel.listening, 2);
+            assert_eq!((panel.dynamics, panel.sustain), (dynamics, sustain));
+            assert_eq!(panel.comparison_duration, duration);
+            assert_eq!(panel.take.as_ref().unwrap().smf().unwrap(), bytes);
+        }
+        panel.stop_listening();
+        command_inner(&mut panel, 0x50, &song, &bank, 41).unwrap();
+        panel.listen(2, &song, &bank, 41).unwrap();
+        assert_eq!(
+            panel.comparison_duration,
+            source_duration.max(short_duration)
+        );
+        assert!(!panel.paused);
+    }
+
+    #[test]
+    fn refused_audition_option_keeps_the_setting_take_and_previous_comparison() {
+        let source = include_bytes!("../../../../fixtures/neon-etude.mid");
+        let mut song = pianino_midi::parse(source).unwrap();
+        song.notes.clear();
+        let take = recorded(project_file::sha256(source), 60);
+        let bytes = take.smf().unwrap();
+        let mut previous = crate::runtime::idle_player_fixture();
+        previous.start_at(12345, true).unwrap();
+        let before = previous.read();
+        let mut panel = Panel {
+            step: 4,
+            take: Some(take),
+            player: Some(previous),
+            listening: 1,
+            paused: true,
+            saved: true,
+            dynamics: true,
+            sustain: true,
+            comparison_duration: 441_000,
+            ..Panel::default()
+        };
+        for key in [0x44, 0x50] {
+            assert!(command_inner(&mut panel, key, &song, &bank(), 65).is_err());
+            let player = panel.player.as_ref().unwrap();
+            assert_eq!(player.read(), before);
+            assert!(player.requested_pause());
+            assert!(panel.dynamics && panel.sustain && panel.paused && panel.saved);
+            assert_eq!(panel.listening, 1);
+            assert_eq!(panel.comparison_duration, 441_000);
+            assert_eq!(panel.take.as_ref().unwrap().smf().unwrap(), bytes);
+        }
+    }
+
+    #[test]
+    fn audition_options_in_setup_do_not_start_input_or_audio() {
+        let source = include_bytes!("../../../../fixtures/neon-etude.mid");
+        let song = pianino_midi::parse(source).unwrap();
+        let mut panel = Panel {
+            step: 1,
+            dynamics: true,
+            sustain: true,
+            ..Panel::default()
+        };
+        for key in [0x44, 0x50] {
+            command_inner(&mut panel, key, &song, &bank(), 65).unwrap();
+            assert!(panel.input.is_none() && panel.player.is_none() && panel.take.is_none());
+            assert_eq!(panel.listening, 0);
+            assert_eq!(panel.step, 1);
+        }
+        assert!(!panel.dynamics && !panel.sustain);
     }
 
     #[test]
@@ -1029,6 +1223,167 @@ mod tests {
         assert!(take.events().iter().all(|e| e.frame == 21168));
         assert_eq!(take.attacks(), 3);
     }
+
+    #[test]
+    fn pedal_verification_cannot_authorize_recording_or_leak_into_the_take() {
+        let mut panel = Panel {
+            step: 2,
+            channel: 3,
+            test: true,
+            ..Panel::default()
+        };
+        assert!(!panel.accept(0, [0x91, 60, 80]).unwrap());
+        assert!(!panel.accept(0, [0xb1, 64, 127]).unwrap());
+        assert!(panel.accept(0, [0xb2, 64, 63]).unwrap());
+        assert_eq!(panel.monitor_state.pedal(), Some(false));
+        assert!(panel.accept(0, [0xb2, 64, 64]).unwrap());
+        assert_eq!(panel.monitor_state.pedal(), Some(true));
+        assert!(!panel.verified && panel.take.is_none());
+        assert!(panel.start().is_err());
+        assert!(panel.accept(0, [0x92, 60, 80]).unwrap());
+        assert!(panel.verified && panel.monitor_state.held(60));
+        assert_eq!(panel.last, Some((60, 80, 3)));
+        assert!(panel.accept(1, [0x92, 60, 0]).unwrap());
+        assert!(!panel.monitor_state.held(60) && panel.monitor_state.sounding(60));
+        assert!(panel.take.is_none());
+        panel.start().unwrap();
+        assert_eq!(panel.monitor_state.pedal(), None);
+        assert!(!panel.monitor_state.sounding(60));
+        assert_eq!(panel.last, None);
+        assert!(!panel.accept(2, [0x92, 67, 83]).unwrap());
+        panel.advance(panel.origin.unwrap()).unwrap();
+        let take = panel.take.as_ref().unwrap();
+        assert_eq!(take.attacks(), 0);
+        assert!(take.events().is_empty() && !take.pedal());
+        assert!(!panel.accept(10, [0x82, 60, 31]).unwrap());
+        assert!(panel.accept(10, [0x92, 64, 91]).unwrap());
+        let take = panel.take.as_ref().unwrap();
+        assert_eq!(take.events().len(), 1);
+        assert_eq!(take.events()[0].data, [0x92, 64, 91]);
+        assert!(!take.pedal());
+    }
+
+    #[test]
+    fn disconnect_and_another_same_named_input_require_fresh_note_and_pedal_state() {
+        let source = include_bytes!("../../../../fixtures/neon-etude.mid");
+        let song = pianino_midi::parse(source).unwrap();
+        let mut panel = Panel {
+            test: true,
+            ..Panel::default()
+        };
+        panel.scan();
+        assert_eq!(panel.ports.len(), 2);
+        assert_eq!(panel.ports[0], panel.ports[1]);
+        panel.monitor().unwrap();
+        panel.accept(0, [0x90, 60, 80]).unwrap();
+        panel.accept(1, [0xb0, 64, 127]).unwrap();
+        panel.accept(2, [0x80, 60, 31]).unwrap();
+        assert!(panel.verified && panel.monitor_state.sounding(60));
+        panel.finish(&song, Some("MIDI-вход отключён".into()));
+        assert_eq!(panel.step, 1);
+        assert_eq!(panel.last, None);
+        assert!(!panel.verified && panel.take.is_none());
+        assert_eq!(panel.monitor_state.pedal(), None);
+        assert!(!panel.monitor_state.sounding(60));
+        assert!(panel.start().is_err());
+        command_inner(&mut panel, 0x27, &song, &bank(), 65).unwrap();
+        assert_eq!(panel.port, 1);
+        panel.monitor().unwrap();
+        assert!(!panel.verified && panel.last.is_none());
+        assert!(!panel.accept(0, [0x80, 60, 31]).unwrap());
+        assert!(panel.start().is_err());
+        panel.accept(0, [0x90, 67, 83]).unwrap();
+        assert!(panel.verified);
+        panel.setup();
+        assert!(panel.input.is_none() && panel.take.is_none());
+        assert!(!panel.verified && panel.last.is_none());
+        assert_eq!(panel.monitor_state.pedal(), None);
+        assert!(!panel.monitor_state.sounding(67));
+    }
+
+    #[test]
+    fn focus_interruption_keeps_the_complete_accepted_midi_prefix_before_release() {
+        let source = include_bytes!("../../../../fixtures/neon-etude.mid");
+        let song = pianino_midi::parse(source).unwrap();
+        let anchor = Instant::now() - Duration::from_secs(1);
+        let packets = [
+            (50, [0x92, 60, 83]),
+            (50, [0x92, 64, 79]),
+            (200, [0xb2, 64, 127]),
+            (400, [0x82, 60, 31]),
+        ];
+        let mut panel = Panel {
+            step: 3,
+            channel: 3,
+            port: 1,
+            origin: Some(anchor),
+            input: Some(midi_in::queued_input_fixture(anchor, &packets, false)),
+            take: Some(Take::start(project_file::sha256(source), 1, 4).unwrap()),
+            ..Panel::default()
+        };
+        panel.finish(&song, Some("Окно потеряло фокус".into()));
+        let take = panel.take.as_ref().unwrap();
+        let actual: Vec<_> = take.events().iter().filter(|e| !e.synthetic).collect();
+        assert_eq!(actual.len(), packets.len());
+        for (event, (ms, data)) in actual.into_iter().zip(packets) {
+            assert_eq!(event.frame, frames(Duration::from_millis(u64::from(ms))));
+            assert_eq!(event.data, data);
+        }
+        assert_eq!(take.attacks(), 2);
+        assert!(take.interrupted());
+        assert!(!take.recording() && !take.held(60) && !take.held(64) && !take.pedal());
+        assert!(panel.input.is_none());
+        assert_eq!(panel.step, 4);
+        assert_eq!(panel.notice, "Окно потеряло фокус");
+    }
+
+    #[test]
+    fn normal_stop_drains_the_full_queue_and_does_not_hide_an_existing_disconnect() {
+        let source = include_bytes!("../../../../fixtures/neon-etude.mid");
+        let song = pianino_midi::parse(source).unwrap();
+        let anchor = Instant::now() - Duration::from_secs(3);
+        let packets: Vec<_> = (0..midi_in::BUFFER_EVENTS)
+            .map(|index| {
+                (
+                    index as u32,
+                    if index % 2 == 0 {
+                        [0x90, 60, 83]
+                    } else {
+                        [0x80, 60, 31]
+                    },
+                )
+            })
+            .collect();
+        for disconnected in [false, true] {
+            let mut panel = Panel {
+                step: 3,
+                origin: Some(anchor),
+                input: Some(midi_in::queued_input_fixture(
+                    anchor,
+                    &packets,
+                    disconnected,
+                )),
+                take: Some(Take::start(project_file::sha256(source), 0, 1).unwrap()),
+                ..Panel::default()
+            };
+            command_inner(&mut panel, 0x73, &song, &bank(), 65).unwrap();
+            let take = panel.take.as_ref().unwrap();
+            assert_eq!(take.events().len(), packets.len());
+            assert_eq!(take.attacks(), midi_in::BUFFER_EVENTS / 2);
+            assert_eq!(take.interrupted(), disconnected);
+            assert_eq!(
+                panel.notice,
+                if disconnected {
+                    "MIDI-вход отключён"
+                } else {
+                    ""
+                }
+            );
+            assert!(panel.input.is_none());
+            assert_eq!(panel.step, 4);
+        }
+    }
+
     #[test]
     fn reference_note_is_used_only_once() {
         let song =

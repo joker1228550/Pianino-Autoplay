@@ -240,6 +240,7 @@ pub struct App {
     trial: Option<crate::trial_receipt::Challenge>,
     pub history: versions::History,
     pub music: Option<music::Panel>,
+    retired_music_scan: Option<music::Scan>,
     cover_lane: music::covers::CoverLane,
     pub quick_music: music::quick::State,
     pub(crate) music_link: Option<(crate::library::Id, [u8; 32])>,
@@ -554,6 +555,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             binding_error,
             history: versions::History::new(ci),
             music: None,
+            retired_music_scan: None,
             cover_lane: music::covers::CoverLane::default(),
             quick_music: music::quick::State::new(ci),
             music_link: None,
@@ -1236,6 +1238,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         } else {
             -1
         });
+    }
+    if msg == rehearsal::CI_METRIC {
+        return Some(if app.ci { app.midi.metric(wp) } else { -1 });
     }
     if msg == 0x816a {
         return Some(if app.ci {
@@ -2151,7 +2156,7 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         observe_diagnostics(hwnd, app);
         if !matches!(
             msg,
-            0x0f | 0x14 | 0x317 | 0x318 | 0x200 | 0x8152 | 0x8153 | 0x8158
+            0x0f | 0x14 | 0x317 | 0x318 | 0x200 | 0x8152 | 0x8153 | 0x8158 | rehearsal::CI_METRIC
         ) {
             notice_bridge::observe(hwnd, app);
         }

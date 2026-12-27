@@ -1,0 +1,442 @@
+{
+  "schema": "pianino.game-history.legacy-review-readback.v1",
+  "date": "2026-12-28",
+  "run_id": 52179376374,
+  "job_id": 161352895573,
+  "source_commit": "00aac1e0ed257f4e692988642952fd46801de72d",
+  "artifact_id": 18003816414,
+  "zip_sha256": "8e6078d2a40ded44c1675b40c316a81cbfce5cb5c83bfcf816295c6d4c9f9ef9",
+  "zip_bytes": 9524275,
+  "comparison": "Actual immutable archived bytes decoded with the previous reader whose exact SHA256 matches the native artifact, and the updated PNREVIEW1/2/3 reader. Structures equal; updated test encoder roundtrips exactly.",
+  "previous_decoder_sha256": "c4ead74e74a724ff6919b9bcdf2fe4ae20a1e0445931bb28b4d8e3d8f673ece0",
+  "decoder_file_sha256": "5bb547a16ca821356f1c9703f86e6f2d84e309e8f947685bab77e384669be305",
+  "files": [
+    {
+      "file": "window/attempt-review/cancelled-detail.pnreview",
+      "bytes": 948,
+      "sha256": "9b1a4358f69dcac925ca1fd5d6176973d30f58eaba47d1af01ce7372d6863603",
+      "magic": "PNREVIEW1",
+      "id": "1798409795698056700",
+      "events": 8,
+      "outcome": 1,
+      "score": {
+        "points": 600,
+        "combo": 0,
+        "best_combo": 6,
+        "results": [
+          6,
+          0,
+          0,
+          2,
+          0
+        ]
+      },
+      "source": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "byte_exact_roundtrip": true,
+      "decoded_equals_previous": true
+    },
+    {
+      "file": "window/attempt-review/exercise-detail.pnreview",
+      "bytes": 948,
+      "sha256": "9b1a4358f69dcac925ca1fd5d6176973d30f58eaba47d1af01ce7372d6863603",
+      "magic": "PNREVIEW1",
+      "id": "1798409795698056700",
+      "events": 8,
+      "outcome": 1,
+      "score": {
+        "points": 600,
+        "combo": 0,
+        "best_combo": 6,
+        "results": [
+          6,
+          0,
+          0,
+          2,
+          0
+        ]
+      },
+      "source": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "byte_exact_roundtrip": true,
+      "decoded_equals_previous": true
+    },
+    {
+      "file": "window/attempt-review/mismatch-detail.pnreview",
+      "bytes": 948,
+      "sha256": "9b1a4358f69dcac925ca1fd5d6176973d30f58eaba47d1af01ce7372d6863603",
+      "magic": "PNREVIEW1",
+      "id": "1798409795698056700",
+      "events": 8,
+      "outcome": 1,
+      "score": {
+        "points": 600,
+        "combo": 0,
+        "best_combo": 6,
+        "results": [
+          6,
+          0,
+          0,
+          2,
+          0
+        ]
+      },
+      "source": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "byte_exact_roundtrip": true,
+      "decoded_equals_previous": true
+    },
+    {
+      "file": "window/attempt-review/reopened-detail.pnreview",
+      "bytes": 948,
+      "sha256": "9b1a4358f69dcac925ca1fd5d6176973d30f58eaba47d1af01ce7372d6863603",
+      "magic": "PNREVIEW1",
+      "id": "1798409795698056700",
+      "events": 8,
+      "outcome": 1,
+      "score": {
+        "points": 600,
+        "combo": 0,
+        "best_combo": 6,
+        "results": [
+          6,
+          0,
+          0,
+          2,
+          0
+        ]
+      },
+      "source": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "byte_exact_roundtrip": true,
+      "decoded_equals_previous": true
+    },
+    {
+      "file": "window/attempt-review/saved-detail.pnreview",
+      "bytes": 948,
+      "sha256": "9b1a4358f69dcac925ca1fd5d6176973d30f58eaba47d1af01ce7372d6863603",
+      "magic": "PNREVIEW1",
+      "id": "1798409795698056700",
+      "events": 8,
+      "outcome": 1,
+      "score": {
+        "points": 600,
+        "combo": 0,
+        "best_combo": 6,
+        "results": [
+          6,
+          0,
+          0,
+          2,
+          0
+        ]
+      },
+      "source": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "byte_exact_roundtrip": true,
+      "decoded_equals_previous": true
+    }
+  ],
+  "original_native_readback": {
+    "schema": "pianino.attempt-review.native.v2",
+    "passed": true,
+    "commit": "00aac1e0ed257f4e692988642952fd46801de72d",
+    "exe_sha256": "f0943c27f80b6ad932ec05916bed21674a36e6623d366c5fd546a721fcb38202",
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "main_window_bound": false,
+    "origin": "focused-inputs",
+    "observations": 31,
+    "commands": 65,
+    "frames": 9,
+    "clean_exits": 3,
+    "event_count": 8,
+    "detail_sha256": "9b1a4358f69dcac925ca1fd5d6176973d30f58eaba47d1af01ce7372d6863603",
+    "summary_sha256": "34096009c698949fd4f3c39a0ba2048b33f9979c15b167274b747222a43a4d2b",
+    "ranking_sha256": "77490def3874423c232bf26a2b51207e1f5c1d83efe016d95a6d0269f2cfef18",
+    "exercise_summary_sha256": "9f4bff4c3ba8541f30abde1c0bdc8a145eae97cad689dbaa98f320e703723af5",
+    "local_exercise_records": 1,
+    "exercise_prepared_without_autoplay": true,
+    "original_event_cursor_restored": true,
+    "saved_action_ready_observed": true,
+    "receipt_sha256": "ba0c202de69e9d695e73fbe21020cc04c11179f65ab967e37a79d6cea167b437",
+    "negative_controls": [
+      {
+        "case": "physical_claim",
+        "refused": true,
+        "reason": "attempt-review unsupported success claim"
+      },
+      {
+        "case": "foreign_owner",
+        "refused": true,
+        "reason": "attempt-review observation owner/reply"
+      },
+      {
+        "case": "loaded_digest",
+        "refused": true,
+        "reason": "attempt-review displayed detail/context differs"
+      },
+      {
+        "case": "changed_context_as_exact",
+        "refused": true,
+        "reason": "attempt-review displayed detail/context differs"
+      },
+      {
+        "case": "replayed_live_session",
+        "refused": true,
+        "reason": "attempt-review replayed or resumed old session"
+      },
+      {
+        "case": "changed_saved_context",
+        "refused": true,
+        "reason": "attempt detail fixture source/context/plan differs"
+      },
+      {
+        "case": "changed_summary",
+        "refused": true,
+        "reason": "saved exercise replaced or duplicated the original summary"
+      },
+      {
+        "case": "changed_ranking",
+        "refused": true,
+        "reason": "attempt-review pre-existing fixed record changed"
+      },
+      {
+        "case": "wrong_visible_event",
+        "refused": true,
+        "reason": "attempt-review displayed exact event differs"
+      },
+      {
+        "case": "skipped_delete_confirmation",
+        "refused": true,
+        "reason": "attempt-review visible action route differs"
+      },
+      {
+        "case": "wrong_capture",
+        "refused": true,
+        "reason": "attempt-review frame owner/state"
+      },
+      {
+        "case": "missing_source",
+        "refused": true,
+        "reason": "attempt-review source closure"
+      },
+      {
+        "case": "wrong_origin",
+        "refused": true,
+        "reason": "appearance mixed proof origins"
+      },
+      {
+        "case": "exercise_autoplay",
+        "refused": true,
+        "reason": "attempt-review selected exercise score/range/transport differs"
+      },
+      {
+        "case": "exercise_wrong_range",
+        "refused": true,
+        "reason": "attempt-review selected exercise score/range/transport differs"
+      },
+      {
+        "case": "exercise_return_score",
+        "refused": true,
+        "reason": "attempt-review changed completed session"
+      },
+      {
+        "case": "exercise_return_cursor",
+        "refused": true,
+        "reason": "attempt-review visible historical cursor/current action"
+      },
+      {
+        "case": "exercise_wrong_owner",
+        "refused": true,
+        "reason": "attempt-review exercise owner changed while playing or reused a closed visit"
+      },
+      {
+        "case": "exercise_source_dirty",
+        "refused": true,
+        "reason": "attempt-review changed the source or left a completed exercise active"
+      },
+      {
+        "case": "exercise_source_revision",
+        "refused": true,
+        "reason": "attempt-review changed the opened project revision"
+      },
+      {
+        "case": "exercise_changed_history",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "overlapping_return_hud",
+        "refused": true,
+        "reason": "attempt-review visible controls overlap: review.return / studio.hud"
+      },
+      {
+        "case": "missing_save_readiness",
+        "refused": true,
+        "reason": "attempt-review observed state coverage"
+      },
+      {
+        "case": "disabled_saved_action",
+        "refused": true,
+        "reason": "attempt-review saved action lacks a visible completed-save generation"
+      },
+      {
+        "case": "offscreen_saved_action",
+        "refused": true,
+        "reason": "attempt-review saved action lacks a visible completed-save generation"
+      },
+      {
+        "case": "stale_save_readiness",
+        "refused": true,
+        "reason": "attempt-review saved action lacks a visible completed-save generation"
+      },
+      {
+        "case": "unfinished_save_status",
+        "refused": true,
+        "reason": "attempt-review saved action lacks a visible completed-save generation"
+      },
+      {
+        "case": "saved_action_without_invoke",
+        "refused": true,
+        "reason": "attempt-review saved action lacks a visible completed-save generation"
+      },
+      {
+        "case": "adaptive_source",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_project",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_layout",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_skill_presence",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_skill_identity",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_skill_revision",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_calibration_zero",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_calibration_offset",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_calibration_identity",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_start",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_end",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_fragment",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_hints",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_no_playback_frame",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_applied_fraction",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_applied_negative_zero",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_applied_calibration",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_applied_calibration_revision",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_speed",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_ceiling",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_level",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_assignment",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_assignment_length",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_key_code",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_key_modifier",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_key_position",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_missing_key",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      },
+      {
+        "case": "adaptive_legacy_domain",
+        "refused": true,
+        "reason": "saved exercise summary does not describe the selected two-note local clip"
+      }
+    ]
+  },
+  "new_native_game_history_accepted": false,
+  "pnreview2_native_material_present": false
+}

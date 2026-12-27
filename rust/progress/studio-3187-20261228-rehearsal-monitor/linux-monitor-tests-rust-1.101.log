@@ -1,0 +1,718 @@
+   Compiling pianino-midi v3.18.7 (/workspace/scratch/d9b2d9f48fde/rehearsal/rust/crates/midi)
+   Compiling tinyvec_macros v0.1.1 (/workspace/scratch/d9b2d9f48fde/rehearsal/rust/vendor/tinyvec_macros)
+   Compiling tinyvec v1.8.1 (/workspace/scratch/d9b2d9f48fde/rehearsal/rust/vendor/tinyvec)
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+ --> vendor/tinyvec/src/array/const_generic_impl.rs:8:5
+  |
+8 |   #[must_use]
+  |     ^^^^^^^^
+9 |   fn as_slice(&self) -> &[T] {
+  |
+  = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+  = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+  = note: `#[warn(unused_attributes)]` (part of `#[warn(unused)]`) on by default
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+  --> vendor/tinyvec/src/array/const_generic_impl.rs:14:5
+   |
+14 |   #[must_use]
+   |     ^^^^^^^^
+15 |   fn as_slice_mut(&mut self) -> &mut [T] {
+   |
+   = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+   = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+   --> vendor/tinyvec/src/arrayvec.rs:158:5
+    |
+158 |   #[must_use]
+    |     ^^^^^^^^
+159 |   fn deref(&self) -> &Self::Target {
+    |
+    = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+   --> vendor/tinyvec/src/arrayvec.rs:166:5
+    |
+166 |   #[must_use]
+    |     ^^^^^^^^
+167 |   fn deref_mut(&mut self) -> &mut Self::Target {
+    |
+    = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+   --> vendor/tinyvec/src/arrayvec.rs:175:5
+    |
+175 |   #[must_use]
+    |     ^^^^^^^^
+176 |   fn index(&self, index: I) -> &Self::Output {
+    |
+    = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+   --> vendor/tinyvec/src/arrayvec.rs:183:5
+    |
+183 |   #[must_use]
+    |     ^^^^^^^^
+184 |   fn index_mut(&mut self, index: I) -> &mut Self::Output {
+    |
+    = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/arrayvec.rs:1308:5
+     |
+1308 |   #[must_use]
+     |     ^^^^^^^^
+1309 |   fn as_mut(&mut self) -> &mut [A::Item] {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/arrayvec.rs:1316:5
+     |
+1316 |   #[must_use]
+     |     ^^^^^^^^
+1317 |   fn as_ref(&self) -> &[A::Item] {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/arrayvec.rs:1324:5
+     |
+1324 |   #[must_use]
+     |     ^^^^^^^^
+1325 |   fn borrow(&self) -> &[A::Item] {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/arrayvec.rs:1332:5
+     |
+1332 |   #[must_use]
+     |     ^^^^^^^^
+1333 |   fn borrow_mut(&mut self) -> &mut [A::Item] {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/arrayvec.rs:1349:5
+     |
+1349 |   #[must_use]
+     |     ^^^^^^^^
+...
+1354 |   fn from(data: A) -> Self {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/arrayvec.rs:1410:5
+     |
+1410 |   #[must_use]
+     |     ^^^^^^^^
+1411 |   fn from_iter<T: IntoIterator<Item = A::Item>>(iter: T) -> Self {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/arrayvec.rs:1447:5
+     |
+1447 |   #[must_use]
+     |     ^^^^^^^^
+1448 |   fn size_hint(&self) -> (usize, Option<usize>) {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/arrayvec.rs:1527:5
+     |
+1527 |   #[must_use]
+     |     ^^^^^^^^
+1528 |   fn into_iter(self) -> Self::IntoIter {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/arrayvec.rs:1537:5
+     |
+1537 |   #[must_use]
+     |     ^^^^^^^^
+1538 |   fn into_iter(self) -> Self::IntoIter {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/arrayvec.rs:1547:5
+     |
+1547 |   #[must_use]
+     |     ^^^^^^^^
+1548 |   fn into_iter(self) -> Self::IntoIter {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/arrayvec.rs:1558:5
+     |
+1558 |   #[must_use]
+     |     ^^^^^^^^
+1559 |   fn eq(&self, other: &Self) -> bool {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/arrayvec.rs:1570:5
+     |
+1570 |   #[must_use]
+     |     ^^^^^^^^
+1571 |   fn partial_cmp(&self, other: &Self) -> Option<core::cmp::Ordering> {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/arrayvec.rs:1580:5
+     |
+1580 |   #[must_use]
+     |     ^^^^^^^^
+1581 |   fn cmp(&self, other: &Self) -> core::cmp::Ordering {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/arrayvec.rs:1591:5
+     |
+1591 |   #[must_use]
+     |     ^^^^^^^^
+1592 |   fn eq(&self, other: &&A) -> bool {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/arrayvec.rs:1602:5
+     |
+1602 |   #[must_use]
+     |     ^^^^^^^^
+1603 |   fn eq(&self, other: &&[A::Item]) -> bool {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+  --> vendor/tinyvec/src/slicevec.rs:23:5
+   |
+23 |   #[must_use]
+   |     ^^^^^^^^
+24 |   fn default() -> Self {
+   |
+   = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+   = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+  --> vendor/tinyvec/src/slicevec.rs:32:5
+   |
+32 |   #[must_use]
+   |     ^^^^^^^^
+33 |   fn deref(&self) -> &Self::Target {
+   |
+   = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+   = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+  --> vendor/tinyvec/src/slicevec.rs:40:5
+   |
+40 |   #[must_use]
+   |     ^^^^^^^^
+41 |   fn deref_mut(&mut self) -> &mut Self::Target {
+   |
+   = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+   = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+  --> vendor/tinyvec/src/slicevec.rs:52:5
+   |
+52 |   #[must_use]
+   |     ^^^^^^^^
+53 |   fn index(&self, index: I) -> &Self::Output {
+   |
+   = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+   = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+  --> vendor/tinyvec/src/slicevec.rs:63:5
+   |
+63 |   #[must_use]
+   |     ^^^^^^^^
+64 |   fn index_mut(&mut self, index: I) -> &mut Self::Output {
+   |
+   = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+   = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+   --> vendor/tinyvec/src/slicevec.rs:755:5
+    |
+755 |   #[must_use]
+    |     ^^^^^^^^
+756 |   fn as_mut(&mut self) -> &mut [T] {
+    |
+    = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+   --> vendor/tinyvec/src/slicevec.rs:763:5
+    |
+763 |   #[must_use]
+    |     ^^^^^^^^
+764 |   fn as_ref(&self) -> &[T] {
+    |
+    = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+   --> vendor/tinyvec/src/slicevec.rs:771:5
+    |
+771 |   #[must_use]
+    |     ^^^^^^^^
+772 |   fn borrow(&self) -> &[T] {
+    |
+    = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+   --> vendor/tinyvec/src/slicevec.rs:779:5
+    |
+779 |   #[must_use]
+    |     ^^^^^^^^
+780 |   fn borrow_mut(&mut self) -> &mut [T] {
+    |
+    = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+   --> vendor/tinyvec/src/slicevec.rs:798:5
+    |
+798 |   #[must_use]
+    |     ^^^^^^^^
+799 |   fn into_iter(self) -> Self::IntoIter {
+    |
+    = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+   --> vendor/tinyvec/src/slicevec.rs:809:5
+    |
+809 |   #[must_use]
+    |     ^^^^^^^^
+810 |   fn eq(&self, other: &Self) -> bool {
+    |
+    = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+   --> vendor/tinyvec/src/slicevec.rs:821:5
+    |
+821 |   #[must_use]
+    |     ^^^^^^^^
+822 |   fn partial_cmp(&self, other: &Self) -> Option<core::cmp::Ordering> {
+    |
+    = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+   --> vendor/tinyvec/src/slicevec.rs:831:5
+    |
+831 |   #[must_use]
+    |     ^^^^^^^^
+832 |   fn cmp(&self, other: &Self) -> core::cmp::Ordering {
+    |
+    = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+   --> vendor/tinyvec/src/slicevec.rs:842:5
+    |
+842 |   #[must_use]
+    |     ^^^^^^^^
+843 |   fn eq(&self, other: &&[T]) -> bool {
+    |
+    = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+   --> vendor/tinyvec/src/tinyvec.rs:133:5
+    |
+133 |   #[must_use]
+    |     ^^^^^^^^
+134 |   fn default() -> Self {
+    |
+    = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+   --> vendor/tinyvec/src/tinyvec.rs:162:5
+    |
+162 |   #[must_use]
+    |     ^^^^^^^^
+163 |   fn index(&self, index: I) -> &Self::Output {
+    |
+    = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+   --> vendor/tinyvec/src/tinyvec.rs:170:5
+    |
+170 |   #[must_use]
+    |     ^^^^^^^^
+171 |   fn index_mut(&mut self, index: I) -> &mut Self::Output {
+    |
+    = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/tinyvec.rs:1225:5
+     |
+1225 |   #[must_use]
+     |     ^^^^^^^^
+1226 |   fn as_mut(&mut self) -> &mut [A::Item] {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/tinyvec.rs:1233:5
+     |
+1233 |   #[must_use]
+     |     ^^^^^^^^
+1234 |   fn as_ref(&self) -> &[A::Item] {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/tinyvec.rs:1241:5
+     |
+1241 |   #[must_use]
+     |     ^^^^^^^^
+1242 |   fn borrow(&self) -> &[A::Item] {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/tinyvec.rs:1249:5
+     |
+1249 |   #[must_use]
+     |     ^^^^^^^^
+1250 |   fn borrow_mut(&mut self) -> &mut [A::Item] {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/tinyvec.rs:1284:5
+     |
+1284 |   #[must_use]
+     |     ^^^^^^^^
+1285 |   fn from(arr: ArrayVec<A>) -> Self {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/tinyvec.rs:1303:5
+     |
+1303 |   #[must_use]
+     |     ^^^^^^^^
+1304 |   fn from(slice: &[T]) -> Self {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/tinyvec.rs:1319:5
+     |
+1319 |   #[must_use]
+     |     ^^^^^^^^
+1320 |   fn from(slice: &mut [T]) -> Self {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/tinyvec.rs:1327:5
+     |
+1327 |   #[must_use]
+     |     ^^^^^^^^
+1328 |   fn from_iter<T: IntoIterator<Item = A::Item>>(iter: T) -> Self {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/tinyvec.rs:1414:5
+     |
+1414 |   #[must_use]
+     |     ^^^^^^^^
+1415 |   fn into_iter(self) -> Self::IntoIter {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/tinyvec.rs:1427:5
+     |
+1427 |   #[must_use]
+     |     ^^^^^^^^
+1428 |   fn into_iter(self) -> Self::IntoIter {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/tinyvec.rs:1437:5
+     |
+1437 |   #[must_use]
+     |     ^^^^^^^^
+1438 |   fn into_iter(self) -> Self::IntoIter {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/tinyvec.rs:1448:5
+     |
+1448 |   #[must_use]
+     |     ^^^^^^^^
+1449 |   fn eq(&self, other: &Self) -> bool {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/tinyvec.rs:1460:5
+     |
+1460 |   #[must_use]
+     |     ^^^^^^^^
+1461 |   fn partial_cmp(&self, other: &Self) -> Option<core::cmp::Ordering> {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/tinyvec.rs:1470:5
+     |
+1470 |   #[must_use]
+     |     ^^^^^^^^
+1471 |   fn cmp(&self, other: &Self) -> core::cmp::Ordering {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/tinyvec.rs:1481:5
+     |
+1481 |   #[must_use]
+     |     ^^^^^^^^
+1482 |   fn eq(&self, other: &&A) -> bool {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: the `must_use` attribute cannot be used on trait methods in impl blocks
+    --> vendor/tinyvec/src/tinyvec.rs:1492:5
+     |
+1492 |   #[must_use]
+     |     ^^^^^^^^
+1493 |   fn eq(&self, other: &&[A::Item]) -> bool {
+     |
+     = help: the `must_use` attribute can be applied to data types, foreign functions, functions, inherent methods, provided trait methods, required trait methods, and traits
+     = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+
+warning: `tinyvec` (lib) generated 54 warnings (run `cargo fix --lib -p tinyvec` to apply 54 suggestions)
+   Compiling byteorder v1.5.0 (/workspace/scratch/d9b2d9f48fde/rehearsal/rust/vendor/byteorder)
+   Compiling lewton v0.10.2 (/workspace/scratch/d9b2d9f48fde/rehearsal/rust/vendor/lewton)
+warning: unexpected `cfg` condition name: `cargo_c`
+ --> vendor/lewton/src/lib.rs:9:17
+  |
+9 | #![cfg_attr(not(cargo_c), forbid(unsafe_code))]
+  |                 ^^^^^^^
+  |
+  = help: expected names are: `docsrs`, `feature`, and `test` and 34 more
+  = help: consider using a Cargo feature instead
+  = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+           [lints.rust]
+           unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+  = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+  = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+  = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:111:7
+    |
+111 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:114:7
+    |
+114 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: field `codebook_entries` is never read
+   --> vendor/lewton/src/header.rs:363:6
+    |
+361 | pub(crate) struct Codebook {
+    |                   -------- field in this struct
+362 |     pub codebook_dimensions :u16,
+363 |     pub codebook_entries :u32,
+    |         ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `mapping_submaps` is never read
+   --> vendor/lewton/src/header.rs:382:6
+    |
+381 | pub(crate) struct Mapping {
+    |                   ------- field in this struct
+382 |     pub mapping_submaps :u8,
+    |         ^^^^^^^^^^^^^^^
+
+warning: fields `floor0_rate` and `floor0_bark_map_size` are never read
+   --> vendor/lewton/src/header.rs:402:6
+    |
+400 | pub(crate) struct FloorTypeZero {
+    |                   ------------- fields in this struct
+401 |     pub floor0_order :u8,
+402 |     pub floor0_rate :u16,
+    |         ^^^^^^^^^^^
+403 |     pub floor0_bark_map_size :u16,
+    |         ^^^^^^^^^^^^^^^^^^^^
+
+warning: hiding a lifetime that's named elsewhere is confusing
+   --> vendor/lewton/src/bitpacking.rs:364:31
+    |
+364 |     pub fn new(arr : &'a[u8]) -> BitpackCursor {
+    |                       --         ^^^^^^^^^^^^^ the same lifetime is hidden here
+    |                       |
+    |                       the lifetime is named here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+    = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
+help: consistently use `'a`
+    |
+364 |     pub fn new(arr : &'a[u8]) -> BitpackCursor<'a> {
+    |                                               ++++
+
+warning: `lewton` (lib) generated 7 warnings (run `cargo fix --lib -p lewton` to apply 1 suggestion)
+   Compiling pianino-assist v3.18.7 (/workspace/scratch/d9b2d9f48fde/rehearsal/rust/crates/assist)
+   Compiling pianino-preview v3.18.7 (/workspace/scratch/d9b2d9f48fde/rehearsal/rust/crates/preview)
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> crates/preview/src/live.rs:129:14
+    |
+129 |             .fetch_update(AcqRel, Acquire, |v| (start > v >> 1).then_some(v ^ 1))
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+129 -             .fetch_update(AcqRel, Acquire, |v| (start > v >> 1).then_some(v ^ 1))
+129 +             .try_update(AcqRel, Acquire, |v| (start > v >> 1).then_some(v ^ 1))
+    |
+
+   Compiling pianino-output v3.18.7 (/workspace/scratch/d9b2d9f48fde/rehearsal/rust/crates/output)
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> crates/output/src/lib.rs:162:14
+    |
+162 |             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+162 -             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+162 +             .try_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+    |
+
+warning: `pianino-output` (lib) generated 1 warning (run `cargo fix --lib -p pianino-output` to apply 1 suggestion)
+   Compiling pianino-recognition v3.18.7 (/workspace/scratch/d9b2d9f48fde/rehearsal/rust/crates/recognition)
+warning: `pianino-preview` (lib) generated 1 warning (run `cargo fix --lib -p pianino-preview` to apply 1 suggestion)
+   Compiling pianino-neon v3.18.7 (/workspace/scratch/d9b2d9f48fde/rehearsal/rust/crates/neon)
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> crates/neon/src/acapella/assist_input/capture.rs:426:10
+    |
+426 |         .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_add(1))
+    |          ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+426 -         .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_add(1))
+426 +         .try_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_add(1))
+    |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> crates/neon/src/acapella/commands.rs:117:10
+    |
+117 |         .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+    |          ^^^^^^^^^^^^
+    |
+help: replace the use of the deprecated method
+    |
+117 -         .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+117 +         .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+    |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> crates/neon/src/catalog_queue.rs:248:10
+    |
+248 |     NEXT.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+    |          ^^^^^^^^^^^^
+    |
+help: replace the use of the deprecated method
+    |
+248 -     NEXT.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+248 +     NEXT.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+    |
+
+warning: `pianino-neon` (lib test) generated 3 warnings (run `cargo fix --lib -p pianino-neon --tests` to apply 3 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 33.63s
+     Running unittests src/lib.rs (/workspace/scratch/63b021851023/target-rehearsal/debug/build/pianino-neon/66c0ab3b6e2be7fe/out/pianino_neon-66c0ab3b6e2be7fe)
+
+running 5 tests
+test rehearsal_monitor::tests::equal_pitches_on_two_channels_and_repeated_attacks_have_independent_releases ... ok
+test rehearsal_monitor::tests::pedal_threshold_and_note_on_zero_release_keep_the_selected_channel_state ... ok
+test rehearsal_monitor::tests::changing_the_input_or_beginning_a_take_clears_only_bounded_monitor_state ... ok
+test rehearsal_monitor::tests::monitor_storage_is_bounded_and_repeated_key_overflow_is_explicit ... ok
+test rehearsal_monitor::tests::wrong_channel_stray_releases_and_unrelated_messages_do_not_change_verification ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 683 filtered out; finished in 0.00s
+

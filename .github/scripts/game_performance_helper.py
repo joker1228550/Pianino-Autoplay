@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Exercise the real fixed-Assist helper and retain exact returned results.
 
-The native receiver belongs to the fixture. G9F2 is a result observation,
-not a native FinalReceipt, a complete review journal or physical-game proof.
+The native receiver belongs to the fixture. G9F3 is a result observation,
+not a native FinalReceipt, authority to create a local record or physical-game proof.
 """
 import argparse
+import copy
 import hashlib
 import json
 import os
@@ -13,8 +14,12 @@ import re
 import struct
 import subprocess
 import traceback
+import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "rust/baseline/tools"))
+from attempt_review_receipt import SELF_FIXTURE, decode_detail, encode_test_detail
+
 PREFIX = "acapella::input::game_supervisor::performance::"
 NATIVE = PREFIX + "native_tests::native_performance_helper_preserves_results_and_cleans_up_independently"
 LAUNCHER = PREFIX + "native_tests::native_launcher_fixture"
@@ -28,8 +33,11 @@ CORE = {PREFIX + "tests::" + name for name in (
     "a_transport_failure_still_retains_exact_final_cleanup_but_child_exit_proves_nothing",
     "cleanup_after_arm_without_armed_publication_remains_available_as_interruption_only",
     "terminal_results_bind_the_same_child_document_and_frozen_source",
+    "actual_game_detail_rejects_changed_source_plan_score_and_outcome",
+    "game_review_publication_keeps_partial_details_and_never_writes_local_records",
+    "game_final_allocation_is_bounded_before_reading_or_allocating_a_review",
 )}
-CASES = ("normal", "cancel", "focus-loss", "source-change", "watchdog", "pre-arm", "stale-arm")
+CASES = ("normal", "partial", "cancel", "focus-loss", "source-change", "watchdog", "pre-arm", "stale-arm")
 CAUSES = (None, "Completed", "Cancelled", "ParentExited", "Watchdog", "InputClosed",
           "OutputClosed", "Protocol", "Coordinator")
 SCANS = set(range(2, 12)) | set(range(16, 26)) | set(range(30, 39)) | {42, 54} | set(range(44, 51))
@@ -53,10 +61,14 @@ def distinct(pairs):
     return result
 
 
+def snapshot_digest(snapshot):
+    return hashlib.sha256(json.dumps(snapshot, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
 def raw_final(raw):
-    require(200 <= len(raw) <= 2064 and raw[:4] == b"G9F2"
+    require(204 <= len(raw) <= 2064 + 8 * 1024 * 1024 and raw[:4] == b"G9F3"
             and int.from_bytes(raw[4:8], "little") == len(raw) - 16
-            and raw[8] == 5 and raw[9:16] == bytes(7), "invalid bounded G9F2 final")
+            and raw[8] == 5 and raw[9:16] == bytes(7), "invalid bounded G9F3 final")
     body = raw[16:]
     generation, document = struct.unpack_from("<QQ", body)
     source_binding = body[16:48].hex()
@@ -79,7 +91,12 @@ def raw_final(raw):
         require("\0" not in value, "NUL in result diagnostic")
         texts.append(value or None)
         at += size
-    require(at == len(body), "trailing final data")
+    require(at + 4 <= len(body), "missing bounded game review length")
+    review_size = int.from_bytes(body[at:at + 4], "little")
+    at += 4
+    require(review_size <= 8 * 1024 * 1024 and at + review_size == len(body), "game review size/trailing data")
+    review_raw = bytes(body[at:])
+    review = decode_detail(review_raw) if review_size else None
     hits = perfect + great + good
     require(frame is None or -2_890_094 <= frame <= 44_100 * (4 * 3600 + 1), "unbounded musical frame")
     require(frame is not None or (points == combo == best_combo == hits == miss == wrong == 0),
@@ -100,6 +117,17 @@ def raw_final(raw):
         require(remaining == 0 and clean_lease and not storage_error and texts[0] is None
                 and processed == delivered == total and flags[5] == 0 and frame is not None and frame >= 0,
                 "incomplete output promoted to completion")
+    require(not (flags[4] == 1 and remaining == 0 and clean_lease and not storage_error
+                 and texts[1] is None and review is None), "captured journal silently dropped")
+    if review is not None:
+        snapshot = review["snapshot"]
+        reached = -snapshot["reached_before_source"] if snapshot.get("reached_before_source") else snapshot["reached_frame"]
+        require(flags[4] == 1 and remaining == 0 and clean_lease and not storage_error and texts[1] is None,
+                "game review without confirmed cleanup or complete archive")
+        require(review["snapshot"]["plan"]["mode"] == 4 and snapshot["outcome"] == (1 if complete else 2)
+                and reached == frame and snapshot["score"] == dict(points=points, combo=combo,
+                    best_combo=best_combo, results=[perfect, great, good, miss, wrong]),
+                "detailed journal disagrees with terminal observations")
     return dict(generation=generation, document=document, binding=source_binding, sequence=sequence,
                 epoch=epoch, musical_frame=frame, completed=complete, cause=CAUSES[flags[0]],
                 program_clean=remaining == 0, lease_clean=clean_lease, storage_error=storage_error,
@@ -107,7 +135,13 @@ def raw_final(raw):
                 scheduler_delivered=delivered, scheduler_skipped=skipped, scheduler_restored=restored,
                 max_due_lag_frames=lag, deadline_failed=bool(flags[5]), score_hits=hits, score_miss=miss,
                 score_wrong=wrong, detail_captured=bool(flags[4]), failure=texts[0] is not None,
-                failure_text=texts[0], archive_error=texts[1])
+                failure_text=texts[0], archive_error=texts[1], detail_available=review is not None,
+                review_sha256=hashlib.sha256(review_raw).hexdigest() if review is not None else None,
+                review_context={key: value.hex() for key, value in review["context"].items()} if review else None,
+                review_plan_sha256=review["plan_sha256"] if review else None,
+                review_id=review["id"] if review else None,
+                review_created_ms=review["created_ms"] if review else None,
+                review_snapshot_sha256=snapshot_digest(review["snapshot"]) if review else None)
 
 
 def check_tests(text, expected):
@@ -124,7 +158,7 @@ def native_cases(base):
     for name in CASES:
         folder = base / name
         row = json.loads((folder / "result.json").read_text(encoding="utf-8"), object_pairs_hook=distinct)
-        require(row["schema"] == "pianino.game-performance-helper-native.v2", "wrong native schema")
+        require(row["schema"] == "pianino.game-performance-helper-native.v3", "wrong native schema")
         for field in ("physical_input", "physical_game", "production_ui_launch"):
             require(row[field] is False, "native fixture scope promoted")
         receiver = int((folder / "receiver-pid.txt").read_text())
@@ -135,8 +169,10 @@ def native_cases(base):
         require(len(caps) == 3 and caps[0] == row["child_pid"] and min(caps) > 0, "retained capabilities differ")
         require((folder / "continue").read_bytes() == b"1", "ARM preparation barrier missing")
         binding = (folder / "source-binding.txt").read_text().split()
-        require(len(binding) == 3 and binding[0] == "77" and re.fullmatch(r"[0-9a-f]{64}", binding[1])
-                and binding[1] != "00" * 32 and binding[2] == "251414", "exact source binding missing")
+        require(len(binding) == 7 and binding[0] == "77" and re.fullmatch(r"[0-9a-f]{64}", binding[1])
+                and binding[1] != "00" * 32 and binding[2] == "251414"
+                and all(re.fullmatch(r"[0-9a-f]{64}", value) and value != "00" * 32 for value in binding[3:]),
+                "exact source binding missing")
         check_tests((folder / "launcher.stdout.log").read_text(encoding="utf-8"), {LAUNCHER})
         require(not (folder / "launcher.stderr.log").read_text(encoding="utf-8").strip(), "launcher failed")
         require(not (folder / "other-received.txt").read_bytes(), "output reached a different window")
@@ -183,20 +219,42 @@ def native_cases(base):
                       "detail_captured", "detail_available", "failure"):
             require(type(row[field]) is bool, "invalid returned boolean")
         for field in set(row) & set(returned):
-            require(row[field] == returned[field], f"summary differs from actual G9F2 final: {field}")
-        require(row["document"] == 77 and row["score_hits"] == 0 and row["detail_available"] is False,
+            require(row[field] == returned[field], f"summary differs from actual G9F3 final: {field}")
+        has_detail = name in ("normal", "partial")
+        require(row["document"] == 77 and row["score_hits"] == 0 and row["detail_available"] is has_detail,
                 "wrong source, self-scoring or invented detailed review")
         require(row["scheduler_total"] == 16 and row["scheduler_skipped"] == row["scheduler_restored"] == 0,
                 "the frozen fixed assignment changed")
-        require(row["detail_captured"] is (name == "normal"), "empty interrupted prefix became a journal")
-        require(row["score_miss"] == (1 if name == "normal" else 0), "future Human attack scored after interruption")
-        expected_cause = {"normal": "Completed", "cancel": "Cancelled", "focus-loss": "Coordinator",
+        if returned["detail_available"]:
+            require(returned["review_context"] == dict(zip(("source", "project", "input"), binding[3:6]))
+                    and returned["review_plan_sha256"] == binding[6], "review source/conditions/plan binding changed")
+            saved = list((folder / "Practice/AttemptReviews").glob("*.pnreview"))
+            require(len(saved) == 1, "game review not published exactly once")
+            detail = decode_detail(saved[0].read_bytes())
+            require(detail["snapshot"]["plan"]["mode"] == 4 and detail["plan_sha256"] == binding[6]
+                    and {key: value.hex() for key, value in detail["context"].items()} == returned["review_context"]
+                    and detail["snapshot"]["outcome"] == (1 if name == "normal" else 2)
+                    and detail["id"] == returned["review_id"] and detail["created_ms"] == returned["review_created_ms"]
+                    and snapshot_digest(detail["snapshot"]) == returned["review_snapshot_sha256"]
+                    and detail["title"] == "Game Assist native exercise",
+                    "published game review differs")
+        else:
+            require(not (folder / "Practice").exists(), "empty prefix created history")
+        require(not (folder / "Practice/Records").exists() and not (folder / "Practice/practice.pnh").exists(),
+                "game review modified local records or summaries")
+        require(row["detail_captured"] is has_detail, "empty interrupted prefix became a journal")
+        require(row["score_miss"] == int(has_detail), "future Human attack scored after interruption")
+        expected_cause = {"normal": "Completed", "partial": "Cancelled", "cancel": "Cancelled", "focus-loss": "Coordinator",
                           "source-change": "Cancelled", "watchdog": "Watchdog"}[name]
         require(row["cause"] == expected_cause and row["completed"] is (name == "normal"), "wrong terminal cause")
         if name == "normal":
             require(exit_code == 0 and len(edges) == 16 and sum(down for _, down in edges) == 8
                     and row["scheduler_delivered"] == 16 and not row["failure"]
                     and row["musical_frame"] >= row["source_duration_frames"], "normal source did not complete")
+        elif name == "partial":
+            require(exit_code == 72 and len(edges) == 16 and row["scheduler_delivered"] == 16
+                    and row["musical_frame"] < row["source_duration_frames"] and not row["failure"],
+                    "partial journal did not preserve interruption before the source end")
         elif name == "focus-loss":
             require(exit_code == 73 and len(edges) == 1 and row["scheduler_delivered"] == 1
                     and held == row["output_possible"] != 0 and row["failure"]
@@ -243,8 +301,8 @@ def incomplete_native_facts(base):
 
 def self_test():
     body = (struct.pack("<QQ", 1, 77) + bytes([3]) * 32 + struct.pack("<QqqQQ5IQ", 1, 251414, 0, 0, 0, 0, 0, 0, 1, 0, 7)
-            + bytes((1, 1, 1, 0, 1, 0, 0, 0)) + struct.pack("<7Q", 0, 16, 16, 16, 0, 0, 0) + bytes(4))
-    sample = bytearray(b"G9F2" + struct.pack("<I", len(body)) + bytes((5,)) + bytes(7) + body)
+            + bytes((1, 1, 1, 0, 0, 0, 0, 0)) + struct.pack("<7Q", 0, 16, 16, 16, 0, 0, 0) + bytes(8))
+    sample = bytearray(b"G9F3" + struct.pack("<I", len(body)) + bytes((5,)) + bytes(7) + body)
     require(raw_final(sample)["completed"] is True, "positive final reader fixture")
     rejected = 0
     corruptions = ((0, b"X"), (3, b"1"), (8, b"\x04"), (9, b"\x01"), (16, bytes(8)),
@@ -269,7 +327,90 @@ def self_test():
             pass
         else:
             raise AssertionError(f"truncated final accepted at {end}")
-    return dict(valid=1, corruptions_rejected=rejected, truncations_rejected=len(sample))
+    return dict(valid=1, corruptions_rejected=rejected, truncations_rejected=len(sample),
+                detailed_journal=review_self_test())
+
+
+def review_self_test():
+    """Independent format/score mutations; no product output or physical input."""
+    legacy = (ROOT / SELF_FIXTURE).read_bytes()
+    detail = decode_detail(legacy)
+    require(encode_test_detail(detail) == legacy, "PNREVIEW1 golden bytes changed")
+    detail["snapshot"]["plan"].update(mode=4, virtual_keys=True)
+    complete_raw = encode_test_detail(detail)
+    complete = decode_detail(complete_raw)
+    require(complete_raw[:9] == b"PNREVIEW3" and encode_test_detail(complete) == complete_raw,
+            "game detail round trip")
+    partial = copy.deepcopy(complete)
+    partial["snapshot"].update(outcome=2, reached_frame=0, reached_before_source=220,
+        score=dict(points=0, combo=0, best_combo=0, results=[0, 0, 0, 0, 1]),
+        events=[dict(id=1, grade=4, attack_id=None, expected_frame=None, actual_frame=None,
+                     actual_before_source=441, expected_pitch=None, actual_pitch=55, error_ms=None)])
+    partial_raw = encode_test_detail(partial)
+    require(decode_detail(partial_raw)["snapshot"] == partial["snapshot"], "signed game interruption lost")
+    local_signed = copy.deepcopy(partial)
+    local_signed["snapshot"]["plan"]["mode"] = 2
+    local_raw = encode_test_detail(local_signed)
+    require(local_raw[:9] == b"PNREVIEW2" and encode_test_detail(decode_detail(local_raw)) == local_raw,
+            "PNREVIEW2 signed compatibility changed")
+
+    def packet(value, raw):
+        snapshot = value["snapshot"]
+        score = snapshot["score"]
+        completed = snapshot["outcome"] == 1
+        frame = -snapshot["reached_before_source"] if snapshot.get("reached_before_source") else snapshot["reached_frame"]
+        body = (struct.pack("<QQ", 1, 77) + bytes([3]) * 32
+                + struct.pack("<QqqQQ5IQ", 1, frame, score["points"], score["combo"], score["best_combo"],
+                              *score["results"], 7)
+                + bytes((1 if completed else 2, int(completed), 1, 0, 1, 0, 0, 0))
+                + struct.pack("<7Q", 0, 16, 16 if completed else 1, 16 if completed else 1, 0, 0, 0)
+                + bytes(4) + struct.pack("<I", len(raw)) + raw)
+        return b"G9F3" + struct.pack("<I", len(body)) + bytes((5,)) + bytes(7) + body
+
+    finished, interrupted = packet(complete, complete_raw), packet(partial, partial_raw)
+    require(raw_final(finished)["detail_available"] and raw_final(interrupted)["musical_frame"] == -220,
+            "complete/signed interrupted final reader fixture")
+    bad_values = []
+    for key in ("mode", "virtual_keys", "outcome", "reached_before_source", "score", "events"):
+        bad = copy.deepcopy(partial)
+        snapshot = bad["snapshot"]
+        if key == "mode": snapshot["plan"][key] = 1
+        elif key == "virtual_keys": snapshot["plan"][key] = False
+        elif key == "outcome": snapshot[key] = 1
+        elif key == "reached_before_source": snapshot[key] = 0
+        elif key == "score": snapshot[key]["results"][4] = 0
+        else: snapshot[key].append(copy.deepcopy(snapshot[key][0]))
+        bad_values.append(packet(partial, encode_test_detail(bad)))
+    relabelled = b"PNREVIEW2" + complete_raw[9:-32]
+    bad_values += [packet(complete, relabelled + hashlib.sha256(relabelled).digest()),
+                   packet(complete, complete_raw[:-1]), packet(complete, complete_raw + b"x"),
+                   packet(complete, bytes(len(complete_raw)))]
+    bad = bytearray(finished)
+    bad[104:108] = (7).to_bytes(4, "little")  # Terminal Perfect disagrees with actual journal.
+    bad_values.append(bad)
+    bad = bytearray(finished)
+    bad[134] = 0  # Detail cannot precede confirmed durable cleanup.
+    bad_values.append(bad)
+    bad = bytearray(finished)
+    bad[200:204] = (8 * 1024 * 1024 + 1).to_bytes(4, "little")
+    bad_values.append(bad)
+    bad_values.append(finished + b"x")
+    for bad in bad_values:
+        try:
+            raw_final(bad)
+        except (ValueError, UnicodeError, struct.error):
+            pass
+        else:
+            raise AssertionError("corrupt detailed final accepted")
+    for end in range(len(finished)):
+        try:
+            raw_final(finished[:end])
+        except (ValueError, UnicodeError, struct.error):
+            pass
+        else:
+            raise AssertionError(f"truncated detailed final accepted at {end}")
+    return dict(valid=4, rehashed_and_transport_negatives=len(bad_values),
+                truncated_finals_rejected=len(finished), legacy_sha256=hashlib.sha256(legacy).hexdigest())
 
 
 def main():
@@ -281,7 +422,7 @@ def main():
     args = parser.parse_args()
     reader_tests = self_test()
     if args.self_test_only:
-        print("G9F2_READER_PASS", json.dumps(reader_tests, sort_keys=True))
+        print("G9F3_READER_PASS", json.dumps(reader_tests, sort_keys=True))
         return
     require(args.output is not None and args.commit is not None, "output and exact commit required")
     require(re.fullmatch(r"[0-9a-f]{40}", args.commit), "exact commit required")
@@ -295,10 +436,17 @@ def main():
     for package in ("assist", "midi", "preview"):
         paths += sorted((ROOT / f"rust/crates/{package}/src").rglob("*.rs"))
     paths += [ROOT / "rust/crates/neon/src/main.rs", ROOT / "rust/crates/neon/src/acapella.rs",
-              ROOT / "rust/crates/neon/src/keys.rs", Path(__file__),
+              ROOT / "rust/crates/neon/src/keys.rs", ROOT / "rust/crates/neon/src/lib.rs",
+              ROOT / "rust/crates/neon/src/session/attempt_review.rs",
+              ROOT / "rust/baseline/tools/attempt_review_receipt.py", Path(__file__),
+              ROOT / "rust/baseline/tools/accessibility_receipt.py",
+              ROOT / "rust/baseline/tools/appearance_receipt.py",
+              ROOT / "rust/baseline/tools/browser_receipt.py",
+              ROOT / "rust/baseline/tools/midi_output_receipt.py",
+              ROOT / "rust/scripts/check_performance_import.py", ROOT / SELF_FIXTURE,
               ROOT / ".github/workflows/pianino-game-assist-supervisor.yml"]
     before = {str(path.relative_to(ROOT)): digest(path) for path in paths}
-    evidence = dict(schema="pianino.game-performance-helper.v2", source_commit=args.commit,
+    evidence = dict(schema="pianino.game-performance-helper.v3", source_commit=args.commit,
                     source_sha256=before, reader_tests=reader_tests, passed=False, native_executed=False,
                     physical_input=False, physical_game=False, production_ui_launch=False)
     cargo = os.environ.get("CARGO", "cargo")
@@ -329,8 +477,9 @@ def main():
             evidence["executable_sha256"] = executable_hash
             guard_results = []
             for flags in (("--game-performance-owner-v1",),
-                          ("--game-performance-owner-v2", "unexpected"),
-                          ("--game-performance-owner-v2", "--game-input-owner-v1")):
+                          ("--game-performance-owner-v2",),
+                          ("--game-performance-owner-v3", "unexpected"),
+                          ("--game-performance-owner-v3", "--game-input-owner-v1")):
                 result = subprocess.run([str(executable), *flags], input=b"", stdout=subprocess.PIPE,
                                         stderr=subprocess.PIPE, timeout=10)
                 require(result.returncode == 2 and not result.stdout, "malformed helper flags reached UI")

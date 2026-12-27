@@ -93,6 +93,7 @@ struct MonitorInfo {
 
 #[derive(Clone)]
 struct Input {
+    title: String,
     project: Project,
     bank: Arc<Bank>,
     tone: pianino_preview::Tone,
@@ -108,6 +109,7 @@ struct Input {
 impl Input {
     fn capture(app: &App) -> Result<Self, &'static str> {
         Ok(Self {
+            title: app.title.clone(),
             project: app.book.project.clone(),
             bank: app.bank.clone(),
             tone: app.sound.applied,

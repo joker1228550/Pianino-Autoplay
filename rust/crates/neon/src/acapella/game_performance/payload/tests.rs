@@ -36,6 +36,58 @@ fn settings() -> Settings {
     }
 }
 
+#[test]
+fn historical_binding_survives_a_new_attempt_but_changes_with_real_conditions() {
+    let mut project = fixture_project(false, false);
+    let original = session(&project, 100, None);
+    let first = capture(&project, &original, settings()).summary();
+    let next = capture(
+        &project,
+        &original,
+        Settings {
+            document: 78,
+            ..settings()
+        },
+    )
+    .summary();
+    assert_ne!(first.digest, next.digest);
+    assert_eq!(first.source_digest, next.source_digest);
+    assert_eq!(first.project_digest, next.project_digest);
+    assert_eq!(first.input_digest, next.input_digest);
+    assert_eq!(first.review_plan_digest, next.review_plan_digest);
+    let changed = capture(
+        &project,
+        &original,
+        Settings {
+            timing: (-10.5, 89),
+            ..settings()
+        },
+    )
+    .summary();
+    assert_eq!(first.source_digest, changed.source_digest);
+    assert_eq!(first.project_digest, changed.project_digest);
+    assert_ne!(first.input_digest, changed.input_digest);
+    assert_ne!(first.review_plan_digest, changed.review_plan_digest);
+    // An edit that does not alter pitch/scoring time still changes the
+    // canonical project context, so comparison cannot hide that edit.
+    let id = project.id_at(1).unwrap();
+    project
+        .set(&[(
+            id,
+            Edit {
+                velocity: Some(89),
+                ..Edit::default()
+            },
+        )])
+        .unwrap();
+    let changed_session = session(&project, 100, None);
+    let edited = capture(&project, &changed_session, settings()).summary();
+    assert_eq!(first.source_digest, edited.source_digest);
+    assert_ne!(first.project_digest, edited.project_digest);
+    assert_eq!(first.input_digest, edited.input_digest);
+    assert_eq!(first.review_plan_digest, edited.review_plan_digest);
+}
+
 fn skill() -> Skill {
     Skill::decode(
         br#"{"Schema":1,"Layout":"piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm",

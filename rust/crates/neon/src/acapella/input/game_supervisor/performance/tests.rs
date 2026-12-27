@@ -23,6 +23,13 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
+fn fixture_plan_digest() -> [u8; 32] {
+    let (song, session, _) = fixture_complete(0., true, 1000, false);
+    let mut plan = session.review_plan(&song, (0., 0)).unwrap();
+    plan.mode = pianino_preview::practice::ReviewMode::GameFixed;
+    crate::review_archive::plan_identity(&plan).unwrap()
+}
+
 fn binding() -> Binding {
     Binding::new(
         Descriptor {
@@ -33,6 +40,9 @@ fn binding() -> Binding {
         Summary {
             digest: [3; 32],
             source_digest: [4; 32],
+            project_digest: [5; 32],
+            input_digest: [6; 32],
+            review_plan_digest: fixture_plan_digest(),
             document: 77,
             level: Level::Medium,
             speed: 100,
@@ -125,6 +135,153 @@ fn finished(sequence: u64, reason: EndReason, clean: bool, stored: bool) -> Fini
         Cause::Coordinator
     };
     Finished::from_closed(&binding(), sequence, cause, &closed).unwrap()
+}
+
+fn rewrite_detail(
+    result: &Finished,
+    alter: impl FnOnce(&mut crate::review_archive::Detail),
+) -> Message {
+    let mut bytes = Message::Finished(result.clone()).encode();
+    let mut at = 16 + 180;
+    for _ in 0..2 {
+        let size = u16::from_le_bytes(bytes[at..at + 2].try_into().unwrap()) as usize;
+        at += 2 + size;
+    }
+    let mut detail = result.review().unwrap().unwrap();
+    alter(&mut detail);
+    let detail = detail.encode().unwrap();
+    bytes.truncate(at);
+    bytes.extend((detail.len() as u32).to_le_bytes());
+    bytes.extend(detail);
+    let size = bytes.len() - 16;
+    bytes[4..8].copy_from_slice(&(size as u32).to_le_bytes());
+    Message::read(&mut Cursor::new(bytes)).unwrap()
+}
+
+#[test]
+fn actual_game_detail_rejects_changed_source_plan_score_and_outcome() {
+    let full = finished(1, EndReason::Normal, true, true);
+    let mutations: [fn(&mut crate::review_archive::Detail); 5] = [
+        |d| d.context.source_digest[0] ^= 1,
+        |d| d.context.project_digest[0] ^= 1,
+        |d| d.context.input_digest[0] ^= 1,
+        |d| d.snapshot.plan.hints = !d.snapshot.plan.hints,
+        |d| d.snapshot.plan.level = Level::Easy,
+    ];
+    for (index, alter) in mutations.into_iter().enumerate() {
+        // Level also appears in the single fixed phrase, so retain a valid
+        // alternate plan to ensure rejection comes from the frozen binding.
+        let message = rewrite_detail(&full, |d| {
+            alter(d);
+            if index == 4 {
+                d.snapshot.plan.phrases[0].level = d.snapshot.plan.level;
+            }
+        });
+        assert!(channel().accept(message).is_err(), "mutation {index}");
+    }
+    let partial = finished(1, EndReason::Cancelled, true, true);
+    let message = rewrite_detail(&partial, |d| {
+        d.snapshot.outcome = ReviewOutcome::Completed;
+        d.snapshot.reached_before_source = None;
+        d.snapshot.reached_frame = 0;
+    });
+    assert!(channel().accept(message).is_err());
+    let message = rewrite_detail(&full, |d| {
+        let event = &mut d.snapshot.events[0];
+        event.grade = pianino_preview::practice::Grade::Perfect;
+        event.actual_frame = event.expected_frame;
+        event.actual_pitch = event.expected_pitch;
+        event.error_ms = Some(0.0);
+        d.snapshot.score = Score::default();
+        d.snapshot.score.apply(event.grade).unwrap();
+    });
+    assert!(channel().accept(message).is_err());
+    let mut bad = Message::Finished(full).encode();
+    *bad.last_mut().unwrap() ^= 1;
+    assert!(
+        channel()
+            .accept(Message::read(&mut Cursor::new(bad)).unwrap())
+            .is_err()
+    );
+}
+
+#[test]
+fn game_review_publication_keeps_partial_details_and_never_writes_local_records() {
+    use crate::acapella::game_performance_live::archive::{Destination, Publication, publish};
+    use crate::review_archive::Store;
+    let full = finished(1, EndReason::Normal, true, true);
+    let partial = finished(1, EndReason::Cancelled, true, true);
+    let dir = std::env::temp_dir().join(format!(
+        "pianino-game-review-{}-{}",
+        std::process::id(),
+        full.review().unwrap().unwrap().id
+    ));
+    std::fs::create_dir(&dir).unwrap();
+    let destination = Destination {
+        root: dir.clone(),
+        title: "Сохранённый игровой этюд".into(),
+    };
+    let first = publish(&full, binding().summary, Some(&destination));
+    let Publication::Saved(receipt) = &first else {
+        panic!("publication failed: {first:?}")
+    };
+    assert_eq!(publish(&full, binding().summary, Some(&destination)), first);
+    assert!(matches!(
+        publish(&partial, binding().summary, Some(&destination)),
+        Publication::Saved(_)
+    ));
+    let store = Store::open(dir.join("AttemptReviews")).unwrap();
+    let rows = store.list().unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(
+        rows.iter()
+            .filter(|row| row.outcome == ReviewOutcome::Interrupted)
+            .count(),
+        1
+    );
+    let restored = store.load(receipt).unwrap();
+    assert_eq!(restored.snapshot, full.review().unwrap().unwrap().snapshot);
+    assert_eq!(restored.title, destination.title);
+    assert!(!dir.join("Records").exists());
+    assert!(!dir.join("practice.pnh").exists());
+    let mut stale = binding().summary;
+    stale.project_digest[0] ^= 1;
+    assert!(matches!(
+        publish(&full, stale, Some(&destination)),
+        Publication::Failed(_)
+    ));
+    assert_eq!(store.list().unwrap().len(), 2);
+    for (clean, stored) in [(false, false), (true, false)] {
+        let failed = finished(1, EndReason::Fault, clean, stored);
+        assert_eq!(
+            publish(&failed, binding().summary, Some(&destination)),
+            Publication::Unavailable
+        );
+    }
+    assert!(matches!(
+        publish(&full, binding().summary, None),
+        Publication::Failed(_)
+    ));
+    assert_eq!(store.list().unwrap().len(), 2);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn game_final_allocation_is_bounded_before_reading_or_allocating_a_review() {
+    for kind in 1..=6 {
+        let mut header = b"G9F3".to_vec();
+        let size = if kind == 5 {
+            MAX_GAME_REVIEW + 2049
+        } else {
+            2049
+        };
+        header.extend((size as u32).to_le_bytes());
+        header.extend([kind, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(
+            Message::read(&mut Cursor::new(header)),
+            Err(Error::Capacity)
+        );
+    }
 }
 
 #[test]
@@ -277,7 +434,7 @@ fn natural_completion_carries_actual_score_and_cannot_claim_a_local_journal_or_r
     assert_eq!(result.outcome(), ReviewOutcome::Completed);
     assert_eq!(result.progress().score().results.miss, 1);
     assert!(result.program_clean() && result.lease_clean() && result.detail_captured());
-    assert!(!result.detail_available());
+    assert!(result.detail_available());
     assert_eq!(result.scheduler().delivered, 16);
     assert_eq!(state.accept(Message::Finished(result)), Err(Error::Phase));
 }
@@ -295,7 +452,7 @@ fn cancellation_focus_fault_and_failed_storage_keep_distinct_terminal_facts() {
         assert_eq!(result.program_clean(), clean);
         assert_eq!(result.lease_clean(), stored);
         assert_eq!(result.storage_error(), clean && !stored);
-        assert!(!result.detail_available());
+        assert_eq!(result.detail_available(), clean && stored);
         if reason == EndReason::Cancelled {
             assert_eq!(result.progress().score().results.perfect, 1);
             assert_eq!(result.progress().score().results.miss, 0);

@@ -37,12 +37,15 @@ pub(crate) fn open_detail(
     };
     let mut compared = false;
     if detail.snapshot.outcome == ReviewOutcome::Completed {
+        let plan_digest = super::attempt_review::plan_identity(&detail.snapshot.plan)?;
         let mut candidates: Vec<_> = rows
             .iter()
             .filter(|row| {
                 row.receipt.id != receipt.id
                     && row.outcome == ReviewOutcome::Completed
                     && row.context == detail.context
+                    && row.mode == detail.snapshot.plan.mode
+                    && row.plan_digest == plan_digest
                     && (row.created_ms, row.receipt.id) < (detail.created_ms, detail.id)
             })
             .collect();
@@ -81,6 +84,9 @@ pub(crate) fn open_detail(
             }
         }
     }
+    if detail.snapshot.plan.mode == ReviewMode::GameFixed {
+        progress.push_str("\r\nИгровой разбор доступен для просмотра. Обучение открывайте отдельно по исходной композиции.");
+    }
     check(stop)?;
     Ok(Opened {
         receipt: receipt.clone(),
@@ -109,6 +115,7 @@ impl Opened {
             ReviewMode::Adaptive => "Адаптивное исполнение",
             ReviewMode::Fixed => "Фиксированная партия",
             ReviewMode::Fragment => "Упражнение",
+            ReviewMode::GameFixed => "Игровой Assist · отдельно от локальных рекордов",
         };
         let rank = if snapshot.outcome == ReviewOutcome::Completed {
             snapshot

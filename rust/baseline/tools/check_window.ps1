@@ -1954,14 +1954,18 @@ try {
     $window = Get-PianinoWindow
     Wait-PianinoState Ready 'T25 two-track unison'
     Set-PianinoClientSize 1280 720
-    $window.Click(640,535)
+    Save-PianinoFrame source-keyboard Ready 1280 720
+    # At this exact 1280x720 R2 fixture the keyboard spans x=230..995;
+    # C4 is the 15th of 29 white keys, x=599..622. The old x=640 hits D4.
+    # Keep the ordinary keyboard pointer route and its two-source assertions.
+    $window.Click(612,535)
     Wait-PianinoEdit 'Click keyboard C4 for sources' 30 1
     Wait-PianinoEdit 'C4 key has two sources' 36 2
     Send-PianinoKey 0x1B
     Wait-PianinoEdit 'Back to chart' 30 0
-    # The right-hand library narrows the 10-second chart; click inside the
-    # visible C4 unison at tick 510, not the previous full-width hit point.
-    $window.Click(153,406)
+    # The rail and right-hand library bound this 10-second roll at x=275..994.
+    # The fixture's C4 unison at tick 510 starts near x=313, centred at y=406.
+    $window.Click(319,406)
     Wait-PianinoEdit 'Open source view from the piano roll' 30 1
     Wait-PianinoEdit 'First source' 31 0
     Wait-PianinoEdit 'Both C4 sources' 36 2

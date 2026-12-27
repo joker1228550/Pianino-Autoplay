@@ -18,6 +18,7 @@ on:
       - 'rust/baseline/tools/assist_owner_window.py'
       - 'rust/baseline/tools/assist_owner_receipt.py'
       - 'rust/baseline/tools/test_assist_owner_receipt.py'
+      - 'rust/baseline/tools/test_owner_snapshot.py'
       - 'Release3180/native_validation3180.py'
       - 'Release3180/test_source_only_prepare.py'
       - 'Release318*/native.py'
@@ -53,6 +54,8 @@ jobs:
         run: |
           python -B -m unittest discover -s rust/baseline/tools -p 'test_assist_owner_receipt.py' -v
           if ($LASTEXITCODE -ne 0) { throw 'Assist owner reader controls failed' }
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_owner_snapshot.py' -v
+          if ($LASTEXITCODE -ne 0) { throw 'Bounded read-only snapshot controls failed' }
       - name: Recover pinned application source without a playlist or corpus
         shell: pwsh
         run: |
