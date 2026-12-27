@@ -2372,6 +2372,22 @@ try {
         Wait-PianinoRehearsal "$($opt[2]) restored" $opt[1] 1
     }
     Save-PianinoFrame midi-setup Ready 1280 720
+    # The preceding P shortcut leaves the pedal checkbox focused. Enter
+    # activates that focused checkbox; reach Verify with ordinary Tab first.
+    $relative = 'tab-focus/{0:d3}' -f ($evidence.keyboard_focus.Count + 1)
+    $target = Join-Path $OutputDir $relative
+    $handle = $window.WindowHandle.ToInt64()
+    $raw = & python -B (Join-Path $PSScriptRoot 'studio_tab_focus.py') --hwnd $handle --pid $child.Id --target rehearsal.verify --output $target
+    if ($LASTEXITCODE -ne 0) { throw 'T29 Tab did not reach the owned MIDI verification action' }
+    $focus = ($raw -join "`n") | ConvertFrom-Json
+    if ($focus.hwnd -ne $handle -or $focus.pid -ne $child.Id -or $focus.target -cne 'rehearsal.verify' -or
+        $focus.focused -cne 'rehearsal.verify' -or $focus.tabs -lt 1 -or $focus.tabs -gt 34) {
+        throw 'T29 keyboard receipt changed its owned verification destination'
+    }
+    $evidence.keyboard_focus.Add([ordered]@{pid=$child.Id;hwnd=$handle;target=$focus.target;tabs=$focus.tabs;receipt="$relative/tab-focus.json"})
+    Wait-PianinoRehearsal 'Tab leaves dynamics enabled' 71 1
+    Wait-PianinoRehearsal 'Tab leaves sustain enabled' 72 1
+    Wait-PianinoRehearsal 'Tab cannot start monitoring' 60 1
     $window.Tap(0x0D)
     Wait-PianinoRehearsal 'Monitor before recording' 60 2
     Send-PianinoMidi 10 0x91 78 112

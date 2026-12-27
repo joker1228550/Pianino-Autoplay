@@ -1,5 +1,57 @@
 use super::*;
 use std::fs;
+
+#[test]
+fn compact_titles_and_full_filenames_keep_independent_search_and_selected_identity() {
+    let dir = std::env::temp_dir().join(format!("pn-view-cross-search-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    // The same overlapping, content-addressed filenames used by the native
+    // library-handoff fixture. A single hex digit is not a unique title query
+    // in the full manager, whose search also includes the filename.
+    let names = [
+        "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae.mid",
+        "4604a947e403b5ea897903d456916a9e60b12c41ab6b78ed44b31157ca40c532.mid",
+    ];
+    lib.add(
+        names
+            .iter()
+            .enumerate()
+            .map(|(i, name)| (dir.join(name), [i as u8 + 1; 32]))
+            .collect(),
+    )
+    .unwrap();
+    lib.rename(1, "Повтор A").unwrap();
+    lib.rename(2, "Повтор B").unwrap();
+    let before = fs::read(dir.join("music.pnlib")).unwrap();
+    let mut compact = CompactTitleIndex::default();
+    compact.reset(
+        lib.songs()
+            .iter()
+            .map(|song| (song.id, song.title.to_lowercase()))
+            .collect(),
+    );
+    let mut rows = Vec::new();
+    compact.filter("B", &mut rows);
+    assert_eq!(rows, [2]);
+    let mut full = View::default();
+    full.rebuild(&lib, rows.first().copied());
+    assert_eq!(full.visible_ids(&lib), [1, 2]);
+    assert_eq!(full.selected(&lib), Some(2));
+    assert!(full.query.is_empty());
+    full.query = "A".into();
+    full.filter(&lib, None);
+    assert_eq!(full.visible_ids(&lib), [1, 2]);
+    full.query = names[0].into();
+    full.filter(&lib, None);
+    assert_eq!(full.visible_ids(&lib), [1]);
+    assert_eq!(full.selected(&lib), Some(1));
+    assert!(!compact.filter("B", &mut rows));
+    assert_eq!(rows, [2]);
+    assert_eq!(fs::read(dir.join("music.pnlib")).unwrap(), before);
+    fs::remove_dir_all(dir).unwrap();
+}
+
 #[test]
 fn scrolling_keeps_marks_cursor_order_and_resets_on_navigation_or_filter() {
     let dir = std::env::temp_dir().join(format!("pn-view-scroll-{}", std::process::id()));

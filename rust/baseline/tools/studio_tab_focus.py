@@ -21,6 +21,7 @@ from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 # actions. Some cannot coexist, but every supported starting focus fits once.
 MAX_TABS = 8 + 8 + 4 + 14
 TARGET = "studio.play"
+TARGETS = (TARGET, "rehearsal.verify")
 MAX_UIA_COMMANDS = (MAX_TABS + 1) * SNAPSHOT_ATTEMPTS + 2  # bind, initial read, Tabs, quit
 CLIENT_COMMAND_LIMIT = 8192
 
@@ -35,11 +36,12 @@ def start_client(output, evidence):
     return Client(output, evidence, startup_timeout=45, command_limit=CLIENT_COMMAND_LIMIT)
 
 
-def focus_of(nodes):
-    target = nodes.get(TARGET, {})
+def focus_of(nodes, target_id=TARGET):
+    require(target_id in TARGETS, "unsupported keyboard focus target")
+    target = nodes.get(target_id, {})
     require(target.get("enabled") is True and target.get("offscreen") is False
             and target.get("focusable") is True and target.get("control_type") == 50000
-            and 10000 in target.get("patterns", []), "Play is not an enabled visible keyboard action")
+            and 10000 in target.get("patterns", []), "Target is not an enabled visible keyboard action")
     focused = [key for key, node in nodes.items()
                if key != "pianino.studio" and node.get("focused") is True]
     require(len(focused) <= 1, "Studio exposes ambiguous semantic focus")
@@ -51,11 +53,12 @@ def main():
     parser.add_argument("--hwnd", type=int, required=True)
     parser.add_argument("--pid", type=int, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--target", choices=TARGETS, default=TARGET)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     ui, client = Win32(), None
     evidence = dict(schema="pianino.studio-tab-focus.native.v1", hwnd=args.hwnd,
-                    pid=args.pid, target=TARGET, commands=[], tabs=[], observations=[], passed=False)
+                    pid=args.pid, target=args.target, commands=[], tabs=[], observations=[], passed=False)
 
     def owned():
         pid, klass = W.DWORD(), C.create_unicode_buffer(128)
@@ -74,7 +77,7 @@ def main():
             owned()
             response = client.call(f"{label}_snapshot_{attempt}", "snapshot", allow_error=True)
             if snapshot_reply(response):
-                focused = focus_of(tree(response["result"], args.pid))
+                focused = focus_of(tree(response["result"], args.pid), args.target)
                 if not changed or focused is not None and focused != previous:
                     evidence["observations"].append(dict(label=label, focused=focused,
                         command=len(evidence["commands"])))
@@ -99,13 +102,13 @@ def main():
             evidence["tabs"].append(dict(ordinal=ordinal, key=9, route="PostMessageW WM_KEYDOWN/WM_KEYUP"))
             focused = observe(f"tab_{ordinal}", previous, changed=True)
             require(transport() == before, "Tab navigation changed the transport or source")
-            if focused == TARGET:
+            if focused == args.target:
                 break
-            require(focused not in seen, "Tab focus cycled without reaching Play")
+            require(focused not in seen, "Tab focus cycled without reaching the target")
             seen.add(focused)
             previous = focused
         else:
-            raise ValueError("Play was not reached within the bounded Tab cycle")
+            raise ValueError("Target was not reached within the bounded Tab cycle")
         evidence.update(focused=focused, transport_after=transport())
         client.finish()
         evidence["passed"] = True
@@ -114,7 +117,7 @@ def main():
             client.cleanup()
         (args.output / "tab-focus.json").write_text(
             json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps(dict(hwnd=args.hwnd, pid=args.pid, target=TARGET,
+    print(json.dumps(dict(hwnd=args.hwnd, pid=args.pid, target=args.target,
                          focused=evidence["focused"], tabs=len(evidence["tabs"]))))
 
 

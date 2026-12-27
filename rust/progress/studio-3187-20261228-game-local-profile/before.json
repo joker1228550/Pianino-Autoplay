@@ -1,0 +1,195 @@
+{
+  "schema": "pianino.game-assist.initial-local-profile.failure-readback.v1",
+  "source_commit": "e8d319f25713748d62587515db4ea0a70d21563a",
+  "run": 52182214114,
+  "job": 161362110834,
+  "artifact_id": 18005660729,
+  "artifact_bytes": 125323,
+  "artifact_sha256": "e8c6c4d7247835ed866a17be48d2bb769e01386f93b111bbf3372de4e9b6b34f",
+  "original_conclusion": "failure",
+  "original_failure": {
+    "type": "ValueError",
+    "message": "Assist visible state did not settle: fresh-local-before-game",
+    "waiting_for": "fresh-local-before-game-snapshot-19",
+    "traceback": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\game_assist_window.py\", line 217, in main\n    proof.run()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\game_assist_window.py\", line 157, in run\n    self.game_panel(\"fresh\")\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\game_assist_window.py\", line 78, in game_panel\n    self.choices(label + \"-local-before-game\", 5, 3, 1)\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\assist_owner_window.py\", line 170, in choices\n    return self.observe(step, phase=\"Ready\", check=ready)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\assist_owner_window.py\", line 122, in observe\n    raise ValueError(\"Assist visible state did not settle: \" + step)\nValueError: Assist visible state did not settle: fresh-local-before-game\n"
+  },
+  "profile_hex": "504e4153535431000000000001000346",
+  "process": {
+    "label": "fresh",
+    "pid": 332,
+    "hwnd": 197154,
+    "args": [
+      "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+      "--ci",
+      "--extended-keys",
+      "--layout",
+      "studio",
+      "D:\\a\\_temp\\game-assist-ui\\piano.bin"
+    ]
+  },
+  "observations": [
+    {
+      "ordinal": 10,
+      "label": "fresh-local-before-game-snapshot-0",
+      "response_bytes": 4442,
+      "response_sha256": "afd2acaac0e1467865c58a713da7da671a1f117b5052964932229a8bde0e46b6",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 11,
+      "label": "fresh-local-before-game-snapshot-1",
+      "response_bytes": 4442,
+      "response_sha256": "c00f2cac9b2a377d48e8553cad362c181b8590ce859952abd9b4bf02fe9cd75a",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 12,
+      "label": "fresh-local-before-game-snapshot-2",
+      "response_bytes": 4442,
+      "response_sha256": "efa8c546bc4c7a337f23a0e4a9746cf192d6e4609bdc116016f8466460484345",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 13,
+      "label": "fresh-local-before-game-snapshot-3",
+      "response_bytes": 4442,
+      "response_sha256": "42e2d3334c25d18205d6c07bc8d4c5c2184da54e47bedc03bc517ae4adc57520",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 14,
+      "label": "fresh-local-before-game-snapshot-4",
+      "response_bytes": 4453,
+      "response_sha256": "0f6ea17880f921a8eb16b85bf8a5ce512dece3ff9fa8f94e0ea20a20827109c4",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 15,
+      "label": "fresh-local-before-game-snapshot-5",
+      "response_bytes": 4453,
+      "response_sha256": "4aed7bb92a6f52386d0bd2c3d4d2e87d3a5e1cf65785035bf126db46a5818780",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 16,
+      "label": "fresh-local-before-game-snapshot-6",
+      "response_bytes": 4453,
+      "response_sha256": "c1ea88ba6e4c11d4cd574e75a1d1fb5e43fc52781d9fc1029b9f49b3d1ab97ea",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 17,
+      "label": "fresh-local-before-game-snapshot-7",
+      "response_bytes": 4441,
+      "response_sha256": "ebd827459ed8608a24f5ec941e44ce7586b997d0897e688a624123431bc1431b",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 18,
+      "label": "fresh-local-before-game-snapshot-8",
+      "response_bytes": 4442,
+      "response_sha256": "a103bdd9978331efb0e9a870e0cf919fb6793a8aa5cdf06aa8b03fa43e9061f5",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 19,
+      "label": "fresh-local-before-game-snapshot-9",
+      "response_bytes": 4453,
+      "response_sha256": "3caba12ccf9de41a5866309cd509d7bacd0aa025b2becf99d354e1874d68c230",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 20,
+      "label": "fresh-local-before-game-snapshot-10",
+      "response_bytes": 4442,
+      "response_sha256": "9204df75c43957fc84f106505baae97e6647c5732ed1db53252690ed1a50c64d",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 21,
+      "label": "fresh-local-before-game-snapshot-11",
+      "response_bytes": 4453,
+      "response_sha256": "26d74f50098892a1dc4da2aafea6dd8d4471f7475c916b5cfb07eaaee4eda6f6",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 22,
+      "label": "fresh-local-before-game-snapshot-12",
+      "response_bytes": 4442,
+      "response_sha256": "99d720fad19f7abf653ef367bc4dd1846a2ea4439fe68c01099193ce8c119c25",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 23,
+      "label": "fresh-local-before-game-snapshot-13",
+      "response_bytes": 4442,
+      "response_sha256": "e9dc91e41954431d0182aa1e8555b2f9f66f796a78304fe72936a86214359875",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 24,
+      "label": "fresh-local-before-game-snapshot-14",
+      "response_bytes": 4453,
+      "response_sha256": "1f1ef2449553761881cb2aa5ad5c7035c3084ed00947b82c7e75e4898a15f793",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 25,
+      "label": "fresh-local-before-game-snapshot-15",
+      "response_bytes": 4442,
+      "response_sha256": "9c9f93854b9c01c68c5b37c9e447d699640a18811a5413d8776d9bb866694b9d",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 26,
+      "label": "fresh-local-before-game-snapshot-16",
+      "response_bytes": 4453,
+      "response_sha256": "7bea54f193f651485f156d717c30ecf4bd23a41e2285515fa615bdb22de104fe",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 27,
+      "label": "fresh-local-before-game-snapshot-17",
+      "response_bytes": 4442,
+      "response_sha256": "d9ede2fae52d88c980213f4de1d4c973fd2d02f166f5ba0f8d3b3fb6e6167309",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 28,
+      "label": "fresh-local-before-game-snapshot-18",
+      "response_bytes": 4453,
+      "response_sha256": "ff81a3faa0f3881aa26db860186fc13a3766ec25416b981ccdbf54d1eca1a23d",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    },
+    {
+      "ordinal": 29,
+      "label": "fresh-local-before-game-snapshot-19",
+      "response_bytes": 4453,
+      "response_sha256": "827b884c18e9f8fdbe2aea9f31795683f0af7da8a56500467bb0b0df97b5af59",
+      "studio_default_pass": true,
+      "previous_virtual_expectation_error": "Assist native difficulty/speed selection differs"
+    }
+  ],
+  "native_rerun": false,
+  "strict_reader_changed": false,
+  "product_changed": false
+}

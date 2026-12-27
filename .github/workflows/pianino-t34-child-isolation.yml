@@ -35,11 +35,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Recover pinned piano and fonts
+      - name: Recover source-only pinned piano and fonts
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'uia-isolation'
-          python -B Release3187/native.py prepare --root $root
+          python -B -m unittest discover -s Release3180 -p test_source_only_prepare.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Source-only asset isolation failed' }
+          python -B Release3187/native.py prepare-source-only --root $root
           if ($LASTEXITCODE -ne 0) { throw 'Pinned diagnostic assets unavailable' }
       - name: Build exact native Studio and companion
         working-directory: rust
@@ -87,4 +89,7 @@ jobs:
             ${{ runner.temp }}/uia-isolation/proof/isolation/**/route.json
             ${{ runner.temp }}/uia-isolation/proof/isolation/**/route-progress.jsonl
             ${{ runner.temp }}/uia-isolation/proof/isolation/**/accessibility-client-transcript.jsonl
+            ${{ runner.temp }}/uia-isolation/proof/inputs.json
+            ${{ runner.temp }}/uia-isolation/Evidence/input-scope.json
+            ${{ runner.temp }}/uia-isolation/Evidence/source-identity.json
           retention-days: 14

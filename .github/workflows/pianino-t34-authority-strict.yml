@@ -47,11 +47,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Recover exact pinned native assets and build
+      - name: Recover exact source-only native assets and build
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'diag3187'
-          python -B Release3187/native.py prepare --root $root
+          python -B -m unittest discover -s Release3180 -p test_source_only_prepare.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Source-only asset isolation failed' }
+          python -B Release3187/native.py prepare-source-only --root $root
           if ($LASTEXITCODE -ne 0) { throw 'Pinned assets unavailable' }
           Push-Location rust
           try {
@@ -92,6 +94,8 @@ jobs:
             ${{ runner.temp }}/diag3187/proof/bin/**
             ${{ runner.temp }}/diag3187/proof/window/**
             ${{ runner.temp }}/diag3187/proof/inputs.json
+            ${{ runner.temp }}/diag3187/Evidence/input-scope.json
+            ${{ runner.temp }}/diag3187/Evidence/source-identity.json
           retention-days: 14
           if-no-files-found: error
   readback:

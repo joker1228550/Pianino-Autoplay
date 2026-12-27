@@ -955,7 +955,11 @@ mod tests {
             .unwrap()
             .status()
             .duration;
-        let cursor = source_duration + u64::from(RATE);
+        // The MIDI End-of-Track preserves the full recorded timeline with
+        // either pedal option. Only the sustained note's release tail is
+        // shorter here; place the paused cursor strictly inside that tail.
+        assert!(source_duration < short_duration && short_duration + 1 < duration);
+        let cursor = short_duration + (duration - short_duration) / 2;
         assert!(short_duration < cursor && cursor < duration);
         let mut previous = Player::new(song.clone(), bank.clone(), true, duration, None).unwrap();
         previous.start_at(cursor, true).unwrap();

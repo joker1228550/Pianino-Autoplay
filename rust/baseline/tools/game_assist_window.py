@@ -75,7 +75,10 @@ class Proof(AssistProof):
 
     def game_panel(self, label):
         self.ordinary(label)
-        self.choices(label + "-local-before-game", 5, 3, 1)
+        # ordinary() opens the Studio mapping. LOCAL_PROFILE intentionally
+        # leaves that slot unset; adaptive Hard/70% belongs only to Virtual
+        # Piano, which is checked again after returning from the game draft.
+        self.choices(label + "-local-before-game", 2, 2, 3)
         self.panel_close(label + "-leave-local", 1007)
         self.observe(label + "-studio-before-mapping", phase="Ready", check=lambda rows:
                      rows.get("studio.mapping", {}).get("enabled") is True)

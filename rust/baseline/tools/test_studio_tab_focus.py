@@ -68,6 +68,24 @@ class TabFocus(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ambiguous"):
             focus_of({TARGET: play, "studio.pause": dict(focused=True)})
 
+    def test_rehearsal_verification_requires_its_own_enabled_keyboard_target(self):
+        verify = dict(enabled=True, offscreen=False, focusable=True, control_type=50000,
+                      patterns=[10000], focused=False)
+        pedal = dict(focused=True, control_type=50002, patterns=[10015])
+        nodes = {"rehearsal.verify": verify, "rehearsal.pedal": pedal}
+        self.assertEqual(focus_of(nodes, "rehearsal.verify"), "rehearsal.pedal")
+        nodes["rehearsal.pedal"]["focused"] = False
+        nodes["rehearsal.verify"]["focused"] = True
+        self.assertEqual(focus_of(nodes, "rehearsal.verify"), "rehearsal.verify")
+        for field, value in (("enabled", False), ("offscreen", True), ("focusable", False),
+                             ("control_type", 50002), ("patterns", [])):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                focus_of({"rehearsal.verify": dict(verify, **{field: value})},
+                         "rehearsal.verify")
+        for target in (TARGET, "rehearsal.record", "rehearsal.pedal"):
+            with self.subTest(target=target), self.assertRaises(ValueError):
+                focus_of(nodes, target)
+
 
 if __name__ == "__main__":
     unittest.main()

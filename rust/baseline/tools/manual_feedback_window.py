@@ -17,7 +17,7 @@ import zipfile
 from browser_receipt import require
 from browser_window import MAIN_CLASS, Win32
 from desktop_settings_window import Proof as Desktop
-from playback_repeat_receipt import library_files, midi
+from playback_repeat_receipt import MIDI_A, library_files, midi
 
 
 LONG_MIDI = midi(
@@ -210,13 +210,23 @@ class Proof(Desktop):
             require(selected["selection"] == [f"library.song.{other}"]
                     and search["value"] == "", "full library copied an ordinal or compact filter")
             client.call("full search A", "set-value", id="library.search", text="A")
+            # The full manager searches names, tags and stored filenames;
+            # both content-addressed fixture names contain this hex digit.
+            # Compact search is title-only. Preserve that distinction and
+            # require an unambiguous filename before asserting a single row.
+            self.wait(lambda: self.metric(192) == 2 and self.metric(194) == 0,
+                      "full library includes filename matches for A")
+            source_query = sha256(MIDI_A).hexdigest() + ".mid"
+            client.call("full search exact source A", "set-value", id="library.search", text=source_query)
             self.wait(lambda: self.metric(192) == 1 and self.metric(194) == 0,
-                      "full library independent A filter")
+                      "full library independent exact A filter")
+            search = client.call("full exact query", "node", id="library.search")["result"]
+            require(search["value"] == source_query, "full library query differs from the selected source")
             selected = client.call("full A selection", "node", id="library.list")["result"]
             require(selected["selection"] == [f"library.song.{expected}"],
                     "full library did not select its own A result")
             self.capture("compact-library-handoff.png")
-            client.call("return to compact B", "invoke", id="library.back")
+            client.call("return to compact B", "invoke", id="library.action.back")
             self.wait(lambda: self.metric(790) == 1 and self.metric(791) == 1
                       and self.metric(792) == other and self.metric(794, 0) == other,
                       "return preserves compact B result and selection")
@@ -231,7 +241,7 @@ class Proof(Desktop):
             require(self.metric(286) == other and self.metric(979) == 0
                     and library.read_bytes() == before, "library handoff changed document, playback or index")
             evidence["observations"].append(dict(step="independent full and compact searches",
-                compact_query="B", compact_selected=other, full_query="A", full_selected=expected,
+                compact_query="B", compact_selected=other, full_query=source_query, full_selected=expected,
                 retained_document=other, index_sha256=sha256(before).hexdigest()))
             self.key(27)
             self.wait(lambda: self.metric(791) == 2, "handoff idle Escape restores full compact list")
