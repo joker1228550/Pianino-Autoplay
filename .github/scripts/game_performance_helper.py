@@ -191,6 +191,28 @@ def native_cases(base):
     return results
 
 
+def incomplete_native_facts(base):
+    """Retain observations from a failed run without accepting any case."""
+    facts = {}
+    for name in CASES:
+        folder = base / name
+        if not folder.is_dir():
+            continue
+        row = {"accepted": False}
+        returned = folder / "result.bin"
+        if returned.is_file():
+            try:
+                row["returned_final"] = raw_final(returned.read_bytes())
+            except (ValueError, UnicodeError, struct.error) as error:
+                row["invalid_final"] = str(error)
+        for filename in ("helper-exit.txt", "received.txt", "other-received.txt", "launcher.stderr.log"):
+            path = folder / filename
+            if path.is_file():
+                row[filename] = path.read_text(encoding="utf-8", errors="replace")[-8192:]
+        facts[name] = row
+    return facts
+
+
 def self_test():
     body = (struct.pack("<QQ", 1, 77) + bytes([3]) * 32 + struct.pack("<QqQQ5IQ", 1, 0, 0, 0, 0, 0, 0, 1, 0, 7)
             + bytes((1, 1, 1, 0, 1, 0, 0, 0)) + struct.pack("<7Q", 0, 16, 16, 16, 0, 0, 0) + bytes(4))
@@ -299,6 +321,10 @@ def main():
         print(f"GAME_PERFORMANCE_HELPER_PASS native={args.native} commit={args.commit}")
     except BaseException:
         evidence["failure"] = traceback.format_exc()
+        if args.native:
+            evidence["incomplete_native_facts"] = incomplete_native_facts(output / "native")
+            print("GAME_PERFORMANCE_HELPER_FAILURE_FACTS",
+                  json.dumps(evidence["incomplete_native_facts"], ensure_ascii=False, sort_keys=True), flush=True)
         raise
     finally:
         evidence["files_sha256"] = {str(path.relative_to(output)): digest(path)

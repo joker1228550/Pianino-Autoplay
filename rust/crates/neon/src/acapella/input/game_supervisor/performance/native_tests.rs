@@ -561,6 +561,24 @@ fn native_launcher_fixture() {
         assert!(Instant::now() < deadline, "performance terminal result");
         thread::sleep(Duration::from_millis(5));
     };
+    // Retain the child's exact terminal observation before asserting the
+    // expected case. A failed native case must not erase its real cause,
+    // scheduler position or guarded-cleanup evidence.
+    write(
+        &root,
+        "result.bin",
+        &Packet::Finished(result.clone()).encode(),
+    );
+    result_json(&root, child_pid, &result);
+    write(
+        &root,
+        "terminal.txt",
+        format!("{result:#?}\ntransport_failure={:?}\n", run.failure()).as_bytes(),
+    );
+    println!(
+        "{case} returned {result:#?}; transport_failure={:?}",
+        run.failure()
+    );
     assert!(
         progress_seen,
         "child progress was observable before terminal"
@@ -594,12 +612,6 @@ fn native_launcher_fixture() {
     } else {
         assert!(run.failure().is_none());
     }
-    write(
-        &root,
-        "result.bin",
-        &Packet::Finished(result.clone()).encode(),
-    );
-    result_json(&root, child_pid, &result);
 }
 
 fn held_mask(edges: &[(u8, bool)]) -> u64 {
@@ -718,7 +730,6 @@ fn native_performance_helper_preserves_results_and_cleans_up_independently() {
         let status = await_value("launcher terminal result", || {
             launcher.0.try_wait().unwrap()
         });
-        assert!(status.success(), "{case}: inspect launcher stdout/stderr");
         await_value("real helper process exit", || {
             (safety.process.wait(0) != TIMEOUT).then_some(())
         });
@@ -736,16 +747,20 @@ fn native_performance_helper_preserves_results_and_cleans_up_independently() {
             .clone();
         record_edges(&root, "received.txt", &received);
         record_edges(&root, "other-received.txt", &other_received);
-        assert!(
-            other_received.is_empty(),
-            "Program never writes to the other window"
-        );
         let mut exit = 0;
         assert_ne!(
             unsafe { GetExitCodeProcess(safety.process.raw() as Raw, &mut exit) },
             0
         );
         write(&root, "helper-exit.txt", exit.to_string().as_bytes());
+        assert!(
+            status.success(),
+            "{case}: inspect retained terminal and launcher stdout/stderr"
+        );
+        assert!(
+            other_received.is_empty(),
+            "Program never writes to the other window"
+        );
         let lease_path = root.join("profile/active-session.p09");
         if pre_arm {
             assert!(received.is_empty());
