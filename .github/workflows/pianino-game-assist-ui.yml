@@ -1,0 +1,92 @@
+name: Pianino ordinary fixed Game Assist preparation
+on:
+  push:
+    branches: ['implementation/neon-studio-20261207', 'verification/game-assist-ui-*']
+    paths:
+      - 'rust/crates/neon/src/acapella/**'
+      - 'rust/crates/neon/src/acapella.rs'
+      - 'rust/crates/neon/src/training.rs'
+      - 'rust/crates/neon/src/training/setup/**'
+      - 'rust/crates/neon/src/training/setup.rs'
+      - 'rust/crates/neon/src/win/assist_settings.rs'
+      - 'rust/crates/neon/src/win/assist_settings/**'
+      - 'rust/crates/neon/src/win/game/acapella/**'
+      - 'rust/crates/neon/src/win/studio_mode.rs'
+      - 'rust/baseline/tools/game_assist_*.py'
+      - 'rust/baseline/tools/test_game_assist_receipt.py'
+      - 'rust/baseline/tools/accessibility_client.cs'
+      - 'rust/baseline/tools/assist_owner_window.py'
+      - 'Release318*/native.py'
+      - '.github/workflows/pianino-game-assist-ui.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-game-assist-ui-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned application source without a playlist or corpus
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s Release3180 -p test_source_only_prepare.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Source-only isolation failed' }
+          python -B Release3187/native.py prepare-source-only --root "$env:RUNNER_TEMP/game-assist-ui"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned application assets unavailable' }
+      - name: Check frozen allocation, live-owner guards and independent readers
+        working-directory: rust
+        shell: pwsh
+        run: |
+          cargo test --frozen --release -p pianino-neon --lib game_performance_live::
+          if ($LASTEXITCODE -ne 0) { throw 'Live Game Assist owner regressions failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon training::setup::game::
+          if ($LASTEXITCODE -ne 0) { throw 'Frozen shared allocator regressions failed' }
+          python -B -m unittest discover -s baseline/tools -p test_game_assist_receipt.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Game Assist native reader refusals failed' }
+          python -B -m unittest discover -s baseline/tools -p test_assist_owner_receipt.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Local Assist contract changed' }
+          cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+          if ($LASTEXITCODE -ne 0) { throw 'Exact native build failed' }
+      - name: Use ordinary Game Assist choices and cancel without game input
+        shell: pwsh
+        run: |
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $root = "$env:RUNNER_TEMP/game-assist-ui"
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact assets unavailable' }
+          python -B rust/baseline/tools/game_assist_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/game-assist-ui" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Ordinary Game Assist preparation failed; retain all observations' }
+          python -B rust/baseline/tools/game_assist_receipt.py "$root/proof/game-assist-ui" | Out-File "$root/proof/game-assist-ui/verified.json" -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw 'Independent Game Assist readback failed' }
+      - name: Retain exact source, native actions, untouched inputs and dialog pixels
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-game-assist-ui-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/game-assist-ui/proof/game-assist-ui/**
+            ${{ runner.temp }}/game-assist-ui/proof/inputs.json
+            ${{ runner.temp }}/game-assist-ui/Evidence/input-scope.json
+            ${{ runner.temp }}/game-assist-ui/Evidence/source-identity.json

@@ -1,0 +1,398 @@
+#!/usr/bin/env python3
+"""Owned native P05 saved-take selection on an original local exercise.
+
+The two takes come from the existing, explicitly marked --ci MIDI input.
+Every file selection uses the real system dialog and its verified Studio
+owner. No physical device, game input, downloaded song or audible claim.
+"""
+import argparse
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import traceback
+
+from accessibility_receipt import require
+from accessibility_window import Client
+from attempt_review_receipt import fixture_bytes
+from studio_owner_workflow_window import Proof as OwnerProof
+
+ROOT = Path(__file__).resolve().parents[3]
+SOURCES = (
+    "rust/crates/neon/src/lib.rs",
+    "rust/crates/neon/src/rehearsal_take.rs",
+    "rust/crates/neon/src/rehearsal_take/tests.rs",
+    "rust/crates/neon/src/win/rehearsal.rs",
+    "rust/crates/neon/src/runtime.rs",
+    "rust/crates/neon/src/canvas/rehearsal.rs",
+    "rust/crates/neon/src/win/accessibility/rehearsal.rs",
+    "rust/crates/neon/src/win/accessibility/scene.rs",
+    "rust/crates/neon/src/win/accessibility/actions.rs",
+    "rust/crates/neon/src/win/shortcuts.rs",
+    "rust/crates/neon/src/win/document.rs",
+    "rust/crates/midi/src/take.rs",
+    "rust/crates/midi/src/take/smf.rs",
+    "rust/baseline/tools/rehearsal_take_window.py",
+    "rust/baseline/tools/attempt_review_receipt.py",
+    "rust/baseline/tools/library_dialog.ps1",
+)
+
+
+def fingerprint(data):
+    return int.from_bytes(sha256(data).digest()[:8], "little", signed=True)
+
+
+def recording_identity(data, source):
+    """Read the saved file's source binding independently of the live metric."""
+    head = b"MThd\0\0\0\x06\0\0\0\x01\x56\x22MTrk"
+    prefix = b"\0\xff\x51\x03\x07\xa1\x20\0\xff\x7f\x5a\x7dPNTK01"
+    start = len(head) + 4
+    at = start + len(prefix)
+    require(data.startswith(head) and len(data) >= at + 83
+            and int.from_bytes(data[len(head):start], "big") == len(data) - start
+            and data[start:at] == prefix, "saved take framing differs")
+    digest = data[at:at + 32]
+    payload = data[at + 32:]
+    require(digest == sha256(payload).digest() and payload[:32] == sha256(source).digest(),
+            "saved take is not bound to the actual opened source bytes")
+    require(payload[42] in (0, 1), "saved take outcome is invalid")
+    return dict(source_sha256=payload[:32].hex(), payload_sha256=digest.hex(),
+                interrupted=bool(payload[42]), input_events=int.from_bytes(payload[43:47], "big"))
+
+
+class Proof(OwnerProof):
+    def source_snapshot(self):
+        return tuple(self.metric(key) for key in (0, 316, 740, 741, 747, 981, 43))
+
+    def take_snapshot(self):
+        return {str(key): self.sound(key) for key in
+                (60, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 78)}
+
+    def retained_source(self, step):
+        require(self.source_snapshot() == self.original,
+                "saved-take selection replaced or started the source Player: " + step)
+        require(self.midi.read_bytes() == self.source,
+                "rehearsal changed the original MIDI: " + step)
+
+    def failure_state(self):
+        state = super().failure_state()
+        if self.process is not None and self.process.poll() is None and self.hwnd:
+            try:
+                state["rehearsal"] = self.take_snapshot()
+                state["notice_fingerprint"] = self.sound(79)
+            except Exception as error:
+                state["rehearsal_readback_error"] = f"{type(error).__name__}: {error}"
+        return state
+
+    def choose(self, step, path=None, via="keyboard"):
+        # GetOpenFileName runs a nested modal loop: post the ordinary R key,
+        # then address only its owned system dialog through the shared helper.
+        if via == "uia":
+            self.invoke("rehearsal.open", step + " Invoke picker")
+        else:
+            require(via == "keyboard", "unknown picker entry")
+            require(self.ui.post(self.hwnd, 0x100, 0x52, 1), "cannot request saved-take picker")
+        command = r"""
+        $ErrorActionPreference = 'Stop'
+        . $env:PN_HELPER
+        $process = Get-Process -Id ([int]$env:PN_PID)
+        $owner = [IntPtr]([long]$env:PN_OWNER)
+        if ($env:PN_INPUT) {
+            $result = Invoke-PianinoLibraryDialog -Process $process -Owner $owner -Take -Paths @($env:PN_INPUT)
+        } else {
+            $result = Invoke-PianinoLibraryDialog -Process $process -Owner $owner -Take -Cancel
+        }
+        $result | ConvertTo-Json -Compress
+        """
+        result = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", "-Command", command],
+            env=dict(os.environ, PN_HELPER=str(ROOT / "rust/baseline/tools/library_dialog.ps1"),
+                     PN_PID=str(self.process.pid), PN_OWNER=str(self.hwnd),
+                     PN_INPUT=str(path) if path is not None else ""),
+            capture_output=True, text=True, timeout=35)
+        self.evidence["picker_calls"].append(dict(step=step, entry=via, path=str(path) if path else None,
+            exit_code=result.returncode, stdout=result.stdout, stderr=result.stderr))
+        require(result.returncode == 0, "owned saved-take picker failed: " + step)
+        receipt = json.loads(result.stdout.strip())
+        require(receipt.get("system_dialog") is True and receipt.get("owner_verified") is True
+                and receipt.get("cancelled") is (path is None)
+                and receipt.get("command") == (2 if path is None else 1)
+                and receipt.get("file_count") == (0 if path is None else 1)
+                and receipt.get("names_verified") is (path is not None),
+                "saved-take picker receipt differs: " + step)
+        if via == "keyboard":
+            self.ui.message(self.hwnd, 0x101, 0x52, 0xc0000001)
+        self.wait(lambda: not self.ui.find(self.process, "#32770"), step + " returned to owner")
+        self.retained_source(step)
+
+    def packet(self, label, ms, status, key=0, value=0):
+        word = status | (key << 8) | (value << 16)
+        accepted = self.ui.message(self.hwnd, 0x8154, word, ms)
+        self.evidence["input_packets"].append(dict(step=label, ms=ms,
+            data=[status, key, value], accepted=accepted, synthetic_ci_input=True))
+        require(accepted == 1, "owned CI recorder refused its explicit packet: " + label)
+
+    def record(self, label, interrupted):
+        if self.sound(60) == 4:
+            self.key(27)
+        self.wait(lambda: self.sound(60) == 1, label + " input setup")
+        self.invoke("rehearsal.verify", label + " verify input")
+        self.wait(lambda: self.sound(60) == 2, label + " monitor")
+        self.packet(label + " control note", 0, 0x90, 60, 80)
+        self.wait(lambda: self.sound(63) == 1, label + " input verified")
+        self.invoke("rehearsal.record", label + " explicit record")
+        self.wait(lambda: self.sound(60) == 3, label + " actual count-in finished", 8)
+        require(self.sound(64) == 0, "the control note leaked into the recorded take")
+        if interrupted:
+            events = ((0, 0x90, 64, 91), (50, 0x90, 67, 73),
+                      (100, 0xb0, 64, 127), (200, 0x80, 64, 19))
+        else:
+            events = ((0, 0x90, 60, 83), (100, 0xb0, 64, 127),
+                      (4500, 0x80, 60, 31), (5000, 0xb0, 64, 0))
+        for ms, status, key, value in events:
+            self.packet(label, ms, status, key, value)
+        if interrupted:
+            self.packet(label + " explicit fixture disconnect", 5500, 0)
+        else:
+            self.key(0x73)
+        self.wait(lambda: self.sound(60) == 4, label + " compare")
+        require(self.sound(67) == int(interrupted), "interrupted outcome differs")
+        require(self.sound(64) == (2 if interrupted else 1), "recorded attacks differ")
+        # Unsaved material must not be discarded just by opening a file.
+        before = self.take_snapshot()
+        self.key(27)
+        require(self.take_snapshot() == before
+                and self.sound(79) == fingerprint("Ещё раз Esc — отказаться от дубля. «Сохранить» — записать в файл".encode()),
+                "first Escape discarded a recorded take")
+        self.key(0x52)
+        require(not self.ui.find(self.process, "#32770") and self.take_snapshot() == before
+                and self.sound(79) == fingerprint("Сначала сохраните дубль или отмените его".encode()),
+                "unsaved take was replaced or its refusal was hidden")
+        self.key(27)
+        require(self.take_snapshot() == before
+                and self.sound(79) == fingerprint("Ещё раз Esc — отказаться от дубля. «Сохранить» — записать в файл".encode()),
+                "intervening file request did not cancel the earlier discard confirmation")
+        self.invoke("rehearsal.save", label + " save separately")
+        self.wait(lambda: self.sound(68) == 1, label + " explicit separate save")
+        self.retained_source(label)
+        self.capture(label + ".png")
+
+    def selected(self, step, path, expected, interrupted):
+        self.choose(step, path, via="uia")
+        self.wait(lambda: self.sound(60) == 4 and self.sound(74) == 1, step + " restored")
+        require(self.sound(78) == fingerprint(expected), "selected take content differs: " + step)
+        require(self.sound(67) == int(interrupted) and self.sound(68) == 1
+                and self.sound(69) == 0 and self.sound(76) == -1,
+                "opening a saved take started or changed its outcome: " + step)
+        require(path.read_bytes() == expected, "opening rewrote the selected take: " + step)
+        self.evidence["observations"].append(dict(step=step, source=list(self.original),
+            take=self.take_snapshot(), selected_file_sha256=sha256(expected).hexdigest(),
+            playback_started=False))
+        self.capture(step + ".png")
+
+    def run(self):
+        self.evidence.update(schema="pianino.rehearsal-take.native.v2",
+            scope="P05 saved-take chooser, retained source, UIA controls and common-position paused A/B",
+            picker_calls=[], input_packets=[], source_files=[], physical_midi=False,
+            physical_sound=False, full_acceptance=False)
+        for name in SOURCES:
+            data = (ROOT / name).read_bytes()
+            pinned = subprocess.check_output(["git", "show", f"{self.evidence['commit']}:{name}"], cwd=ROOT)
+            require(data == pinned, "uncommitted saved-take source: " + name)
+            self.evidence["source_files"].append(dict(file=name, sha256=sha256(data).hexdigest()))
+        work = self.output / "work"
+        work.mkdir()
+        self.source = fixture_bytes()
+        self.midi = work / "Original-nine-note-exercise.mid"
+        self.midi.write_bytes(self.source)
+        self.evidence["argument_midi_sha256"] = self.evidence["midi_sha256"]
+        self.evidence["midi_sha256"] = sha256(self.source).hexdigest()
+        self.evidence["fixture_sha256"] = sha256(self.source).hexdigest()
+        self.extra_environment = {"PIANINO_REHEARSAL_NATIVE": "1"}
+        self.launch(work, work / "desktop-settings.v1")
+        self.client = Client(self.output, self.evidence, startup_timeout=45, command_limit=1024)
+        self.call("bind ordinary source", "bind", pid=self.process.pid, hwnd=int(self.hwnd))
+        self.until("source ready", lambda rows: "studio.seek" in rows)
+        self.call("nonzero retained source cue", "range", id="studio.seek", number=0.125)
+        self.wait(lambda: self.metric(0) > 0, "source cue set")
+        self.original = self.source_snapshot()
+        require(self.original[2] == 0 and self.original[3] == 0 and self.original[5] == 0,
+                "rehearsal fixture unexpectedly started or enabled Assist")
+        self.invoke("studio.learning", "open Learning from the ordinary source")
+        self.until("MIDI rehearsal entry available", lambda rows:
+                   rows.get("learning.step.5", {}).get("enabled") is True)
+        self.invoke("learning.step.5", "open MIDI rehearsal through the R2 entry")
+        self.wait(lambda: self.sound(60) == 1, "ordinary MIDI input panel")
+        controls = self.until("MIDI input controls exposed", lambda rows: "rehearsal.verify" in rows)
+        self.check_visible("native MIDI input geometry", controls,
+            ("rehearsal.back", "rehearsal.open", "rehearsal.refresh", "rehearsal.verify",
+             "rehearsal.previous-port", "rehearsal.next-port",
+             "rehearsal.previous-channel", "rehearsal.next-channel"))
+        for name in ("rehearsal.dynamics", "rehearsal.pedal"):
+            require(10015 in controls[name]["patterns"] and controls[name]["enabled"],
+                    "rehearsal option does not expose Toggle: " + name)
+        self.key(9)
+        self.until("ordinary Tab selects Back", lambda rows: rows["rehearsal.back"]["focused"])
+        self.key(9)
+        self.until("ordinary Tab selects dynamics", lambda rows: rows["rehearsal.dynamics"]["focused"])
+        self.key(13)
+        self.wait(lambda: self.sound(71) == 0, "Enter toggles focused dynamics")
+        self.call("restore dynamics through UIA", "toggle", id="rehearsal.dynamics")
+        self.wait(lambda: self.sound(71) == 1, "dynamics restored")
+        self.call("retain input command before recording", "keep", id="rehearsal.verify", key="input-verify")
+        self.capture("input-controls-accessible.png")
+        empty = self.take_snapshot()
+        self.choose("cancel-from-input")
+        require(self.take_snapshot() == empty, "Cancel changed the input setup")
+
+        first = self.midi.with_suffix(".take.mid")
+        later = self.midi.with_suffix(".take-2.mid")
+        self.record("first-saved-take", False)
+        stale = self.call("retained input cannot reopen after recording", "retained-invoke",
+                          key="input-verify", allow_error=True)
+        require(stale.get("ok") is False
+                and stale.get("error") == "System.Windows.Automation.ElementNotAvailableException",
+                "retained input provider controlled a later take")
+        original_first = first.read_bytes()
+        require(self.sound(78) == fingerprint(original_first), "first saved content differs")
+        self.record("later-interrupted-take", True)
+        original_later = later.read_bytes()
+        require(self.sound(78) == fingerprint(original_later), "later saved content differs")
+        require(original_first != original_later, "two recorded fixture takes unexpectedly match")
+        first_identity = recording_identity(original_first, self.source)
+        later_identity = recording_identity(original_later, self.source)
+        require(first_identity["interrupted"] is False and later_identity["interrupted"] is True
+                and first_identity["input_events"] == later_identity["input_events"] == 4,
+                "saved take outcome or actual input count differs")
+        self.evidence["recorded_source_bindings"] = [first_identity, later_identity]
+        self.retain(first, "first-recorded-take.mid")
+        self.retain(later, "later-recorded-take.mid")
+
+        moved_folder = work / "Moved recordings"
+        moved_folder.mkdir()
+        moved = moved_folder / "Earlier rehearsal.midi"
+        shutil.move(str(first), moved)
+        require(not first.exists() and later.exists(), "fixture did not create the numbered gap")
+        self.key(27)
+        self.wait(lambda: self.sound(60) == 1, "input after recorded take")
+        self.selected("open-after-first-number-gap", later, original_later, True)
+        self.selected("choose-older-moved-take", moved, original_first, False)
+
+        retained = self.take_snapshot()
+        notice = self.sound(79)
+        self.choose("cancel-with-retained-take")
+        require(self.take_snapshot() == retained and self.sound(79) == notice,
+                "Cancel replaced the selected take or its status")
+        corrupt = moved_folder / "Damaged take.mid"
+        corrupt.write_bytes(original_later[:-1])
+        damaged = corrupt.read_bytes()
+        self.choose("refuse-corrupt-selected-file", corrupt)
+        require(self.take_snapshot() == retained
+                and self.sound(79) == fingerprint("Повреждён или изменён MIDI-дубль".encode())
+                and corrupt.read_bytes() == damaged,
+                "corrupt selection replaced a take, changed a file or hid its failure")
+        self.capture("damaged-selection-retained.png")
+
+        foreign = moved_folder / "Different source.mid"
+        foreign_bytes = bytearray(original_later)
+        prefix = b"\0\xff\x51\x03\x07\xa1\x20\0\xff\x7f\x5a\x7dPNTK01"
+        digest_at = foreign_bytes.index(prefix) + len(prefix)
+        payload_at = digest_at + 32
+        foreign_bytes[payload_at:payload_at + 32] = sha256(fixture_bytes(changed=True)).digest()
+        foreign_bytes[digest_at:payload_at] = sha256(foreign_bytes[payload_at:]).digest()
+        foreign.write_bytes(foreign_bytes)
+        self.choose("refuse-take-from-another-source", foreign, via="uia")
+        require(self.take_snapshot() == retained
+                and self.sound(79) == fingerprint("Этот дубль записан для другой композиции".encode())
+                and foreign.read_bytes() == foreign_bytes,
+                "foreign-source selection replaced a take or hid its refusal")
+
+        # The file chooser must not silently stop a comparison on Cancel.
+        # Retain the ordinary focus-loss rule; request Stop before choosing.
+        self.invoke("rehearsal.take", "explicit take audition through UIA")
+        self.wait(lambda: self.sound(69) == 2 and self.sound(76) == 2, "explicit take audition")
+        self.wait(lambda: self.sound(80) >= 22050, "actual nonzero comparison position")
+        self.invoke("rehearsal.pause", "pause comparison through UIA")
+        self.wait(lambda: self.sound(76) == 3, "comparison paused explicitly")
+        cursor, common_duration = self.sound(80), self.sound(81)
+        require(cursor > 0 and common_duration > cursor and self.sound(82) == 1,
+                "paused comparison has no actual retained cursor")
+        for index, (name, mode) in enumerate((("original", 1), ("take", 2), ("original", 1))):
+            self.invoke("rehearsal." + name, f"paused A/B switch {index}")
+            self.wait(lambda: self.sound(69) == mode and self.sound(76) == 3,
+                      f"paused A/B acknowledgement {index}")
+            require(self.sound(80) == cursor and self.sound(81) == common_duration
+                    and self.sound(82) == 1 and self.sound(78) == fingerprint(original_first),
+                    "A/B restarted, unpaused, changed its timeline or changed the take")
+            self.evidence["observations"].append(dict(step=f"paused-ab-{index}",
+                mode=mode, frame=self.sound(80), duration=self.sound(81), phase=self.sound(76),
+                pause_requested=bool(self.sound(82))))
+            self.retained_source(f"paused A/B {index}")
+        self.capture("paused-ab-position-retained.png")
+        paused = self.take_snapshot()
+        self.key(0x52)
+        require(not self.ui.find(self.process, "#32770") and self.take_snapshot() == paused
+                and self.sound(79) == fingerprint("Остановите прослушивание перед выбором дубля".encode()),
+                "picker stopped or replaced the paused comparison")
+        self.capture("paused-comparison-picker-refused.png")
+        self.invoke("rehearsal.pause", "explicit A/B resume")
+        self.wait(lambda: self.sound(76) == 2 and self.sound(80) > cursor,
+                  "comparison resumes only after explicit command")
+        before_switch = self.sound(80)
+        self.invoke("rehearsal.take", "playing A/B switch")
+        self.wait(lambda: self.sound(69) == 2 and self.sound(76) == 2,
+                  "playing A/B acknowledgement")
+        require(self.sound(80) >= before_switch and self.sound(81) == common_duration
+                and self.sound(82) == 0,
+                "playing A/B rewound or unexpectedly paused")
+        self.invoke("rehearsal.stop", "explicit comparison Stop")
+        self.wait(lambda: self.sound(69) == 0 and self.sound(76) == -1, "comparison stopped explicitly")
+        require(self.sound(80) == self.sound(81) == self.sound(82) == 0,
+                "Stop kept a live comparison cursor")
+        self.retained_source("after explicit comparison")
+        self.selected("select-later-take-again", later, original_later, True)
+        require(moved.read_bytes() == original_first and later.read_bytes() == original_later,
+                "saved-take selection changed the archived recordings")
+        self.key(27)
+        self.wait(lambda: self.sound(60) == 1, "leave comparison")
+        self.key(27)
+        self.wait(lambda: self.sound(60) == 0, "return to ordinary Studio")
+        self.retained_source("Studio after saved-take selection")
+        self.capture("source-player-retained.png")
+        self.close()
+        self.evidence["passed"] = True
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    for name in ("exe", "bank", "midi", "output", "commit"):
+        parser.add_argument(name)
+    args = parser.parse_args()
+    proof = Proof(args.exe, args.bank, args.midi, args.output, args.commit, "assist")
+    try:
+        proof.run()
+    except BaseException:
+        proof.evidence["failure"] = traceback.format_exc()
+        proof.evidence["failure_state"] = proof.failure_state()
+        if proof.process is not None and proof.process.poll() is None and proof.hwnd:
+            try:
+                proof.capture("failure.png")
+            except Exception as error:
+                proof.evidence["failure_capture_error"] = f"{type(error).__name__}: {error}"
+        raise
+    finally:
+        if proof.process is not None and proof.process.poll() is None:
+            try:
+                proof.close()
+            except BaseException:
+                proof.process.kill()
+                proof.process.wait(timeout=10)
+        if proof.client is not None:
+            proof.client.cleanup()
+        (proof.output / "rehearsal-take.json").write_text(
+            json.dumps(proof.evidence, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

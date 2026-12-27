@@ -35,6 +35,7 @@ pub struct ChordHint {
     pub completed: usize,
     pub total: usize,
     continuous_position: Option<CuePosition>,
+    graded: bool,
     keys: [KeyHint; 61],
     len: usize,
 }
@@ -70,6 +71,7 @@ impl ChordHint {
             completed,
             total,
             continuous_position: None,
+            graded: false,
             keys: [KeyHint::default(); 61],
             len: 0,
         };
@@ -123,6 +125,43 @@ impl ChordHint {
             completed: cue.ordinal,
             total: cue.total,
             continuous_position: Some(cue.position),
+            graded: false,
+            keys: [KeyHint::default(); 61],
+            len: 0,
+        };
+        if !empty {
+            hint.set_keys(mapping, cue.keys().map(|pitch| (pitch, false)))?;
+        }
+        Ok(Some(hint))
+    }
+
+    /// Human-only guidance from the child's committed source position.
+    /// No key is marked accepted without per-key child evidence.
+    pub fn from_game(
+        mapping: Mapping,
+        playing: bool,
+        cue: Option<super::game_performance_live::guide::Cue>,
+    ) -> Result<Option<Self>, &'static str> {
+        if !playing {
+            return Ok(None);
+        }
+        let Some(cue) = cue else { return Ok(None) };
+        let empty = matches!(cue.position, CuePosition::Rest | CuePosition::Completed);
+        if cue.total == 0 || cue.ordinal > cue.total || empty != (cue.ordinal == cue.total) {
+            return Err(INVALID);
+        }
+        let mut hint = Self {
+            state: match cue.position {
+                CuePosition::BeforeMidi => CueState::BeforeMidi,
+                CuePosition::Upcoming => CueState::Upcoming,
+                CuePosition::Current => CueState::Current,
+                CuePosition::Rest => CueState::Rest,
+                CuePosition::Completed => CueState::Completed,
+            },
+            completed: cue.ordinal,
+            total: cue.total,
+            continuous_position: Some(cue.position),
+            graded: true,
             keys: [KeyHint::default(); 61],
             len: 0,
         };
@@ -196,6 +235,13 @@ impl ChordHint {
     }
 
     pub fn detail(&self, phase: ControlPhase) -> String {
+        if self.graded {
+            return if self.keys().is_empty() {
+                "Ваша партия закончилась · ждём итог оценки".into()
+            } else {
+                format!("Ваша партия · аккорд {}/{}", self.completed + 1, self.total)
+            };
+        }
         if let Some(position) = self.continuous_position {
             return if matches!(position, CuePosition::Rest | CuePosition::Completed) {
                 "Ориентир · без ожидания".to_owned()
@@ -231,6 +277,9 @@ impl ChordHint {
     }
 
     pub fn footer(&self) -> &'static str {
+        if self.graded {
+            return "↑ = Shift + клавиша · очки только за ваши новые нажатия";
+        }
         if self.continuous_position.is_some() {
             return if self.state == CueState::Paused {
                 "↑ = Shift + клавиша · транспорт на паузе"
@@ -254,6 +303,53 @@ mod tests {
         audio::Timeline, continuous_cue::ContinuousCuePlan, manual_sync::ManualPlan,
     };
     use pianino_midi::{Project, Song};
+
+    #[test]
+    fn game_hint_uses_only_human_keys_and_never_invents_accepted_notes_or_a_clock() {
+        use crate::acapella::{
+            game_clock::tests::fixture_complete, game_performance_live::guide::Guide,
+        };
+        for human_bass in [true, false] {
+            let (_, _, prepared) = fixture_complete(0., human_bass, 1000, false);
+            let guide = Guide::prepare(&prepared).unwrap();
+            assert!(
+                ChordHint::from_game(Mapping::Virtual, true, guide.at(None))
+                    .unwrap()
+                    .is_none()
+            );
+            let cue = guide.at(Some(-1));
+            assert!(
+                ChordHint::from_game(Mapping::Virtual, false, cue)
+                    .unwrap()
+                    .is_none()
+            );
+            let hint = ChordHint::from_game(Mapping::Virtual, true, cue)
+                .unwrap()
+                .unwrap();
+            assert_eq!(hint.state, CueState::BeforeMidi);
+            assert_eq!(
+                hint.keys().iter().map(|key| key.pitch).collect::<Vec<_>>(),
+                [if human_bass { 36 } else { 60 }]
+            );
+            assert_eq!(hint.accepted(), 0);
+            assert_eq!(hint.remaining(), 1);
+            assert_eq!(
+                hint.detail(ControlPhase::Unavailable),
+                "Ваша партия · аккорд 1/1"
+            );
+            assert!(hint.footer().contains("очки только за ваши новые нажатия"));
+            let end = ChordHint::from_game(
+                Mapping::Virtual,
+                true,
+                guide.at(Some(prepared.source_duration_frames() as i64)),
+            )
+            .unwrap()
+            .unwrap();
+            assert_eq!(end.state, CueState::Completed);
+            assert!(end.keys().is_empty());
+            assert_eq!(end.accepted(), 0);
+        }
+    }
 
     fn song() -> Song {
         Project::open(include_bytes!("../../../../fixtures/t10-chords.mid"))

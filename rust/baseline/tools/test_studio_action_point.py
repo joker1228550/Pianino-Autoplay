@@ -46,6 +46,19 @@ def receipt(root, *, requests=None, observations=None):
 
 
 class StudioPointer(unittest.TestCase):
+    def test_controls_button_follows_r2_toolbar_at_full_and_compact_sizes(self):
+        for width, height, center_y in ((1280, 720, 117), (880, 520, 106), (864, 515, 106)):
+            read = snapshot()
+            read["nodes"][0]["bounds"] = [28, 51, width, height]
+            row = read["nodes"][1]
+            row["automation_id"] = "studio.controls"
+            row["bounds"] = [28 + width - 236, 51 + center_y - 18, 128, 36]
+            nodes = tree(read, 123)
+            self.assertEqual(point(nodes, "studio.controls", nodes["pianino.studio"]["bounds"]),
+                             [width - 172, center_y])
+        self.assertFalse(1280 - 236 <= 900 < 1280 - 108)
+        self.assertFalse(880 - 236 <= 495 < 880 - 108)
+
     def test_real_r2_bounds_replace_the_old_other_button_coordinate(self):
         nodes = tree(snapshot(), 123)
         self.assertEqual(point(nodes, "studio.game", nodes["pianino.studio"]["bounds"]), [400, 175])

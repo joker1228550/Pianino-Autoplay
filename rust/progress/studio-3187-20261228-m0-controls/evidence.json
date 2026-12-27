@@ -1,0 +1,188 @@
+{
+  "schema": "pianino.m0-controls.repair.v1",
+  "date": "2026-12-28",
+  "run": 52173169643,
+  "job": 161332819611,
+  "source_commit": "db0781382f352ecac9b440756ecfb753bc6aafa2",
+  "failed_step": 24,
+  "failure": "P09 P09 shortcut editor opened. Metric 120 expected 1, observed 0.",
+  "overall_native_acceptance": false,
+  "archive": {
+    "id": 18001796165,
+    "bytes": 14287054,
+    "sha256": "ed3b58080c341454651136dd63cbae47b53538b3846015b5b29aff324eb5043d",
+    "downloaded_and_digest_verified": true
+  },
+  "receipt": {
+    "file": "window/window-check.json",
+    "sha256": "f3e594f5b6068af70dcee668776a82ff3afd50cc386aca35f4e8173121a57f11"
+  },
+  "partial_sections": {
+    "catalog_virtual_download": {
+      "native_steps": 218,
+      "exact_expected_transcript": true,
+      "retained_files_and_captures": 34,
+      "stored_files_reader": "pass",
+      "full_reader_rejects_overall_failure": true
+    },
+    "catalog_download": {
+      "native_steps": 184,
+      "exact_expected_transcript": true,
+      "retained_files_and_captures": 32,
+      "stored_files_reader": "pass",
+      "full_reader_rejects_overall_failure": true
+    },
+    "catalog_virtual": {
+      "native_steps": 101,
+      "exact_expected_transcript": true,
+      "retained_files_and_captures": 15,
+      "stored_files_reader": "pass",
+      "full_reader_rejects_overall_failure": true
+    },
+    "catalog_material": {
+      "native_steps": 119,
+      "exact_expected_transcript": true,
+      "retained_files_and_captures": 16,
+      "stored_files_reader": "pass",
+      "full_reader_rejects_overall_failure": true
+    },
+    "catalog": {
+      "native_steps": 107,
+      "exact_expected_transcript": true,
+      "retained_files_and_captures": 18,
+      "stored_files_reader": "pass",
+      "full_reader_rejects_overall_failure": true
+    }
+  },
+  "retained_owned_pointer_reads": [
+    {
+      "file": "studio-pointer/001-studio.music/studio-action.json",
+      "point": [
+        588,
+        175
+      ],
+      "target": "studio.music",
+      "observed_controls_point": [
+        708,
+        106
+      ]
+    },
+    {
+      "file": "studio-pointer/002-studio.music/studio-action.json",
+      "point": [
+        588,
+        175
+      ],
+      "target": "studio.music",
+      "observed_controls_point": [
+        708,
+        106
+      ]
+    },
+    {
+      "file": "studio-pointer/003-studio.music/studio-action.json",
+      "point": [
+        588,
+        175
+      ],
+      "target": "studio.music",
+      "observed_controls_point": [
+        708,
+        106
+      ]
+    },
+    {
+      "file": "studio-pointer/004-studio.music/studio-action.json",
+      "point": [
+        588,
+        175
+      ],
+      "target": "studio.music",
+      "observed_controls_point": [
+        708,
+        106
+      ]
+    },
+    {
+      "file": "studio-pointer/005-studio.music/studio-action.json",
+      "point": [
+        588,
+        175
+      ],
+      "target": "studio.music",
+      "observed_controls_point": [
+        708,
+        106
+      ]
+    },
+    {
+      "file": "studio-pointer/006-studio.game/studio-action.json",
+      "point": [
+        392,
+        175
+      ],
+      "target": "studio.game",
+      "observed_controls_point": [
+        708,
+        106
+      ]
+    },
+    {
+      "file": "studio-pointer/007-studio.music/studio-action.json",
+      "point": [
+        588,
+        175
+      ],
+      "target": "studio.music",
+      "observed_controls_point": [
+        708,
+        106
+      ]
+    }
+  ],
+  "failure_frame": {
+    "file": "window/p09-failure.png",
+    "sha256": "939d9e801746c3e04d61516b540366464b36f122730c17c763e973a6c3700d79",
+    "bytes": 123585,
+    "viewed": true,
+    "client_size": [
+      1280,
+      720
+    ],
+    "old_pointer": [
+      900,
+      117
+    ],
+    "new_method": "owned UIA bounds then real ClickSync",
+    "expected_controls_bounds_from_layout": [
+      1044,
+      99,
+      128,
+      36
+    ]
+  },
+  "repair": {
+    "pointer_sites": 9,
+    "expectations_and_timeouts_unchanged": true,
+    "product_code_changed": false,
+    "controls_native_retest": "not_run",
+    "python_controls": {
+      "executed": 9,
+      "failed": 0
+    },
+    "powershell_local_parser": "unavailable",
+    "git_diff_check": "pass",
+    "physical_acceptance": false
+  },
+  "source_sha256": {
+    "rust/baseline/tools/check_window.ps1": "7f694131c7c1e3614bc543be27f16ab5d108434f2530292e875c30d1d0da3cf5",
+    "rust/baseline/tools/p09_window.ps1": "f15665b463cf5b8228f8b31b5c379a7b48a7681dc845f7295a2a7976b1f4165c",
+    "rust/baseline/tools/data_window.ps1": "d0c8e0f487fb6d5d18b76bb1906489e198e0d1ff9627773310393249f6a6264e",
+    "rust/baseline/tools/studio_action_point.py": "715e63bf1563d1aa2ed8ffc34e28f8ca1535ee92df0dae381addd64beaa56459",
+    "rust/baseline/tools/test_studio_action_point.py": "66bed72adf90ba571fdb933f1858ed54a5cd176a395ef7a5fbec736be5d19b07"
+  },
+  "log_excerpt": {
+    "file": "m0-52173169643-excerpt.log",
+    "sha256": "39683e25b0abdbad57c28b158e5cf30a50848efc8e6b09bef82ae2b0620f24ca"
+  }
+}

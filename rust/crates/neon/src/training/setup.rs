@@ -5,7 +5,36 @@ use crate::{keys, model::Chart};
 use pianino_midi::{Project, Song};
 use pianino_preview::practice::{Level, Session};
 
+pub(crate) mod game;
 pub(crate) mod preferences;
+
+/// Shared immutable fixed Virtual Piano allocation. Local and game owners
+/// use exactly this plan; neither rebuilds it after explicit acceptance.
+pub(super) fn fixed_virtual_session(
+    song: &Song,
+    clock: Option<&[(f64, f64)]>,
+    choice: Choice,
+    skill: Option<&pianino_assist::fixed::Skill>,
+) -> Result<Session, &'static str> {
+    let mut session = adaptive_session(
+        song,
+        choice.name(),
+        choice.speed,
+        keys::Mapping::Virtual,
+        skill,
+    )?;
+    let mut notes = crate::virtual_score::voices(song, clock)?;
+    let base = pianino_assist::fixed::Skill::default();
+    pianino_assist::fixed::with_skill(
+        &mut notes,
+        choice.level as i32,
+        choice.speed,
+        skill.unwrap_or(&base),
+    )
+    .map_err(|_| "Не удалось распределить партию Virtual Piano")?;
+    session.restart_virtual(choice.speed, &notes)?;
+    Ok(session)
+}
 
 pub(super) fn compatible_skill(
     keyboard: keys::Mapping,
@@ -144,7 +173,7 @@ mod tests {
         Project::new(&bytes).unwrap()
     }
 
-    fn short_native_project() -> Project {
+    pub(super) fn short_native_project() -> Project {
         // Exact existing attempt_review_receipt.fixture_bytes(): one held
         // bass note and eight repeated attacks, with no borrowed song.
         from_hex(concat!(
@@ -154,7 +183,7 @@ mod tests {
         ))
     }
 
-    fn measured_skill(rate: u8) -> pianino_assist::fixed::Skill {
+    pub(super) fn measured_skill(rate: u8) -> pianino_assist::fixed::Skill {
         let json = format!(
             r#"{{"Schema":1,"Layout":"piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm",
             "TestedUtc":"2026-12-27T09:00:00.0000000Z","NotesPerSecond":{rate},

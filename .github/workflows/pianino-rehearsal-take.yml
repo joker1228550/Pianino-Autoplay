@@ -1,0 +1,90 @@
+name: Pianino saved MIDI take selection and retained source
+on:
+  push:
+    branches: ['implementation/neon-studio-20261207', 'verification/rehearsal-take-*']
+    paths:
+      - 'rust/crates/neon/src/lib.rs'
+      - 'rust/crates/neon/src/rehearsal_take*'
+      - 'rust/crates/neon/src/rehearsal_take/**'
+      - 'rust/crates/neon/src/win/rehearsal.rs'
+      - 'rust/crates/neon/src/runtime.rs'
+      - 'rust/crates/neon/src/canvas/rehearsal.rs'
+      - 'rust/crates/neon/src/win/accessibility/rehearsal.rs'
+      - 'rust/crates/neon/src/win/accessibility/scene.rs'
+      - 'rust/crates/neon/src/win/accessibility/actions.rs'
+      - 'rust/crates/neon/src/win/shortcuts.rs'
+      - 'rust/crates/neon/src/win/document.rs'
+      - 'rust/crates/midi/src/take*'
+      - 'rust/crates/midi/src/take/**'
+      - 'rust/baseline/tools/rehearsal_take_window.py'
+      - 'rust/baseline/tools/library_dialog.ps1'
+      - 'Release3180/native_validation3180.py'
+      - 'Release3180/runtime_cache_lock3180.py'
+      - 'Release318*/native.py'
+      - '.github/workflows/pianino-rehearsal-take.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-rehearsal-take-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Prepare source-only bank and fonts without a song library
+        shell: pwsh
+        run: |
+          python -B Release3187/native.py prepare-source-only --root "$env:RUNNER_TEMP/rehearsal-take"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned application assets unavailable' }
+      - name: Check source-bound take files and atomic panel replacement
+        working-directory: rust
+        shell: pwsh
+        run: |
+          cargo test --frozen --release -p pianino-neon --lib rehearsal_take::tests::
+          if ($LASTEXITCODE -ne 0) { throw 'Saved-take file guards failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::rehearsal::tests::
+          if ($LASTEXITCODE -ne 0) { throw 'Rehearsal retained-state regressions failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon runtime::tests::comparison_start_carries_position_and_pause_before_the_worker_can_play -- --exact
+          if ($LASTEXITCODE -ne 0) { throw 'Atomic paused A/B start failed' }
+          cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+          if ($LASTEXITCODE -ne 0) { throw 'Exact native build failed' }
+      - name: Exercise real saved-take picker and source preservation
+        shell: pwsh
+        run: |
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $root = "$env:RUNNER_TEMP/rehearsal-take"
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact assets unavailable' }
+          python -B rust/baseline/tools/rehearsal_take_window.py "$bin/pianino-neon.exe" "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/rehearsal-take" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Saved-take native route failed; preserve original evidence' }
+      - name: Retain actual frames, selected recordings and picker receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-rehearsal-take-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/rehearsal-take/proof/rehearsal-take/**
+            ${{ runner.temp }}/rehearsal-take/proof/inputs.json
+            ${{ runner.temp }}/rehearsal-take/Evidence/input-scope.json
+            ${{ runner.temp }}/rehearsal-take/Evidence/source-identity.json

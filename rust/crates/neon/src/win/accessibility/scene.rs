@@ -10,6 +10,8 @@ mod import_scene;
 mod lesson_scene;
 #[path = "piano_edit.rs"]
 mod piano_edit_scene;
+#[path = "rehearsal.rs"]
+mod rehearsal_scene;
 #[path = "selection_tracks.rs"]
 pub(super) mod selection_tracks;
 #[path = "sound.rs"]
@@ -92,6 +94,10 @@ pub(super) enum Command {
         revision: u64,
     },
     Sound {
+        key: usize,
+        revision: u64,
+    },
+    Rehearsal {
         key: usize,
         revision: u64,
     },
@@ -210,7 +216,9 @@ impl Builder<'_> {
                 node.help = match index {
                     0 => "Выберите раскладку Virtual Piano и остановите исполнение.",
                     3 => "Сначала завершите попытку в полуавтоматическом режиме.",
-                    4 => "Остановите исполнение и закройте текущую панель перед просмотром истории.",
+                    4 => {
+                        "Остановите исполнение и закройте текущую панель перед просмотром истории."
+                    }
                     _ => "Сначала откройте композицию и настройте полуавтомат.",
                 }
                 .into();
@@ -318,7 +326,7 @@ impl Builder<'_> {
                     || (action == studio_mode::Action::Place(studio_mode::Place::Game)
                         && self.app.practice.is_some()))
             {
-                "Персональный полуавтомат доступен на ПК. Игровой маршрут ещё не готов."
+                "Сначала завершите текущее действие и сохраните изменения композиции."
             } else {
                 "Выбор не запускает музыку или ввод в игру. Запуск выполняется отдельно."
             }
@@ -471,13 +479,19 @@ impl Builder<'_> {
                 "studio.assist",
                 if self.app.practice.is_some() {
                     "Выйти из Assist"
+                } else if self.app.studio.place == studio_mode::Place::Game {
+                    "Assist (игра)"
                 } else {
                     "Assist (ПК)"
                 },
                 self.layout.accessible_assist_entry(self.app),
             );
-            n.help =
-                "Локальный Assist на ПК: часть нот играет человек, часть — приложение. Не управляет Majestic.".into();
+            n.help = if self.app.studio.place == studio_mode::Place::Game {
+                "Фиксированная партия в выбранном игровом окне. Настройка и подготовка не запускают ввод."
+            } else {
+                "Локальный Assist на ПК: часть нот играет человек, часть — приложение. Не управляет Majestic."
+            }
+            .into();
             n.focused = self.app.focus == Some(game::ASSIST_FOCUS);
             self.add(n, Some(Command::AssistEntry));
         }
@@ -1678,6 +1692,9 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     if context == "sound" {
         identity.push_str(&format!(":{}", app.sound.accessibility_revision()));
     }
+    if context == "rehearsal" {
+        identity.push_str(&format!(":{}", app.midi.accessibility_revision()));
+    }
     if context == "piano-edit"
         && let Some(panel) = &app.piano_edit
     {
@@ -1724,6 +1741,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "catalog" => b.catalog(),
         "source" => b.source(),
         "sound" => b.sound(),
+        "rehearsal" => b.rehearsal(),
         "lesson" => b.lesson(),
         "controls" => b.controls(),
         "appearance" => b.appearance(),

@@ -15,6 +15,24 @@ fn mapping() -> Layout {
     })
 }
 
+#[test]
+fn committed_clock_is_read_only_signed_and_retained_after_cancellation() {
+    let (song, mut session) = unmeasured_virtual_c2();
+    assert_eq!(session.committed_source_frame(), None);
+    session.advance_game_pre_roll(-2_000).unwrap();
+    assert_eq!(session.committed_source_frame(), Some(-2_000));
+    assert_eq!(session.committed_source_frame(), Some(-2_000));
+    assert!(session.events().is_empty());
+    session.advance(0, 0).unwrap();
+    assert_eq!(session.committed_source_frame(), Some(0));
+    session.advance(100, 100).unwrap();
+    assert_eq!(session.committed_source_frame(), Some(100));
+    session.cancel();
+    assert_eq!(session.committed_source_frame(), Some(100));
+    session.restart_virtual(100, &rows(&song)).unwrap();
+    assert_eq!(session.committed_source_frame(), None);
+}
+
 fn rows(song: &Song) -> Vec<Assignment> {
     song.notes
         .iter()

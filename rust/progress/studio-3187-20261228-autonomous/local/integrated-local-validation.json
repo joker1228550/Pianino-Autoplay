@@ -1,0 +1,11 @@
+{
+  "workspace": {
+    "passed": 3069,
+    "failed": 0,
+    "ignored": 83,
+    "summaries": 47
+  },
+  "rust_changed_during_check": [],
+  "full_acceptance": false,
+  "physical_input": false
+}

@@ -95,7 +95,13 @@ pub struct State {
 }
 impl State {
     pub(in crate::win) fn new(ci: bool) -> Self {
-        let mut panel = Self {
+        let mut panel = Self::empty();
+        panel.reload(ci);
+        panel
+    }
+
+    fn empty() -> Self {
+        Self {
             library: None,
             rows: Vec::new(),
             titles: CompactTitleIndex::default(),
@@ -120,9 +126,7 @@ impl State {
             pending: None,
             performance_after_load: None,
             import: None,
-        };
-        panel.reload(ci);
-        panel
+        }
     }
     pub(in crate::win) fn reload(&mut self, ci: bool) {
         self.cancel_edit();
@@ -348,6 +352,53 @@ impl State {
     pub fn can_open(&self) -> bool {
         self.pending.is_none() && self.import.is_none()
     }
+
+    fn cancel_operation(&mut self) -> bool {
+        let switching = self.pending.take().is_some();
+        let importing = self.import.is_some();
+        if switching || importing {
+            self.performance_after_load = None;
+            if let Some((cancel, _)) = &self.import {
+                cancel.store(true, Ordering::Relaxed);
+            }
+            self.notice(
+                if importing {
+                    "Отменяем добавление…"
+                } else {
+                    "Переключение отменено"
+                },
+                false,
+            );
+        }
+        switching || importing
+    }
+
+    fn escape(&mut self) {
+        self.dismiss_menu();
+        // Escape first cancels the owned operation. A second, idle Escape
+        // may clear a search; cancellation never changes its rows or cursor.
+        if !self.cancel_operation() {
+            self.query.clear();
+            self.filter_rows();
+        }
+    }
+
+    fn ready_switch(&mut self, visible: bool, busy: bool, now: Instant) -> Option<Id> {
+        let (id, started) = self.pending?;
+        if !visible || now.saturating_duration_since(started) > Duration::from_secs(10) {
+            self.pending = None;
+            self.performance_after_load = None;
+            self.notice("Переключение отменено", true);
+            None
+        } else if !busy {
+            self.pending = None;
+            // Keep the query, selected identity and viewport when the
+            // asynchronous loader accepts or later rejects this exact song.
+            Some(id)
+        } else {
+            None
+        }
+    }
     pub fn page_start(&self, page: usize) -> usize {
         self.first.min(self.rows.len().saturating_sub(page))
     }
@@ -375,6 +426,34 @@ impl State {
             .saturating_add_signed(delta)
             .min(self.rows.len().saturating_sub(1));
         self.select(index, page);
+    }
+
+    fn navigate(&mut self, key: usize, page: usize, loading: bool) {
+        // The keyboard follows the same disabled state as mouse and UIA.
+        // Selection cannot race the exact identity of a pending switch.
+        if !self.can_open() || loading || self.edit_kind().is_some() {
+            return;
+        }
+        match key {
+            0x26 | 0x28 | 0x21 | 0x22 => {
+                let distance = if matches!(key, 0x21 | 0x22) {
+                    page as isize
+                } else {
+                    1
+                };
+                self.move_row(
+                    if matches!(key, 0x26 | 0x21) {
+                        -distance
+                    } else {
+                        distance
+                    },
+                    page,
+                );
+            }
+            0x24 => self.select(0, page),
+            0x23 => self.select(self.len().saturating_sub(1), page),
+            _ => {}
+        }
     }
     fn edit_char(&mut self, unit: u16) {
         let Some(kind) = self.edit_kind() else {
@@ -647,22 +726,13 @@ pub(in crate::win) fn tick(hwnd: Handle, app: &mut App) {
             }
         }
     }
-    if let Some((id, started)) = app.quick_music.pending {
-        if !visible(app) || started.elapsed() > Duration::from_secs(10) {
-            app.quick_music.pending = None;
+    let visible = visible(app);
+    let busy = app.player.read().0.busy();
+    if let Some(id) = app.quick_music.ready_switch(visible, busy, Instant::now()) {
+        refresh(hwnd, app);
+        if let Err(error) = open_selected(hwnd, app, id) {
             app.quick_music.performance_after_load = None;
-            app.quick_music.query.clear();
-            app.quick_music.filter_rows();
-            app.quick_music.notice("Переключение отменено", true);
-        } else if !app.player.read().0.busy() {
-            app.quick_music.pending = None;
-            app.quick_music.query.clear();
-            app.quick_music.filter_rows();
-            refresh(hwnd, app);
-            if let Err(error) = open_selected(hwnd, app, id) {
-                app.quick_music.performance_after_load = None;
-                app.quick_music.notice(error, true);
-            }
+            app.quick_music.notice(error, true);
         }
     }
     if app.quick_music.pending.is_none() && app.quick_music.import.is_none() {
@@ -926,29 +996,8 @@ pub(in crate::win) fn route(
                 .min(app.quick_music.len().saturating_sub(page));
             None
         }
-        0x100 if focused && matches!(wp, 0x26 | 0x28 | 0x21 | 0x22) => {
-            let distance = if matches!(wp, 0x21 | 0x22) {
-                page as isize
-            } else {
-                1
-            };
-            app.quick_music.move_row(
-                if matches!(wp, 0x26 | 0x21) {
-                    -distance
-                } else {
-                    distance
-                },
-                page,
-            );
-            None
-        }
-        0x100 if focused && matches!(wp, 0x24 | 0x23) => {
-            let row = if wp == 0x24 {
-                0
-            } else {
-                app.quick_music.len().saturating_sub(1)
-            };
-            app.quick_music.select(row, page);
+        0x100 if focused && matches!(wp, 0x21..=0x24 | 0x26 | 0x28) => {
+            app.quick_music.navigate(wp, page, app.loading.active());
             None
         }
         0x100 if focused && wp == 0x5d => Some(Command::More),
@@ -960,14 +1009,7 @@ pub(in crate::win) fn route(
                     || app.quick_music.import.is_some()
                     || !app.quick_music.query.is_empty()) =>
         {
-            app.quick_music.dismiss_menu();
-            app.quick_music.pending = None;
-            app.quick_music.performance_after_load = None;
-            app.quick_music.query.clear();
-            app.quick_music.filter_rows();
-            if let Some((cancel, _)) = &app.quick_music.import {
-                cancel.store(true, Ordering::Relaxed);
-            }
+            app.quick_music.escape();
             None
         }
         _ => return false,
@@ -1052,6 +1094,132 @@ pub(in crate::win) fn metric(app: &App, key: usize, lp: isize) -> isize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn filtered() -> State {
+        let mut state = State::empty();
+        state.titles.reset(
+            (1..=20)
+                .map(|id| {
+                    (
+                        id,
+                        format!("song {id} {}", if id % 2 == 0 { "group" } else { "other" }),
+                    )
+                })
+                .collect(),
+        );
+        state.query = "group".into();
+        state.filter_rows();
+        state.select(5, 3);
+        state
+    }
+
+    fn view(state: &State) -> (String, Vec<Id>, Option<Id>, usize) {
+        (
+            state.query.clone(),
+            state.rows.clone(),
+            state.selected,
+            state.first,
+        )
+    }
+
+    #[test]
+    fn deferred_song_switch_keeps_filter_selection_and_viewport_until_the_loader() {
+        let mut state = filtered();
+        let before = view(&state);
+        let started = Instant::now();
+        state.pending = Some((12, started));
+        state.performance_after_load = Some(12);
+        assert_eq!(state.ready_switch(true, true, started), None);
+        assert_eq!(view(&state), before);
+        assert!(state.pending.is_some());
+        assert_eq!(
+            state.ready_switch(true, false, started + Duration::from_millis(45)),
+            Some(12)
+        );
+        assert!(state.pending.is_none());
+        assert_eq!(state.performance_after_load, Some(12));
+        assert_eq!(view(&state), before);
+        // Neither a delayed timer nor a rejected subsequent document decode
+        // may submit the same navigation again or reveal unfiltered rows.
+        assert_eq!(state.ready_switch(true, false, started), None);
+        state.notice("Исходный файл отсутствует", true);
+        assert_eq!(view(&state), before);
+    }
+
+    #[test]
+    fn abandoned_or_expired_song_switch_keeps_browsing_context_and_drops_intent() {
+        for visible in [true, false] {
+            let mut state = filtered();
+            let before = view(&state);
+            let started = Instant::now();
+            state.pending = Some((12, started));
+            state.performance_after_load = Some(12);
+            let elapsed = if visible { 10_001 } else { 1 };
+            assert_eq!(
+                state.ready_switch(visible, true, started + Duration::from_millis(elapsed)),
+                None
+            );
+            assert!(state.pending.is_none());
+            assert!(state.performance_after_load.is_none());
+            assert!(state.error);
+            assert_eq!(view(&state), before);
+            assert_eq!(state.ready_switch(true, false, started), None);
+        }
+    }
+
+    #[test]
+    fn escape_cancels_the_song_switch_before_an_idle_escape_clears_search() {
+        let mut state = filtered();
+        let before = view(&state);
+        state.pending = Some((12, Instant::now()));
+        state.performance_after_load = Some(12);
+        state.escape();
+        assert!(state.pending.is_none());
+        assert!(state.performance_after_load.is_none());
+        assert_eq!(view(&state), before);
+        state.escape();
+        assert!(state.query.is_empty());
+        assert_eq!(state.rows.len(), 20);
+        assert_eq!(state.selected, before.2);
+    }
+
+    #[test]
+    fn cancelled_import_keeps_search_and_owns_its_reader_until_drained() {
+        let mut state = filtered();
+        let before = view(&state);
+        let cancel = Arc::new(AtomicBool::new(false));
+        state.import = Some((cancel.clone(), std::thread::spawn(|| Ok(Vec::new()))));
+        state.escape();
+        assert!(cancel.load(Ordering::Relaxed));
+        assert!(state.import.is_some());
+        assert!(!state.can_open());
+        assert_eq!(view(&state), before);
+        // Repeated Escape while the same reader drains is still cancellation,
+        // never a second action against the user's current search.
+        state.escape();
+        assert_eq!(view(&state), before);
+        state.import.take().unwrap().1.join().unwrap().unwrap();
+        assert!(state.can_open());
+        assert_eq!(view(&state), before);
+    }
+
+    #[test]
+    fn keyboard_selection_obeys_the_same_pending_and_loading_admission() {
+        let mut state = filtered();
+        let before = view(&state);
+        state.pending = Some((12, Instant::now()));
+        for key in [0x21, 0x22, 0x23, 0x24, 0x26, 0x28] {
+            state.navigate(key, 3, false);
+            assert_eq!(view(&state), before);
+        }
+        state.pending = None;
+        state.navigate(0x23, 3, true);
+        assert_eq!(view(&state), before);
+        state.navigate(0x28, 3, false);
+        assert_eq!(state.selected, Some(14));
+        assert_eq!(state.query, before.0);
+        assert_eq!(state.rows, before.1);
+    }
 
     #[test]
     fn cached_title_filter_preserves_order_and_unicode_at_library_limit() {

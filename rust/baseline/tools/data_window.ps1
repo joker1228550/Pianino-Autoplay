@@ -156,7 +156,7 @@ function Test-DataIsolated {
         Wait-PianinoState Ready 'Data isolated startup'
         Set-PianinoClientSize 880 520
         $window.SimulateFocus($true)
-        $window.ClickSync(495,106)
+        Click-PianinoStudioAction 'studio.controls'
         Wait-DataMetric 'Data shortcut editor opened' 120 1 -Shortcut
         Wait-DataMetric 'Data append-only command catalog' 127 73 -Shortcut
         $window.ClickSync(590,90)

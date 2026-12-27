@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "files": [
+    ".github/scripts/game_performance.py",
+    ".github/scripts/game_performance_helper.py",
+    "rust/baseline/tools/assist_owner_window.py",
+    "rust/baseline/tools/game_assist_receipt.py",
+    "rust/baseline/tools/game_assist_window.py",
+    "rust/baseline/tools/k01_search_window.py",
+    "rust/baseline/tools/manual_feedback_window.py",
+    "rust/baseline/tools/r2_navigation_window.py",
+    "rust/baseline/tools/rehearsal_take_window.py",
+    "rust/baseline/tools/studio_action_point.py",
+    "rust/baseline/tools/test_game_assist_receipt.py",
+    "rust/baseline/tools/test_manual_feedback_seek.py",
+    "rust/baseline/tools/test_studio_action_point.py"
+  ],
+  "workflows": [
+    ".github/workflows/pianino-compact-context.yml",
+    ".github/workflows/pianino-game-assist-supervisor.yml",
+    ".github/workflows/pianino-game-assist-ui.yml",
+    ".github/workflows/pianino-rehearsal-take.yml"
+  ]
+}

@@ -24,6 +24,7 @@ pub mod notifications;
 pub mod queue_work;
 pub mod recognition_selection;
 pub mod recognition_source;
+pub mod rehearsal_take;
 pub mod saved_draft;
 pub mod shortcut_key;
 pub mod studio_navigation;

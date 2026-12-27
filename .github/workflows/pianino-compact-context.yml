@@ -1,0 +1,90 @@
+name: Pianino compact library search and deferred switching
+on:
+  push:
+    branches: ['implementation/neon-studio-20261207', 'verification/compact-context-*']
+    paths:
+      - 'rust/crates/neon/src/win/music/quick.rs'
+      - 'rust/crates/neon/src/win/document/loading.rs'
+      - 'rust/baseline/tools/manual_feedback_window.py'
+      - 'rust/baseline/tools/test_manual_feedback_seek.py'
+      - '.github/workflows/pianino-compact-context.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-compact-context-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check owned seek pointer geometry before building
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_manual_feedback_seek.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Owned seek geometry controls failed' }
+      - name: Prepare source-only application bank and fonts
+        shell: pwsh
+        run: |
+          python -B Release3187/native.py prepare-source-only --root "$env:RUNNER_TEMP/compact-context"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned application assets unavailable' }
+      - name: Execute compact ownership regressions and build the exact app
+        working-directory: rust
+        shell: pwsh
+        run: |
+          $log = "$env:RUNNER_TEMP/compact-context/compact-tests.log"
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::music::quick::tests:: -- --test-threads=1 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) { throw 'Compact ownership regressions failed' }
+          foreach ($test in @(
+            'deferred_song_switch_keeps_filter_selection_and_viewport_until_the_loader',
+            'abandoned_or_expired_song_switch_keeps_browsing_context_and_drops_intent',
+            'escape_cancels_the_song_switch_before_an_idle_escape_clears_search',
+            'cancelled_import_keeps_search_and_owns_its_reader_until_drained',
+            'keyboard_selection_obeys_the_same_pending_and_loading_admission'
+          )) {
+            if (-not (Select-String -LiteralPath $log -SimpleMatch "$test ... ok")) {
+              throw "Required compact regression did not execute: $test"
+            }
+          }
+          cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+          if ($LASTEXITCODE -ne 0) { throw 'Exact native build failed' }
+      - name: Exercise actual double click, filtered switch, cancellation and return
+        shell: pwsh
+        run: |
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $root = "$env:RUNNER_TEMP/compact-context"
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact assets unavailable' }
+          python -B rust/baseline/tools/manual_feedback_window.py "$bin/pianino-neon.exe" "$root/proof/compact" $env:GITHUB_SHA --development-bank "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw 'Compact native route failed; preserve original observations' }
+      - name: Retain actual compact frames, UIA reads and executed tests
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-compact-context-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/compact-context/compact-tests.log
+            ${{ runner.temp }}/compact-context/proof/compact/**
+            ${{ runner.temp }}/compact-context/proof/inputs.json
+            ${{ runner.temp }}/compact-context/Evidence/input-scope.json
+            ${{ runner.temp }}/compact-context/Evidence/source-identity.json

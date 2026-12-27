@@ -11,6 +11,8 @@ on:
       - 'rust/crates/neon/Cargo.toml'
       - 'rust/crates/assist/src/majestic.rs'
       - 'rust/crates/assist/src/majestic/**'
+      - 'rust/crates/preview/src/practice.rs'
+      - 'rust/crates/preview/src/practice/**'
       - 'rust/Cargo.toml'
       - 'rust/Cargo.lock'
       - 'rust/rust-toolchain.toml'

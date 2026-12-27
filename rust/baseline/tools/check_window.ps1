@@ -652,7 +652,7 @@ function Set-PianinoClientSize([int]$Width, [int]$Height) {
     throw "Expected client ${Width}x${Height}, observed $($size[0])x$($size[1])."
 }
 
-# The sidebar and applied text scale reflow the seven Studio actions.
+# The sidebar and applied text scale reflow Studio actions and its toolbar.
 # Read the owned button's current physical bounds, then send the same real
 # pointer input. Every caller still checks its exact destination and state.
 function Click-PianinoStudioNav([int]$Slot) {
@@ -660,7 +660,10 @@ function Click-PianinoStudioNav([int]$Slot) {
     if ($Slot -lt 0 -or $Slot -ge $actions.Count) {
         throw "Unexpected Studio action slot: $Slot"
     }
-    $action = 'studio.' + $actions[$Slot]
+    Click-PianinoStudioAction ('studio.' + $actions[$Slot])
+}
+
+function Click-PianinoStudioAction([string]$action) {
     $ordinal = $evidence.studio_pointer.Count + 1
     $relative = 'studio-pointer/{0:d3}-{1}' -f $ordinal,$action
     $target = Join-Path $OutputDir $relative
@@ -3153,7 +3156,7 @@ try {
                 Assert-Shortcut 30 0 'E has no default'
                 if($window.Rehearsal(100) -ne 0 -or $null -ne $window.Hud()){throw 'Unassigned key opened a panel'}
                 Save-PianinoFrame keys-studio Ready 1280 720
-                $window.ClickSync(900,117)
+                Click-PianinoStudioAction 'studio.controls'
                 Assert-Shortcut 120 1 'Open settings with mouse'
                 Save-PianinoFrame keys-default Ready 1280 720
                 $window.Tap(13)
@@ -3195,7 +3198,7 @@ try {
                 Assert-Shortcut 120 0 'Escape exits'
                 Assert-Shortcut 122 113 'Cancelled edit restored'
                 if (Test-Path -LiteralPath $settings){throw 'Cancel changed disk'}
-                $window.ClickSync(900,117)
+                Click-PianinoStudioAction 'studio.controls'
                 $window.Tap(13)
                 $window.Tap(0x75)
                 $window.Tap(0x28)
@@ -3271,7 +3274,7 @@ try {
                 if ($window.State() -ne 'Paused'){ throw 'Repeated remapped pause toggled twice' }
                 $window.Tap(0x72)
                 Wait-PianinoState Stopped 'Configured stop F3'
-                $window.ClickSync(900,117)
+                Click-PianinoStudioAction 'studio.controls'
                 $window.ClickSync(245,675)
                 Assert-Shortcut 123 69 'Extended is opt in'
                 $window.ClickSync(414,675)
@@ -3313,7 +3316,7 @@ try {
                 Assert-Shortcut 33 63 'Exported velocity persisted'
                 Assert-Shortcut 46 48 'Original events retained'
                 $window.Tap(27)
-                $window.ClickSync(900,117)
+                Click-PianinoStudioAction 'studio.controls'
                 $window.ClickSync(80,675)
                 $window.ClickSync(1170,675)
                 Assert-Shortcut 121 3 'Reset to legacy defaults'
@@ -3322,7 +3325,7 @@ try {
             'Damaged' {
                 Assert-Shortcut 129 1 'Damaged profile reported'
                 Assert-Shortcut 121 3 'Safe three-key fallback'
-                $window.ClickSync(900,117)
+                Click-PianinoStudioAction 'studio.controls'
                 $window.ClickSync(1170,675)
                 Assert-Shortcut 129 0 'Explicit save repairs preferences'
                 if([IO.File]::ReadAllText([IO.Path]::ChangeExtension($settings,'damaged')) -ne 'damaged'){throw 'Lost damaged preferences'}
@@ -4833,7 +4836,7 @@ Version: 3.2
         if($scenario -eq 'Configure') {
             Assert-Shortcut 121 3 'Existing profiles gain no shortcuts'
             foreach($n in 53..72) {Assert-Shortcut 122 0 'New command off in v1' $n}
-            $window.ClickSync(900,117)
+            Click-PianinoStudioAction 'studio.controls'
             Assert-Shortcut 120 1 'Open keyboard preferences'
             Set-PianinoClientSize 880 520
             $window.ClickSync(137,371)
@@ -4899,7 +4902,7 @@ Version: 3.2
             $window.Tap(27)
             Assert-Shortcut 30 0 'Close Notes'
             Set-PianinoClientSize 1280 720
-            $window.ClickSync(900,117)
+            Click-PianinoStudioAction 'studio.controls'
             $window.ClickSync(137,541)
             foreach($row in 0..4){$window.ClickSync(1180,(148+66*$row))}
             $window.ClickSync(137,591)

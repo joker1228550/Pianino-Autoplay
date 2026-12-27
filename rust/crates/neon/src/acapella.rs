@@ -11,6 +11,7 @@ pub mod continuous_cue;
 pub mod game_clock;
 pub mod game_collision;
 pub mod game_performance;
+pub mod game_performance_live;
 pub mod game_session;
 pub mod input;
 pub mod launch;

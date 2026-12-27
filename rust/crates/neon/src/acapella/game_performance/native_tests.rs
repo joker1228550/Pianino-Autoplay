@@ -321,19 +321,53 @@ fn native_child() {
     let context = run.context();
     fs::write(root.join("armed"), b"1").unwrap();
     let deadline = Instant::now() + WAIT;
+    let observation_start = Instant::now();
+    let mut previous_poll = observation_start;
+    let mut poll_count = 0u64;
+    let mut max_gap_ns = 0u128;
+    let mut max_poll_ns = 0u128;
+    let mut last_poll_ns = 0u128;
+    let mut poll_error = None;
     let reason = loop {
         if root.join("cancel").exists() {
             break EndReason::Cancelled;
         }
-        match run.poll(context) {
+        let before = Instant::now();
+        max_gap_ns = max_gap_ns.max(before.duration_since(previous_poll).as_nanos());
+        previous_poll = before;
+        poll_count += 1;
+        let result = run.poll(context);
+        last_poll_ns = before.elapsed().as_nanos();
+        max_poll_ns = max_poll_ns.max(last_poll_ns);
+        match result {
             Ok(true) => break EndReason::Normal,
             Ok(false) => {}
-            Err(_) => break EndReason::Fault,
+            Err(error) => {
+                poll_error = Some(error);
+                break EndReason::Fault;
+            }
         }
         assert!(Instant::now() < deadline);
         thread::sleep(Duration::from_millis(1));
     };
     let closed = run.close(context, reason);
+    // Keep exact failure text and observed scheduling gaps even when the
+    // parent rejects this take. These diagnostics never relax the 40 ms
+    // deadline or turn an interrupted native run into an accepted one.
+    fs::write(
+        root.join("poll-observation.txt"),
+        format!(
+            "elapsed_ns={}\npoll_count={}\nmax_poll_gap_ns={}\nmax_poll_duration_ns={}\nlast_poll_duration_ns={}\npoll_error={:?}\nclose_failure={:?}\n",
+            observation_start.elapsed().as_nanos(),
+            poll_count,
+            max_gap_ns,
+            max_poll_ns,
+            last_poll_ns,
+            poll_error,
+            closed.failure,
+        ),
+    )
+    .unwrap();
     let completed = closed.take.outcome == ReviewOutcome::Completed;
     if let Some(snapshot) = &closed.take.snapshot {
         snapshot.validate().unwrap();

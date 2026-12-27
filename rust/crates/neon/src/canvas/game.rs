@@ -395,7 +395,11 @@ impl Canvas<'_> {
     pub(super) fn assist_entry(&mut self, app: &App) {
         self.studio_nav_label(
             2,
-            "Assist (ПК)",
+            if app.studio.place == crate::win::studio_mode::Place::Game {
+                "Assist (игра)"
+            } else {
+                "Assist (ПК)"
+            },
             app.focus == Some(crate::win::game::ASSIST_FOCUS),
             false,
         );

@@ -171,10 +171,11 @@ const fn piano_scan(code: u8) -> bool {
 pub fn dispatch_helper() -> Option<i32> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let performance = args.iter().any(|arg| arg == performance::FLAG);
-    if !performance && !args.iter().any(|arg| arg == runtime::FLAG) {
+    let retired_performance = args.iter().any(|arg| arg == "--game-performance-owner-v1");
+    if !performance && !retired_performance && !args.iter().any(|arg| arg == runtime::FLAG) {
         return None;
     }
-    Some(if args.len() != 1 {
+    Some(if args.len() != 1 || retired_performance {
         2
     } else if performance {
         performance::run_stdio()

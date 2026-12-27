@@ -14,7 +14,10 @@ use crate::{
     keys,
 };
 use pianino_assist::{Level, Results, Score};
-use pianino_preview::practice::ReviewOutcome;
+use pianino_preview::{
+    RATE,
+    practice::{MAX_REVIEW_PREROLL_FRAMES, ReviewOutcome},
+};
 use std::{
     io::Cursor,
     sync::{Arc, atomic::AtomicBool},
@@ -38,6 +41,7 @@ fn binding() -> Binding {
             accompaniment_notes: 8,
             expected_attacks: 1,
             program_edges: 16,
+            source_duration_frames: 252_252,
         },
     )
     .unwrap()
@@ -50,7 +54,7 @@ fn channel() -> Channel {
     channel
 }
 fn progress(sequence: u64, score: Score) -> Progress {
-    Progress::new(&binding(), sequence, score).unwrap()
+    Progress::new(&binding(), sequence, Some(-2_000), score).unwrap()
 }
 fn closed(reason: EndReason, clean: bool, stored: bool) -> Closed {
     let token = Token::fixture(91, 7);
@@ -143,7 +147,7 @@ fn bounded_performance_frames_round_trip_and_reject_old_edge_transport() {
         for end in 0..bytes.len() {
             assert!(Message::read(&mut Cursor::new(&bytes[..end])).is_err());
         }
-        for change in [(0, b'P'), (8, 9), (9, 1)] {
+        for change in [(0, b'P'), (3, b'1'), (8, 9), (9, 1)] {
             let mut bad = bytes.clone();
             bad[change.0] = change.1;
             assert!(Message::read(&mut Cursor::new(bad)).is_err());
@@ -213,9 +217,53 @@ fn musical_progress_cannot_rewind_repeat_or_score_more_than_the_human_part() {
             ..score
         },
     ] {
-        assert!(Progress::new(&binding(), 2, invalid).is_err());
+        assert!(Progress::new(&binding(), 2, Some(0), invalid).is_err());
     }
     assert_eq!(state.progress.unwrap().score(), score);
+}
+
+#[test]
+fn child_musical_frames_preserve_preroll_and_cannot_rewind_disappear_or_skip_completion() {
+    let mut state = channel();
+    let make =
+        |sequence, frame| Progress::new(&binding(), sequence, frame, Score::default()).unwrap();
+    state.accept(Message::Progress(make(1, None))).unwrap();
+    state
+        .accept(Message::Progress(make(2, Some(-10_000))))
+        .unwrap();
+    assert_eq!(state.progress.unwrap().musical_frame(), Some(-10_000));
+    assert_eq!(
+        state.accept(Message::Progress(make(3, None))),
+        Err(Error::Clock)
+    );
+    assert_eq!(
+        state.accept(Message::Progress(make(3, Some(-10_001)))),
+        Err(Error::Clock)
+    );
+    state.accept(Message::Progress(make(3, Some(0)))).unwrap();
+    assert_eq!(
+        state.accept(Message::Progress(make(4, Some(-1)))),
+        Err(Error::Clock)
+    );
+    state.accept(Message::Progress(make(4, Some(0)))).unwrap();
+    state.accept(Message::Progress(make(5, Some(800)))).unwrap();
+    for frame in [
+        -(MAX_REVIEW_PREROLL_FRAMES as i64) - 1,
+        binding().summary.source_duration_frames as i64 + i64::from(RATE) + 1,
+        i64::MAX,
+    ] {
+        assert_eq!(
+            Progress::new(&binding(), 6, Some(frame), Score::default()),
+            Err(Error::Clock)
+        );
+    }
+    let mut complete = Message::Finished(finished(6, EndReason::Normal, true, true)).encode();
+    // Final embeds the same Progress prefix: exact frame follows identity
+    // and sequence. A completion cannot precede the original end marker.
+    complete[72..80].copy_from_slice(&0i64.to_le_bytes());
+    let decoded = Message::read(&mut Cursor::new(complete)).unwrap();
+    assert_eq!(state.accept(decoded), Err(Error::Frame));
+    assert_eq!(state.progress.unwrap().musical_frame(), Some(800));
 }
 
 #[test]

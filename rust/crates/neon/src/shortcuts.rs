@@ -102,6 +102,8 @@ pub enum Navigation {
     Fragment,
     CompletedReview,
     SavedReviews,
+    PracticeHistory,
+    Rehearsal,
 }
 impl Navigation {
     pub const fn id(self) -> &'static str {
@@ -113,6 +115,8 @@ impl Navigation {
             Self::Fragment => "open-fragment",
             Self::CompletedReview => "open-completed-review",
             Self::SavedReviews => "open-saved-reviews",
+            Self::PracticeHistory => "open-practice-history",
+            Self::Rehearsal => "open-rehearsal",
         }
     }
     pub const fn title(self) -> &'static str {
@@ -124,6 +128,8 @@ impl Navigation {
             Self::Fragment => "Учить фрагмент",
             Self::CompletedReview => "Разбор завершённой игры",
             Self::SavedReviews => "Сохранённые разборы",
+            Self::PracticeHistory => "История и прогресс",
+            Self::Rehearsal => "MIDI-вход и запись",
         }
     }
     pub const fn diagnostic_id(self) -> isize {
@@ -135,6 +141,8 @@ impl Navigation {
             Self::Fragment => 15,
             Self::CompletedReview => 16,
             Self::SavedReviews => 17,
+            Self::PracticeHistory => 18,
+            Self::Rehearsal => 19,
         }
     }
 }
@@ -243,7 +251,7 @@ pub const SETTING_DESTINATIONS: &[SettingDestination] = &[
     SettingDestination {
         control: Control::Navigate(Navigation::Assisted),
         title: Navigation::Assisted.title(),
-        description: "Выбрать сложность и профиль локальной партии перед отдельным стартом.",
+        description: "Выбрать сложность и профиль партии для выбранного места исполнения перед отдельным стартом.",
         aliases: "assist полуавтомат полуавтоматически помощь сопровождение программа программы сложность профиль",
     },
     SettingDestination {
@@ -275,6 +283,18 @@ pub const SETTING_DESTINATIONS: &[SettingDestination] = &[
         title: Navigation::SavedReviews.title(),
         description: "Открыть сохранённые результаты и выбрать участок для тренировки.",
         aliases: "сохраненные разборы история попыток результаты saved reviews",
+    },
+    SettingDestination {
+        control: Control::Navigate(Navigation::PracticeHistory),
+        title: Navigation::PracticeHistory.title(),
+        description: "Посмотреть попытки, подробные разборы и сопоставимый прогресс без запуска исполнения.",
+        aliases: "история прогресс сводки попытки достижения practice history progress",
+    },
+    SettingDestination {
+        control: Control::Navigate(Navigation::Rehearsal),
+        title: Navigation::Rehearsal.title(),
+        description: "Выбрать MIDI-клавиатуру или открыть сохранённый дубль; запись и прослушивание включаются отдельно.",
+        aliases: "репетиция миди midi вход клавиатура порт запись дубль дубля сравнение оригинал rehearsal take",
     },
 ];
 
@@ -621,6 +641,11 @@ mod tests {
             ("учить фрагмент", Navigation::Fragment),
             ("разбор завершённой игры", Navigation::CompletedReview),
             ("СОХРАНЁННЫЕ РАЗБОРЫ", Navigation::SavedReviews),
+            ("история и прогресс", Navigation::PracticeHistory),
+            ("PRACTICE HISTORY", Navigation::PracticeHistory),
+            ("запись дубля", Navigation::Rehearsal),
+            ("сохранённый дубль", Navigation::Rehearsal),
+            ("REHEARSAL TAKE", Navigation::Rehearsal),
         ] {
             let mut editor = Editor::new(Bindings::extended());
             let before = editor.draft;

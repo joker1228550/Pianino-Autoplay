@@ -634,6 +634,26 @@ impl Player {
         Ok(())
     }
 
+    /// Start a fresh local comparison at its absolute source position. The
+    /// requested pause is part of the first job, before any endpoint can play.
+    pub(crate) fn start_at(&mut self, frame: u64, paused: bool) -> Result<(), &'static str> {
+        if self.rehearse {
+            return Err("Для сравнения нужен отдельный проигрыватель без отсчёта");
+        }
+        self.cue(frame)?;
+        self.enqueue_with_pause(paused);
+        self.wake();
+        Ok(())
+    }
+
+    /// Read the latest user request, including a pause/resume which the audio
+    /// owner has not acknowledged yet. Painted Phase alone can still be stale.
+    pub(crate) fn requested_pause(&self) -> bool {
+        self.run
+            .as_ref()
+            .is_some_and(|run| run.toggles.load(Acquire) & 1 != 0)
+    }
+
     pub(crate) fn can_seek(&self) -> bool {
         self.duration != 0
             && self.assigned.is_none()
@@ -1318,6 +1338,48 @@ mod tests {
         p.seek(0).unwrap();
         assert_eq!(p.read(), (Phase::Ready, 0));
         assert!(p.mailbox.take().is_none());
+    }
+
+    #[test]
+    fn comparison_start_carries_position_and_pause_before_the_worker_can_play() {
+        let mut previous = fixture();
+        previous.start_at(4_410, false).unwrap();
+        let original = previous.mailbox.take().unwrap();
+        original.run.publish(Phase::Playing, 441);
+        previous.action(1);
+        assert_eq!(previous.read(), (Phase::Playing, 4_851));
+        assert!(previous.requested_pause());
+
+        let mut next = fixture();
+        next.start_at(previous.read().1, previous.requested_pause())
+            .unwrap();
+        let paused = next.mailbox.take().unwrap();
+        assert_eq!(paused.sound.anchor, 4_851);
+        assert_eq!(paused.run.studio_origin, 4_851);
+        assert_eq!(paused.run.toggles.load(Acquire), 1);
+        paused.run.publish(Phase::Paused, 0);
+        assert_eq!(next.read(), (Phase::Paused, 4_851));
+
+        next.action(1);
+        assert_eq!(next.read().0, Phase::Paused);
+        assert!(!next.requested_pause());
+        let mut resumed = fixture();
+        resumed
+            .start_at(next.read().1, next.requested_pause())
+            .unwrap();
+        let playing = resumed.mailbox.take().unwrap();
+        assert_eq!(playing.sound.anchor, 4_851);
+        assert_eq!(playing.run.toggles.load(Acquire), 0);
+        assert!(resumed.start_at(0, true).is_err());
+        assert!(resumed.mailbox.take().is_none());
+
+        let mut invalid = fixture();
+        assert!(invalid.start_at(invalid.duration, true).is_err());
+        assert_eq!(invalid.read(), (Phase::Ready, 0));
+        assert!(invalid.mailbox.take().is_none());
+        invalid.rehearse = true;
+        assert!(invalid.start_at(0, false).is_err());
+        assert!(invalid.mailbox.take().is_none());
     }
 
     #[test]

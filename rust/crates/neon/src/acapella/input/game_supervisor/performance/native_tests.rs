@@ -35,10 +35,10 @@ use std::{
 type Raw = *mut c_void;
 const FIXTURE: &str =
     "acapella::input::game_supervisor::performance::native_tests::native_launcher_fixture";
-const ROLE: &str = "PIANINO_G9F1_FIXTURE_ROOT";
-const CASE: &str = "PIANINO_G9F1_FIXTURE_CASE";
-const HWND: &str = "PIANINO_G9F1_FIXTURE_HWND";
-const RECEIVER_PID: &str = "PIANINO_G9F1_RECEIVER_PID";
+const ROLE: &str = "PIANINO_G9F2_FIXTURE_ROOT";
+const CASE: &str = "PIANINO_G9F2_FIXTURE_CASE";
+const HWND: &str = "PIANINO_G9F2_FIXTURE_HWND";
+const RECEIVER_PID: &str = "PIANINO_G9F2_RECEIVER_PID";
 const EXE: &str = "PIANINO_GAME_SUPERVISOR_EXE";
 const ARTIFACTS: &str = "PIANINO_GAME_PERFORMANCE_HELPER_ARTIFACTS";
 const WAIT: Duration = Duration::from_secs(20);
@@ -243,7 +243,7 @@ fn await_value<T>(what: &str, mut next: impl FnMut() -> Option<T>) -> T {
         if let Some(value) = next() {
             return value;
         }
-        assert!(Instant::now() < until, "native G9F1 timeout: {what}");
+        assert!(Instant::now() < until, "native G9F2 timeout: {what}");
         thread::sleep(Duration::from_millis(2));
     }
 }
@@ -416,7 +416,7 @@ impl Drop for ChildSafety {
     }
 }
 
-fn result_json(root: &Path, child_pid: u32, result: &Finished) {
+fn result_json(root: &Path, child_pid: u32, result: &Finished, source_duration_frames: u64) {
     let score = result.progress().score();
     let stats = result.scheduler();
     write(
@@ -424,9 +424,9 @@ fn result_json(root: &Path, child_pid: u32, result: &Finished) {
         "result.json",
         format!(
             concat!(
-                "{{\"schema\":\"pianino.game-performance-helper-native.v1\",",
+                "{{\"schema\":\"pianino.game-performance-helper-native.v2\",",
                 "\"launcher_pid\":{},\"child_pid\":{},\"generation\":{},\"document\":{},",
-                "\"epoch\":{},\"completed\":{},\"cause\":\"{:?}\",",
+                "\"epoch\":{},\"musical_frame\":{},\"source_duration_frames\":{},\"completed\":{},\"cause\":\"{:?}\",",
                 "\"program_clean\":{},\"lease_clean\":{},\"storage_error\":{},",
                 "\"output_possible\":{},\"scheduler_total\":{},\"scheduler_processed\":{},",
                 "\"scheduler_delivered\":{},\"scheduler_skipped\":{},\"scheduler_restored\":{},",
@@ -439,6 +439,8 @@ fn result_json(root: &Path, child_pid: u32, result: &Finished) {
             result.progress().generation(),
             result.progress().document(),
             result.epoch(),
+            result.progress().musical_frame().map_or_else(|| "null".into(), |frame| frame.to_string()),
+            source_duration_frames,
             result.outcome() == ReviewOutcome::Completed,
             result.cause(),
             result.program_clean(),
@@ -471,6 +473,20 @@ fn native_launcher_fixture() {
     let selection = selected(hwnd);
     let payload = fixture_payload();
     let summary = payload.summary();
+    let digest: String = summary
+        .digest
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    write(
+        &root,
+        "source-binding.txt",
+        format!(
+            "{} {digest} {}\n",
+            summary.document, summary.source_duration_frames
+        )
+        .as_bytes(),
+    );
     let prepared = runtime::prepare_executable(
         &root.join("profile"),
         &selection,
@@ -519,7 +535,7 @@ fn native_launcher_fixture() {
             "result.json",
             format!(
                 concat!(
-                    "{{\"schema\":\"pianino.game-performance-helper-native.v1\",",
+                    "{{\"schema\":\"pianino.game-performance-helper-native.v2\",",
                     "\"launcher_pid\":{},\"child_pid\":{},\"pre_arm_refused\":true,",
                     "\"output_possible\":false,\"terminal_claimed\":false,",
                     "\"physical_input\":false,\"physical_game\":false,\"production_ui_launch\":false}}\n"
@@ -536,6 +552,7 @@ fn native_launcher_fixture() {
     let deadline = Instant::now() + WAIT;
     let mut source_changed = false;
     let mut progress_seen = false;
+    let mut positions = Vec::new();
     let result = loop {
         if let Some(result) = run.finished() {
             break result;
@@ -544,6 +561,12 @@ fn native_launcher_fixture() {
             assert_eq!(progress.document(), summary.document);
             assert_eq!(progress.score().results.hits(), 0);
             progress_seen = true;
+            if positions
+                .last()
+                .is_none_or(|&(sequence, _)| sequence != progress.sequence())
+            {
+                positions.push((progress.sequence(), progress.musical_frame()));
+            }
         }
         if case == "cancel" && root.join("trigger").exists() {
             break run.cancel_and_wait().unwrap();
@@ -569,7 +592,17 @@ fn native_launcher_fixture() {
         "result.bin",
         &Packet::Finished(result.clone()).encode(),
     );
-    result_json(&root, child_pid, &result);
+    result_json(&root, child_pid, &result, summary.source_duration_frames);
+    let progress_text: String = positions
+        .iter()
+        .map(|(sequence, frame)| {
+            format!(
+                "{sequence},{}\n",
+                frame.map_or_else(|| "null".into(), |frame| frame.to_string())
+            )
+        })
+        .collect();
+    write(&root, "progress.txt", progress_text.as_bytes());
     write(
         &root,
         "terminal.txt",
@@ -583,6 +616,13 @@ fn native_launcher_fixture() {
         progress_seen,
         "child progress was observable before terminal"
     );
+    assert!(
+        positions
+            .iter()
+            .any(|(_, frame)| frame.is_some_and(|frame| frame < 0)),
+        "actual child pre-roll was observed"
+    );
+    assert!(result.progress().musical_frame().is_some());
     assert_eq!(result.progress().document(), summary.document);
     assert_eq!(result.progress().score().results.hits(), 0);
     assert!(!result.detail_available());
@@ -592,6 +632,9 @@ fn native_launcher_fixture() {
     assert_eq!(result.scheduler().total, summary.program_edges);
     if case == "normal" {
         assert_eq!(result.outcome(), ReviewOutcome::Completed);
+        assert!(
+            result.progress().musical_frame().unwrap() >= summary.source_duration_frames as i64
+        );
         assert_eq!(result.cause(), Cause::Completed);
         assert_eq!(result.progress().score().results.miss, 1);
     } else {

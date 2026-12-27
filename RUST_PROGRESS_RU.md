@@ -1,5 +1,17 @@
 # Pianino Studio 3.18.7 · продолжение перехода на Rust
 
+## Текущий автономный цикл · 28 декабря 2026
+
+[Журнал 28 декабря](rust/progress/studio-3187-20261228-autonomous/README.md): обычный фиксированный игровой Assist, MIDI-дубли и A/B с сохранением позиции/паузы, контекст компактной библиотеки и прямые команды Ctrl+K. Portable-проверки R2 опубликованы в `db078138`; последующий состав проходит общую проверку. Программная реализация и native/физическая приёмка учитываются раздельно; прежние результаты ниже относятся к своим исходникам.
+
+## Текущий цикл · 27 декабря 2026 · утверждённый R2 и крупные функциональные блоки
+
+[Текущий журнал](rust/progress/studio-3187-20261227-autonomous-r2/README.md) — точка продолжения разработки. [Согласование R2 от 26 декабря](docs/design/pianino-studio/unified-r2/APPROVAL.md) разрешает его реализацию и публикацию в `implementation/neon-studio-20261207`; прежние записи о несогласованном оформлении сохранены ниже как история.
+
+`0ffb8eab`: реальный Windows R2, вложенный возврат из обучения и сохранение настроек Assist — три SUCCESS. `b4d1791f`: Supervisor Windows/Linux 2/2 SUCCESS, семь сценариев отдельного процесса с сохранённым фактическим результатом. `bedab416`: история/прогресс, обучение выбранных нот, 125% reflow и новые UI-маршруты; локально 3051 PASS/0 FAIL/83 ignored и Windows all-targets Clippy PASS; native Settings SUCCESS. Остальные native проверки этого состава учитываются отдельно, а быстрый UIA FAIL на rustfmt сохраняется вместе с последующим исправлением строки. Исходная ранняя остановка helper на `9cf9ca8a` не воспроизвелась в повторе и не объявлена устранённой без причины.
+
+Продолжаются P07 выбор сохранённого дубля, G9F2 с часами фактической Session, подключение обычного игрового Assist и native приёмка объединённого состава. Полное ТЗ, физические проверки и публикация stable-релиза не закрыты.
+
 ## Рабочая точка · 25 декабря 2026 · active vocal, Help, T23/T35
 
 [Журнал](rust/progress/Studio-3187-20261225-ACTIVE-VOCAL-HELP-RETAINED-CLOSURE.md). e8321705 16/16 software workflows; 820ec2b0 17/18, original Help FAIL. Exact independent retained M0 [e832](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51739188985)/[820](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51740058715) success each. [T23/T35](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51739916645) 5/5 internal, 100 lessons +13 native update trials and independent delivery; no publisher. [T18 original weights](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51735320262) exact 17s boundary recovery, 4/4 synthetic notes, [strong store test](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51736272892) 2/2. [Active vocal](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51739760651) Linux PASS 54+252 tests, Windows tracked separately. [Failed Help readback](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51740262735) confirmed exact writable ValuePattern 10002; [corrected](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51740368791) separate. Physical/owner/T18/T34/private/signing not accepted.

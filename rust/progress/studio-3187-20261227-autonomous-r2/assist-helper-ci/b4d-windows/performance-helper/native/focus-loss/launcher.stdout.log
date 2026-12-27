@@ -1,0 +1,81 @@
+
+running 1 test
+test acapella::input::game_supervisor::performance::native_tests::native_launcher_fixture ... focus-loss returned Finished {
+    progress: Progress {
+        identity: Identity {
+            generation: 1,
+            document: 77,
+            digest: [
+                88,
+                204,
+                187,
+                64,
+                94,
+                24,
+                177,
+                93,
+                207,
+                147,
+                84,
+                130,
+                205,
+                64,
+                159,
+                222,
+                252,
+                121,
+                106,
+                68,
+                223,
+                175,
+                146,
+                126,
+                97,
+                79,
+                22,
+                94,
+                84,
+                228,
+                10,
+                64,
+            ],
+        },
+        sequence: 6,
+        score: Score {
+            points: 0,
+            combo: 0,
+            best_combo: 0,
+            results: Results {
+                perfect: 0,
+                great: 0,
+                good: 0,
+                miss: 0,
+                wrong: 0,
+            },
+        },
+    },
+    epoch: 1,
+    cause: Coordinator,
+    completed: false,
+    remaining: 4,
+    lease_clean: false,
+    storage_error: false,
+    scheduler: TimingStats {
+        total: 16,
+        processed: 1,
+        delivered: 1,
+        skipped: 0,
+        restored: 0,
+        max_due_lag_frames: 364,
+        deadline_failed: false,
+    },
+    detail_captured: false,
+    failure: Some(
+        "Выбранное игровое окно потеряло фокус или было заменено.",
+    ),
+    archive_error: None,
+}; transport_failure=None
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 740 filtered out; finished in 0.54s
+

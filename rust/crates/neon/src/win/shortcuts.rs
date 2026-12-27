@@ -139,7 +139,7 @@ fn close(hwnd: Handle, app: &mut App) {
 /// of the existing route guards. No window message or publication occurs
 /// before the guard returns. Refusal restores that same draft and query.
 fn navigation_available(app: &App, route: Navigation) -> Result<(), &'static str> {
-    if app.book.is_home() {
+    if app.book.is_home() && route != Navigation::PracticeHistory {
         return Err("Сначала откройте композицию");
     }
     if app.state.busy() || app.player.read().0.busy() {
@@ -152,13 +152,10 @@ fn navigation_available(app: &App, route: Navigation) -> Result<(), &'static str
         Navigation::Manual => {
             studio_mode::enabled(app, studio_mode::Action::Mode(studio_mode::Mode::Manual))
         }
-        Navigation::Assisted => {
-            if app.studio.place != studio_mode::Place::Computer {
-                return Err("Для локального полуавтомата выберите «На ПК» в студии");
-            }
-            assist_settings::available(app)
-        }
+        Navigation::Assisted => assist_settings::available(app),
         Navigation::Learning => studio_mode::enabled(app, studio_mode::Action::Learning),
+        Navigation::PracticeHistory => practice_history::available(app),
+        Navigation::Rehearsal => rehearsal::available(app),
         Navigation::Fragment | Navigation::SavedReviews => lesson::entry_available(app),
         Navigation::CompletedReview => {
             if !app
@@ -199,6 +196,17 @@ fn navigate(hwnd: Handle, app: &mut App, route: Navigation) {
     app.hud_error = None;
     let result = match route {
         Navigation::Assisted => assist_settings::open(hwnd, app),
+        Navigation::PracticeHistory => practice_history::open(hwnd, app),
+        Navigation::Rehearsal => {
+            rehearsal::open(hwnd, app);
+            if app.midi.step == 0 {
+                Err(app.hud_error.take().unwrap_or_else(|| {
+                    "Не удалось открыть MIDI-вход. Проверьте текущую композицию и состояние исполнения.".into()
+                }))
+            } else {
+                Ok(())
+            }
+        }
         Navigation::Automatic | Navigation::Manual => {
             studio_mode::command(
                 hwnd,
@@ -838,7 +846,7 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
     match view {
         sc::GAME => game::keyboard(hwnd, app, command, shift),
         sc::SOUND => sound::keyboard(hwnd, app, command),
-        sc::MIDI => rehearsal::command(hwnd, app, command),
+        sc::MIDI => rehearsal::keyboard(hwnd, app, command, shift),
         sc::CAL => calibrate::command(hwnd, app, command),
         sc::NOTES | sc::EDIT | sc::ARCHIVE => {
             source::handle(hwnd, app, command);

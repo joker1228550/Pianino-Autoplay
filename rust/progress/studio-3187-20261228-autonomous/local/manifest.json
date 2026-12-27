@@ -1,0 +1,42 @@
+{
+  "changed-native-readers.log": {
+    "bytes": 132,
+    "sha256": "9c628cc5960a618061c8856d1dea6f3fa44ff7d26196480227d513f71a03d3da"
+  },
+  "game-ui-reader-tests.log": {
+    "bytes": 3883,
+    "sha256": "3d3450c7f3660ca2693c13f385185a3a3025acb9fb698c768d4959081252d942"
+  },
+  "integrated-fmt.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "integrated-linux-clippy.log": {
+    "bytes": 13947,
+    "sha256": "793d2b95620e446f72a3beed7ad8735003152ad645dadaedb92df87f75a944f8"
+  },
+  "integrated-local-validation.json": {
+    "bytes": 191,
+    "sha256": "7e7aad344fb5e0b9128b334596d11b9da32c28bbfaeed7bcda11f62720b8b7ab"
+  },
+  "integrated-rust-before.json": {
+    "bytes": 108267,
+    "sha256": "1142239df6bbf58be93d26875bde216ee8167a8fa922c316e18f6dca6dca6c15"
+  },
+  "integrated-windows-clippy.log": {
+    "bytes": 13534,
+    "sha256": "16d523893b79bddeaba843e21e237717c9d5787006db77fa38e6f99cec72b90f"
+  },
+  "integrated-workspace-tests.log": {
+    "bytes": 346344,
+    "sha256": "bcb959bdd8381249b55fd3b0a3a66e306f73522742aab4e4d914bed01106b5d2"
+  },
+  "python-syntax.json": {
+    "bytes": 938,
+    "sha256": "ed5c2cecd2b043b91e768fb1e15137e6a989c4bb78330cf56ef61a811068cf93"
+  },
+  "shortcut-routes-tests.log": {
+    "bytes": 16241,
+    "sha256": "8d2e65234340b015f8abecda26f59f3f6c5c03819919479fbaa054090cf3cfd8"
+  }
+}

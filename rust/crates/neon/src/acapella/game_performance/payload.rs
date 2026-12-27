@@ -51,6 +51,8 @@ pub struct Summary {
     pub accompaniment_notes: usize,
     pub expected_attacks: usize,
     pub program_edges: usize,
+    /// Exact scaled original end marker, including the full rest tail.
+    pub source_duration_frames: u64,
 }
 
 /// Contains an already admitted fresh plan. It has no OS handles, output,
@@ -246,6 +248,12 @@ impl Payload {
         self.prepared.settings
     }
 
+    /// The exact already admitted fixed assignment used by the helper.
+    /// Read-only guidance must not allocate a second, potentially different party.
+    pub fn fixed_plan(&self) -> &pianino_preview::practice::PreparedGameFixed {
+        &self.prepared.fixed
+    }
+
     /// This moves an already validated fresh Session/plan into the native
     /// coordinator. Native::arm still requires exact retained capabilities
     /// and a separate explicit start authorization.
@@ -364,6 +372,7 @@ impl Payload {
             accompaniment_notes: count - human_notes,
             expected_attacks,
             program_edges: prepared.program_edges(),
+            source_duration_frames: prepared.fixed.source_duration_frames(),
         };
         Ok(Self {
             bytes,

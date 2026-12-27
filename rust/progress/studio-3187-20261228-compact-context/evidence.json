@@ -1,0 +1,42 @@
+{
+  "schema": "pianino.compact-context.repair.v1",
+  "date": "2026-12-28",
+  "base_commit": "bedab416ed970d6d6dacfe72b2afe9a087a811c6",
+  "source_sha256": {
+    "rust/crates/neon/src/win/music/quick.rs": "8a304f7fa3d7434adc8430711520d4819798d7cba764bfa178c43357aba9730e",
+    "rust/baseline/tools/manual_feedback_window.py": "f6467807503c9ff09130f9327645e1481162f9626d7cffd1a51557a025091f16",
+    ".github/workflows/pianino-compact-context.yml": "9657ebad51b3024a688b025a6f481abf57c6c0f41f499e77c9e24c7ae496ea00",
+    "rust/baseline/tools/test_manual_feedback_seek.py": "57523456b3c7dc8e2c9483102e859624fe00f8c5ade56245d31bd523fd97c642"
+  },
+  "windows_target_clippy": {
+    "status": "pass",
+    "exit_code": 0,
+    "target": "x86_64-pc-windows-msvc",
+    "with_test_targets": true,
+    "scope": "isolated base plus the two modified Rust/Python files, without unrelated ongoing Assist/Rehearsal changes",
+    "log": "windows-target-clippy.log",
+    "sha256": "efec66467fb2a3eb62c6474e41a6d0fe4d9b596eea2f5cc53d839935869b105b",
+    "native_execution": false
+  },
+  "rustfmt_changed_file": "pass",
+  "python_syntax": "pass",
+  "workflow_yaml_syntax": "pass",
+  "git_diff_check": "pass",
+  "new_regressions": {
+    "count": 5,
+    "compiled": true,
+    "executed_locally": false
+  },
+  "native_filtered_switch": "not_run",
+  "physical_acceptance": false,
+  "full_tz_accepted": false,
+  "seek_pointer_geometry": {
+    "status": "pass",
+    "tests": 3,
+    "synthetic_control_only": true,
+    "native_execution": false,
+    "ownership": "read-only current UIA tree plus actual PID HWND client bounds",
+    "input": "existing real mouse clicks and drag; no RangeValue action",
+    "purpose": "remove obsolete viewport midpoint after R2 sidebar inset without changing tolerances"
+  }
+}

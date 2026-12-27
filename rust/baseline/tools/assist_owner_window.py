@@ -63,7 +63,7 @@ class Proof(ReviewProof):
             source_files=source_binding(commit), files=[], strikes=[], cleanup_errors=[],
             fixture_clocked_output=True, **dict.fromkeys(FALSE_FLAGS, False))
 
-    def launch(self, label, *, assist_profile=None):
+    def launch(self, label, *, assist_profile=None, game_assist_profile=None):
         self.label, self.work = label, self.output / "work" / label
         self.practice = self.work / "Practice"
         music, records = self.work / "Music", self.practice / "Records"
@@ -88,6 +88,8 @@ class Proof(ReviewProof):
             PIANINO_CLIENT_FRAME=str(self.work / "submitted.bgra"))
         if assist_profile is not None:
             env["PIANINO_ASSIST_PROFILE"] = str(assist_profile)
+        if game_assist_profile is not None:
+            env["PIANINO_GAME_ASSIST_PROFILE"] = str(game_assist_profile)
         args = [str(self.exe), "--ci", "--extended-keys", "--layout", "studio", str(self.bank)]
         self.process = subprocess.Popen(args, cwd=self.exe.parent, env=env,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

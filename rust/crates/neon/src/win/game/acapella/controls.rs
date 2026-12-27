@@ -12,6 +12,7 @@ use crate::{
 use pianino_neon::acapella::{
     chord_hint::ChordHint,
     commands::{CommandState, CommandTicket, ControlPhase, REQUEST_MAX_AGE, UiCommand},
+    game_performance_live as assist,
     input::{
         InputBackend,
         windows::{Selection, WindowInput},
@@ -89,6 +90,7 @@ enum TransportUi {
     Vocal(UiHandle),
     Midi(notes::UiHandle),
     Manual(manual::UiHandle),
+    Assist(assist::UiHandle),
 }
 
 impl TransportUi {
@@ -97,6 +99,7 @@ impl TransportUi {
             Self::Vocal(h) => h.state(),
             Self::Midi(h) => h.state(),
             Self::Manual(h) => h.state(),
+            Self::Assist(h) => h.state(),
         }
     }
 
@@ -105,6 +108,7 @@ impl TransportUi {
             Self::Vocal(h) => h.request(ticket, command),
             Self::Midi(h) => h.request(ticket, command),
             Self::Manual(h) => h.request(ticket, command),
+            Self::Assist(h) => h.request(ticket, command),
         }
     }
 
@@ -113,6 +117,7 @@ impl TransportUi {
             Self::Vocal(h) => h.stopping(),
             Self::Midi(h) => h.stopping(),
             Self::Manual(h) => h.stopping(),
+            Self::Assist(h) => h.stopping(),
         }
     }
 
@@ -121,6 +126,7 @@ impl TransportUi {
             Self::Vocal(h) => h.stop(),
             Self::Midi(h) => h.stop(),
             Self::Manual(h) => h.stop(),
+            Self::Assist(h) => h.stop(),
         }
     }
 
@@ -129,6 +135,7 @@ impl TransportUi {
             Self::Vocal(h) => h.fail(reason),
             Self::Midi(h) => h.fail(reason),
             Self::Manual(h) => h.fail(reason),
+            Self::Assist(h) => h.fail(reason),
         }
     }
 }
@@ -143,7 +150,7 @@ struct State {
     controls: Option<CommandState>,
     geometry: Option<Geometry>,
     chord: Option<ChordHint>,
-    status: &'static str,
+    status: String,
     stopping: bool,
     pressed: Option<Press>,
     painted: Option<(CommandState, Geometry, u32)>,
@@ -212,7 +219,7 @@ impl State {
                     dc,
                     geometry,
                     controls,
-                    self.status,
+                    &self.status,
                     self.stopping,
                     self.chord.as_ref(),
                 );
@@ -450,7 +457,7 @@ fn create_popup() -> Result<Popup, String> {
     }
 }
 
-pub(super) struct Strip {
+pub(in crate::win) struct Strip {
     popup: Popup,
     state: Rc<RefCell<State>>,
     placement: Option<[i32; 4]>,
@@ -460,7 +467,11 @@ pub(super) struct Strip {
 impl Strip {
     /// Construct hidden before starting a worker. A missing control
     /// surface cannot leave an all-disabled profile armed without Start.
-    pub(super) fn new(target: &Selection, mapping: Mapping, mode: Mode) -> Result<Self, String> {
+    pub(in crate::win) fn new(
+        target: &Selection,
+        mapping: Mapping,
+        mode: Mode,
+    ) -> Result<Self, String> {
         let target = WindowInput::selected(target)?;
         let popup = create_popup()?;
         let state = Rc::new(RefCell::new(State {
@@ -473,7 +484,7 @@ impl Strip {
             controls: None,
             geometry: None,
             chord: None,
-            status: "Pianino · подготовка",
+            status: "Pianino · подготовка".into(),
             stopping: false,
             pressed: None,
             painted: None,
@@ -508,6 +519,53 @@ impl Strip {
         let mut state = self.state.borrow_mut();
         state.attached_at = Some(unsafe { GetTickCount() });
         state.handle = Some(TransportUi::Manual(handle));
+    }
+
+    pub(in crate::win) fn attach_assist(&mut self, handle: assist::UiHandle) {
+        let mut state = self.state.borrow_mut();
+        state.attached_at = Some(unsafe { GetTickCount() });
+        state.handle = Some(TransportUi::Assist(handle));
+    }
+
+    pub(in crate::win) fn sync_assist(
+        &mut self,
+        snapshot: &assist::Snapshot,
+        guide: &assist::guide::Guide,
+    ) -> Result<(), &'static str> {
+        let (controls, stopping, chord) = {
+            let state = self.state.borrow();
+            (
+                state.handle.as_ref().map(TransportUi::state),
+                state.handle.as_ref().is_some_and(TransportUi::stopping),
+                ChordHint::from_game(
+                    state.mapping,
+                    snapshot.phase == assist::Phase::Playing,
+                    guide.at(snapshot.progress.and_then(|p| p.musical_frame())),
+                )?,
+            )
+        };
+        let status = if stopping {
+            "Assist · завершаем и освобождаем клавиши".into()
+        } else if let Some(progress) = snapshot.progress {
+            let score = progress.score();
+            format!(
+                "{} очк. · Комбо {} · ×{}",
+                score.points,
+                score.combo,
+                pianino_assist::multiplier(score.combo)
+            )
+        } else if snapshot.phase == assist::Phase::AwaitingStart {
+            "Assist · сядьте за пианино и нажмите Старт".into()
+        } else {
+            "Assist · подготовка выбранной партии".into()
+        };
+        self.sync_surface(
+            snapshot.phase == assist::Phase::Closed,
+            controls,
+            stopping,
+            chord,
+            &status,
+        )
     }
 
     pub(super) fn sync(&mut self, snapshot: &Snapshot) -> Result<(), &'static str> {
@@ -631,7 +689,7 @@ impl Strip {
         controls: Option<CommandState>,
         stopping: bool,
         chord: Option<ChordHint>,
-        status: &'static str,
+        status: &str,
     ) -> Result<(), &'static str> {
         let hwnd = self.popup.hwnd;
         if state(hwnd).is_none() {
@@ -690,7 +748,7 @@ impl Strip {
             state.controls = controls;
             state.geometry = Some(geometry);
             state.chord = chord;
-            state.status = status;
+            state.status = status.into();
             state.stopping = stopping;
             changed
         };

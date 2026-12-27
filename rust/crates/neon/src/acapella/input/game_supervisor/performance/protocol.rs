@@ -3,10 +3,13 @@
 use super::*;
 use crate::acapella::{game_performance::Closed, scheduler::TimingStats};
 use pianino_assist::{Level, Results, Score};
-use pianino_preview::practice::ReviewOutcome;
+use pianino_preview::{
+    RATE,
+    practice::{MAX_REVIEW_PREROLL_FRAMES, ReviewOutcome},
+};
 use std::io::{Read, Write};
 
-const MAGIC: &[u8; 4] = b"G9F1";
+const MAGIC: &[u8; 4] = b"G9F2";
 const HEADER: usize = 16;
 const MAX_BODY: usize = 2048;
 const MAX_TEXT: usize = 512;
@@ -29,6 +32,8 @@ impl Binding {
             || summary.expected_attacks > summary.human_notes
             || !(2..=4 * pianino_midi::MAX_NOTES).contains(&summary.program_edges)
             || !matches!(summary.speed, 50 | 70 | 85 | 100)
+            || summary.source_duration_frames == 0
+            || summary.source_duration_frames > u64::from(RATE) * 4 * 3600
         {
             return Err(Error::Frame);
         }
@@ -58,6 +63,7 @@ impl Binding {
         ] {
             bytes.extend((count as u32).to_le_bytes());
         }
+        bytes.extend(self.summary.source_duration_frames.to_le_bytes());
     }
 
     fn decode(r: &mut Reader<'_>) -> Result<Self, Error> {
@@ -84,6 +90,7 @@ impl Binding {
                 accompaniment_notes: r.count()?,
                 expected_attacks: r.count()?,
                 program_edges: r.count()?,
+                source_duration_frames: r.long()?,
             },
         )
     }
@@ -155,6 +162,7 @@ impl Cause {
 pub struct Progress {
     identity: Identity,
     sequence: u64,
+    musical_frame: Option<i64>,
     score: Score,
 }
 impl Progress {
@@ -170,11 +178,23 @@ impl Progress {
     pub fn score(self) -> Score {
         self.score
     }
+    /// Last source position committed by the child scorer. The consumer
+    /// may display this observation, but must never extrapolate it using
+    /// its own wall clock. None means the child has not admitted a frame.
+    pub fn musical_frame(self) -> Option<i64> {
+        self.musical_frame
+    }
 
-    pub(super) fn new(binding: &Binding, sequence: u64, score: Score) -> Result<Self, Error> {
+    pub(super) fn new(
+        binding: &Binding,
+        sequence: u64,
+        musical_frame: Option<i64>,
+        score: Score,
+    ) -> Result<Self, Error> {
         let result = Self {
             identity: Identity::new(binding),
             sequence,
+            musical_frame,
             score,
         };
         result.check(binding)?;
@@ -184,24 +204,42 @@ impl Progress {
         if self.identity != Identity::new(binding) || self.sequence == 0 {
             return Err(Error::Identity);
         }
+        if let Some(frame) = self.musical_frame {
+            // The admitted profile allows at most 250ms timing correction,
+            // a 130ms grading window and a bounded release tail. A one-second
+            // envelope covers these tails without granting UI clock authority.
+            if (frame < 0 && frame.unsigned_abs() > MAX_REVIEW_PREROLL_FRAMES)
+                || (frame >= 0
+                    && frame as u64 > binding.summary.source_duration_frames + u64::from(RATE))
+            {
+                return Err(Error::Clock);
+            }
+        } else if self.score != Score::default() {
+            return Err(Error::Clock);
+        }
         valid_score(self.score, binding.summary.expected_attacks)
     }
     fn encode(self, bytes: &mut Vec<u8>) {
         self.identity.encode(bytes);
         bytes.extend(self.sequence.to_le_bytes());
+        bytes.extend(self.musical_frame.unwrap_or(i64::MIN).to_le_bytes());
         score_bytes(self.score, bytes);
     }
     fn decode(r: &mut Reader<'_>) -> Result<Self, Error> {
+        let identity = Identity::decode(r)?;
+        let sequence = r.long()?;
+        let frame = i64::from_le_bytes(r.take()?);
         Ok(Self {
-            identity: Identity::decode(r)?,
-            sequence: r.long()?,
+            identity,
+            sequence,
+            musical_frame: (frame != i64::MIN).then_some(frame),
             score: read_score(r)?,
         })
     }
 }
 
 /// A terminal observation, distinct from native FinalReceipt. Detailed
-/// review export remains unavailable in G9F1; summary results may never be
+/// review export remains unavailable in G9F2; summary results may never be
 /// promoted to a complete PNREVIEW journal or a fixed-local score record.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Finished {
@@ -278,7 +316,12 @@ impl Finished {
             .clone()
             .or_else(|| closed.take.error.as_ref().map(ToString::to_string));
         let result = Self {
-            progress: Progress::new(binding, sequence, closed.take.session.score())?,
+            progress: Progress::new(
+                binding,
+                sequence,
+                closed.take.session.committed_source_frame(),
+                closed.take.session.score(),
+            )?,
             epoch: closed.output.token().epoch(),
             cause,
             completed: closed.take.outcome == ReviewOutcome::Completed,
@@ -317,6 +360,10 @@ impl Finished {
                     || stats.processed != stats.total
                     || stats.delivered != stats.total
                     || stats.deadline_failed
+                    || self
+                        .progress
+                        .musical_frame()
+                        .is_none_or(|frame| frame < binding.summary.source_duration_frames as i64)
                     || self.progress.score.results.expected()
                         != binding.summary.expected_attacks as u64))
             || (!self.completed && self.cause == Cause::Completed)

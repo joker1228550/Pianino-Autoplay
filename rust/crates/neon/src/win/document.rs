@@ -7,7 +7,7 @@ use crate::notes::{
     writing::{Editor, Input},
 };
 use std::ffi::OsString;
-use std::os::windows::ffi::OsStringExt;
+use std::os::windows::ffi::{OsStrExt, OsStringExt};
 
 mod folder;
 mod loading;
@@ -65,6 +65,7 @@ pub(super) fn enable(hwnd: Handle) {
 #[derive(Clone, Copy)]
 enum Dialog {
     Skill,
+    Take,
     Cover,
     Vocal,
     LegacyPreview,
@@ -94,6 +95,21 @@ pub(super) fn pick_skill(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, Stri
         .filter(|p| p.is_dir())
         .and_then(|p| p.to_str().map(wide));
     pick_at(hwnd, Dialog::Skill, folder.as_deref())
+}
+
+pub(super) fn pick_take(hwnd: Handle, ci: bool, source: &Path) -> Result<Option<PathBuf>, String> {
+    if ci && std::env::var_os("PIANINO_REHEARSAL_NATIVE").is_none() {
+        // An isolated proof names its file explicitly. No input means Cancel;
+        // numbered neighbours are never an implicit choice in either route.
+        return Ok(std::env::var_os("PIANINO_REHEARSAL_TAKE_INPUT").map(PathBuf::from));
+    }
+    let folder = source.parent().filter(|path| path.is_dir()).map(|path| {
+        path.as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect::<Vec<_>>()
+    });
+    pick_at(hwnd, Dialog::Take, folder.as_deref())
 }
 
 pub(super) fn pick_vocal(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
@@ -246,6 +262,10 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
             wide("Профиль навыков Virtual Piano\0*.json\0"),
             wide("Выберите профиль навыков"),
         ),
+        Dialog::Take => (
+            wide("Сохранённые MIDI-дубли Pianino\0*.mid;*.midi\0"),
+            wide("Выберите сохранённый MIDI-дубль"),
+        ),
         Dialog::Cover => (
             wide("Обложки\0*.png;*.jpg;*.jpeg;*.bmp;*.gif\0"),
             wide("Выберите обложку"),
@@ -352,6 +372,7 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
     dialog.flags = 0x80000 | 0x02000000 | 0x800 | 8 | 4;
     let ok = match mode {
         Dialog::Skill
+        | Dialog::Take
         | Dialog::Open
         | Dialog::ImportZip
         | Dialog::Cover

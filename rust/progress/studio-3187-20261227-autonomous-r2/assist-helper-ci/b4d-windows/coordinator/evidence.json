@@ -1,0 +1,228 @@
+{
+  "schema": "pianino.game-performance.v1",
+  "source_commit": "b4d1791f47185d71c6c328f591522f4e6a4b4ab6",
+  "source_sha256": {
+    "rust\\crates\\neon\\src\\acapella\\game_performance\\native.rs": "b3db5e8931cc07dabf5c8476b5a951fd922acdf8f264f2be030b20362b87bdbf",
+    "rust\\crates\\neon\\src\\acapella\\game_performance\\native_tests.rs": "5270898a69a78adae08bed3f38d985290fd5d3e06f5dba2e03d8adc18be02b19",
+    "rust\\crates\\neon\\src\\acapella\\game_performance\\payload\\tests.rs": "582e7e6fbbb4fde30fa27503d83396fbb690f8e1afff6618bc822a47a3349767",
+    "rust\\crates\\neon\\src\\acapella\\game_performance\\payload.rs": "87a81657c2c58f58aa88444f88cb043341ec9802bda72c8856b7ec94cf43d18d",
+    "rust\\crates\\neon\\src\\acapella\\game_performance\\tests.rs": "1af18e8c2d53823f95d86da1fa09fa1a2c4147e771891a989102039c9e6e892b",
+    "rust\\crates\\neon\\src\\acapella\\game_performance.rs": "a682b24c89304abd766a6ffbb1d650d9630d3fbf54f90347b2403c1cecee364f",
+    "rust\\crates\\neon\\src\\acapella.rs": "76bf7ead5b3636294c24c25de31bc8a573bd8e002163134b175dcdf3ecfa0911",
+    ".github\\scripts\\game_performance.py": "89c975e21cb1b26274d469cf4ffd1fb930a2ad08fba8db44102ba0842567d645",
+    ".github\\workflows\\pianino-game-assist-supervisor.yml": "97d40f19049d5b87ec2152559190d3ab8d7da74d325d5e0383fcc7ce169c23d9"
+  },
+  "passed": true,
+  "native_executed": true,
+  "physical_input": false,
+  "physical_game": false,
+  "production_ui_launch": false,
+  "core_tests": [
+    "acapella::game_performance::tests::accompaniment_cannot_score_itself_or_replay_a_missed_human_note",
+    "acapella::game_performance::tests::cancelled_take_retains_negative_review_before_session_cancellation",
+    "acapella::game_performance::tests::document_change_stops_before_any_further_output",
+    "acapella::game_performance::tests::explicit_future_start_scores_negative_input_without_dispatching_early",
+    "acapella::game_performance::tests::failed_clean_commit_keeps_completed_music_separate_from_accepted_history",
+    "acapella::game_performance::tests::late_accepted_edge_keeps_its_output_obligation_and_never_sends_a_catchup_burst",
+    "acapella::game_performance::tests::lost_delivery_ack_is_not_a_success_and_cleanup_uses_the_same_real_ledger",
+    "acapella::game_performance::tests::lost_native_capture_never_claims_a_clean_release_of_unknown_keys",
+    "acapella::game_performance::tests::preparation_freezes_only_program_events_and_preserves_the_original_on_refusal",
+    "acapella::game_performance::tests::scoring_grace_after_the_last_human_attack_blocks_premature_normal_close",
+    "acapella::game_performance::tests::shifted_program_uses_frozen_edges_and_releases_shift_before_completion",
+    "acapella::game_performance::tests::source_and_dispatch_clock_reversal_is_terminal_and_does_not_retry"
+  ],
+  "payload_tests": [
+    "acapella::game_performance::payload::tests::bounded_reader_consumes_one_payload_and_refuses_truncation_or_oversized_admission",
+    "acapella::game_performance::payload::tests::capture_rejects_adaptive_used_or_cancelled_takes_before_a_replacement_can_be_admitted",
+    "acapella::game_performance::payload::tests::decoded_payload_rejects_changed_source_mapping_ownership_and_settings_even_with_a_new_digest",
+    "acapella::game_performance::payload::tests::payload_binds_document_timing_display_and_source_without_mutating_the_retained_take",
+    "acapella::game_performance::payload::tests::payload_keeps_applied_project_edits_controls_unisons_and_percussion_projection",
+    "acapella::game_performance::payload::tests::payload_preserves_measured_profile_without_inventing_calibration_or_replanning",
+    "acapella::game_performance::payload::tests::payload_restores_exact_fixed_assignment_clock_and_pending_timing_at_every_speed"
+  ],
+  "native_tests": [
+    "acapella::game_performance::native_tests::native_fixed_game_performance_completes_cancels_and_rejects_focus_loss"
+  ],
+  "native_cases": {
+    "normal": {
+      "receipt": {
+        "schema": "pianino.game-performance-native.v1",
+        "child_pid": 1080,
+        "completed": true,
+        "program_clean": true,
+        "lease_clean": true,
+        "output_possible": 0,
+        "scheduler_total": 16,
+        "scheduler_delivered": 16,
+        "scheduler_skipped": 0,
+        "scheduler_restored": 0,
+        "deadline_failed": false,
+        "score_hits": 0,
+        "score_miss": 1,
+        "failure": false,
+        "physical_input": false,
+        "physical_game": false,
+        "production_ui_launch": false
+      },
+      "receiver_pid": 1236,
+      "native_edges": [
+        [
+          2,
+          1
+        ],
+        [
+          20,
+          1
+        ],
+        [
+          20,
+          0
+        ],
+        [
+          20,
+          1
+        ],
+        [
+          20,
+          0
+        ],
+        [
+          20,
+          1
+        ],
+        [
+          20,
+          0
+        ],
+        [
+          20,
+          1
+        ],
+        [
+          20,
+          0
+        ],
+        [
+          20,
+          1
+        ],
+        [
+          20,
+          0
+        ],
+        [
+          20,
+          1
+        ],
+        [
+          20,
+          0
+        ],
+        [
+          20,
+          1
+        ],
+        [
+          20,
+          0
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "receiver_held_before_fixture_teardown": 0
+    },
+    "cancel": {
+      "receipt": {
+        "schema": "pianino.game-performance-native.v1",
+        "child_pid": 3644,
+        "completed": false,
+        "program_clean": true,
+        "lease_clean": true,
+        "output_possible": 0,
+        "scheduler_total": 16,
+        "scheduler_delivered": 1,
+        "scheduler_skipped": 0,
+        "scheduler_restored": 0,
+        "deadline_failed": false,
+        "score_hits": 0,
+        "score_miss": 0,
+        "failure": false,
+        "physical_input": false,
+        "physical_game": false,
+        "production_ui_launch": false
+      },
+      "receiver_pid": 1236,
+      "native_edges": [
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "receiver_held_before_fixture_teardown": 0
+    },
+    "focus-loss": {
+      "receipt": {
+        "schema": "pianino.game-performance-native.v1",
+        "child_pid": 7944,
+        "completed": false,
+        "program_clean": false,
+        "lease_clean": false,
+        "output_possible": 4,
+        "scheduler_total": 16,
+        "scheduler_delivered": 1,
+        "scheduler_skipped": 0,
+        "scheduler_restored": 0,
+        "deadline_failed": false,
+        "score_hits": 0,
+        "score_miss": 0,
+        "failure": true,
+        "physical_input": false,
+        "physical_game": false,
+        "production_ui_launch": false
+      },
+      "receiver_pid": 1236,
+      "native_edges": [
+        [
+          2,
+          1
+        ]
+      ],
+      "receiver_held_before_fixture_teardown": 4
+    }
+  },
+  "files_sha256": {
+    "core.log": "a55c5a93c6abfaab5f64be6a960940abf5c20e8478d56a5b2e4bce1801697f7c",
+    "native\\cancel\\armed": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "native\\cancel\\cancel": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "native\\cancel\\profile\\active-session.p09": "1036ff311f628036f4854968d30ce5b7fbca7b85f48b3329a4569e1e558f4c35",
+    "native\\cancel\\received.txt": "751ca864d30ab96bd6179e1b21198aea4c5c6cd5e221aaaf07c650b6d547ad52",
+    "native\\cancel\\receiver-pid.txt": "7b0838c2af7e6b1f3fe5a49c32dd459d997a931cee349ca6869f3c17cc838394",
+    "native\\cancel\\result.json": "9accb82cfbdd2f43abe2b4a71d80ba74c00636f16729ea639c2e09e1f4bd5c6c",
+    "native\\cancel\\stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native\\cancel\\stdout.log": "f5ca1c3ea910b2deef14fb5294a6599315bf9a7b82a370a3b5402b7da3c7b486",
+    "native\\focus-loss\\armed": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "native\\focus-loss\\cancel": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "native\\focus-loss\\profile\\active-session.p09": "7d6e22fd1d01c47c7bbfb0dec0ee3129d5a8e4e977ce332a71ce6dfa64e41fd4",
+    "native\\focus-loss\\received.txt": "c1fdcbe17b7a6e6307b533e4dc755d3ff0864f25760d5faee8185c8978b3bdce",
+    "native\\focus-loss\\receiver-pid.txt": "7b0838c2af7e6b1f3fe5a49c32dd459d997a931cee349ca6869f3c17cc838394",
+    "native\\focus-loss\\result.json": "2b81ff9dc38d5cc13c3510b2dfb063772b18e25400483143dcf7036d11eab165",
+    "native\\focus-loss\\stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native\\focus-loss\\stdout.log": "c5f8e4d7550498b7598b2f5ebc5b5615c1d8e7ae677fd4fedeff9473a36a2d24",
+    "native\\normal\\armed": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "native\\normal\\cancel": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+    "native\\normal\\profile\\active-session.p09": "1036ff311f628036f4854968d30ce5b7fbca7b85f48b3329a4569e1e558f4c35",
+    "native\\normal\\received.txt": "1b629d50e185820489d409e92547cdd7dc997f160b3b005b114e41df5d275bef",
+    "native\\normal\\receiver-pid.txt": "7b0838c2af7e6b1f3fe5a49c32dd459d997a931cee349ca6869f3c17cc838394",
+    "native\\normal\\result.json": "f73a2d9f63d4f0a430de0c6382658501cba7812132751d9fb171a52ee0a82234",
+    "native\\normal\\stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native\\normal\\stdout.log": "563a7b3ce4387002dc4002855f54e5acb0d623ab330fdae7af71af9f1120bcf7",
+    "native.log": "af7ee3060e40cfe5bb83e76505d98d898bc87753c339941ac7a80b4ced38bb88",
+    "payload.log": "81790a0203c8782777a298486e4939432c26640b9464851451526ede024d58e3"
+  }
+}

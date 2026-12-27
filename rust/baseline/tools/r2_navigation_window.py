@@ -196,7 +196,7 @@ class Proof(OwnerProof):
         self.invoke("game.back", "return from game preparation")
         game = self.until("game selection retained", lambda nodes: "studio.mode.manual" in nodes)
         require(game["studio.place.game"]["selected"]
-                and not game["studio.mode.assisted"]["enabled"], "unsupported game Assist offered")
+                and game["studio.mode.assisted"]["enabled"], "ordinary fixed Game Assist is unavailable")
         self.invoke("studio.mode.manual", "manual game preparation")
         self.until("game manual", lambda nodes: nodes.get("p09.mode-manual", {}).get("name", "").startswith("✓"))
         self.idle("manual game destination")

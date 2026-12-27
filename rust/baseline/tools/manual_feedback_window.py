@@ -5,6 +5,8 @@ Only fixture files, the application's owned window, and clocked local output.
 The resulting frames are not proof of physical display DPI or in-game input.
 """
 import argparse
+import ctypes as C
+from ctypes import wintypes as W
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -24,6 +26,30 @@ LONG_MIDI = midi(
 )
 
 
+def seek_points(nodes, client_bounds):
+    """Physical input positions within the observed 96-DPI seek control."""
+    root, item = nodes["pianino.studio"], nodes.get("studio.seek", {})
+    require(root.get("enabled") is True and root.get("offscreen") is False
+            and root["bounds"] == client_bounds,
+            "seek UIA root differs from its owned physical client")
+    require(item.get("enabled") is True and item.get("offscreen") is False
+            and item.get("focusable") is True and item.get("control_type") == 50015
+            and item.get("parent") == "pianino.studio" and 10003 in item.get("patterns", [])
+            and item.get("range_readonly") is False,
+            "seek is not a current visible enabled range")
+    left, top, width, height = client_bounds
+    x, y, w, h = item["bounds"]
+    require(all(float(value).is_integer() for value in (x, y, w, h))
+            and w > 16 and h == 29 and left <= x < x + w <= left + width
+            and top <= y < y + h <= top + height,
+            "seek bounds escaped the 96-DPI owned client")
+    # The accessible hit area includes eight pixels beyond each rail end.
+    # Keep pointer/drag delivery; reading UIA must never perform the seek.
+    start, span = int(x - left + 8), int(w - 16)
+    return {name: [start + span // denominator, int(y - top + 14)]
+            for name, denominator in (("half", 2), ("quarter", 4), ("eighth", 8))}
+
+
 class Proof(Desktop):
     def __init__(self, exe, bank, score, output, commit, archive_digest):
         self.exe, self.bank, self.midi = exe, bank, score
@@ -40,6 +66,54 @@ class Proof(Desktop):
 
     def performance_metric(self, key):
         return self.ui.message(self.hwnd, 0x8153, key)
+
+    def prepare_seek_points(self):
+        from accessibility_receipt import tree
+        from accessibility_window import Client
+        from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
+
+        folder = self.output / "seek-pointer"
+        folder.mkdir()
+        evidence = dict(schema="pianino.manual-seek-pointer.preparation.v1", commands=[],
+                        pid=self.process.pid, hwnd=int(self.hwnd), input_sent=False)
+        self.evidence["seek_pointer"] = evidence
+        to_screen = self.ui.user.ClientToScreen
+        to_screen.argtypes, to_screen.restype = (W.HWND, C.POINTER(W.POINT)), W.BOOL
+
+        def owned_bounds():
+            rect, origin = W.RECT(), W.POINT()
+            require(self.ui.find(self.process, MAIN_CLASS) == [self.hwnd]
+                    and self.ui.visible(self.hwnd) and self.ui.enabled(self.hwnd)
+                    and self.ui.get_dpi(self.hwnd) == 96
+                    and self.ui.get_client(self.hwnd, C.byref(rect))
+                    and to_screen(self.hwnd, C.byref(origin))
+                    and (rect.right, rect.bottom) == self.size,
+                    "seek preparation lost its owned visible 96-DPI window")
+            return [origin.x, origin.y, rect.right, rect.bottom]
+
+        owned_bounds()
+        client = Client(folder, evidence, startup_timeout=30)
+        try:
+            client.call("bind seek", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
+            for attempt in range(SNAPSHOT_ATTEMPTS):
+                bounds = owned_bounds()
+                response = client.call(f"seek bounds {attempt}", "snapshot", allow_error=True)
+                if snapshot_reply(response):
+                    nodes = tree(response["result"], self.process.pid)
+                    if "studio.seek" in nodes:
+                        evidence.update(points=seek_points(nodes, bounds), client_bounds=bounds,
+                                        snapshot=response["result"], dpi=96)
+                        break
+                time.sleep(.025)
+            else:
+                raise ValueError("seek range was not published in a bounded native read")
+            client.finish()
+            require(owned_bounds() == bounds, "seek client moved during pointer preparation")
+            evidence["passed"] = True
+            return evidence["points"]
+        finally:
+            if client.process is not None and client.process.poll() is None:
+                client.cleanup()
 
     def expect_performance(self, key, value, label):
         self.wait(lambda: self.performance_metric(key) == value, label)
@@ -101,6 +175,77 @@ class Proof(Desktop):
                 "dismissal leaked a click to the transport")
         self.evidence["observations"].append(dict(step="compact menu keyboard and click isolation"))
         self.confirm_compact_uia(work, expected, other)
+        self.confirm_filtered_switch(work, expected, other)
+
+    def confirm_filtered_switch(self, work, expected, other):
+        """The actual deferred switch must keep the accepted list context."""
+        from accessibility_window import Client
+        folder = self.output / "compact-filtered-switch"
+        folder.mkdir()
+        evidence = dict(schema="pianino.compact-filtered-switch.native.v1", commands=[],
+                        selected_song=expected, original_song=other, observations=[])
+        self.evidence["compact_filtered_switch"] = evidence
+        client = Client(folder, evidence, startup_timeout=30)
+        library = work / "Music/music.pnlib"
+        before = library.read_bytes()
+        w, h = self.size
+        x = w - 32 - (210 if w < 1050 else 242) + 36
+        y = (199 if h < 680 else 220) + 72
+
+        def filtered(label, current):
+            require(self.metric(791) == 1 and self.metric(794, 0) == expected
+                    and self.metric(792) == expected and self.metric(286) == current,
+                    label + " changed the search, selected identity or document")
+            require(library.read_bytes() == before, label + " changed the library index")
+            evidence["observations"].append(dict(stage=label, rows=1, selected=expected,
+                                                 document=current))
+
+        try:
+            client.call("bind", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
+            client.call("menu", "invoke", id="studio.compact.more")
+            self.wait(lambda: self.metric(797) == 1, "filtered switch menu")
+            client.call("search", "invoke", id="studio.compact.search")
+            self.wait(lambda: self.metric(795) == 1, "filtered switch search editor")
+            client.call("filter A", "set-value", id="studio.compact.editor.value", text="A")
+            self.wait(lambda: self.metric(791) == 1 and self.metric(794, 0) == expected,
+                      "filtered switch exact A row")
+            client.call("accept search", "invoke", id="studio.compact.editor.accept")
+            self.wait(lambda: self.metric(795) == 0, "filtered switch accepted search")
+            filtered("accepted search", other)
+            self.key(0x71)
+            self.wait(lambda: self.metric(979) == 2, "B playing before filtered switch")
+            cancelled = self.metric(693)
+            self.double_click(x, y)
+            self.wait(lambda: self.metric(691, 1) == 1, "filtered A held after actual decode")
+            filtered("deferred switch reaches decode", other)
+            self.key(27)
+            self.wait(lambda: self.metric(693) == cancelled + 1 and not self.metric(690)
+                      and not self.metric(691), "cancelled filtered decode drains")
+            filtered("cancelled decode", other)
+            self.key(0x71)
+            self.wait(lambda: self.metric(979) == 2, "B restarts before filtered retry")
+            self.double_click(x, y)
+            self.release_fixture_load(expected)
+            self.wait(lambda: self.metric(286) == expected and not self.metric(690),
+                      "filtered retry publishes exact A")
+            filtered("completed deferred switch", expected)
+            require(self.metric(979) == 0, "filtered switch started playback without Start")
+            self.capture("compact-filtered-switch")
+            self.key(27)
+            self.wait(lambda: self.metric(791) == 2, "idle Escape explicitly clears filter")
+            self.double_click(x, y + 26)
+            self.release_fixture_load(other)
+            self.wait(lambda: self.metric(286) == other and not self.metric(690),
+                      "restore B after filtered switch proof")
+            self.click(x, y)
+            require(self.metric(792) == expected and library.read_bytes() == before,
+                    "filtered switch restore changed selection or library")
+            evidence["library_sha256"] = sha256(before).hexdigest()
+            evidence["passed"] = True
+            client.finish()
+        finally:
+            if client.process is not None and client.process.poll() is None:
+                client.cleanup()
 
     def confirm_compact_uia(self, work, expected, other):
         from accessibility_window import Client
@@ -380,7 +525,8 @@ class Proof(Desktop):
         w, h = self.size
         duration = self.metric(316)
         require(duration > 441000, "fixture is too short for controlled playback")
-        self.click(w // 2, h - 117)
+        seek = self.prepare_seek_points()
+        self.click(*seek["half"])
         self.assert_position("ready seek", duration // 2, 0)
         self.key(0x27)
         self.assert_position("keyboard seek", duration // 2 + 5 * 44100, 0)
@@ -390,7 +536,7 @@ class Proof(Desktop):
         self.assert_position("Home seek", 0, 0)
         self.key(0x23)
         self.assert_position("End seek", duration - 1, 0)
-        self.click(w // 2, h - 117)
+        self.click(*seek["half"])
         self.assert_position("restore middle seek", duration // 2, 0)
         self.capture("ready-seek")
         self.key(0x71)
@@ -398,7 +544,7 @@ class Proof(Desktop):
                   "play advances from cue")
         self.key(0x72)
         self.wait(lambda: self.metric(979) == 3, "paused before seek")
-        self.drag(w // 2, 100 + (w - 200) // 4, h - 117)
+        self.drag(seek["half"][0], seek["quarter"][0], seek["half"][1])
         cursor = self.assert_position("paused seek", duration // 4, 3)
         time.sleep(0.35)
         require(self.metric(979) == 3 and self.metric(0) == cursor,
@@ -406,7 +552,7 @@ class Proof(Desktop):
         self.key(0x72)
         self.wait(lambda: self.metric(979) == 2 and self.metric(0) > cursor + 3000,
                   "resume advances from the paused cue")
-        self.click(100 + (w - 200) // 8, h - 117)
+        self.click(*seek["eighth"])
         self.wait(lambda: self.metric(979) == 2 and duration // 9 < self.metric(0) < duration // 6,
                   "playing seek replaces the old position")
         self.key(0x73)

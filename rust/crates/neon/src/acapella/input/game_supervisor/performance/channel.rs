@@ -50,6 +50,12 @@ impl Channel {
             return Err(Error::Sequence);
         }
         if let Some(prior) = self.progress {
+            if prior
+                .musical_frame()
+                .is_some_and(|frame| value.musical_frame().is_none_or(|next| next < frame))
+            {
+                return Err(Error::Clock);
+            }
             let old = prior.score();
             let next = value.score();
             let a = old.results;

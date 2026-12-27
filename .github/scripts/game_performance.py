@@ -101,8 +101,12 @@ def main():
         with (output / filename).open("wb") as stream:
             result = subprocess.run(command, cwd=ROOT / "rust", stdout=stream, stderr=subprocess.STDOUT,
                                     env=env, timeout=600)
-        require(result.returncode == 0, f"coordinator command failed: {filename}")
         text = (output / filename).read_text(encoding="utf-8", errors="strict")
+        if result.returncode:
+            print("\n".join(text.splitlines()[-60:]), flush=True)
+            for retained in sorted((output / "native").rglob("poll-observation.txt")):
+                print(f"{retained.relative_to(output)}:\n{retained.read_text(encoding='utf-8')}", flush=True)
+        require(result.returncode == 0, f"coordinator command failed: {filename}")
         passed = re.findall(r"^test (acapella::game_performance::\S+) \.\.\. ok$", text, re.M)
         require(len(passed) == expected and len(set(passed)) == expected, "wrong exact test set")
         require(f"test result: ok. {expected} passed; 0 failed; 0 ignored;" in text, "nonpassing coordinator test summary")

@@ -313,7 +313,12 @@ fn run(mut native: Native, binding: &Binding, controls: &Controls, outbox: &mut 
             let Some(next) = sequence.checked_add(1) else {
                 break Cause::Protocol;
             };
-            let progress = match Progress::new(binding, next, native.session().score()) {
+            let progress = match Progress::new(
+                binding,
+                next,
+                native.session().committed_source_frame(),
+                native.session().score(),
+            ) {
                 Ok(value) => value,
                 Err(_) => break Cause::Protocol,
             };

@@ -449,7 +449,7 @@ function Test-P09Isolated {
         # Configure through actual controls in the private profile. The
         # appended group remains reachable at both full and minimum size.
         Set-PianinoClientSize 1280 720
-        $window.ClickSync(900,117)
+        Click-PianinoStudioAction 'studio.controls'
         Wait-P09Metric 'P09 shortcut editor opened' 120 1 -Library
         Wait-P09Metric 'P09 all shortcut actions present' 127 73 -Library
         # Select P09 by its stable group index, independent of later groups.

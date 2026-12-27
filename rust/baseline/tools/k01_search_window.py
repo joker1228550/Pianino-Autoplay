@@ -29,11 +29,15 @@ SOURCE_FILES = (
     "rust/crates/neon/src/win/accessibility/scene.rs", "rust/crates/neon/src/win/accessibility/actions.rs",
     "rust/crates/neon/src/win/studio_mode.rs", "rust/crates/neon/src/win/lesson.rs",
     "rust/crates/neon/src/win/assist_settings.rs", "rust/crates/neon/src/win/manual.rs",
+    "rust/crates/neon/src/win/practice_history.rs", "rust/crates/neon/src/win/practice_history/reader.rs",
+    "rust/crates/neon/src/win/practice_history/ui.rs", "rust/crates/neon/src/win/rehearsal.rs",
+    "rust/crates/neon/src/win/accessibility/rehearsal.rs", "rust/crates/neon/src/canvas/rehearsal.rs",
     "rust/crates/neon/src/training/entry.rs", "rust/crates/neon/src/win/source.rs",
     "rust/baseline/tools/k01_search_window.py", "rust/baseline/tools/learning_entry_window.py",
     "rust/baseline/tools/studio_owner_workflow_window.py", "rust/baseline/tools/desktop_settings_window.py",
     "rust/baseline/tools/accessibility_window.py", "rust/baseline/tools/accessibility_client.cs",
     "rust/baseline/tools/help_window.py", "rust/baseline/tools/help_receipt.py",
+    "rust/baseline/tools/practice_history_window.py",
     "rust/baseline/tools/browser_window.py", "rust/baseline/tools/recognition_window.py",
     "rust/baseline/tools/attempt_review_receipt.py", ".github/workflows/pianino-k01-search.yml",
 )
@@ -109,6 +113,31 @@ class Proof(LearningProof):
         self.wait(lambda: not self.ui.find(self.process, PANEL_CLASS), step + " retired", 20)
         self.call(step + " bind Studio", "bind", pid=self.process.pid, hwnd=int(self.hwnd))
         self.assist_native = False
+
+    def history_from_search(self, step, source):
+        from practice_history_window import (HistoryPanel, Proof as HistoryProof,
+                                             PANEL_CLASS as HISTORY_CLASS)
+        self.query(step, "история и прогресс", "controls.open-practice-history")
+        self.invoke("controls.open-practice-history", step + " explicit navigation")
+        self.wait(lambda: len(self.ui.find(self.process, HISTORY_CLASS)) == 1, step + " actual window", 20)
+        hwnd = self.ui.find(self.process, HISTORY_CLASS)[0]
+        panel = HistoryPanel(self.process, hwnd, self.hwnd)
+        panel.geometry()
+        self.call(step + " bind", "bind-native-settings", pid=self.process.pid, hwnd=int(hwnd))
+        self.history_native = True
+        self.wait(lambda: self.ui.message(hwnd, 0x81e9, 0) == 0, step + " loaded", 20)
+        rows = HistoryProof.read(self, step + " actual controls")
+        require(rows["1014"]["enabled"] and not rows["1013"]["enabled"],
+                "search history invented an exercise from an empty store")
+        self.quiet(step + " source and transport retained", source=source)
+        self.evidence["captures"].append(panel.capture(self.output / (step + ".png")))
+        self.invoke("1014", step + " close")
+        self.wait(lambda: not self.ui.find(self.process, HISTORY_CLASS) and self.ui.enabled(self.hwnd),
+                  step + " owner restored", 20)
+        self.call(step + " bind source", "bind", pid=self.process.pid, hwnd=int(self.hwnd))
+        self.history_native = False
+        self.quiet(step + " return retained", source=source)
+        require(self.bindings() == self.original_bindings, "history search changed live bindings")
 
     def run(self):
         self.evidence.update(schema="pianino.k01-search.native.v1",
@@ -210,6 +239,20 @@ class Proof(LearningProof):
         self.until("outer searched setup", lambda n: "lesson.command.13" in n and self.review(0) == 0)
         self.back_to_source("return from searched saved list", source)
 
+        self.history_from_search("searched-history", source)
+        self.until("history returned to original Studio", lambda n: "studio.seek" in n)
+        self.query("MIDI rehearsal route", "запись дубля", "controls.open-rehearsal")
+        self.invoke("controls.open-rehearsal", "open actual MIDI input choices")
+        self.until("actual unarmed rehearsal", lambda n: "rehearsal.open" in n and "rehearsal.back" in n)
+        require(self.ui.message(self.hwnd, 0x8153, 60) == 1
+                and self.ui.message(self.hwnd, 0x8153, 69) == 0,
+                "search rehearsal started recording or comparison")
+        self.quiet("rehearsal route retained source and cue", source=source)
+        self.capture("searched-rehearsal.png")
+        self.invoke("rehearsal.back", "leave searched MIDI setup")
+        self.until("MIDI setup returned to source", lambda n: "studio.seek" in n)
+        self.quiet("MIDI setup return retained source", source=source)
+
         self.query("manual route", "ручной режим", "controls.open-manual")
         self.invoke("controls.open-manual", "open actual manual page")
         self.until("actual manual page", lambda n: "manual.back" in n and self.metric(140) == 0)
@@ -286,6 +329,11 @@ class Proof(LearningProof):
         source = self.source_snapshot()
         self.refused("missing source", "учить фрагмент", "controls.open-fragment", "Сначала откройте композицию", source)
         self.capture("missing-source-refusal.png")
+        self.query("missing MIDI source", "запись дубля", "controls.open-rehearsal")
+        self.refused("missing MIDI source", "запись дубля", "controls.open-rehearsal",
+                     "Сначала откройте композицию", source)
+        self.history_from_search("home-searched-history", source)
+        self.until("history returned to empty Home", lambda n: "home.music" in n and self.metric(315) == 1)
         self.close()
         self.evidence["passed"] = True
 

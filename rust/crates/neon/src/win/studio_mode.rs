@@ -64,12 +64,18 @@ pub fn enabled(app: &App, action: Action) -> bool {
     }
     match action {
         Action::Mode(Mode::Assisted) => {
-            app.studio.place == Place::Computer && game::assist_available(app)
+            if app.studio.place == Place::Game {
+                assist_settings::available(app)
+            } else {
+                game::assist_available(app)
+            }
         }
         Action::Mode(Mode::Automatic | Mode::Manual) => {
             !app.book.dirty() && app.game.active.is_none()
         }
-        Action::Place(Place::Game) => mode(app) != Mode::Assisted && !app.book.dirty(),
+        Action::Place(Place::Game) => {
+            !app.book.dirty() && (mode(app) != Mode::Assisted || assist_settings::available(app))
+        }
         Action::Sound => sound::review_allows_sound(app.practice.as_ref()),
         _ => true,
     }
@@ -91,10 +97,21 @@ pub fn focus_action(focus: Option<usize>) -> Option<Action> {
 
 fn game_setup(hwnd: Handle, app: &mut App, mode: Mode) {
     if mode == Mode::Assisted {
-        app.hud_error = Some(
-            "Персональный полуавтомат в игре ещё недоступен. Для Assist выберите «На ПК».".into(),
-        );
+        let before = (app.studio.place, app.studio.game_mode);
+        app.studio.place = Place::Game;
+        app.studio.game_mode = Mode::Assisted;
+        app.studio.pending_game = None;
+        if let Err(error) = assist_settings::open(hwnd, app) {
+            (app.studio.place, app.studio.game_mode) = before;
+            app.hud_error = Some(error);
+        }
         return;
+    }
+    if app.practice.is_some() {
+        game::toggle_assist(hwnd, app);
+        if app.practice.is_some() {
+            return;
+        }
     }
     app.studio.place = Place::Game;
     app.studio.game_mode = mode;
@@ -150,6 +167,12 @@ pub fn command(hwnd: Handle, app: &mut App, action: Action) {
                 app.studio.place = previous;
                 app.hud_error = Some(error.into());
             }
+            if requested == Mode::Assisted
+                && app.practice.is_none()
+                && let Err(error) = assist_settings::open(hwnd, app)
+            {
+                app.hud_error = Some(error);
+            }
         }
         Action::Place(Place::Game) => game_setup(hwnd, app, mode(app)),
         Action::Learning => open_learning(hwnd, app),
@@ -200,7 +223,7 @@ pub fn learn_enabled(app: &App, index: usize) -> bool {
                     .as_ref()
                     .is_some_and(Training::completed_review_available)
         }
-        5 => !app.book.is_home(),
+        5 => rehearsal::available(app),
         6 | 7 => true,
         _ => false,
     }

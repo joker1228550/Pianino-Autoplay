@@ -573,18 +573,22 @@ public static class PianinoUiaClient
         }
     }
 
-    // Select only a real item of the three native Assist comboboxes. The
+    // Select only a real item of the native Assist comboboxes. The
     // normal system patterns perform the interaction; no application state or
     // CB_SETCURSEL/WM_COMMAND shortcut is used. Retain actual selected names.
     // https://learn.microsoft.com/en-us/dotnet/framework/ui-automation/ui-automation-support-for-the-combobox-control-type
     static object SelectAssistIndex(AutomationElement element, string id, double number)
     {
+        bool gameTarget = id == "1009";
         if (!nativeSettings || root.Current.ClassName != "Pianino.Neon.Assist.Settings" ||
-            (id != "1001" && id != "1002" && id != "1003") ||
+            (id != "1001" && id != "1002" && id != "1003" && !gameTarget) ||
             element.Current.ProcessId != process || element.Current.ControlType != ControlType.ComboBox)
             throw new InvalidOperationException("The owned element is not an Assist choice.");
+        if (gameTarget && Find("201").Current.Name != "Assist · В игре")
+            throw new InvalidOperationException("The target list is not an ordinary Game Assist panel.");
+        int limit = gameTarget ? 65 : 6;
         if (Double.IsNaN(number) || Double.IsInfinity(number) || number != Math.Floor(number) ||
-            number < 0 || number > 5)
+            number < 0 || number >= limit)
             throw new ArgumentOutOfRangeException("number");
         if (!element.Current.IsEnabled) throw new ElementNotEnabledException();
         var selection = (SelectionPattern)element.GetCurrentPattern(SelectionPattern.Pattern);
@@ -595,7 +599,7 @@ public static class PianinoUiaClient
         {
             AutomationElementCollection items = element.FindAll(TreeScope.Descendants,
                 new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem));
-            if (items.Count < 1 || items.Count > 6 || number >= items.Count)
+            if (items.Count < 1 || items.Count > limit || number >= items.Count)
                 throw new InvalidOperationException("Assist choice item count or index differs.");
             string[] names = new string[items.Count];
             for (int i = 0; i < items.Count; ++i)

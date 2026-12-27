@@ -92,6 +92,34 @@ fn sound_permission(panel: &sound::Panel, key: usize, revision: u64, operation: 
         _ => ffi::NOT_SUPPORTED,
     }
 }
+fn rehearsal_permission(
+    hwnd: Handle,
+    app: &App,
+    key: usize,
+    revision: u64,
+    operation: &Operation,
+) -> i32 {
+    if app.midi.step == 0 || app.midi.accessibility_revision() != revision {
+        return ffi::UNAVAILABLE;
+    }
+    let Some((_, _, _, enabled)) = app_layout(hwnd, app)
+        .accessible_rehearsal(app)
+        .into_iter()
+        .find(|(command, _, _, _)| *command == key)
+    else {
+        return ffi::UNAVAILABLE;
+    };
+    if !enabled {
+        return ffi::NOT_ENABLED;
+    }
+    let toggle = matches!(key, 0x44 | 0x50);
+    match operation {
+        Operation::Focus => ffi::OK,
+        Operation::Toggle if toggle => ffi::OK,
+        Operation::Invoke if !toggle => ffi::OK,
+        _ => ffi::NOT_SUPPORTED,
+    }
+}
 fn lesson_owner_permission(
     panel: Option<&crate::training::reviews::Panel>,
     owner: u64,
@@ -287,6 +315,13 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
                 return guard;
             }
             sound::command(hwnd, app, *key);
+        }
+        (Command::Rehearsal { key, revision }, operation) => {
+            let guard = rehearsal_permission(hwnd, app, *key, *revision, operation);
+            if guard != ffi::OK {
+                return guard;
+            }
+            rehearsal::command(hwnd, app, *key);
         }
         (Command::Editor(command), operation) => {
             let result = scene::selection_tracks::execute(hwnd, app, command, operation);
@@ -783,6 +818,14 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
             } else {
                 app.sound.focus = *key;
             }
+        }
+        Command::Rehearsal { key, revision } => {
+            let guard = rehearsal_permission(hwnd, app, *key, *revision, &Operation::Focus);
+            if guard != ffi::OK {
+                return guard;
+            }
+            app.midi.focus = Some(*key);
+            app.focus = None;
         }
         Command::Editor(command) => return scene::selection_tracks::focus(&mut app.book, command),
         Command::Lesson {

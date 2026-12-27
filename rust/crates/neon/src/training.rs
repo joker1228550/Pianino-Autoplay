@@ -769,27 +769,26 @@ impl Training {
             return Err("Сначала вернитесь к сохранённому разбору");
         }
         setup::compatible_skill(layout, self.skill.as_ref())?;
-        let mut session = setup::adaptive_session(
-            &self.song,
-            setup::Choice::current(self).name(),
-            speed,
-            layout,
-            self.skill.as_ref(),
-        )?;
-        if layout == keys::Mapping::Virtual {
-            let mut notes = crate::virtual_score::voices(&self.song, self.sheet_clock.as_deref())?;
-            let base = pianino_assist::fixed::Skill::default();
-            pianino_assist::fixed::with_skill(
-                &mut notes,
-                self.session.ceiling() as i32,
-                speed,
-                self.skill.as_ref().unwrap_or(&base),
-            )
-            .map_err(|_| "Не удалось распределить партию Virtual Piano")?;
-            session.restart_virtual(speed, &notes)?;
+        let mut choice = setup::Choice::current(self);
+        choice.speed = speed;
+        let mut session = if layout == keys::Mapping::Virtual {
+            setup::fixed_virtual_session(
+                &self.song,
+                self.sheet_clock.as_deref(),
+                choice,
+                self.skill.as_ref(),
+            )?
         } else {
+            let mut session = setup::adaptive_session(
+                &self.song,
+                choice.name(),
+                speed,
+                layout,
+                self.skill.as_ref(),
+            )?;
             session.restart_fixed(speed)?;
-        }
+            session
+        };
         session.set_hints(self.hints);
         self.session = session;
         self.layout = layout;

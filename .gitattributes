@@ -1,0 +1,3 @@
+# Retained verification evidence must preserve exact producer bytes.
+rust/progress/studio-3187-20261227-autonomous-r2/assist-helper-ci/** -text -whitespace
+rust/progress/studio-3187-20261228-autonomous/local/** -text -whitespace

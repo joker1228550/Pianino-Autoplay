@@ -1,0 +1,23 @@
+2026-12-27T21:24:37.3403070Z CATALOG_SEQUENCE_NATIVE_PASS source=6c975efab5714e6d49da2ef5c8f6b2eff2d6dc5fc9f573631fc4cd471cbb95f9 notes=2 events=4
+2026-12-27T21:24:37.3716308Z CATALOG_SEQUENCE_NATIVE_PASS source=3a24eaab9fb1337c283605afa3677371f9a70ffa61f397e9688cb439e4812db1 notes=2 events=4
+2026-12-27T21:24:37.4594729Z CATALOG_SEQUENCE_INTEROP_PASS BPM 120, 46 bytes, 4 raw events, exact binary64 clocks; separate legacy keyboard projection
+2026-12-27T21:24:37.5441540Z CATALOG_SEQUENCE_INTEROP_PASS BPM 110, 46 bytes, 4 raw events, exact binary64 clocks; separate legacy keyboard projection
+2026-12-27T21:24:37.6651650Z CATALOG_VIRTUAL_LEGACY_PASS cases=24
+2026-12-27T21:25:24.5469195Z CATALOG_VIRTUAL_NATIVE_PASS cases=24
+2026-12-27T21:25:24.6288004Z CATALOG_VIRTUAL_INTEROP_PASS 24 cases; exact UTF-8 notation, counters, binary64 pause weights and estimated delays
+2026-12-27T21:29:37.5202367Z CATALOG_VIRTUAL_DOWNLOAD_WINDOW_PASS 218 native checks, 7 owned-client frames, two clean exits; local HTML fixtures, no live HTTP or physical audio
+2026-12-27T21:29:42.4248417Z CATALOG_VIRTUAL_WINDOW_PASS 101 checks, 6 owned-client frames, two clean exits; local HTML only
+2026-12-27T21:29:47.3178324Z CATALOG_DOWNLOAD_WINDOW_PASS 184 native checks, 7 owned-client frames, two clean exits; local source fixtures, no live HTTP or physical audio
+2026-12-27T21:29:54.0928015Z CATALOG_MATERIAL_WINDOW_PASS 119 checks, 7 owned-client frames, three clean exits; local material only
+2026-12-27T21:29:57.4282648Z CATALOG_WINDOW_PASS 107 native checks, 8 owned-client frames, three clean exits; cached Previous succeeds with its fetch fixture absent, exact fixture restored; no live network or download worker
+2026-12-27T21:29:58.0016166Z P09 isolated startup -> Ready
+2026-12-27T21:30:10.9339868Z Captured p09-failure 1280x720 at 96 DPI.
+2026-12-27T21:30:11.0667980Z      | P09 P09 shortcut editor opened. Metric 120 expected 1, observed 0.
+2026-12-27T21:30:12.9569538Z SHA256 digest of uploaded artifact zip is ed3b58080c341454651136dd63cbae47b53538b3846015b5b29aff324eb5043d
+2026-12-27T21:30:13.2797091Z Artifact windows-piano-proof-52173169643-1.zip successfully finalized. Artifact ID 18001796165
+2026-12-27T21:30:11.0665657Z Exception: D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\p09_window.ps1:76
+2026-12-27T21:30:11.0666304Z Line |
+2026-12-27T21:30:11.0666822Z   76 |      throw "P09 $Step. Metric $Metric expected $Expected, observed $va …
+2026-12-27T21:30:11.0667392Z      |      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-12-27T21:30:11.0973556Z ##[error]Process completed with exit code 1.
+2026-12-27T21:30:11.1222666Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

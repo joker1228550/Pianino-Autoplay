@@ -1,12 +1,21 @@
-//! Ordinary local Assist preparation. The current take stays intact until an
+//! Ordinary Assist preparation. The current take stays intact until an
 //! explicit Start publishes the exact previewed choice on the outer UI pump.
 //! Native lists retain Windows keyboard navigation and accessibility roles.
 use super::playback_settings::theme;
 use super::*;
 use crate::training::setup::{Choice, preferences, preview_label};
-use pianino_midi::{Project, project_file};
+use pianino_midi::Project;
 use pianino_preview::practice::Level;
 use std::{cell::Cell, sync::Arc};
+mod game;
+use pianino_neon::acapella::{
+    game_performance::Settings as GameSettings,
+    input::windows::{Selection, selectable_windows},
+    midi_only::MidiCommands,
+};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static DOCUMENT: AtomicU64 = AtomicU64::new(1);
 
 const DIFFICULTY: usize = 1001;
 const LEVEL: usize = 1002;
@@ -16,6 +25,9 @@ const STATUS: usize = 1005;
 const START: usize = 1006;
 const CANCEL: usize = 1007;
 const RECOVER: usize = 1008;
+const TARGET: usize = 1009;
+const TARGET_REFRESH: usize = 1010;
+const GAME_TIMER: usize = 1;
 const LEVEL_LABEL: usize = 204;
 const METRIC: u32 = 0x81e4;
 const WIDTH: i32 = 680;
@@ -48,6 +60,7 @@ unsafe extern "system" {
     fn GetWindowRect(hwnd: Handle, rect: *mut Rect) -> i32;
     fn MonitorFromWindow(hwnd: Handle, flags: u32) -> Handle;
     fn GetMonitorInfoW(monitor: Handle, info: *mut MonitorInfo) -> i32;
+    fn SetTimer(hwnd: Handle, id: usize, ms: u32, callback: usize) -> usize;
 }
 #[link(name = "gdi32")]
 unsafe extern "system" {
@@ -81,45 +94,67 @@ struct MonitorInfo {
 #[derive(Clone)]
 struct Input {
     project: Project,
-    project_digest: [u8; 32],
     bank: Arc<Bank>,
     tone: pianino_preview::Tone,
     keyboard: keys::Mapping,
     skill: Option<pianino_assist::fixed::Skill>,
     hints: bool,
     training_owner: Option<u64>,
-}
-
-fn project_digest(project: &Project) -> Result<[u8; 32], &'static str> {
-    project_file::encode_layers(project, [None, None], 0, "assist-setup")
-        .map(|bytes| project_file::sha256(&bytes))
+    place: studio_mode::Place,
+    game_settings: GameSettings,
+    game_commands: MidiCommands,
 }
 
 impl Input {
     fn capture(app: &App) -> Result<Self, &'static str> {
         Ok(Self {
             project: app.book.project.clone(),
-            project_digest: project_digest(&app.book.project)?,
             bank: app.bank.clone(),
             tone: app.sound.applied,
             keyboard: app.keyboard,
             skill: calibrate::exercise::selected(app).cloned(),
             hints: app.practice.as_ref().is_none_or(|t| t.hints),
             training_owner: app.practice.as_ref().map(|t| t.reviews.owner),
+            place: app.studio.place,
+            game_settings: GameSettings {
+                document: DOCUMENT.fetch_add(1, Ordering::Relaxed),
+                timing: (
+                    calibrate::exercise::selected(app).map_or(0., |s| s.offset_ms()),
+                    0,
+                ),
+                source_lead_ms: 1000,
+                max_late_ms: 20,
+            },
+            // Continuous fixed Game Assist has no pause protocol. Retain
+            // the ordinary Start/Stop choices without assigning new keys.
+            game_commands: MidiCommands::from_shortcuts([app.keys.0[0], 0, app.keys.0[2]]),
         })
     }
 
     fn matches(&self, app: &App) -> bool {
-        project_digest(&app.book.project).ok() == Some(self.project_digest)
+        self.project.shares_snapshot(&app.book.project)
             && self.training_owner == app.practice.as_ref().map(|t| t.reviews.owner)
+            && self.place == app.studio.place
             && self.keyboard == app.keyboard
             && self.tone == app.sound.applied
             && Arc::ptr_eq(&self.bank, &app.bank)
             && self.skill.as_ref().map(|skill| skill.identity_bytes())
                 == calibrate::exercise::selected(app).map(|skill| skill.identity_bytes())
+            && self.game_commands == MidiCommands::from_shortcuts([app.keys.0[0], 0, app.keys.0[2]])
     }
 
-    fn prepare(&self, choice: Choice) -> Result<source::PreparedDocument, &'static str> {
+    fn prepare(&self, choice: Choice) -> Result<Prepared, String> {
+        if self.place == studio_mode::Place::Game {
+            return crate::training::setup::game::Prepared::new(
+                &self.project,
+                self.keyboard,
+                choice,
+                self.skill.as_ref(),
+                self.hints,
+                self.game_settings,
+            )
+            .map(|prepared| Prepared::Game(Box::new(prepared)));
+        }
         source::PreparedDocument::with_training(
             &self.project,
             self.bank.clone(),
@@ -133,6 +168,24 @@ impl Input {
                 skill: self.skill.clone(),
             }),
         )
+        .map(|prepared| Prepared::Local(Box::new(prepared)))
+        .map_err(str::to_owned)
+    }
+}
+
+enum Prepared {
+    Local(Box<source::PreparedDocument>),
+    Game(Box<crate::training::setup::game::Prepared>),
+}
+impl Prepared {
+    fn counts(&self) -> Option<(usize, usize)> {
+        match self {
+            Self::Local(prepared) => prepared.assist_counts(),
+            Self::Game(prepared) => {
+                let summary = prepared.payload.summary();
+                Some((summary.human_notes, summary.accompaniment_notes))
+            }
+        }
     }
 }
 
@@ -142,11 +195,18 @@ struct Panel {
     ci: bool,
     input: Input,
     choice: Choice,
-    preview: Result<source::PreparedDocument, &'static str>,
+    preview: Result<Prepared, String>,
     remembered: Result<Option<preferences::Editor>, &'static str>,
     accepted: bool,
     font: Handle,
     dpi: u32,
+    targets: Vec<Selection>,
+    target: Option<Selection>,
+    target_error: Option<String>,
+    game: Option<game::Run>,
+    game_requested: bool,
+    close_after_game: bool,
+    game_warning: Option<&'static str>,
 }
 impl Drop for Panel {
     fn drop(&mut self) {
@@ -212,29 +272,51 @@ fn selection(hwnd: Handle, id: usize) -> Option<usize> {
     usize::try_from(unsafe { SendMessageW(child(hwnd, id), 0x147, 0, 0) }).ok()
 }
 
-fn preference_path(ci: bool) -> Result<Option<PathBuf>, &'static str> {
+fn preference_path(ci: bool, place: studio_mode::Place) -> Result<Option<PathBuf>, &'static str> {
     const UNAVAILABLE: &str =
         "Папка выбора Assist недоступна. Выбор действует только для этой попытки.";
     if ci {
-        return std::env::var_os("PIANINO_ASSIST_PROFILE")
+        let name = if place == studio_mode::Place::Game {
+            "PIANINO_GAME_ASSIST_PROFILE"
+        } else {
+            "PIANINO_ASSIST_PROFILE"
+        };
+        return std::env::var_os(name)
             .map(PathBuf::from)
             .map(|path| path.is_absolute().then_some(path).ok_or(UNAVAILABLE))
             .transpose();
     }
+    let name = if place == studio_mode::Place::Game {
+        "game-assist-settings.v1"
+    } else {
+        preferences::NAME
+    };
     sc::location()
-        .map(|path| Some(path.with_file_name(preferences::NAME)))
+        .map(|path| Some(path.with_file_name(name)))
         .ok_or(UNAVAILABLE)
+}
+
+fn preferences_for(
+    ci: bool,
+    place: studio_mode::Place,
+) -> Result<Option<preferences::Editor>, &'static str> {
+    preference_path(ci, place).and_then(|path| {
+        path.map(|path| preferences::Editor::new(preferences::Store::new(path)))
+            .transpose()
+    })
 }
 
 fn remember(
     ci: bool,
+    place: studio_mode::Place,
     editor: &Result<Option<preferences::Editor>, &'static str>,
     keyboard: keys::Mapping,
     choice: Choice,
 ) -> Result<(), &'static str> {
     match editor {
         Ok(Some(editor)) => editor.save(
-            &preference_path(ci)?.ok_or("Папка выбора Assist изменилась. Выбор не сохранён.")?,
+            &preference_path(ci, place)?
+                .ok_or("Папка выбора Assist изменилась. Выбор не сохранён.")?,
             keyboard,
             choice,
         ),
@@ -261,6 +343,27 @@ fn select_choice(hwnd: Handle, choice: Choice) {
 
 impl Panel {
     fn update(&self) {
+        let is_game = self.is_game();
+        let busy = self.game_busy();
+        let editable = !busy && (!is_game || self.game_retry_allowed());
+        put(
+            self.hwnd,
+            201,
+            if is_game {
+                "Assist · В игре"
+            } else {
+                "Assist · Обзор"
+            },
+        );
+        put(
+            self.hwnd,
+            205,
+            if is_game {
+                "Игровое окно"
+            } else {
+                "Темп"
+            },
+        );
         let profile = self.input.skill.as_ref().map_or_else(
             || "Базовая партия. Измеренный профиль можно выбрать в разделе «Обучение».".into(),
             |skill| {
@@ -273,7 +376,16 @@ impl Panel {
             .preview
             .as_ref()
             .ok()
-            .and_then(|prepared| prepared.assist_counts());
+            .and_then(Prepared::counts)
+            .or_else(|| {
+                self.game
+                    .as_ref()
+                    .filter(|game| !game.finished())
+                    .map(|game| {
+                        let summary = game.snapshot.summary;
+                        (summary.human_notes, summary.accompaniment_notes)
+                    })
+            });
         put(
             self.hwnd,
             PREVIEW,
@@ -283,31 +395,81 @@ impl Panel {
             ),
         );
         let status = if let Err(reason) = &self.preview {
-            *reason
+            reason.as_str()
+        } else if is_game {
+            "Фиксированная партия · темп 100%. Вы отправляете свои ноты, Pianino — сопровождение. Адаптивный режим доступен «На ПК»."
         } else if self.choice.fixed {
             "Фиксированная партия. Выбранная сложность сохраняется до конца исполнения."
         } else {
             "Во время игры сложность не поднимется выше выбранной. Доли показаны на старте."
         };
         let remembered = match &self.remembered {
+            Ok(Some(editor)) if is_game && editor.recovery() => {
+                "Первый подтверждённый «Старт» сохранит игровой выбор и копию прежнего файла."
+            }
             Ok(Some(editor)) if editor.recovery() => {
                 "Базовый выбор подготовлен. «Начать» сохранит новый выбор и копию прежнего файла."
             }
             Ok(Some(editor)) if editor.damaged() => preferences::BAD,
+            Ok(Some(_)) if is_game => {
+                "«Старт» на игровой панели запомнит этот выбор. До старта отмена не изменяет профиль."
+            }
             Ok(Some(_)) => {
                 "«Начать» запомнит выбор для этой раскладки. Профиль навыка выбирается отдельно."
             }
             Ok(None) => "",
             Err(reason) => reason,
         };
-        put(self.hwnd, STATUS, &format!("{status}\n{remembered}"));
+        let game_status = self
+            .game
+            .as_ref()
+            .filter(|game| !game.finished() || self.preview.is_ok())
+            .map(game::Run::status);
+        let status = game_status.as_deref().unwrap_or(status);
+        let warning = self
+            .game_warning
+            .or(self.target_error.as_deref())
+            .unwrap_or(remembered);
+        put(self.hwnd, STATUS, &format!("{status}\n{warning}"));
         let recover = self
             .remembered
             .as_ref()
             .ok()
             .and_then(Option::as_ref)
-            .is_some_and(|editor| editor.damaged() && !editor.recovery());
+            .is_some_and(|editor| editor.damaged() && !editor.recovery())
+            && editable;
+        put(
+            self.hwnd,
+            START,
+            if is_game {
+                "Подготовить"
+            } else {
+                "Начать"
+            },
+        );
+        put(
+            self.hwnd,
+            CANCEL,
+            if busy {
+                "Стоп"
+            } else if self.game.is_some() {
+                "Закрыть"
+            } else {
+                "Отмена"
+            },
+        );
         unsafe {
+            for id in [SPEED, 205] {
+                ShowWindow(
+                    child(self.hwnd, id),
+                    if id == SPEED && is_game { 0 } else { 5 },
+                );
+            }
+            for id in [TARGET, TARGET_REFRESH] {
+                ShowWindow(child(self.hwnd, id), if is_game { 5 } else { 0 });
+                EnableWindow(child(self.hwnd, id), i32::from(is_game && editable));
+            }
+            EnableWindow(child(self.hwnd, DIFFICULTY), i32::from(editable));
             ShowWindow(child(self.hwnd, RECOVER), if recover { 5 } else { 0 });
             EnableWindow(child(self.hwnd, RECOVER), i32::from(recover));
             ShowWindow(
@@ -319,24 +481,69 @@ impl Panel {
                 if self.choice.fixed { 0 } else { 5 },
             );
             EnableWindow(child(self.hwnd, LEVEL), i32::from(!self.choice.fixed));
-            EnableWindow(child(self.hwnd, START), i32::from(self.preview.is_ok()));
+            EnableWindow(
+                child(self.hwnd, START),
+                i32::from(
+                    self.preview.is_ok()
+                        && (!is_game || (self.target.is_some() && self.game_retry_allowed())),
+                ),
+            );
         }
         invalidate(self.hwnd);
     }
 
     fn command(&mut self, id: usize, notification: usize) -> bool {
         if matches!(id, CANCEL | 2) && notification == 0 {
+            self.game_requested = false;
+            if let Some(game) = &self.game
+                && !game.finished()
+            {
+                game.stop();
+                self.update();
+                return false;
+            }
             self.accepted = false;
             return true;
         }
+        if self.game_busy() {
+            return false;
+        }
+        if self.is_game() && !self.game_retry_allowed() {
+            return false;
+        }
         if matches!(id, START | 1) && notification == 0 {
             if self.preview.is_ok() {
+                if self.is_game() {
+                    if self.target.is_some() && self.game_retry_allowed() {
+                        self.game_requested = true;
+                        self.target_error = None;
+                        self.update();
+                    }
+                    return false;
+                }
                 self.accepted = true;
                 return true;
             }
             return false;
         }
+        if self.is_game() && id == TARGET_REFRESH && notification == 0 {
+            self.clear_game_result();
+            self.refresh_targets();
+            self.update();
+            return false;
+        }
+        if self.is_game() && id == TARGET && notification == 1 {
+            self.clear_game_result();
+            self.target = selection(self.hwnd, TARGET)
+                .and_then(|i| i.checked_sub(1))
+                .and_then(|i| self.targets.get(i))
+                .cloned();
+            self.target_error = None;
+            self.update();
+            return false;
+        }
         if id == RECOVER && notification == 0 {
+            self.clear_game_result();
             if let Ok(Some(editor)) = &mut self.remembered
                 && editor.damaged()
             {
@@ -349,6 +556,7 @@ impl Panel {
             return false;
         }
         if matches!(id, DIFFICULTY | LEVEL | SPEED) && notification == 1 {
+            self.clear_game_result();
             let choice = selection(self.hwnd, DIFFICULTY)
                 .zip(selection(self.hwnd, LEVEL))
                 .zip(selection(self.hwnd, SPEED))
@@ -359,7 +567,7 @@ impl Panel {
                 self.choice = choice;
                 self.preview = self.input.prepare(choice);
             } else {
-                self.preview = Err("Выберите доступную сложность, уровень и темп.");
+                self.preview = Err("Выберите доступную сложность, уровень и темп.".into());
             }
             self.update();
         }
@@ -367,11 +575,7 @@ impl Panel {
     }
 
     fn metric(&self, key: usize) -> isize {
-        let counts = self
-            .preview
-            .as_ref()
-            .ok()
-            .and_then(|prepared| prepared.assist_counts());
+        let counts = self.preview.as_ref().ok().and_then(Prepared::counts);
         match key {
             1 => isize::from(self.preview.is_ok()),
             2 => self.choice.difficulty() as isize,
@@ -388,6 +592,18 @@ impl Panel {
                 Ok(None) => 0,
                 Err(_) => -1,
             },
+            10 => isize::from(self.is_game()),
+            11 => self.targets.len() as isize,
+            12 => isize::from(self.target.is_some()),
+            13 => isize::from(self.game_busy()),
+            14 => self
+                .game
+                .as_ref()
+                .map_or(-1, |game| game.snapshot.phase as isize),
+            15 => self
+                .game
+                .as_ref()
+                .map_or(-1, |game| isize::from(game.snapshot.cleanup_confirmed())),
             _ => -1,
         }
     }
@@ -400,7 +616,7 @@ struct Control {
     style: u32,
     rect: [i32; 4],
 }
-fn controls() -> [Control; 13] {
+fn controls(game: bool) -> Vec<Control> {
     let c = |id, class, text, style, rect| Control {
         id,
         class,
@@ -408,7 +624,7 @@ fn controls() -> [Control; 13] {
         style,
         rect,
     };
-    [
+    let mut controls: Vec<_> = [
         c(201, "STATIC", "Assist · Обзор", 0, [20, 14, 640, 28]),
         c(
             202,
@@ -441,6 +657,20 @@ fn controls() -> [Control; 13] {
             TAB | 3 | 0x200000,
             [180, 188, 180, 160],
         ),
+        c(
+            TARGET,
+            "COMBOBOX",
+            "",
+            TAB | 3 | 0x200000,
+            [180, 188, 300, 180],
+        ),
+        c(
+            TARGET_REFRESH,
+            "BUTTON",
+            "Обновить",
+            TAB | 0xb,
+            [500, 184, 160, 36],
+        ),
         c(PREVIEW, "STATIC", "", 0, [20, 236, 640, 42]),
         c(STATUS, "STATIC", "", 0, [20, 286, 640, 86]),
         c(
@@ -453,6 +683,20 @@ fn controls() -> [Control; 13] {
         c(CANCEL, "BUTTON", "Отмена", TAB | 0xb, [360, 392, 130, 38]),
         c(START, "BUTTON", "Начать", TAB | 0xb, [500, 392, 160, 38]),
     ]
+    .into_iter()
+    .filter(|control| game || !matches!(control.id, TARGET | TARGET_REFRESH))
+    .collect();
+    if game {
+        for control in &mut controls {
+            if control.id == STATUS {
+                control.rect[3] = 150;
+            }
+            if matches!(control.id, RECOVER | CANCEL | START) {
+                control.rect[1] += 68;
+            }
+        }
+    }
+    controls
 }
 fn scaled(value: i32, dpi: u32) -> i32 {
     value * dpi as i32 / 96
@@ -462,6 +706,12 @@ fn layout(hwnd: Handle, owner: Handle) {
         return;
     };
     let os_dpi = unsafe { GetDpiForWindow(owner).max(96) };
+    let game = PANEL.with(|slot| {
+        slot.try_borrow()
+            .ok()
+            .is_some_and(|slot| slot.as_ref().is_some_and(Panel::is_game))
+    });
+    let logical_height = HEIGHT + if game { 68 } else { 0 };
     let mut frame = Rect::default();
     let mut info = MonitorInfo {
         size: size_of::<MonitorInfo>() as u32,
@@ -481,13 +731,13 @@ fn layout(hwnd: Handle, owner: Handle) {
                         as u32,
                 )
                 .min(
-                    ((info.work.b - info.work.t - (frame.b - frame.t) - 8).max(1) * 96 / HEIGHT)
-                        as u32,
+                    ((info.work.b - info.work.t - (frame.b - frame.t) - 8).max(1) * 96
+                        / logical_height) as u32,
                 )
                 .max(48);
         }
         let width = scaled(WIDTH, dpi) + frame.r - frame.l;
-        let height = scaled(HEIGHT, dpi) + frame.b - frame.t;
+        let height = scaled(logical_height, dpi) + frame.b - frame.t;
         SetWindowPos(
             hwnd,
             0,
@@ -529,7 +779,7 @@ fn layout(hwnd: Handle, owner: Handle) {
         }
         return;
     };
-    for control in controls() {
+    for control in controls(game) {
         let [x, y, w, h] = control.rect.map(|value| scaled(value, dpi));
         unsafe {
             MoveWindow(child(hwnd, control.id), x, y, w, h, 1);
@@ -561,8 +811,8 @@ pub(super) fn reap(hwnd: Handle) {
     });
     if let Some(mut panel) = panel {
         if panel.accepted {
-            let prepared = std::mem::replace(&mut panel.preview, Err("Окно закрыто"));
-            if let Ok(prepared) = prepared {
+            let prepared = std::mem::replace(&mut panel.preview, Err("Окно закрыто".into()));
+            if let Ok(Prepared::Local(prepared)) = prepared {
                 // Input owns no HWND or worker. Moving it after destruction
                 // cannot start playback inside a synchronous UIA callback.
                 let input = panel.input.clone();
@@ -570,7 +820,7 @@ pub(super) fn reap(hwnd: Handle) {
                     slot.replace(Some(Pending {
                         owner: panel.owner,
                         input,
-                        prepared,
+                        prepared: *prepared,
                         choice: panel.choice,
                         remembered: std::mem::replace(&mut panel.remembered, Ok(None)),
                     }))
@@ -603,16 +853,22 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             0
         }
         0x10 => {
-            PANEL.with(|slot| {
-                if let Ok(mut slot) = slot.try_borrow_mut() {
-                    if let Some(panel) = slot.as_mut().filter(|p| p.hwnd == hwnd) {
-                        panel.accepted = false;
-                    }
-                }
+            let close = PANEL.with(|slot| {
+                slot.try_borrow_mut()
+                    .ok()
+                    .and_then(|mut slot| {
+                        slot.as_mut()
+                            .filter(|p| p.hwnd == hwnd)
+                            .map(Panel::request_close)
+                    })
+                    .unwrap_or(false)
             });
-            modal_owner::request(hwnd);
+            if close {
+                modal_owner::request(hwnd);
+            }
             0
         }
+        0x113 if wp == GAME_TIMER => 0,
         2 => {
             accessibility::release_window_map(hwnd);
             unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
@@ -656,11 +912,8 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
         return Err("Остановите исполнение и закройте другое окно перед выбором сложности.".into());
     }
     let input = Input::capture(app).map_err(str::to_owned)?;
-    let remembered = preference_path(app.ci).and_then(|path| {
-        path.map(|path| preferences::Editor::new(preferences::Store::new(path)))
-            .transpose()
-    });
-    let choice = app
+    let remembered = preferences_for(app.ci, app.studio.place);
+    let mut choice = app
         .practice
         .as_ref()
         .filter(|training| training.layout == app.keyboard)
@@ -674,6 +927,10 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
                 .and_then(|editor| editor.selected(app.keyboard))
         })
         .unwrap_or_default();
+    if input.place == studio_mode::Place::Game {
+        choice.fixed = true;
+        choice.speed = 100;
+    }
     let preview = input.prepare(choice);
     let class = wide("Pianino.Neon.Assist.Settings");
     let module = unsafe { GetModuleHandleW(null()) };
@@ -728,10 +985,17 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
             accepted: false,
             font: 0,
             dpi: 96,
+            targets: Vec::new(),
+            target: None,
+            target_error: None,
+            game: None,
+            game_requested: false,
+            close_after_game: false,
+            game_warning: None,
         }))
     });
     WINDOW.set(hwnd);
-    for control in controls() {
+    for control in controls(app.studio.place == studio_mode::Place::Game) {
         if unsafe {
             CreateWindowExW(
                 0,
@@ -766,14 +1030,16 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
             };
         }
     }
-    unsafe {
-        SendMessageW(
-            child(hwnd, DIFFICULTY),
-            0x143,
-            0,
-            wide("Адаптивный").as_ptr() as isize,
-        )
-    };
+    if app.studio.place != studio_mode::Place::Game {
+        unsafe {
+            SendMessageW(
+                child(hwnd, DIFFICULTY),
+                0x143,
+                0,
+                wide("Адаптивный").as_ptr() as isize,
+            )
+        };
+    }
     for speed in crate::desk::SPEEDS {
         unsafe {
             SendMessageW(
@@ -788,8 +1054,11 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
     theme::refresh(hwnd);
     layout(hwnd, owner);
     PANEL.with(|slot| {
-        if let Ok(slot) = slot.try_borrow() {
-            if let Some(panel) = slot.as_ref() {
+        if let Ok(mut slot) = slot.try_borrow_mut() {
+            if let Some(panel) = slot.as_mut() {
+                if panel.is_game() {
+                    panel.refresh_targets();
+                }
                 panel.update();
             }
         }
@@ -804,6 +1073,13 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
         ShowWindow(hwnd, 5);
         SetForegroundWindow(hwnd);
         SetFocus(child(hwnd, DIFFICULTY));
+        if app.studio.place == studio_mode::Place::Game && SetTimer(hwnd, GAME_TIMER, 20, 0) == 0 {
+            DestroyWindow(hwnd);
+            reap(hwnd);
+            return Err(
+                "Не удалось включить наблюдение игрового окна. Исполнение не подготовлено.".into(),
+            );
+        }
     }
     Ok(())
 }
@@ -817,7 +1093,7 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
         if message.lp & (1 << 30) == 0 {
             let focus = unsafe { GetDlgCtrlID(GetFocus()) } as usize;
             if message.wp != 0x71
-                && matches!(focus, DIFFICULTY | LEVEL | SPEED)
+                && matches!(focus, DIFFICULTY | LEVEL | SPEED | TARGET)
                 && unsafe { SendMessageW(child(hwnd, focus), 0x157, 0, 0) } != 0
             {
                 unsafe { SendMessageW(child(hwnd, focus), 0x14f, 0, 0) };
@@ -840,6 +1116,14 @@ pub(super) fn drain() {
     if hwnd != 0 {
         reap(hwnd);
     }
+    PANEL.with(|slot| {
+        if let Ok(mut slot) = slot.try_borrow_mut()
+            && let Some(panel) = slot.as_mut()
+            && modal_owner::open_for(panel.hwnd)
+        {
+            panel.poll_game();
+        }
+    });
     if !modal_owner::close_guard() {
         return;
     }
@@ -869,6 +1153,7 @@ pub(super) fn drain() {
                 // it does not turn a valid Start into an unavailable instrument.
                 let preference_warning = remember(
                     app.ci,
+                    pending.input.place,
                     &pending.remembered,
                     pending.input.keyboard,
                     pending.choice,

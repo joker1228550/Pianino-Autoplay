@@ -83,6 +83,17 @@ impl PreparedGameFixed {
 }
 
 impl Session {
+    /// Last position actually committed by this take. An unstarted take
+    /// has no frame; pre-roll retains its negative source position. Reading
+    /// this value never advances the scorer or substitutes a UI clock.
+    pub fn committed_source_frame(&self) -> Option<i64> {
+        match self.take.clock {
+            super::ClockPhase::Unstarted => None,
+            super::ClockPhase::BeforeSource(frame) => Some(frame),
+            super::ClockPhase::Source => i64::try_from(self.take.frame).ok(),
+        }
+    }
+
     /// Stage the exact confirmed timing after an owner has revalidated all
     /// external endpoints. The first captured advance freezes this value.
     /// This is a preparation commit only; it grants no output permission.

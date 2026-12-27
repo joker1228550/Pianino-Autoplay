@@ -189,6 +189,37 @@ pub(crate) fn hit(w: i32, h: i32, x: i32, y: i32, app: &App) -> Option<usize> {
         })
 }
 
+impl Layout {
+    pub(crate) fn accessible_rehearsal(
+        &self,
+        app: &App,
+    ) -> Vec<(usize, crate::accessibility::Bounds, String, bool)> {
+        let area = Area::new(self.w, self.h);
+        buttons(area, &app.midi)
+            .into_iter()
+            .map(|Button(key, x, cy, width, name, style)| {
+                let half = if cy == area.footer { 21 } else { 18 };
+                (
+                    key,
+                    self.accessible_rect(x, cy - half, width, 2 * half),
+                    name.to_owned(),
+                    style != Style::Disabled,
+                )
+            })
+            .collect()
+    }
+
+    pub(crate) fn accessible_rehearsal_summary(&self, step: usize) -> crate::accessibility::Bounds {
+        let area = Area::new(self.w, self.h);
+        let (y, width, height) = match step {
+            1 => (area.row(26) - 30, area.split() - 196, 60),
+            4 => (area.row(18) - 28, self.w - 120, 56),
+            _ => (area.top + 9, self.w - 120, 40),
+        };
+        self.accessible_rect(60, y, width, height)
+    }
+}
+
 fn port_name(m: &Panel) -> String {
     match m.ports.get(m.port) {
         Some(name) => format!("№{}   ·   {}", m.port + 1, name),
@@ -323,7 +354,7 @@ impl Canvas<'_> {
                 "В дубле нет нот. Вернитесь к выбору входа и повторите запись."
             }
             4 if !m.saved && !m.restored => "Дубль ещё не сохранён. Сохраните его перед выходом.",
-            _ => "Сравните оригинал и дубль. Для совпадения важны высота ноты и время нажатия.",
+            _ => "A/B сохраняет позицию и паузу. «Стоп» возвращает сравнение к началу.",
         };
         let notice = if m.notice.is_empty() { hint } else { &m.notice };
         self.label(
@@ -377,6 +408,9 @@ impl Canvas<'_> {
                 }
             };
             self.action_label((x, cy, width), &app.keys.caption(sc::MIDI, k, text), ink);
+            if m.focus == Some(k) && style != Style::Disabled {
+                self.beam(x + 8, cy + half + 3, width - 16, 2, CYAN);
+            }
         }
     }
 
@@ -544,12 +578,26 @@ impl Canvas<'_> {
             _ => "Сравнить на слух",
         };
         self.label(
-            (60, a.row(50), w - 630),
+            (60, a.row(50) - 11, w - 630),
             text,
             16,
             700,
             if m.listening == 0 { WHITE } else { CYAN },
             0,
         );
+        if m.listening != 0 {
+            self.label(
+                (60, a.row(50) + 14, w - 630),
+                &format!(
+                    "{} / {}",
+                    time(m.comparison_position()),
+                    time(m.comparison_duration)
+                ),
+                13,
+                600,
+                MUTED,
+                0,
+            );
+        }
     }
 }

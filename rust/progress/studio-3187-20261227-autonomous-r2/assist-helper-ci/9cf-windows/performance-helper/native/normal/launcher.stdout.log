@@ -1,0 +1,11 @@
+
+running 1 test
+test acapella::input::game_supervisor::performance::native_tests::native_launcher_fixture ... FAILED
+
+failures:
+
+failures:
+    acapella::input::game_supervisor::performance::native_tests::native_launcher_fixture
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 740 filtered out; finished in 1.12s
+
