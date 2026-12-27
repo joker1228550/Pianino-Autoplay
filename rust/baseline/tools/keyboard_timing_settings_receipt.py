@@ -7,7 +7,7 @@ import re
 import struct
 
 from browser_receipt import png_pixels, require
-from midi_import_settings_receipt import SOURCE_FILES as MIDI_SOURCES
+from midi_import_settings_receipt import SOURCE_FILES as MIDI_SOURCES, owned_pointer_contract
 from preparation_settings_receipt import DESKTOP, FIELDS
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -28,6 +28,7 @@ SOURCE_FILES = tuple(dict.fromkeys((*MIDI_SOURCES,
     "rust/fixtures/neon-etude.mid",
     "rust/baseline/tools/keyboard_timing_settings_window.py",
     "rust/baseline/tools/keyboard_timing_settings_receipt.py",
+    "rust/baseline/tools/test_keyboard_timing_settings_receipt.py",
     "rust/baseline/tools/keyboard_timing_legacy.ps1",
     "Release3178/Overlay/files/Tower Unite Instrument Autoplayer/Core/KeyboardPlaybackPlan.cs",
 )))
@@ -52,6 +53,21 @@ FRAMES = {
     "keyboard-timing-settings-overload.png": (880, 520),
     "keyboard-timing-settings-corrupt.png": (760, 600),
 }
+POINTER_SEQUENCE = (
+    (1, "shortcuts"), (1, "keyboard-timing"), (1, "keyboard-timing"), (1, "keyboard-timing"),
+    (1, "reliable"),
+    (2, "shortcuts"), (2, "keyboard-timing"), (2, "shortcuts"), (2, "keyboard-timing"),
+    (2, "shortcuts"), (2, "keyboard-timing"),
+    (3, "shortcuts"), (3, "keyboard-timing"), (3, "keyboard-timing"),
+    (3, "keyboard-timing"), (3, "keyboard-timing"),
+)
+POINTER_POINTS = {"shortcuts": [497, 106], "keyboard-timing": [415, 401], "reliable": [470, 99]}
+
+
+def pointer_contract(rows, processes):
+    return owned_pointer_contract(rows, processes, POINTER_SEQUENCE, POINTER_POINTS)
+
+
 DEFAULT = (True, (25, 8, 5, 15))
 CHOSEN = (False, (35, 6, 4, 12))
 ZEROS = (False, (1, 0, 128, 0))
@@ -282,6 +298,7 @@ def verify(path, exe, commit):
     processes = report.get("processes",[])
     require(len(processes) == len(set(processes)) == 3 and all(type(p) is int and p>0 for p in processes), "timing owned processes differ")
     require(report.get("process_exits") == [dict(pid=p,code=0) for p in processes], "timing process exits incomplete")
+    pointers = pointer_contract(report.get("pointers"), processes)
     sources = report.get("source_files",[])
     require([r.get("file") for r in sources] == list(SOURCE_FILES), "timing source closure differs")
     for row in sources:
@@ -326,4 +343,4 @@ def verify(path, exe, commit):
         require(report.get(key) is True,"timing preservation evidence missing: " + key)
     return dict(schema=SCHEMA,commit=commit,exe_sha256=report["exe_sha256"],observations=len(EXPECTED),
         main_observations=len(MAIN_EXPECTED),checked_values=count,captures=len(FRAMES),files=len(FILES),
-        oracle_cases=cases,legacy_sources=len(LEGACY_FILES),clean_exits=3,passed=True,receipt_sha256=sha256(receipt.read_bytes()).hexdigest())
+        oracle_cases=cases,legacy_sources=len(LEGACY_FILES),pointers=pointers,clean_exits=3,passed=True,receipt_sha256=sha256(receipt.read_bytes()).hexdigest())

@@ -24,11 +24,13 @@ SOURCE_FILES = (
     "rust/crates/neon/src/win/document.rs", "rust/crates/neon/src/win/source.rs",
     "rust/crates/neon/src/shortcuts.rs", "rust/crates/neon/src/canvas/shortcuts.rs",
     "rust/crates/neon/src/win/shortcuts.rs", "rust/crates/neon/src/win/midi_import_settings.rs",
+    "rust/crates/neon/src/win/settings_lifetime.rs",
     "rust/crates/neon/src/win/midi_import_settings/theme.rs",
     "rust/crates/midi/src/editor.rs", "rust/crates/midi/src/mix.rs", "rust/crates/midi/src/tracks.rs",
     "rust/crates/midi/src/project_file.rs", "rust/crates/midi/src/project_file/mixer.rs",
     "rust/baseline/tools/midi_import_settings_window.py",
     "rust/baseline/tools/midi_import_settings_receipt.py",
+    "rust/baseline/tools/test_midi_import_settings_receipt.py",
     "rust/baseline/tools/preparation_settings_receipt.py",
     "rust/baseline/tools/browser_window.py", "rust/baseline/tools/browser_receipt.py",
     "rust/baseline/tools/recognition_window.py",
@@ -40,6 +42,60 @@ FRAMES = {
     "midi-import-settings-bounds.png": (880, 520),
     "midi-import-settings-corrupt.png": (680, 490),
 }
+POINTER_SEQUENCE = (
+    (1, "shortcuts"), (1, "midi-import"), (1, "midi-import"), (1, "midi-import"),
+    (1, "shortcuts"), (1, "midi-import"),
+    (2, "shortcuts"), (2, "midi-import"), (2, "shortcuts"), (2, "midi-import"),
+    (2, "shortcuts"), (2, "midi-import"),
+    (3, "shortcuts"), (3, "midi-import"), (3, "midi-import"),
+)
+POINTER_POINTS = {"shortcuts": [497, 106], "midi-import": [415, 357]}
+
+
+def owned_pointer_contract(rows, processes, sequence, points):
+    """Shared MIDI/timing owner contract; each reader supplies its exact route."""
+    require(isinstance(processes, list) and len(processes) == 3
+            and all(type(pid) is int and pid > 0 for pid in processes)
+            and len(set(processes)) == 3, "settings pointer processes differ")
+    require(isinstance(rows, list) and len(rows) == len(sequence),
+            "settings pointer sequence incomplete or repeated")
+    owners = {}
+    for ordinal, (row, (launch, action)) in enumerate(zip(rows, sequence), 1):
+        require(isinstance(row, dict) and row.get("ordinal") == ordinal
+                and row.get("launch") == launch and row.get("action") == action,
+                "settings pointer order differs")
+        require(all(type(row.get(key)) is int for key in ("ordinal", "launch", "pid", "hwnd", "dpi", "frame", "audition"))
+                and row["pid"] == processes[launch - 1] and row["hwnd"] > 0
+                and row.get("class") == "Pianino.Neon.Preview.M1"
+                and row.get("client") == [880, 520]
+                and all(type(value) is int for value in row["client"]) and row["dpi"] == 96
+                and row.get("visible") is True and row.get("enabled") is True
+                and row["frame"] == row["audition"] == 0,
+                "settings pointer owner or geometry differs")
+        require(owners.setdefault(launch, row["hwnd"]) == row["hwnd"],
+                "settings pointer changed HWND within a launch")
+        require(row.get("point") == points[action]
+                and all(type(value) is int for value in row["point"])
+                and row.get("dispatch") == "PostMessageW" and row.get("physical") is False,
+                "settings pointer dispatch differs")
+        x, y = points[action]
+        point = x | y << 16
+        messages = row.get("messages")
+        require(isinstance(messages, list) and len(messages) == 3,
+                "settings pointer pair missing or repeated")
+        for observed, (message, flag) in zip(messages, ((0x200, 0), (0x201, 1), (0x202, 0))):
+            require(isinstance(observed, dict)
+                    and all(type(observed.get(key)) is int for key in ("message", "wp", "lp"))
+                    and observed == dict(message=message, wp=flag, lp=point, queued=True)
+                    and observed.get("queued") is True,
+                    "settings pointer message was not queued exactly once")
+    return len(rows)
+
+
+def pointer_contract(rows, processes):
+    return owned_pointer_contract(rows, processes, POINTER_SEQUENCE, POINTER_POINTS)
+
+
 EXPECTED = (
     ("legacy_review", {2:1, 3:0, 4:0, 5:0, 6:0, 7:1, 8:0, 9:0, 10:0}),
     ("legacy_draft", {3:0, 4:1, 5:0, 6:0, 8:1, 9:0, 10:0}),
@@ -178,6 +234,7 @@ def verify(path, exe, commit):
     processes = report.get("processes", [])
     require(isinstance(processes, list) and len(processes) == 3 and len(set(processes)) == 3
             and all(type(pid) is int and pid > 0 for pid in processes), "MIDI-import owned processes differ")
+    pointers = pointer_contract(report.get("pointers"), processes)
     captures = report.get("captures", [])
     require([row.get("file") for row in captures] == list(FRAMES), "MIDI-import capture inventory differs")
     for row in captures:
@@ -214,4 +271,4 @@ def verify(path, exe, commit):
     require([row.get("file") for row in files] == list(FILES), "MIDI-import file inventory differs")
     for row in files:
         require(checked(receipt.parent, row, 16_384) == FILES[row["file"]], f"MIDI-import retained bytes differ: {row['file']}")
-    return dict(schema=SCHEMA, commit=commit, exe_sha256=report["exe_sha256"], observations=len(EXPECTED), main_observations=len(MAIN_EXPECTED), checked_values=count, captures=len(FRAMES), files=len(FILES), clean_exits=3, passed=True, receipt_sha256=sha256(receipt.read_bytes()).hexdigest())
+    return dict(schema=SCHEMA, commit=commit, exe_sha256=report["exe_sha256"], observations=len(EXPECTED), main_observations=len(MAIN_EXPECTED), checked_values=count, captures=len(FRAMES), files=len(FILES), pointers=pointers, clean_exits=3, passed=True, receipt_sha256=sha256(receipt.read_bytes()).hexdigest())

@@ -33,6 +33,38 @@ CONTROLS = tuple(range(201, 211)) + tuple(range(1001, 1007)) + tuple(range(1011,
 draw_text = native.api("DrawTextW", C.c_int, W.HDC, W.LPCWSTR, C.c_int, C.POINTER(W.RECT), W.UINT)
 
 
+def queued_main_click(self, action, x, y):
+    """One ordinary pointer action for the identical MIDI/timing Studio owner."""
+    require(self.process is not None and self.process.poll() is None
+            and self.ui.find(self.process, MAIN_CLASS) == [self.hwnd]
+            and self.evidence["processes"][-1:] == [self.process.pid],
+            "settings pointer left its owned Studio")
+    pid, client, klass = W.DWORD(), W.RECT(), C.create_unicode_buffer(128)
+    require(self.ui.is_window(self.hwnd) and self.ui.visible(self.hwnd) and self.ui.enabled(self.hwnd)
+            and self.ui.pid(self.hwnd, C.byref(pid)) and pid.value == self.process.pid
+            and self.ui.class_name(self.hwnd, klass, len(klass)) and klass.value == MAIN_CLASS
+            and self.ui.get_client(self.hwnd, C.byref(client))
+            and (client.right, client.bottom) == (880, 520) and self.ui.get_dpi(self.hwnd) == 96
+            and 0 <= x < client.right and 0 <= y < client.bottom,
+            "settings pointer owner or geometry changed")
+    require(self.metric(0) == self.metric(43) == 0, "settings pointer reached active playback")
+    point = x | (y << 16)
+    row = dict(ordinal=len(self.evidence["pointers"]) + 1,
+        launch=len(self.evidence["processes"]), action=action,
+        pid=pid.value, hwnd=int(self.hwnd), **{"class":klass.value}, client=[880, 520], dpi=96,
+        visible=True, enabled=True, frame=0, audition=0, point=[x, y],
+        dispatch="PostMessageW", physical=False, messages=[])
+    self.evidence["pointers"].append(row)
+    # A cancelled native HWND may disappear inside DestroyWindow before its
+    # Panel is retired. Queued ordinary input returns through the outer pump;
+    # a synchronous sent click could reenter that closing callback. This is
+    # the same owner/geometry/activity contract for both settings proofs.
+    # Send one pair, then observe the result without repeating the mutation.
+    for message, flag in ((0x200, 0), (0x201, 1), (0x202, 0)):
+        require(self.ui.post(self.hwnd, message, flag, point), "settings pointer was not queued")
+        row["messages"].append(dict(message=message, wp=flag, lp=point, queued=True))
+
+
 class Panel(native.Window):
     def __init__(self, process, hwnd):
         self.process, self.hwnd, self.clicks = process, hwnd, 0
@@ -165,7 +197,7 @@ class Proof:
             midi_sha256=sha256(self.midi.read_bytes()).hexdigest(),
             physical_input=False, physical_sound=False, physical_game=False,
             production_acceptance=False, full_legacy_adapter_parity=False, passed=False, clean_exits=0,
-            processes=[], source_files=[], observations=[], main_observations=[], captures=[], files=[])
+            processes=[], pointers=[], source_files=[], observations=[], main_observations=[], captures=[], files=[])
         main = json.loads((self.output / "window-check.json").read_bytes())
         for key in ("commit", "exe_sha256", "bank_sha256", "midi_sha256"):
             require(main[key] == self.evidence[key], f"main/MIDI-import proof {key} differs")
@@ -197,10 +229,7 @@ class Proof:
         self.ui.message(self.hwnd, 0x100, key, 1)
         self.ui.message(self.hwnd, 0x101, key, 1 | (1 << 30) | (1 << 31))
 
-    def click(self, x, y):
-        point = x | (y << 16)
-        for message, flag in ((0x200, 0), (0x201, 1), (0x202, 0)):
-            self.ui.message(self.hwnd, message, flag, point)
+    click = queued_main_click
 
     def launch(self, work, profile, source, dropdir):
         self.direct_frame, self.submitted_frame = work / "midi-import-direct.bgra", work / "midi-import-submitted.bgra"
@@ -232,7 +261,7 @@ class Proof:
 
     def open(self):
         if not self.metric(120):
-            self.click(497, 106)
+            self.click("shortcuts", 497, 106)
             self.wait(lambda: self.metric(120) == 1, "Управление")
         # Ordinary wheel navigation to the existing Данные group; no command
         # injection, no internal state setter and no external keyboard input.
@@ -241,7 +270,7 @@ class Proof:
                 break
             self.ui.message(self.hwnd, 0x20A, (-120 & 0xFFFF) << 16)
         require(self.metric(134) == 13, "Данные group unavailable")
-        self.click(415, 357)
+        self.click("midi-import", 415, 357)
         self.wait(lambda: bool(self.ui.find(self.process, CLASS)), "Импорт MIDI")
         windows = self.ui.find(self.process, CLASS)
         require(len(windows) == 1, "ambiguous MIDI-import panel")
@@ -352,6 +381,8 @@ class Proof:
             if self.hwnd:
                 result["main_values"] = {str(key): self.metric(key) for key in MAIN_KEYS}
                 result["studio_values"] = {str(key): self.metric(key) for key in (0, 43, 120, 134)}
+                result["owner"] = dict(pid=self.process.pid, hwnd=int(self.hwnd),
+                    enabled=bool(self.ui.enabled(self.hwnd)), visible=bool(self.ui.visible(self.hwnd)))
             if self.panel and self.ui.is_window(self.panel.hwnd):
                 result["panel_values"] = {str(key): self.panel.message(self.panel.hwnd, 0x817b, key) for key in range(1, 12)}
                 result["status"] = self.panel.text(STATUS)

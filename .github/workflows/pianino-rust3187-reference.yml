@@ -28,7 +28,9 @@ on:
       - "rust/baseline/tools/preparation_settings*.py"
       - "rust/baseline/tools/test_preparation_settings_receipt.py"
       - "rust/baseline/tools/midi_import_settings*.py"
+      - "rust/baseline/tools/test_midi_import_settings_receipt.py"
       - "rust/baseline/tools/keyboard_timing*"
+      - "rust/baseline/tools/test_keyboard_timing_settings_receipt.py"
       - "rust/baseline/tools/accessibility*"
       - "rust/baseline/tools/settings_search*"
       - "rust/baseline/tools/draft_recovery*"
@@ -153,6 +155,12 @@ jobs:
       - name: Check preparation pointer dispatch receipt before building
         shell: pwsh
         run: python -B -m unittest discover -s rust/baseline/tools -p test_preparation_settings_receipt.py -v
+      - name: Check MIDI pointer dispatch receipt before building
+        shell: pwsh
+        run: python -B -m unittest discover -s rust/baseline/tools -p test_midi_import_settings_receipt.py -v
+      - name: Check keyboard timing pointer dispatch receipt before building
+        shell: pwsh
+        run: python -B -m unittest discover -s rust/baseline/tools -p test_keyboard_timing_settings_receipt.py -v
       - name: Parse native Windows verification scripts before building
         shell: pwsh
         run: |

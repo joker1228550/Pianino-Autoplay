@@ -26,7 +26,7 @@ from keyboard_timing_settings_receipt import (
     PARTIAL, RESET, SAVE, CANCEL, IMPORT, SCHEMA, SOURCE_FILES, ZEROS,
     legacy_bytes, settings_bytes, verify, verify_oracle, strict_json,
 )
-from midi_import_settings_window import MainFrame
+from midi_import_settings_window import MainFrame, queued_main_click
 
 CLASS = "Pianino.Neon.Keyboard.Timing.Settings"
 STATUS, SOURCE = 1301, 1300
@@ -106,7 +106,7 @@ class Proof:
             midi_sha256=sha256(self.midi.read_bytes()).hexdigest(),
             physical_input=False, physical_sound=False, physical_game=False,
             production_acceptance=False, full_legacy_timing_parity=False, passed=False, clean_exits=0,
-            processes=[], process_exits=[],
+            processes=[], process_exits=[], pointers=[],
             source_files=[], observations=[], main_observations=[], captures=[], files=[])
         main = json.loads((self.output / "window-check.json").read_bytes())
         for key in ("commit", "exe_sha256", "bank_sha256", "midi_sha256"):
@@ -138,10 +138,7 @@ class Proof:
         self.ui.message(self.hwnd, 0x100, key, 1)
         self.ui.message(self.hwnd, 0x101, key, 1 | (1 << 30) | (1 << 31))
 
-    def click(self, x, y):
-        point = x | (y << 16)
-        for message, flag in ((0x200, 0), (0x201, 1), (0x202, 0)):
-            self.ui.message(self.hwnd, message, flag, point)
+    click = queued_main_click
 
     def launch(self, work, profile):
         env = {key: value for key, value in os.environ.items() if not key.upper().startswith("PIANINO_")}
@@ -173,7 +170,7 @@ class Proof:
 
     def open(self):
         if not self.metric(120):
-            self.click(497, 106)
+            self.click("shortcuts", 497, 106)
             self.wait(lambda: self.metric(120) == 1, "Управление")
         # Ordinary wheel navigation to the existing Данные group; no command
         # injection, no internal state setter and no external keyboard input.
@@ -182,7 +179,7 @@ class Proof:
                 break
             self.ui.message(self.hwnd, 0x20A, (-120 & 0xFFFF) << 16)
         require(self.metric(134) == 13, "Данные group unavailable")
-        self.click(415, 401)
+        self.click("keyboard-timing", 415, 401)
         self.wait(lambda: bool(self.ui.find(self.process, CLASS)), "Параметры подготовки")
         windows = self.ui.find(self.process, CLASS)
         require(len(windows) == 1, "ambiguous preparation panel")
@@ -273,6 +270,8 @@ class Proof:
             if self.hwnd:
                 result["main_values"] = {str(key): self.game(key) for key in MAIN_KEYS}
                 result["studio_values"] = {str(key): self.metric(key) for key in (0, 43, 120, 134)}
+                result["owner"] = dict(pid=self.process.pid, hwnd=int(self.hwnd),
+                    enabled=bool(self.ui.enabled(self.hwnd)), visible=bool(self.ui.visible(self.hwnd)))
             if self.panel and self.ui.is_window(self.panel.hwnd):
                 result["panel_values"] = {str(key): self.panel.message(self.panel.hwnd, METRIC, key) for key in range(1, 19)}
                 result["status"] = self.panel.text(STATUS)
@@ -332,7 +331,7 @@ class Proof:
         require(len(data) == 888 and sha256(data).hexdigest() == EXPORT_SHA,"manual prepared MIDI differs")
         (self.output / EXPORT_NAME).write_bytes(data)
         self.evidence["prepared_copy"] = dict(file=EXPORT_NAME,sha256=sha256(data).hexdigest())
-        self.click(470,99); self.observe_main("manual_reliable")
+        self.click("reliable",470,99); self.observe_main("manual_reliable")
         self.key(0x54); self.observe_main("manual_slower_refused")
         self.key(27); self.unchanged_desktop(desktop); self.close()
 
