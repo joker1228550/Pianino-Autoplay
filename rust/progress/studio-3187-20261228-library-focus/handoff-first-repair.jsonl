@@ -1,0 +1,21 @@
+{"ready":true,"apartment":"MTA","api":"System.Windows.Automation"}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":6940,"bounds_empty":false,"bounds":[28,51,880,520],"runtime_id":[42,393310],"framework":"Pianino.Win32","native_window_handle":393310,"class_name":"Pianino.Semantic","help":"Повтор B","parent":"","patterns":[10009,10016]},"elapsed_ms":60.8278}
+{"ok":true,"result":true,"elapsed_ms":18.185000000000002}
+{"ok":true,"result":true,"elapsed_ms":10.8932}
+{"ok":true,"result":true,"elapsed_ms":9.3608000000000011}
+{"ok":true,"result":true,"elapsed_ms":5.583}
+{"ok":true,"result":true,"elapsed_ms":7.5865}
+{"ok":true,"result":true,"elapsed_ms":8.5620000000000012}
+{"ok":true,"result":{"automation_id":"library.list","name":"Композиции","control_type":50008,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":6940,"bounds_empty":false,"bounds":[64,201,808,240],"runtime_id":[42,393310,4,762],"framework":"Pianino.Win32","native_window_handle":0,"class_name":"Pianino.Semantic","help":"","parent":"pianino.studio","patterns":[10001,10004],"selection":["library.song.2"],"multiple_selection":true,"selection_required":false,"scroll":{"horizontal_percent":-1,"horizontal_view_size":100,"horizontal_scrollable":false,"vertical_percent":-1,"vertical_view_size":100,"vertical_scrollable":false}},"elapsed_ms":15.8293}
+{"ok":true,"result":{"automation_id":"library.search","name":"Найти музыку","control_type":50004,"enabled":true,"focusable":true,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":6940,"bounds_empty":false,"bounds":[272,127,157,36],"runtime_id":[42,393310,4,752],"framework":"Pianino.Win32","native_window_handle":0,"class_name":"Pianino.Semantic","help":"","parent":"pianino.studio","patterns":[10002],"value":"","value_readonly":false},"elapsed_ms":12.1402}
+{"ok":true,"result":true,"elapsed_ms":13.976}
+{"ok":true,"result":true,"elapsed_ms":8.5249}
+{"ok":true,"result":{"automation_id":"library.search","name":"Найти музыку","control_type":50004,"enabled":true,"focusable":true,"focused":true,"offscreen":false,"control":true,"content":true,"process_id":6940,"bounds_empty":false,"bounds":[272,127,157,36],"runtime_id":[42,393310,4,752],"framework":"Pianino.Win32","native_window_handle":0,"class_name":"Pianino.Semantic","help":"","parent":"pianino.studio","patterns":[10002],"value":"f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae.mid","value_readonly":false},"elapsed_ms":11.9269}
+{"ok":true,"result":{"automation_id":"library.list","name":"Композиции","control_type":50008,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":6940,"bounds_empty":false,"bounds":[64,201,808,240],"runtime_id":[42,393310,4,762],"framework":"Pianino.Win32","native_window_handle":0,"class_name":"Pianino.Semantic","help":"","parent":"pianino.studio","patterns":[10001,10004],"selection":["library.song.1"],"multiple_selection":true,"selection_required":false,"scroll":{"horizontal_percent":-1,"horizontal_view_size":100,"horizontal_scrollable":false,"vertical_percent":-1,"vertical_view_size":100,"vertical_scrollable":false}},"elapsed_ms":14.0892}
+{"ok":true,"result":true,"elapsed_ms":6.5776}
+{"ok":true,"result":true,"elapsed_ms":9.081900000000001}
+{"ok":true,"result":true,"elapsed_ms":10.032300000000001}
+{"ok":true,"result":{"automation_id":"studio.compact.editor.value","name":"Поиск по названию","control_type":50004,"enabled":true,"focusable":true,"focused":true,"offscreen":false,"control":true,"content":true,"process_id":6940,"bounds_empty":false,"bounds":[675,281,192,25],"runtime_id":[42,393310,4,823],"framework":"Pianino.Win32","native_window_handle":0,"class_name":"Pianino.Semantic","help":"","parent":"studio.compact","patterns":[10002],"value":"B","value_readonly":false},"elapsed_ms":11.372300000000001}
+{"ok":true,"result":true,"elapsed_ms":6.1808000000000005}
+{"ok":true,"result":true,"elapsed_ms":8.7929000000000013}
+{"ok":true,"result":true,"elapsed_ms":1.9898}

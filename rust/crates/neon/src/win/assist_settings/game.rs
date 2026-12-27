@@ -5,12 +5,19 @@ use super::*;
 use pianino_neon::acapella::{game_performance_live as live, profile::Mode};
 use std::time::Instant;
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct ReviewTarget {
+    pub root: PathBuf,
+    pub link: crate::session::attempts::catalog::link::ReviewLink,
+}
+
 pub(super) struct Run {
     job: Option<live::Job>,
     strip: Option<crate::win::game::acapella::controls::Strip>,
     guide: live::guide::Guide,
     pub snapshot: live::Snapshot,
     preference_consumed: bool,
+    review_root: Option<PathBuf>,
 }
 
 impl Run {
@@ -26,6 +33,7 @@ impl Run {
             keys::Mapping::Virtual,
             Mode::Continuous,
         )?;
+        let review_root = review.as_ref().map(|destination| destination.root.clone());
         let job = live::Job::start(live::Request {
             diagnostic_root: root,
             payload: prepared.payload,
@@ -41,11 +49,38 @@ impl Run {
             strip: Some(strip),
             guide: prepared.guide,
             preference_consumed: false,
+            review_root,
         })
     }
 
     pub fn finished(&self) -> bool {
         self.job.is_none()
+    }
+
+    pub fn saved_review(&self) -> Option<ReviewTarget> {
+        if !self.finished() {
+            return None;
+        }
+        let saved = self.snapshot.saved_review()?;
+        let summary = self.snapshot.summary;
+        let link = crate::session::attempts::catalog::link::ReviewLink::game(
+            crate::session::attempt_review::Receipt {
+                id: saved.id,
+                digest: saved.digest,
+                bytes: saved.bytes,
+            },
+            crate::session::attempt_review::Context {
+                source_digest: summary.source_digest,
+                project_digest: summary.project_digest,
+                input_digest: summary.input_digest,
+            },
+            summary.review_plan_digest,
+        )
+        .ok()?;
+        Some(ReviewTarget {
+            root: self.review_root.clone()?,
+            link,
+        })
     }
 
     fn accept_preference(&mut self) -> bool {
@@ -121,7 +156,7 @@ impl Run {
                 s.error.as_deref().unwrap_or(""),
                 match &s.review {
                     live::archive::Publication::Saved(_) =>
-                        "Игровой разбор сохранён: «История и прогресс» → «Сохранённые разборы».",
+                        "Игровой разбор сохранён. Нажмите «Открыть разбор», чтобы увидеть эту попытку.",
                     live::archive::Publication::Failed(error) => error.as_str(),
                     live::archive::Publication::Unavailable => s
                         .terminal
@@ -185,6 +220,7 @@ impl Panel {
         {
             self.game = None;
             self.game_warning = None;
+            self.review_requested = None;
         }
     }
 
@@ -237,6 +273,7 @@ impl Panel {
     /// WM_CLOSE requests cancellation; native destruction follows the join.
     pub(super) fn request_close(&mut self) -> bool {
         self.accepted = false;
+        self.review_requested = None;
         self.game_requested = false;
         if let Some(game) = &self.game
             && !game.finished()

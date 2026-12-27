@@ -8,6 +8,7 @@ import time
 from accessibility_receipt import require
 from accessibility_window import Client
 from diagnostic_export_window import Proof, Panel, CLASS, IDS
+from diagnostic_search import find_diagnostics
 import recognition_window as native
 from portable_mixed_soak import Resources, resource_summary
 from diagnostic_cycle_receipt import verify
@@ -68,11 +69,8 @@ class Cycles(Proof):
                     # Selecting a settings destination intentionally leaves
                     # search focus; its previous result metric remains cached.
                     # Re-enter the ordinary search, exactly as a user would.
-                    self.call(f"find_{index}", "invoke", id="controls.find")
-                    self.wait(lambda: self.host.metric(133) == 1, "ordinary search focused")
-                    self.call(f"query_{index}", "set-value", id="controls.find", text="диагностика отчёт")
-                    self.wait(lambda: self.host.metric(133) == 1 and self.host.metric(135) == 1 and self.host.metric(137) == 8,
-                              "unique diagnostics search result")
+                    find_diagnostics(self.call, self.wait, self.host.metric,
+                                     find_label=f"find_{index}", query_label=f"query_{index}")
                     self.call(f"open_{index}", "invoke", id="controls.open-diagnostics")
                     def locate():
                         windows = self.ui.find(self.host.process, CLASS)

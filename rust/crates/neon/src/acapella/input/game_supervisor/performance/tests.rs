@@ -225,11 +225,42 @@ fn game_review_publication_keeps_partial_details_and_never_writes_local_records(
     let Publication::Saved(receipt) = &first else {
         panic!("publication failed: {first:?}")
     };
+    use crate::acapella::game_performance_live::{Phase, Snapshot, Terminal};
+    let mut navigation = Snapshot {
+        summary: binding().summary,
+        phase: Phase::Closed,
+        started: true,
+        progress: Some(full.progress()),
+        terminal: Some(Terminal::Returned(Arc::new(full.clone()))),
+        error: None,
+        review: first.clone(),
+    };
+    assert_eq!(navigation.saved_review(), Some(receipt));
+    for phase in [
+        Phase::Preparing,
+        Phase::AwaitingStart,
+        Phase::Arming,
+        Phase::Playing,
+        Phase::Cleaning,
+    ] {
+        navigation.phase = phase;
+        assert!(navigation.saved_review().is_none());
+    }
+    navigation.phase = Phase::Closed;
+    for terminal in [Terminal::NotStarted, Terminal::Unconfirmed] {
+        navigation.terminal = Some(terminal);
+        assert!(navigation.saved_review().is_none());
+    }
+    navigation.terminal = Some(Terminal::Returned(Arc::new(full.clone())));
+    navigation.review = Publication::Failed("disk unavailable".into());
+    assert!(navigation.saved_review().is_none());
+    navigation.review = Publication::Unavailable;
+    assert!(navigation.saved_review().is_none());
     assert_eq!(publish(&full, binding().summary, Some(&destination)), first);
-    assert!(matches!(
-        publish(&partial, binding().summary, Some(&destination)),
-        Publication::Saved(_)
-    ));
+    navigation.terminal = Some(Terminal::Returned(Arc::new(partial.clone())));
+    navigation.review = publish(&partial, binding().summary, Some(&destination));
+    assert!(navigation.saved_review().is_some());
+    assert!(!navigation.completed());
     let store = Store::open(dir.join("AttemptReviews")).unwrap();
     let rows = store.list().unwrap();
     assert_eq!(rows.len(), 2);
@@ -253,6 +284,9 @@ fn game_review_publication_keeps_partial_details_and_never_writes_local_records(
     assert_eq!(store.list().unwrap().len(), 2);
     for (clean, stored) in [(false, false), (true, false)] {
         let failed = finished(1, EndReason::Fault, clean, stored);
+        navigation.review = first.clone();
+        navigation.terminal = Some(Terminal::Returned(Arc::new(failed.clone())));
+        assert!(navigation.saved_review().is_none());
         assert_eq!(
             publish(&failed, binding().summary, Some(&destination)),
             Publication::Unavailable

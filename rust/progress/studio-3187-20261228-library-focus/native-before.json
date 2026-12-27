@@ -1,0 +1,155 @@
+{
+  "schema": "pianino.library-continuity.original-failure.v1",
+  "source_commit": "e8d319f25713748d62587515db4ea0a70d21563a",
+  "run_id": 52182214080,
+  "job_id": 161362110921,
+  "artifact_id": 18005252343,
+  "artifact_bytes": 248659,
+  "artifact_sha256": "dec77069917259eecdaf549b135011814356f03fabfb0e29875714f502c79b71",
+  "original_passed": false,
+  "original_last_step": "full library independent A filter",
+  "exe_sha256": "fe626f6b5e04560e86bc27c586409e40bcac0e511744e32246f1a4c37c6179a1",
+  "original_handoff": {
+    "schema": "pianino.compact-library-handoff.native.v1",
+    "commands": [
+      {
+        "ordinal": 1,
+        "label": "bind",
+        "request": {
+          "op": "bind",
+          "hwnd": 1180132,
+          "pid": 4084
+        },
+        "response_bytes": 473,
+        "response_sha256": "0701cabc3bffecc998e6f6514aa360c9e761e117ca2b6b689fca4cb24b74aefa"
+      },
+      {
+        "ordinal": 2,
+        "label": "compact menu",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.more",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 48,
+        "response_sha256": "fc84816b038a720d28d499f502ca2ed663c0f4bf098ad0d12b8f06ec7d28eb22"
+      },
+      {
+        "ordinal": 3,
+        "label": "compact search",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.search",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "f03325bcf4325888efb064be3e18ac2d3d21710b97c10ba8739faeb6b1d42363"
+      },
+      {
+        "ordinal": 4,
+        "label": "filter B",
+        "request": {
+          "op": "set-value",
+          "id": "studio.compact.editor.value",
+          "text": "B",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "7d4d2c161cf79f6e5ca56311c968eabb2ac216cffc2978e1fab4bb4909bbcbc1"
+      },
+      {
+        "ordinal": 5,
+        "label": "accept filter",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.editor.accept",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "306dc48229d82f21eb35ba3540ec825fb7e3b97ba6caa3cb366c797aa5b501f9"
+      },
+      {
+        "ordinal": 6,
+        "label": "library menu",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.more",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 59,
+        "response_sha256": "30de07dc84375ce7ae7aa76101f274c589033a134bb6b5ad6bc8703d1fa72bbe"
+      },
+      {
+        "ordinal": 7,
+        "label": "open selected in full library",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.library",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 44,
+        "response_sha256": "7741e95660ac97ee0a830fdc379c23f6dc5f71659eddf6f4ff1bd3950a5d0d8b"
+      },
+      {
+        "ordinal": 8,
+        "label": "full selection",
+        "request": {
+          "op": "node",
+          "id": "library.list"
+        },
+        "response_bytes": 718,
+        "response_sha256": "29a0874716d56d7f0aab6f4b2fb468e6ef8e6e9a01b6d48c1817654611273060"
+      },
+      {
+        "ordinal": 9,
+        "label": "full independent search",
+        "request": {
+          "op": "node",
+          "id": "library.search"
+        },
+        "response_bytes": 499,
+        "response_sha256": "a181767e80c7b8659d5bf9129c5173453bffcd5c1b5ff2777ec7ded2db1e20be"
+      },
+      {
+        "ordinal": 10,
+        "label": "full search A",
+        "request": {
+          "op": "set-value",
+          "id": "library.search",
+          "text": "A",
+          "number": 0
+        },
+        "response_bytes": 48,
+        "response_sha256": "80f3df038cf206b2421e3731f2aa8948a27c1375c6325fb8f2229f7df80a200c"
+      }
+    ],
+    "observations": [],
+    "selected_song": 2,
+    "original_song": 2,
+    "client_startup": {
+      "phase": "client-bootstrap",
+      "timeout_ms": 30000,
+      "startup_ms": 328,
+      "pid": 4040,
+      "exit_code": null,
+      "ready": true
+    },
+    "client": {
+      "ready": true,
+      "apartment": "MTA",
+      "api": "System.Windows.Automation"
+    },
+    "transcript": {
+      "file": "accessibility-client-transcript.jsonl",
+      "bytes": 2098,
+      "sha256": "3c64dbe9badf9165191cf6ce2e03eabba2a47b8d7cb7553edcbecc2feca78de9"
+    }
+  },
+  "original_receipt_sha256": "032b320b4f46aa3747fe8849355327cb2d2e7b42be17a9e290dffccfec8da822",
+  "scope": "Failed original run retained as failed; new source requires independent Windows execution."
+}

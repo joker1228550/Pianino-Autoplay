@@ -42,6 +42,7 @@ def sources():
         "rust/crates/neon/src/win.rs",
         "rust/crates/neon/src/win/diagnostic_export.rs",
         "rust/baseline/tools/recognition_window.py",
+        "rust/baseline/tools/diagnostic_search.py",
         "rust/baseline/tools/diagnostic_export_window.py",
         "rust/baseline/tools/diagnostic_export_receipt.py",
         ".github/workflows/pianino-diagnostic-export-focused.yml")))

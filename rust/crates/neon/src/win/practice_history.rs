@@ -127,6 +127,7 @@ struct Panel {
     first: usize,
     event_first: usize,
     opened: Option<catalog::detail::Opened>,
+    requested: Option<catalog::link::ReviewLink>,
     revision: u64,
     pending: Option<reader::Request>,
     job: Option<reader::Job>,
@@ -139,7 +140,8 @@ struct Panel {
 impl Drop for Panel {
     fn drop(&mut self) {
         // Reaping happens only after child destruction on the outer pump.
-        // Cancellation is bounded by the existing archive read budget.
+        // Cancelling the retained task never joins filesystem work here.
+        // Its shared read-only lane survives close/reopen with one worker.
         self.job.take();
         if self.font != 0 {
             unsafe { ui::DeleteObject(self.font) };
@@ -345,7 +347,10 @@ impl Panel {
                 && self.opened.is_some()
                 && !self.can_learn()
             {
-                selection.information.push_str("\r\nДля повтора откройте ту же композицию без несохранённых изменений. Совместимость профиля проверяется в обучении.");
+                selection.information.push_str("\r\n");
+                selection
+                    .information
+                    .push_str(self.opened.as_ref().unwrap().learning_unavailable_hint());
             }
         }
         put(
@@ -434,6 +439,7 @@ impl Panel {
                 ATTEMPTS | REVIEWS | RECORDS => {
                     let section = catalog::Section::ALL[id - ATTEMPTS];
                     if self.section != section {
+                        self.requested = None;
                         self.section = section;
                         self.selected = 0;
                         self.first = 0;
@@ -450,6 +456,7 @@ impl Panel {
                         self.first
                     };
                     if first != self.first {
+                        self.requested = None;
                         self.first = first;
                         self.selected = first;
                         self.rebuild_rows();
@@ -488,6 +495,7 @@ impl Panel {
             if let Ok(index) = usize::try_from(index) {
                 let selected = self.first.saturating_add(index);
                 if index < ROW_LIMIT && selected < self.count() && selected != self.selected {
+                    self.requested = None;
                     self.selected = selected;
                     self.selection_changed();
                 }
@@ -497,26 +505,50 @@ impl Panel {
     }
 
     fn poll(&mut self) {
-        if let Some(value) = self.job.as_ref().and_then(reader::Job::poll) {
+        if let Some(value) = self.job.as_mut().and_then(reader::Job::poll) {
             let job = self.job.take().unwrap();
             let current = job.revision == self.revision;
             drop(job);
             if current {
                 match value {
                     Ok(reader::Update::Catalog(data)) => {
+                        let requested = self
+                            .requested
+                            .as_ref()
+                            .map(|link| link.locate(&data.reviews.items));
                         self.data = Some(data);
-                        self.selected = 0;
-                        self.first = 0;
+                        self.selected = requested
+                            .as_ref()
+                            .map_or(0, |value| value.as_ref().copied().unwrap_or(usize::MAX));
+                        self.first = if self.selected == usize::MAX {
+                            0
+                        } else {
+                            self.selected / ROW_LIMIT * ROW_LIMIT
+                        };
                         self.rebuild_rows();
-                        self.selection_changed();
+                        if let Some(Err(reason)) = requested {
+                            // An explicit result must never silently open a
+                            // different row after deletion or replacement.
+                            self.opened = None;
+                            self.error = Some(reason.into());
+                        } else {
+                            self.selection_changed();
+                        }
                     }
                     Ok(reader::Update::Detail(opened)) => {
                         if self
                             .review()
                             .is_some_and(|row| row.receipt == opened.receipt)
                         {
-                            self.opened = Some(opened);
-                            self.error = None;
+                            match self.requested.as_ref().map_or(Ok(()), |link| {
+                                link.accepts(&opened.receipt, &opened.detail)
+                            }) {
+                                Ok(()) => {
+                                    self.opened = Some(opened);
+                                    self.error = None;
+                                }
+                                Err(reason) => self.error = Some(reason.into()),
+                            }
                         }
                     }
                     Err(reason) => self.error = Some(reason.into()),
@@ -651,8 +683,34 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
 }
 
 pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
+    open_selected(owner, app, None)
+}
+
+/// Explicit navigation from a fully joined Game Assist result. The existing
+/// catalogue and exact-receipt reader run asynchronously; no Session or
+/// Player is constructed, and GameFixed still cannot enter local training.
+pub(super) fn open_game_review(
+    owner: Handle,
+    app: &App,
+    root: PathBuf,
+    link: catalog::link::ReviewLink,
+) -> Result<(), String> {
+    if location(app.ci).as_ref() != Some(&root) {
+        return Err("Папка истории изменилась. Откройте сохранённый разбор через историю.".into());
+    }
+    open_selected(owner, app, Some(link))
+}
+
+fn open_selected(
+    owner: Handle,
+    app: &App,
+    requested: Option<catalog::link::ReviewLink>,
+) -> Result<(), String> {
     let existing = WINDOW.get();
     if existing != 0 {
+        if requested.is_some() {
+            return Err("Закройте открытое окно истории перед переходом к этому разбору.".into());
+        }
         unsafe { SetForegroundWindow(existing) };
         return Ok(());
     }
@@ -703,6 +761,11 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
         return Err("Не удалось открыть историю.".into());
     }
     let root = location(app.ci);
+    let section = if requested.is_some() {
+        catalog::Section::Reviews
+    } else {
+        catalog::Section::Attempts
+    };
     PANEL.with(|slot| {
         slot.replace(Some(Panel {
             hwnd,
@@ -710,12 +773,13 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
             ci: app.ci,
             root,
             input: Input::capture(app),
-            section: catalog::Section::Attempts,
+            section,
             data: None,
             selected: 0,
             first: 0,
             event_first: 0,
             opened: None,
+            requested,
             revision: 1,
             pending: None,
             job: None,
@@ -767,7 +831,14 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
         EnableWindow(owner, 0);
         ShowWindow(hwnd, 5);
         SetForegroundWindow(hwnd);
-        SetFocus(child(hwnd, ATTEMPTS));
+        SetFocus(child(
+            hwnd,
+            if section == catalog::Section::Reviews {
+                REVIEWS
+            } else {
+                ATTEMPTS
+            },
+        ));
     }
     Ok(())
 }

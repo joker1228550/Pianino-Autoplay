@@ -1,3 +1,9 @@
 # Retained verification evidence must preserve exact producer bytes.
 rust/progress/studio-3187-20261227-autonomous-r2/assist-helper-ci/** -text -whitespace
 rust/progress/studio-3187-20261228-autonomous/local/** -text -whitespace
+rust/progress/studio-3187-20261228-autonomous-c27/*.log -text -whitespace
+rust/progress/studio-3187-20261228-game-review-handoff/local/** -text -whitespace
+rust/progress/studio-3187-20261228-library-focus/*.log -text -whitespace
+rust/progress/studio-3187-20261228-library-focus/*.jsonl -text -whitespace
+rust/progress/studio-3187-20261228-library-focus/check-first-repair.json -text -whitespace
+rust/progress/studio-3187-20261228-t34-search-repair/*.jsonl -text -whitespace

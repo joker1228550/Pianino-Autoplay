@@ -15,12 +15,14 @@ const FAILED: &str = "Чтение очереди прервано.";
 const CANCELLED: &str = "Чтение очереди отменено.";
 
 type Work<T> = Box<dyn FnOnce(&AtomicBool) -> T + Send + 'static>;
+type Ready = Box<dyn FnOnce() + Send + 'static>;
 type Reply<T> = Result<T, String>;
 
 struct Request<T> {
     work: Work<T>,
     cancel: Arc<AtomicBool>,
     reply: SyncSender<Reply<T>>,
+    ready: Option<Ready>,
 }
 
 struct State<T> {
@@ -83,6 +85,26 @@ impl<T: Send + 'static> Lane<T> {
         &mut self,
         work: impl FnOnce(&AtomicBool) -> T + Send + 'static,
     ) -> Result<Task<T>, String> {
+        self.submit_inner(work, None)
+    }
+
+    /// Notify a sleeping UI only after its retained result channel is ready.
+    /// The callback carries no result or action authority and runs outside
+    /// the lane lock for an executed request, including cancellation or a
+    /// caught worker panic. Replaced pending requests are dropped silently.
+    pub fn submit_notified(
+        &mut self,
+        work: impl FnOnce(&AtomicBool) -> T + Send + 'static,
+        ready: impl FnOnce() + Send + 'static,
+    ) -> Result<Task<T>, String> {
+        self.submit_inner(work, Some(Box::new(ready)))
+    }
+
+    fn submit_inner(
+        &mut self,
+        work: impl FnOnce(&AtomicBool) -> T + Send + 'static,
+        ready: Option<Ready>,
+    ) -> Result<Task<T>, String> {
         if self.owner.is_none() {
             let shared = Arc::new(Shared {
                 state: Mutex::new(State::default()),
@@ -111,6 +133,7 @@ impl<T: Send + 'static> Lane<T> {
                 work: Box::new(work),
                 cancel: cancel.clone(),
                 reply,
+                ready,
             });
             retired
         };
@@ -155,6 +178,7 @@ fn run<T>(shared: &Shared<T>) {
             work,
             cancel,
             reply,
+            ready,
         } = request;
         let result = if cancel.load(Ordering::Acquire) {
             Err(CANCELLED.into())
@@ -169,8 +193,15 @@ fn run<T>(shared: &Shared<T>) {
         // Exactly one result slot; a retired/dropped receiver cannot
         // block the worker or publish into a newer request's receiver.
         let _ = reply.send(result);
-        let mut state = shared.state.lock().unwrap_or_else(|p| p.into_inner());
-        state.active = None;
+        {
+            let mut state = shared.state.lock().unwrap_or_else(|p| p.into_inner());
+            state.active = None;
+        }
+        if let Some(ready) = ready {
+            // A failed wake cannot poison the persistent reader or replace
+            // the already published result. The next UI event may poll it.
+            let _ = catch_unwind(AssertUnwindSafe(ready));
+        }
     }
 }
 

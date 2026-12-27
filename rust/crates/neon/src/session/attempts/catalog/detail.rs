@@ -97,6 +97,14 @@ pub(crate) fn open_detail(
 }
 
 impl Opened {
+    pub fn learning_unavailable_hint(&self) -> &'static str {
+        if self.detail.snapshot.plan.mode == ReviewMode::GameFixed {
+            "Для новой игровой попытки закройте историю и откройте Assist в режиме «В игре»."
+        } else {
+            "Для повтора откройте ту же композицию без несохранённых изменений. Совместимость профиля проверяется в обучении."
+        }
+    }
+
     pub fn information(&self) -> String {
         let value = &self.detail;
         let snapshot = &value.snapshot;

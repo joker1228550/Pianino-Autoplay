@@ -1,0 +1,18 @@
+{
+  "test": "persistent production history reader lane",
+  "liveness_requirement_passed": true,
+  "close_and_reopen_completed_before_held_read_release": true,
+  "intermediate_close_reopen_requests": 50,
+  "archive_reads_started": [1, 52, 100, 101, 200, 201],
+  "cancelled_reads_observed": [1, 100],
+  "worker_threads": 1,
+  "maximum_concurrent_archive_reads": 1,
+  "reused_hwnd_and_revision_kept_current_result_only": true,
+  "replaced_pending_requests_never_started": true,
+  "cancelled_late_result_rejected": true,
+  "terminal_reply_consumed_once": true,
+  "panic_terminal_woke_ui_and_lane_recovered": true,
+  "catalog_and_detail_share_worker": true,
+  "reply_available_when_its_wake_received": true,
+  "initial_close_duration_us_observed_only": 1
+}

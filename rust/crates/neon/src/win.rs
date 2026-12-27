@@ -779,6 +779,11 @@ fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
 }
 
 fn open_updates(owner: Handle, app: &App) -> Result<(), String> {
+    // This native dialog focuses synchronously while the caller owns App.
+    // Do not depend on reentrant WM_KILLFOCUS to stop a MIDI count-in.
+    if app.midi.owns_session() {
+        return Err("Сначала остановите MIDI-сессию, затем откройте обновления".into());
+    }
     if app
         .preferences
         .as_ref()

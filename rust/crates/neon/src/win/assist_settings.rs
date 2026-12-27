@@ -27,6 +27,7 @@ const CANCEL: usize = 1007;
 const RECOVER: usize = 1008;
 const TARGET: usize = 1009;
 const TARGET_REFRESH: usize = 1010;
+const REVIEW: usize = 1011;
 const GAME_TIMER: usize = 1;
 const LEVEL_LABEL: usize = 204;
 const METRIC: u32 = 0x81e4;
@@ -209,6 +210,7 @@ struct Panel {
     game_requested: bool,
     close_after_game: bool,
     game_warning: Option<&'static str>,
+    review_requested: Option<game::ReviewTarget>,
 }
 impl Drop for Panel {
     fn drop(&mut self) {
@@ -226,9 +228,15 @@ struct Pending {
     choice: Choice,
     remembered: Result<Option<preferences::Editor>, &'static str>,
 }
+struct PendingReview {
+    owner: Handle,
+    input: Input,
+    target: game::ReviewTarget,
+}
 thread_local! {
     static PANEL: RefCell<Option<Panel>> = const { RefCell::new(None) };
     static PENDING: RefCell<Option<Pending>> = const { RefCell::new(None) };
+    static PENDING_REVIEW: RefCell<Option<PendingReview>> = const { RefCell::new(None) };
     static REGISTERED: Cell<bool> = const { Cell::new(false) };
     static WINDOW: Cell<Handle> = const { Cell::new(0) };
 }
@@ -445,12 +453,18 @@ impl Panel {
             }
         }
         put(self.hwnd, STATUS, &lines.join("\n"));
-        let recover = self
-            .remembered
+        let review = self
+            .game
             .as_ref()
-            .ok()
-            .and_then(Option::as_ref)
-            .is_some_and(|editor| editor.damaged() && !editor.recovery())
+            .and_then(game::Run::saved_review)
+            .is_some();
+        let recover = !review
+            && self
+                .remembered
+                .as_ref()
+                .ok()
+                .and_then(Option::as_ref)
+                .is_some_and(|editor| editor.damaged() && !editor.recovery())
             && editable;
         put(
             self.hwnd,
@@ -486,6 +500,10 @@ impl Panel {
             EnableWindow(child(self.hwnd, DIFFICULTY), i32::from(editable));
             ShowWindow(child(self.hwnd, RECOVER), if recover { 5 } else { 0 });
             EnableWindow(child(self.hwnd, RECOVER), i32::from(recover));
+            if is_game {
+                ShowWindow(child(self.hwnd, REVIEW), if review { 5 } else { 0 });
+                EnableWindow(child(self.hwnd, REVIEW), i32::from(review));
+            }
             ShowWindow(
                 child(self.hwnd, LEVEL),
                 if self.choice.fixed { 0 } else { 5 },
@@ -508,6 +526,7 @@ impl Panel {
 
     fn command(&mut self, id: usize, notification: usize) -> bool {
         if matches!(id, CANCEL | 2) && notification == 0 {
+            self.review_requested = None;
             self.game_requested = false;
             if let Some(game) = &self.game
                 && !game.finished()
@@ -524,6 +543,11 @@ impl Panel {
         }
         if self.is_game() && !self.game_retry_allowed() {
             return false;
+        }
+        if self.is_game() && id == REVIEW && notification == 0 {
+            self.review_requested = self.game.as_ref().and_then(game::Run::saved_review);
+            self.accepted = false;
+            return self.review_requested.is_some();
         }
         if matches!(id, START | 1) && notification == 0 {
             if self.preview.is_ok() {
@@ -618,6 +642,12 @@ impl Panel {
                 .game
                 .as_ref()
                 .map_or(-1, |game| isize::from(game.snapshot.cleanup_confirmed())),
+            16 => isize::from(
+                self.game
+                    .as_ref()
+                    .and_then(game::Run::saved_review)
+                    .is_some(),
+            ),
             _ => -1,
         }
     }
@@ -694,18 +724,25 @@ fn controls(game: bool) -> Vec<Control> {
             TAB | 0xb,
             [20, 392, 300, 38],
         ),
+        c(
+            REVIEW,
+            "BUTTON",
+            "Открыть разбор",
+            TAB | 0xb,
+            [20, 392, 300, 38],
+        ),
         c(CANCEL, "BUTTON", "Отмена", TAB | 0xb, [360, 392, 130, 38]),
         c(START, "BUTTON", "Начать", TAB | 0xb, [500, 392, 160, 38]),
     ]
     .into_iter()
-    .filter(|control| game || !matches!(control.id, TARGET | TARGET_REFRESH))
+    .filter(|control| game || !matches!(control.id, TARGET | TARGET_REFRESH | REVIEW))
     .collect();
     if game {
         for control in &mut controls {
             if control.id == STATUS {
                 control.rect[3] = 150;
             }
-            if matches!(control.id, RECOVER | CANCEL | START) {
+            if matches!(control.id, RECOVER | REVIEW | CANCEL | START) {
                 control.rect[1] += 68;
             }
         }
@@ -824,7 +861,26 @@ pub(super) fn reap(hwnd: Handle) {
         })
     });
     if let Some(mut panel) = panel {
-        if panel.accepted {
+        if let Some(target) = panel.review_requested.take() {
+            // The live Job has already joined before this explicit action
+            // becomes available. Navigation waits for native destruction and
+            // restoration of the Studio owner on the outer pump.
+            if panel
+                .game
+                .as_ref()
+                .and_then(game::Run::saved_review)
+                .as_ref()
+                == Some(&target)
+            {
+                PENDING_REVIEW.with(|slot| {
+                    slot.replace(Some(PendingReview {
+                        owner: panel.owner,
+                        input: panel.input.clone(),
+                        target,
+                    }))
+                });
+            }
+        } else if panel.accepted {
             let prepared = std::mem::replace(&mut panel.preview, Err("Окно закрыто".into()));
             if let Ok(Prepared::Local(prepared)) = prepared {
                 // Input owns no HWND or worker. Moving it after destruction
@@ -1006,6 +1062,7 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
             game_requested: false,
             close_after_game: false,
             game_warning: None,
+            review_requested: None,
         }))
     });
     WINDOW.set(hwnd);
@@ -1114,6 +1171,8 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
             } else {
                 let id = if message.wp == 27 || message.wp == 13 && focus == CANCEL {
                     CANCEL
+                } else if message.wp == 13 && focus == REVIEW {
+                    REVIEW
                 } else {
                     START
                 };
@@ -1139,6 +1198,38 @@ pub(super) fn drain() {
         }
     });
     if !modal_owner::close_guard() {
+        return;
+    }
+    if PENDING_REVIEW.with(|slot| slot.borrow().is_some()) {
+        APP.with(|slot| {
+            let Ok(mut slot) = slot.try_borrow_mut() else {
+                // A reentrant borrow cannot consume the user's explicit
+                // navigation. Keep the request for the next outer drain.
+                return;
+            };
+            let pending = PENDING_REVIEW.with(|slot| slot.borrow_mut().take());
+            let Some(pending) = pending else {
+                return;
+            };
+            if unsafe { IsWindow(pending.owner) == 0 } {
+                return;
+            }
+            let Some(app) = slot.as_mut() else {
+                return;
+            };
+            let result = if available(app) && pending.input.matches(app) {
+                practice_history::open_game_review(
+                    pending.owner,
+                    app,
+                    pending.target.root,
+                    pending.target.link,
+                )
+            } else {
+                Err("Композиция или настройки изменились. Откройте сохранённый разбор через историю.".into())
+            };
+            app.hud_error = result.err();
+            invalidate(pending.owner);
+        });
         return;
     }
     let pending = PENDING.with(|slot| slot.borrow_mut().take());
@@ -1200,11 +1291,13 @@ pub(super) fn drain() {
 
 pub(super) fn close_all() {
     PENDING.with(|slot| slot.borrow_mut().take());
+    PENDING_REVIEW.with(|slot| slot.borrow_mut().take());
     let hwnd = WINDOW.get();
     PANEL.with(|slot| {
         if let Ok(mut slot) = slot.try_borrow_mut() {
             if let Some(panel) = slot.as_mut() {
                 panel.accepted = false;
+                panel.review_requested = None;
             }
         }
     });

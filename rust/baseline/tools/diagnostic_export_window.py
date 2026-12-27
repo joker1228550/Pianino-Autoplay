@@ -17,6 +17,7 @@ import time
 from accessibility_receipt import require
 from accessibility_window import Client
 from browser_window import Win32
+from diagnostic_search import find_diagnostics
 import recognition_window as native
 from diagnostic_export_receipt import (
     BASE, CI, CLASS, FLAGS, IDENTITY, IDS, ROOT, SCHEMA, SIZE, SUBDIR,
@@ -190,9 +191,7 @@ class Proof:
         self.call("home_bind", "bind", hwnd=int(self.host.main), pid=self.host.process.pid)
         self.call("home_controls", "invoke", id="home.controls")
         self.wait(lambda: self.host.metric(120) == 1, "ordinary settings")
-        self.call("search", "invoke", id="controls.find")
-        self.call("query", "set-value", id="controls.find", text="диагностика отчёт")
-        self.wait(lambda: self.host.metric(135) == 1 and self.host.metric(137) == 8, "unique diagnostics search result")
+        find_diagnostics(self.call, self.wait, self.host.metric)
         self.call("search_snapshot", "snapshot")
         self.call("open", "invoke", id="controls.open-diagnostics")
         def locate():

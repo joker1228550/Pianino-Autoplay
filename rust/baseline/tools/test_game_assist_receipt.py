@@ -115,6 +115,19 @@ class Refusals(unittest.TestCase):
         # Real recovery and Cancel share a row but do not overlap.
         native_tree(snapshot, 4242)
 
+    def test_preparation_rejects_a_visible_or_enabled_saved_review_action(self):
+        snapshot = panel()
+        review = deepcopy(next(row for row in snapshot["nodes"] if row["automation_id"] == "1008"))
+        review.update(automation_id="1011", native_window_handle=11011, runtime_id=[42, 11011],
+                      name="Открыть разбор", enabled=False, offscreen=True)
+        snapshot["nodes"].append(review)
+        native_tree(snapshot, 4242)
+        for field, value in (("enabled", True), ("offscreen", False), ("name", "Начать")):
+            bad = deepcopy(snapshot)
+            bad["nodes"][-1][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                native_tree(bad, 4242)
+
     def test_stale_read_is_retained_and_cannot_authorize_an_action_or_change_read_groups(self):
         first = dict(label="first-snapshot-0", request=dict(op="snapshot"))
         next_read = dict(label="first-snapshot-1", request=dict(op="snapshot"))

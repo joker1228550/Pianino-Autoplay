@@ -25,8 +25,7 @@ pub(super) fn performing(app: &App) -> bool {
         || app.music.as_ref().is_some_and(|p| p.deck.phase.busy())
         || app.game.phase.busy()
         || app.sound.phase.busy()
-        || app.midi.step == 3
-        || app.midi.listening != 0
+        || app.midi.owns_session()
         || app
             .game
             .acapella
@@ -316,12 +315,27 @@ fn fixture(hwnd: Handle, app: &mut App, operation: usize, index: isize) -> isize
             emit(hwnd, app, event);
         }
         3 => {
+            if !(0..=2).contains(&index) {
+                return -1;
+            }
             let mut event = Event::new(
                 Category::Updates,
                 "Проверка уведомлений",
-                "Синтетическое действие обновления. Установка не выполняется.",
+                if index == 0 {
+                    "Синтетическое действие обновления. Установка не выполняется.".into()
+                } else {
+                    format!(
+                        "Синтетический переход {index} в настройки обновлений. Проверка и установка не запускаются."
+                    )
+                },
             );
-            event.action = Some(Intent::OpenSettings);
+            // Keep the established T21 destination for index 0. The two
+            // bounded MIDI navigation cases still require a real toast click.
+            event.action = Some(if index == 0 {
+                Intent::OpenSettings
+            } else {
+                Intent::OpenUpdates
+            });
             let busy = performing(app);
             app.notifications.set_update(hwnd, Some(event), busy);
         }

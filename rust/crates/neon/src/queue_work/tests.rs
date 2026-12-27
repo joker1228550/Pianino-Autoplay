@@ -21,6 +21,92 @@ fn wait<T>(task: Task<T>) -> Reply<T> {
 }
 
 #[test]
+fn completion_wake_observes_published_reply_and_never_holds_the_lane_lock() {
+    let mut lane = Lane::new("history-wake");
+    assert_eq!(wait(lane.submit(|_| 0).unwrap()).unwrap(), 0);
+    let shared = lane.owner.as_ref().unwrap().shared.clone();
+    let (notify, ready) = mpsc::channel();
+    let task = lane
+        .submit_notified(
+            |_| 42,
+            move || {
+                let unlocked = shared.state.try_lock().is_ok();
+                notify.send((unlocked, thread::current().id())).unwrap();
+            },
+        )
+        .unwrap();
+    let (unlocked, worker) = ready.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(unlocked);
+    assert_ne!(worker, thread::current().id());
+    // The UI can poll exactly once on this wake. No later timer/event is
+    // required to discover a reply published after an early notification.
+    let mut slot = Some(task);
+    assert_eq!(Task::take(&mut slot), Some(Ok(42)));
+    assert!(Task::take(&mut slot).is_none());
+}
+
+#[test]
+fn work_and_wake_panics_preserve_ready_results_and_the_persistent_reader() {
+    let mut lane = Lane::new("history-panic-wake");
+    let (notify, ready) = mpsc::channel();
+    let task = lane
+        .submit_notified(|_| panic!("read failed"), move || notify.send(()).unwrap())
+        .unwrap();
+    ready.recv_timeout(Duration::from_secs(5)).unwrap();
+    let mut slot = Some(task);
+    assert!(matches!(Task::take(&mut slot), Some(Err(_))));
+    let task = lane
+        .submit_notified(|_| 17, || panic!("wake failed"))
+        .unwrap();
+    assert_eq!(wait(task).unwrap(), 17);
+    assert_eq!(wait(lane.submit(|_| 23).unwrap()).unwrap(), 23);
+}
+
+#[test]
+fn replacing_pending_history_views_never_runs_their_read_or_wake() {
+    let mut lane = Lane::new("history-reopen-wake");
+    let started = Arc::new(Barrier::new(2));
+    let released = Arc::new(Barrier::new(2));
+    let entered = started.clone();
+    let finish = released.clone();
+    let (notify, ready) = mpsc::channel();
+    let first_notify = notify.clone();
+    let active = lane
+        .submit_notified(
+            move |stop| {
+                entered.wait();
+                finish.wait();
+                assert!(stop.load(Ordering::Acquire));
+                0
+            },
+            move || first_notify.send(0).unwrap(),
+        )
+        .unwrap();
+    started.wait();
+    let worker = lane.owner.as_ref().unwrap().worker.thread().id();
+    drop(active);
+    for _ in 0..8 {
+        let cancelled = lane
+            .submit_notified(
+                |_| panic!("closed pending view read archive"),
+                || panic!("closed pending view posted a wake"),
+            )
+            .unwrap();
+        drop(cancelled);
+    }
+    let latest = lane
+        .submit_notified(|_| 9, move || notify.send(9).unwrap())
+        .unwrap();
+    assert_eq!(lane.owner.as_ref().unwrap().worker.thread().id(), worker);
+    released.wait();
+    assert_eq!(ready.recv_timeout(Duration::from_secs(5)).unwrap(), 0);
+    assert_eq!(ready.recv_timeout(Duration::from_secs(5)).unwrap(), 9);
+    let mut slot = Some(latest);
+    assert_eq!(Task::take(&mut slot), Some(Ok(9)));
+    assert!(ready.try_recv().is_err());
+}
+
+#[test]
 fn thousand_replacements_run_only_active_and_latest_without_stale_results() {
     let mut lane = Lane::new("queue-test");
     assert!(lane.owner.is_none());

@@ -1,0 +1,83 @@
+{
+  "schema": "pianino.t34-search-before.v1",
+  "date": "2026-12-28",
+  "timezone": "Europe/Moscow",
+  "runs": [
+    {
+      "mode": "short",
+      "artifact": {
+        "id": 18006109616,
+        "bytes": 31571453,
+        "sha256": "b88206c49fef1521af6298b1e7a0fbd4678fc75e93822bd80d085a9690a376c1",
+        "job": 161376880122
+      },
+      "run": 52186728911,
+      "commit": "2e8d9494d3c1dd12d78292b61715e738d523386f",
+      "exe_sha256": "0ef375b2f8a3d0f311d3131f03de9e5e4ca7ea65d0c839709104eb9003672f49",
+      "receipt_present": true,
+      "archive_receipt_path": "proof/window/diagnostic-export/cycles.json",
+      "baseline_recorded": false,
+      "recorded_cycles": 0,
+      "passed": false,
+      "error": "ValueError: UIA query: {'ok': False, 'error': 'System.Windows.Automation.ElementNotAvailableException', 'message': 'Unrecognized error.', 'hresult': -2147220991, 'elapsed_ms': 82.7176}",
+      "process": {
+        "pid": 1636,
+        "hwnd": 196800,
+        "ci": true,
+        "image_sha256": "0ef375b2f8a3d0f311d3131f03de9e5e4ca7ea65d0c839709104eb9003672f49"
+      },
+      "original_process_alive_before_cleanup": true,
+      "receipt": {
+        "file": "short-cycles-before.json.gz",
+        "raw_bytes": 176788,
+        "raw_sha256": "0905f09fe4c72ea7a32d9a6c131afaae0c53f9e1e6cdd7770467caf1471a8743",
+        "gzip_sha256": "4e75459c29ac66145b08cb6435dfb9b32a0efd6c295c4fd3bcc43ba893d22b91"
+      },
+      "transcript": {
+        "file": "short-transcript-before.jsonl",
+        "bytes": 830,
+        "sha256": "f8b1bc54d8fe1649fc7bef1926d92ab2438f3a3891e6fabea4f7fbd0e5fa59f2",
+        "matched_response_hashes": 4
+      }
+    },
+    {
+      "mode": "steady",
+      "artifact": {
+        "id": 18006587913,
+        "bytes": 31571447,
+        "sha256": "e35a0a68f2d00b3da042964a64284b2c09d3dac8c40f9942bd5c43462b7069ae",
+        "job": 161376880106
+      },
+      "run": 52186728911,
+      "commit": "2e8d9494d3c1dd12d78292b61715e738d523386f",
+      "exe_sha256": "0ef375b2f8a3d0f311d3131f03de9e5e4ca7ea65d0c839709104eb9003672f49",
+      "receipt_present": true,
+      "archive_receipt_path": "proof/window/diagnostic-export/cycles.json",
+      "baseline_recorded": false,
+      "recorded_cycles": 0,
+      "passed": false,
+      "error": "ValueError: UIA query: {'ok': False, 'error': 'System.Windows.Automation.ElementNotAvailableException', 'message': 'Unrecognized error.', 'hresult': -2147220991, 'elapsed_ms': 90.8339}",
+      "process": {
+        "pid": 5632,
+        "hwnd": 262462,
+        "ci": true,
+        "image_sha256": "0ef375b2f8a3d0f311d3131f03de9e5e4ca7ea65d0c839709104eb9003672f49"
+      },
+      "original_process_alive_before_cleanup": true,
+      "receipt": {
+        "file": "steady-cycles-before.json.gz",
+        "raw_bytes": 176788,
+        "raw_sha256": "7ca116b79a8b1dcf2de3f2dada0a006a23850f76c3435d93faebe0f20f31f5b2",
+        "gzip_sha256": "26d0e0b27da626c0ca16c350fbe800ffa8d58d610cf422d59fc019f590c8d025"
+      },
+      "transcript": {
+        "file": "steady-transcript-before.jsonl",
+        "bytes": 819,
+        "sha256": "7c8c2c00194fdddfb9f45f79915e0353624fd013999a65180223c7f2373faadd",
+        "matched_response_hashes": 4
+      }
+    }
+  ],
+  "resource_gate_executed": false,
+  "physical_acceptance": false
+}

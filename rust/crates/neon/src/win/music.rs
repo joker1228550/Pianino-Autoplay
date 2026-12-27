@@ -115,6 +115,9 @@ pub struct Panel {
     pub deck: playlist::Deck,
     pub view: View,
     pub focus: Action,
+    // Only an explicit Back restores the initiating Studio/Home control.
+    // Installing another document closes without this old focus intent.
+    return_focus: Option<usize>,
     pub name: Option<String>,
     pub message: String,
     pub error: bool,
@@ -144,6 +147,7 @@ impl Panel {
             deck,
             view: View::default(),
             focus: Row(0),
+            return_focus: None,
             name: None,
             message: String::new(),
             error: false,
@@ -572,12 +576,9 @@ pub(super) fn open_at(hwnd: Handle, app: &mut App, selected: Option<Id>) {
             return;
         }
     };
-    app.music = Some(Panel::new(
-        lib,
-        deck,
-        app.retired_music_scan.take(),
-        selected,
-    ));
+    let mut panel = Panel::new(lib, deck, app.retired_music_scan.take(), selected);
+    panel.return_focus = app.focus;
+    app.music = Some(panel);
     covers::sync(hwnd, app, &client_layout(hwnd));
     app.hover = None;
     app.shifts = 0;
@@ -796,6 +797,14 @@ pub(super) fn close(hwnd: Handle, app: &mut App) {
     app.quick_music.reload(app.ci);
     sync_layer(hwnd, app);
 }
+fn return_to_source(hwnd: Handle, app: &mut App) {
+    let focus = app.music.as_ref().and_then(|panel| panel.return_focus);
+    close(hwnd, app);
+    // This is the user's Back action. The ordinary close path used by
+    // asynchronous document/session replacement never restores this intent.
+    app.focus = focus;
+    accessibility::product_focus();
+}
 fn load_song(hwnd: Handle, app: &mut App, confirmed: Option<Confirm>) -> Result<(), String> {
     if app.book.dirty() {
         return Err("Сохраните правки текущей партии перед открытием другой.".into());
@@ -940,7 +949,7 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
         Preserved => legacy::show(hwnd, p)?,
         Back if p.busy() => {
             if !p.cancel_import() {
-                close(hwnd, app);
+                return_to_source(hwnd, app);
             }
         }
         Arrange | Back if p.arranging => {
@@ -1019,7 +1028,7 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
             p.rebuild(selected);
             p.notice("Последняя удалённая группа восстановлена.", false);
         }
-        Back => close(hwnd, app),
+        Back => return_to_source(hwnd, app),
         Insert | Append => {
             let songs = p.view.marked_songs(&p.lib);
             if songs.is_empty() {

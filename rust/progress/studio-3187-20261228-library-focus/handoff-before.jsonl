@@ -1,0 +1,11 @@
+{"ready":true,"apartment":"MTA","api":"System.Windows.Automation"}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":4084,"bounds_empty":false,"bounds":[28,51,880,520],"runtime_id":[42,1180132],"framework":"Pianino.Win32","native_window_handle":1180132,"class_name":"Pianino.Semantic","help":"Повтор B","parent":"","patterns":[10009,10016]},"elapsed_ms":57.529500000000006}
+{"ok":true,"result":true,"elapsed_ms":17.7906}
+{"ok":true,"result":true,"elapsed_ms":8.0379}
+{"ok":true,"result":true,"elapsed_ms":5.7925}
+{"ok":true,"result":true,"elapsed_ms":5.2554}
+{"ok":true,"result":true,"elapsed_ms":6.9727000000000006}
+{"ok":true,"result":true,"elapsed_ms":8.8}
+{"ok":true,"result":{"automation_id":"library.list","name":"Композиции","control_type":50008,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":4084,"bounds_empty":false,"bounds":[64,201,808,240],"runtime_id":[42,1180132,4,762],"framework":"Pianino.Win32","native_window_handle":0,"class_name":"Pianino.Semantic","help":"","parent":"pianino.studio","patterns":[10001,10004],"selection":["library.song.2"],"multiple_selection":true,"selection_required":false,"scroll":{"horizontal_percent":-1,"horizontal_view_size":100,"horizontal_scrollable":false,"vertical_percent":-1,"vertical_view_size":100,"vertical_scrollable":false}},"elapsed_ms":15.8186}
+{"ok":true,"result":{"automation_id":"library.search","name":"Найти музыку","control_type":50004,"enabled":true,"focusable":true,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":4084,"bounds_empty":false,"bounds":[272,127,157,36],"runtime_id":[42,1180132,4,752],"framework":"Pianino.Win32","native_window_handle":0,"class_name":"Pianino.Semantic","help":"","parent":"pianino.studio","patterns":[10002],"value":"","value_readonly":false},"elapsed_ms":12.1782}
+{"ok":true,"result":true,"elapsed_ms":14.7818}

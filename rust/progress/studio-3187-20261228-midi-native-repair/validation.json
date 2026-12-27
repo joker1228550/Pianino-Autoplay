@@ -1,0 +1,73 @@
+{
+  "schema": "pianino.midi-native-repair.local.v1",
+  "date": "2026-12-28",
+  "timezone": "Europe/Moscow",
+  "base_commit": "e8d319f25713748d62587515db4ea0a70d21563a",
+  "source_sha256": {
+    "rust/crates/neon/src/win/rehearsal.rs": "fe6a00e18d33b8d4d40534ced71ca5c02b673e1fce8117ffd993d49c3244c493",
+    "rust/baseline/tools/studio_tab_focus.py": "f96a0a986a88a5c27b048cefee858e6d205399a65ce088b46239a23114b901eb",
+    "rust/baseline/tools/test_studio_tab_focus.py": "4a0f71174e0a65910ec16bb6fc193fcea9bd2208679d8b01982b9459346c439c",
+    "rust/baseline/tools/check_window.ps1": "28be4f6c5f1bd0ab32d8492a25013baa44258fb79c046235e31ae2f94dd1280c"
+  },
+  "initial_failures": [
+    {
+      "run": 52182214234,
+      "job": 161362111410,
+      "failure": "win::rehearsal::tests::audition_options_keep_the_paused_cursor_even_after_the_pedal_tail_shortens",
+      "line": 959
+    },
+    {
+      "run": 52182214148,
+      "job": 161362111131,
+      "failure": "same invalid fixture premise before native UI execution"
+    },
+    {
+      "run": 52182214084,
+      "job": 161362111044,
+      "failure": "T29 Monitor before recording. Metric 60 expected 2, observed 1.",
+      "artifact": 18004549508,
+      "artifact_bytes": 20840699,
+      "artifact_sha256": "cb6e53d63bccd889e92ef3c7e74dca91b9fc5c8d00d08184eab63e0adca1d82a",
+      "artifact_digest_verified": true,
+      "source_commit": "e8d319f25713748d62587515db4ea0a70d21563a",
+      "input_packets_before_failure": 0,
+      "frames_viewed": [
+        "window/midi-setup.png",
+        "window/midi-error.png"
+      ]
+    }
+  ],
+  "local_validation": [
+    {
+      "command": "python3 -B -m unittest discover -s rust/baseline/tools -p test_studio_tab_focus.py -v",
+      "exit_code": 0,
+      "tests_passed": 4
+    },
+    {
+      "command": "cargo clippy --frozen -p pianino-neon --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+      "toolchain": "1.88.0-x86_64-unknown-linux-gnu",
+      "exit_code": 0,
+      "scope": "Windows compilation, not execution"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0
+    }
+  ],
+  "portable_projection_reproduction": {
+    "toolchain": "1.88.0",
+    "rate_hz": 44100,
+    "source_frames": 843633,
+    "shorter_preview_frames": 975933,
+    "sustained_preview_frames": 1002393,
+    "original_cursor_frames": 887733,
+    "original_premise": false,
+    "repaired_cursor_frames": 989163,
+    "repaired_premise": true,
+    "exact_current_library_build": "cargo build --frozen -p pianino-preview --lib"
+  },
+  "new_native_execution": false,
+  "physical_midi": false,
+  "physical_sound": false,
+  "full_acceptance": false
+}

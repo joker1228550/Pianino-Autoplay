@@ -73,8 +73,7 @@ pub(super) fn open_data(hwnd: Handle, app: &mut App) {
         || running(app.player.read().0)
         || running(app.game.phase)
         || running(app.sound.phase)
-        || app.midi.step == 3
-        || app.midi.listening != 0
+        || app.midi.owns_session()
         || app.game.acapella.as_ref().is_some_and(|p| p.busy())
         || app.import.as_ref().is_some_and(|p| p.busy())
         || app

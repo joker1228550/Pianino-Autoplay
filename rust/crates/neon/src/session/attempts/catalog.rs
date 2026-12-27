@@ -15,6 +15,8 @@ use std::{
 
 #[path = "catalog/detail.rs"]
 pub(crate) mod detail;
+#[path = "catalog/link.rs"]
+pub(crate) mod link;
 
 #[cfg(test)]
 #[path = "catalog/tests.rs"]

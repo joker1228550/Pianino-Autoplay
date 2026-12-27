@@ -1,0 +1,32 @@
+{
+  "schema": "pianino.library-continuity.native-readback.v1",
+  "date": "2026-12-28",
+  "timezone": "Europe/Moscow",
+  "run_id": 52186693693,
+  "job_id": 161376612732,
+  "commit": "2e8d9494d3c1dd12d78292b61715e738d523386f",
+  "exe_sha256": "0ef375b2f8a3d0f311d3131f03de9e5e4ca7ea65d0c839709104eb9003672f49",
+  "artifact": {
+    "id": 18006753363,
+    "name": "pianino-compact-context-52186693693-1",
+    "bytes": 386452,
+    "sha256": "103e2c2867f0fc7c014fe6e910b1d36c23179dcffe6610788d94cc66e5581b1d"
+  },
+  "passed": true,
+  "scope": "first search and handoff repair only; focus restoration is not in this commit",
+  "windows_tests_passed": 17,
+  "capture_hashes_verified": 6,
+  "handoff_response_hashes_verified": 20,
+  "observations": {
+    "step": "independent full and compact searches",
+    "compact_query": "B",
+    "compact_selected": 2,
+    "full_query": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae.mid",
+    "full_selected": 1,
+    "retained_document": 2,
+    "index_sha256": "bbda3aea23bf76fcd63fdd167f5858b060ab32ddfa375bfb0149925c339fa701"
+  },
+  "clean_exits": 1,
+  "physical_acceptance": false,
+  "release_acceptance": false
+}

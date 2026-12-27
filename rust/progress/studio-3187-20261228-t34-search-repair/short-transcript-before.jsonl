@@ -1,0 +1,5 @@
+{"ready":true,"apartment":"MTA","api":"System.Windows.Automation"}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":1636,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196800],"framework":"Pianino.Win32","native_window_handle":196800,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":2978.9628000000002}
+{"ok":true,"result":true,"elapsed_ms":44.2905}
+{"ok":true,"result":true,"elapsed_ms":11.590200000000001}
+{"ok":false,"error":"System.Windows.Automation.ElementNotAvailableException","message":"Unrecognized error.","hresult":-2147220991,"elapsed_ms":82.7176}

@@ -1,0 +1,25 @@
+{
+  "schema": "pianino.c27.integrated-validation.v1",
+  "date": "2026-12-28",
+  "timezone": "Europe/Moscow",
+  "toolchain": "Rust 1.88.0",
+  "linux": {
+    "command": "CARGO_BUILD_JOBS=1 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 cargo +1.88.0 test --manifest-path rust/Cargo.toml --frozen --workspace",
+    "suites": 51,
+    "passed": 3112,
+    "failed": 0,
+    "ignored": 83,
+    "log_sha256": "18642b0728a88502c29f792a5e72a70185c497c002d98d097a6fedf9e9c5010d",
+    "exit_code": 0
+  },
+  "full_acceptance_claimed": false,
+  "native_new_features": "pending exact composed Windows execution",
+  "windows_cross_compile": {
+    "command": "CARGO_BUILD_JOBS=1 cargo clippy --frozen -p pianino-neon --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+    "exit_code": 0,
+    "seconds": 51.53,
+    "log_sha256": "7dd9dae896bbfdbb1c4d128685a156f3f686251dc7b050322bc6f311aa189844",
+    "executes_native_windows": false,
+    "working_directory": "rust"
+  }
+}

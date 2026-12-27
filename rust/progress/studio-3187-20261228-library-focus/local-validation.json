@@ -1,0 +1,39 @@
+{
+  "schema": "pianino.library-continuity.local.v1",
+  "date": "2026-12-28",
+  "timezone": "Europe/Moscow",
+  "checks": [
+    {
+      "log": "compact-search-test.log",
+      "sha256": "756e9af193d52c2aa8c8b871a5e07219fab81abe3fb7521d6d24ef7a04da3639",
+      "tail": [
+        "     Running unittests src/main.rs (target/debug/deps/pianino_neon-0b97d437102ea4d4)",
+        "",
+        "running 1 test",
+        "test collection::tests::compact_titles_and_full_filenames_keep_independent_search_and_selected_identity ... ok",
+        "",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 945 filtered out; finished in 0.00s",
+        ""
+      ],
+      "command": "/home/agent/.cargo/bin/cargo test --frozen -p pianino-neon --bin pianino-neon collection::tests::compact_titles_and_full_filenames_keep_independent_search_and_selected_identity -- --exact",
+      "working_directory": "rust"
+    },
+    {
+      "log": "library-focus-cross.log",
+      "sha256": "ddcf9236a9d526e59398dc8d88424c62d21c6e77dc0be0c21db7dc29b4441576",
+      "tail": [
+        "    |         ^^^^^^^^^^^",
+        "403 |     pub floor0_bark_map_size :u16,",
+        "    |         ^^^^^^^^^^^^^^^^^^^^",
+        "",
+        "warning: `lewton` (lib) generated 7 warnings",
+        "    Checking pianino-neon v3.18.7 (/workspace/scratch/8c32c71d3e54/Pianino-Autoplay/rust/crates/neon)",
+        "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 25.73s"
+      ],
+      "command": "CARGO_TARGET_DIR=/tmp/pianino-626c-target /home/agent/.cargo/bin/cargo clippy --frozen --target x86_64-pc-windows-msvc -p pianino-neon --bin pianino-neon --tests -- -D warnings",
+      "working_directory": "rust"
+    }
+  ],
+  "windows_native_executed": false,
+  "physical_acceptance": false
+}

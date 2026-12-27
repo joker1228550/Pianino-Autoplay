@@ -31,6 +31,7 @@ SOURCE_FILES = (
     "rust/baseline/tools/diagnostic_cycle_receipt.py",
     "rust/baseline/tools/diagnostic_export_window.py",
     "rust/baseline/tools/diagnostic_export_receipt.py",
+    "rust/baseline/tools/diagnostic_search.py",
     "rust/baseline/tools/portable_mixed_soak.py",
     "rust/baseline/tools/portable_zip_receipt.py",
     "rust/baseline/tools/portable_stock.py",

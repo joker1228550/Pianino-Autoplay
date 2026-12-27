@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "reporting_date": "2026-12-28",
+  "reporting_timezone": "Europe/Moscow",
+  "purpose": "Exact saved Game Assist result to detailed history review; local validation only",
+  "initial_base_commit": "e8d319f25713748d62587515db4ea0a70d21563a",
+  "head_at_source_capture": "2e8d9494d3c1dd12d78292b61715e738d523386f",
+  "source_capture": "Shared working tree after feature validation, before the separately owned history reader retirement integration. Hashes identify this feature snapshot, not any later integrated head.",
+  "source_files": [
+    {
+      "path": "rust/crates/neon/src/acapella/game_performance_live.rs",
+      "bytes": 8145,
+      "sha256": "813efc481ae933c7eda1de59b593f8c7af8d6dfc8908e1a7cb3e737f9cfa37cf"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/input/game_supervisor/performance/tests.rs",
+      "bytes": 20158,
+      "sha256": "44a22ef72f87fa689714cd5df8b8323bebd7c5f8b8652803073c566f4e1fead8"
+    },
+    {
+      "path": "rust/crates/neon/src/session/attempts/catalog.rs",
+      "bytes": 17183,
+      "sha256": "b6c8f800cb3debe82c0b0fd31a9045388173f769df7bcdd93866b5ae029805d4"
+    },
+    {
+      "path": "rust/crates/neon/src/session/attempts/catalog/link.rs",
+      "bytes": 2646,
+      "sha256": "0dd769744ad8ed9d4a239cb028509f245817a70d48ce18bb6353f58bc8846931"
+    },
+    {
+      "path": "rust/crates/neon/src/session/attempts/catalog/detail.rs",
+      "bytes": 9141,
+      "sha256": "8480f59f0a5bc7904c644091dbbbeaf80a69b4f029b19a3f75ccf4ce84730b68"
+    },
+    {
+      "path": "rust/crates/neon/src/session/attempts/catalog/tests.rs",
+      "bytes": 15742,
+      "sha256": "b32b5b08751ebd2754509687277d4e1c3e5d68eb73ec76bc8c70f046d9e96d31"
+    },
+    {
+      "path": "rust/crates/neon/src/win/assist_settings.rs",
+      "bytes": 44250,
+      "sha256": "23615658fbaf0994aeebb9993188b361b79a4e0f10ac548746ea54f643dff2d1"
+    },
+    {
+      "path": "rust/crates/neon/src/win/assist_settings/game.rs",
+      "bytes": 14245,
+      "sha256": "1821b555aa21e2ae15a0837078eb2dfb66c286d74acd865fea0b915e2cdeb38c"
+    },
+    {
+      "path": "rust/crates/neon/src/win/practice_history.rs",
+      "bytes": 31901,
+      "sha256": "28b0f7963793dda2e50aaa7b30f038f5165d44d4075314332554ca94a5a39d2b"
+    },
+    {
+      "path": "rust/baseline/tools/game_assist_receipt.py",
+      "bytes": 20480,
+      "sha256": "9b8e4a8a52e14c7d5297d5fcee3e385a3d5b977080cdc4528d077fcbcc758365"
+    },
+    {
+      "path": "rust/baseline/tools/test_game_assist_receipt.py",
+      "bytes": 8925,
+      "sha256": "561eab83d56a2a51c534e5cfe4f1a48989fdf1dc90de93bfe663534cf50bf80d"
+    }
+  ],
+  "checks": [
+    {
+      "command": "cargo +1.88.0 test --frozen -p pianino-neon --bin pianino-neon session::attempts::catalog",
+      "cwd": "rust",
+      "exit_code": 0,
+      "passed_tests": 10,
+      "log": "local/catalog-tests-final.log",
+      "bytes": 14404,
+      "sha256": "253c8278c7e3c2ef17fcdea5be5975a1c4eb75de18f91d71aa2a84a1e98f0cf9"
+    },
+    {
+      "command": "cargo +1.88.0 test --frozen -p pianino-neon --lib game_review_publication",
+      "cwd": "rust",
+      "exit_code": 0,
+      "passed_tests": 1,
+      "log": "local/publication-tests-final.log",
+      "bytes": 13235,
+      "sha256": "e52b933eabfd6b2619256261078d9f4179c97ed908bd0785dfcb083b5d344a49"
+    },
+    {
+      "command": "cargo +1.88.0 clippy --frozen -p pianino-neon --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+      "cwd": "rust",
+      "exit_code": 0,
+      "passed_tests": null,
+      "log": "local/windows-clippy-final.log",
+      "bytes": 12996,
+      "sha256": "b496610b06a8325fcadf079104fe507b33fbf4e13f5b00c60c977bdbdb2596fa"
+    },
+    {
+      "command": "python3 -m unittest test_game_assist_receipt test_assist_owner_receipt",
+      "cwd": "rust/baseline/tools",
+      "exit_code": 0,
+      "passed_tests": 22,
+      "log": "local/readers-final.log",
+      "bytes": 121,
+      "sha256": "e7217e93ddb6de06bb38da76e14822d805e4e9aec28cb2684ec56b53577d20bc"
+    }
+  ],
+  "native_game_result_navigation_executed": false,
+  "ordinary_adaptive_game_completed": false,
+  "limitations": [
+    "Windows target Clippy compiles native code and tests but does not execute them on Windows.",
+    "Preparation-only native receipts establish that the review action is unavailable before a saved result; they do not cover completed game performance to review navigation.",
+    "GameFixed review remains read-only for local learning; ordinary adaptive game execution remains open."
+  ]
+}

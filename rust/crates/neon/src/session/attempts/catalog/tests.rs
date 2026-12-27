@@ -1,4 +1,5 @@
 use super::detail::open_detail;
+use super::link::ReviewLink;
 use super::*;
 use std::{fs, path::PathBuf, sync::atomic::Ordering};
 
@@ -142,6 +143,11 @@ fn detail_comparison_uses_exact_plan_and_context_not_title_or_latest_date() {
     let stop = AtomicBool::new(false);
     let rows = store.list().unwrap();
     let opened = open_detail(&temp.0, &selected, &rows, &stop).unwrap();
+    assert!(
+        opened
+            .learning_unavailable_hint()
+            .contains("ту же композицию")
+    );
     assert!(opened.compared);
     assert!(
         opened
@@ -174,6 +180,126 @@ fn detail_comparison_uses_exact_plan_and_context_not_title_or_latest_date() {
         }
         assert!(!detail::comparable(&current, &different));
     }
+}
+
+#[test]
+fn game_result_link_selects_the_exact_saved_receipt_across_reordering_and_duplicate_titles() {
+    let temp = Temp::new();
+    let store = Store::open(temp.0.join("AttemptReviews")).unwrap();
+    let mut game = detail(11);
+    game.snapshot.plan.mode = pianino_preview::practice::ReviewMode::GameFixed;
+    game.snapshot.plan.virtual_keys = true;
+    let receipt = store.save(&game).unwrap();
+    let link = ReviewLink::game(
+        receipt.clone(),
+        game.context.clone(),
+        attempt_review::plan_identity(&game.snapshot.plan).unwrap(),
+    )
+    .unwrap();
+    let mut newer = game.clone();
+    newer.id += 1;
+    newer.created_ms += 1000;
+    store.save(&newer).unwrap();
+    let mut local = detail(13);
+    local.title = game.title.clone();
+    store.save(&local).unwrap();
+    let mut rows = store.list().unwrap();
+    let index = link.locate(&rows).unwrap();
+    assert_eq!(rows[index].receipt, receipt);
+    assert_ne!(index, 0);
+    rows.reverse();
+    let index = link.locate(&rows).unwrap();
+    assert_eq!(rows[index].receipt, receipt);
+    let opened = open_detail(&temp.0, &receipt, &rows, &AtomicBool::new(false)).unwrap();
+    link.accepts(&opened.receipt, &opened.detail).unwrap();
+    let mut duplicate = rows[index].clone();
+    duplicate.receipt.digest[0] ^= 1;
+    rows.push(duplicate);
+    assert!(link.locate(&rows).is_err());
+}
+
+#[test]
+fn game_result_link_refuses_missing_replaced_and_foreign_details_without_a_fallback() {
+    let temp = Temp::new();
+    let store = Store::open(temp.0.join("AttemptReviews")).unwrap();
+    let mut game = detail(21);
+    game.snapshot.plan.mode = pianino_preview::practice::ReviewMode::GameFixed;
+    game.snapshot.plan.virtual_keys = true;
+    let receipt = store.save(&game).unwrap();
+    let link = ReviewLink::game(
+        receipt.clone(),
+        game.context.clone(),
+        attempt_review::plan_identity(&game.snapshot.plan).unwrap(),
+    )
+    .unwrap();
+    let rows = store.list().unwrap();
+    for change in 0..6 {
+        let mut changed = rows.clone();
+        match change {
+            0 => changed[0].receipt.digest[0] ^= 1,
+            1 => changed[0].receipt.bytes += 1,
+            2 => changed[0].context.source_digest[0] ^= 1,
+            3 => changed[0].context.input_digest[0] ^= 1,
+            4 => changed[0].plan_digest[0] ^= 1,
+            _ => changed[0].mode = pianino_preview::practice::ReviewMode::Fixed,
+        }
+        assert!(link.locate(&changed).is_err());
+    }
+    for change in 0..5 {
+        let mut changed = game.clone();
+        match change {
+            0 => changed.id += 1,
+            1 => changed.context.project_digest[0] ^= 1,
+            2 => changed.context.input_digest[0] ^= 1,
+            3 => changed.snapshot.plan.hints = !changed.snapshot.plan.hints,
+            _ => changed.snapshot.plan.mode = pianino_preview::practice::ReviewMode::Fixed,
+        }
+        assert!(link.accepts(&receipt, &changed).is_err());
+    }
+    store.delete(&receipt).unwrap();
+    assert!(link.locate(&store.list().unwrap()).is_err());
+    assert!(open_detail(&temp.0, &receipt, &rows, &AtomicBool::new(false)).is_err());
+    game.title.push_str(" · изменено");
+    let replacement = store.save(&game).unwrap();
+    assert_ne!(replacement, receipt);
+    assert!(link.locate(&store.list().unwrap()).is_err());
+    assert!(open_detail(&temp.0, &receipt, &rows, &AtomicBool::new(false)).is_err());
+    assert!(!temp.0.join("Records").exists());
+    assert!(!temp.0.join("practice.pnh").exists());
+}
+
+#[test]
+fn partial_game_result_link_remains_read_only_and_rejects_incomplete_identity() {
+    let temp = Temp::new();
+    let store = Store::open(temp.0.join("AttemptReviews")).unwrap();
+    let mut game = detail(31);
+    game.snapshot.plan.mode = pianino_preview::practice::ReviewMode::GameFixed;
+    game.snapshot.plan.virtual_keys = true;
+    game.snapshot.outcome = ReviewOutcome::Interrupted;
+    let receipt = store.save(&game).unwrap();
+    let plan = attempt_review::plan_identity(&game.snapshot.plan).unwrap();
+    let link = ReviewLink::game(receipt.clone(), game.context.clone(), plan).unwrap();
+    let rows = store.list().unwrap();
+    assert_eq!(link.locate(&rows).unwrap(), 0);
+    let opened = open_detail(&temp.0, &receipt, &rows, &AtomicBool::new(false)).unwrap();
+    link.accepts(&opened.receipt, &opened.detail).unwrap();
+    assert!(!opened.compared);
+    assert!(opened.progress.contains("Попытка прервана"));
+    for (id, digest, bytes) in [
+        (0, receipt.digest, receipt.bytes),
+        (receipt.id, [0; 32], receipt.bytes),
+        (receipt.id, receipt.digest, 0),
+        (
+            receipt.id,
+            receipt.digest,
+            attempt_review::MAX_BYTES as u64 + 1,
+        ),
+    ] {
+        assert!(
+            ReviewLink::game(Receipt { id, digest, bytes }, game.context.clone(), plan).is_err()
+        );
+    }
+    assert!(ReviewLink::game(receipt, game.context, [0; 32]).is_err());
 }
 
 #[test]
@@ -228,6 +354,16 @@ fn game_history_is_labelled_and_compares_only_completed_game_takes_of_the_same_p
             .contains(&utc_ms(u128::from(partial.created_ms)))
     );
     assert!(opened.information().contains("Игровой Assist"));
+    assert!(
+        opened
+            .learning_unavailable_hint()
+            .contains("Assist в режиме «В игре»")
+    );
+    assert!(
+        !opened
+            .learning_unavailable_hint()
+            .contains("ту же композицию")
+    );
     assert!(opened.event(0).is_some());
     let partial_opened =
         open_detail(&temp.0, &partial_receipt, &catalogue.reviews.items, &stop).unwrap();

@@ -6,12 +6,15 @@ Every file selection uses the real system dialog and its verified Studio
 owner. No physical device, game input, downloaded song or audible claim.
 """
 import argparse
+import ctypes as C
+from ctypes import wintypes as W
 from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import time
 import traceback
 
 from accessibility_receipt import require
@@ -36,6 +39,12 @@ SOURCES = (
     "rust/crates/neon/src/win/accessibility/scene.rs",
     "rust/crates/neon/src/win/accessibility/actions.rs",
     "rust/crates/neon/src/win/shortcuts.rs",
+    "rust/crates/neon/src/win/notice_bridge.rs",
+    "rust/crates/neon/src/win/notifications.rs",
+    "rust/crates/neon/src/win/notifications/native.rs",
+    "rust/crates/neon/src/canvas/notifications.rs",
+    "rust/crates/neon/src/win/updates.rs",
+    "rust/crates/neon/src/shortcut_bindings.rs",
     "rust/crates/neon/src/win/document.rs",
     "rust/crates/midi/src/take.rs",
     "rust/crates/midi/src/take/smf.rs",
@@ -96,6 +105,135 @@ class Proof(OwnerProof):
                 "saved-take selection replaced or started the source Player: " + step)
         require(self.midi.read_bytes() == self.source,
                 "rehearsal changed the original MIDI: " + step)
+
+    def assign_data_shortcut(self):
+        # This optional global action is configured through the ordinary
+        # editor, only inside this proof's isolated profile. F24 has no
+        # default assignment and avoids changing the transport keys.
+        self.invoke("studio.controls", "open ordinary shortcut editor")
+        self.until("ordinary shortcut groups", lambda rows: "controls.group.0" in rows)
+        require(self.metric(122, 72) == 0 and self.metric(122, 2) == 0x73,
+                "isolated profile does not have the original Data/Stop bindings")
+        # The initial sidebar is paged. Ordinary Left from its first group
+        # reveals the last Data group; never invoke an offscreen provider.
+        require(self.metric(134) == 0, "shortcut editor did not open its first group")
+        self.key(0x25)
+        self.until("Data binding exposed", lambda rows:
+                   "controls.bind.72" in rows and self.metric(134) == 13)
+        self.invoke("controls.bind.72", "assign optional Data shortcut")
+        self.wait(lambda: self.metric(124) == 72, "ordinary Data key capture")
+        self.key(0x87)
+        self.wait(lambda: self.metric(124) == -1 and self.metric(126, 72) == 0x87,
+                  "F24 assigned to Data")
+        self.invoke("controls.save", "save isolated Data shortcut")
+        self.wait(lambda: self.metric(120) == 0 and self.metric(122, 72) == 0x87,
+                  "Data shortcut explicitly saved")
+        require(self.metric(122, 2) == 0x73, "assigning Data changed emergency Stop")
+        self.evidence["data_shortcut"] = dict(key=0x87, action=72,
+            assigned_via="UIA shortcut editor and paired WM_KEYDOWN/WM_KEYUP",
+            isolated_profile=True, stop_key=0x73)
+
+    def data_gate(self, step, allowed):
+        before = self.take_snapshot()
+        # A count-in may decrement while ordinary native reads run. Every
+        # other recorded/monitor/ownership field must remain unchanged.
+        before.pop("75")
+        self.key(0x87)
+        self.wait(lambda: self.ui.message(self.hwnd, 0x8166, 0) == int(allowed), step)
+        after = self.take_snapshot()
+        after.pop("75")
+        require(after == before, "Data shortcut changed the MIDI owner: " + step)
+        self.retained_source(step)
+        self.evidence["ownership_checks"].append(dict(step=step, data_open=allowed,
+            before=before, after=after, source=list(self.original)))
+        if allowed:
+            self.key(27)
+            self.wait(lambda: self.ui.message(self.hwnd, 0x8166, 0) == 0,
+                      step + " return to MIDI owner")
+            require(self.take_snapshot() == dict(before, **{"75": 0}),
+                    "closing idle Data changed the MIDI state: " + step)
+            self.retained_source(step + " returned")
+
+    def ownership_cancellation(self):
+        self.data_gate("idle setup permits Data", True)
+        self.invoke("rehearsal.verify", "monitor owns input before a control note")
+        self.wait(lambda: self.rehearsal_metric(60) == 2, "unverified input monitor")
+        self.data_gate("unverified monitor refuses Data", False)
+        self.packet("monitor ownership control note", 0, 0x92, 55, 77)
+        self.packet("monitor ownership pedal", 1, 0xb2, 64, 127)
+        self.data_gate("verified monitor refuses Data", False)
+        self.key(0x73)
+        self.wait(lambda: self.rehearsal_metric(60) == 1, "emergency Stop cancels monitor")
+        self.monitor_state("monitor Stop clears all input state", 0, -1, 0, 0)
+        self.data_gate("stopped monitor permits Data", True)
+
+        self.invoke("rehearsal.verify", "start input for count-in cancellation")
+        self.wait(lambda: self.rehearsal_metric(60) == 2, "count-in cancellation monitor")
+        self.packet("count-in ownership control note", 0, 0x92, 60, 83)
+        self.invoke("rehearsal.record", "explicit cancellable count-in")
+        started = time.monotonic()
+        require(self.rehearsal_metric(75) != 0, "cancellation proof bypassed the count-in")
+        self.data_gate("count-in refuses Data", False)
+        self.updates_gate("count-in refuses the synchronous Updates dialog", False)
+        self.key(0x73)
+        self.wait(lambda: self.rehearsal_metric(60) == 1 and self.rehearsal_metric(75) == 0,
+                  "emergency Stop cancels count-in")
+        self.packet("cancelled count-in refuses late input", 0, 0x92, 64, 91, expected=0)
+        self.wait(lambda: time.monotonic() - started >= 3.25,
+                  "cancelled count-in passed its original recording deadline", 5)
+        require(self.rehearsal_metric(60) == 1 and self.rehearsal_metric(75) == 0,
+                "queued count-in timer armed a hidden recording after Stop")
+        self.monitor_state("cancelled count-in cannot create a take", 0, -1, 0, 0)
+        self.data_gate("cancelled count-in permits Data", True)
+        self.capture("count-in-cancelled-without-a-take.png")
+
+    def updates_gate(self, step, allowed):
+        before = self.take_snapshot()
+        before.pop("75")
+        require(not self.ui.find(self.process, "Pianino.Neon.Updates")
+                and self.ui.enabled(self.hwnd) and self.ui.get_foreground() == self.hwnd,
+                "Updates navigation requires its enabled foreground Studio: " + step)
+        # Use the existing bounded notification producer, then click its
+        # ordinary nonactivating action. The fixture never opens the dialog.
+        require(self.ui.message(self.hwnd, 0x8163, 3, 2 if allowed else 1) == 1,
+                "owned Updates notification fixture refused")
+        self.wait(lambda: self.ui.message(self.hwnd, 0x8162, 5) == 1,
+                  step + " real nonactivating toast")
+        toast = self.ui.message(self.hwnd, 0x8162, 4)
+        rect = W.RECT()
+        require(self.ui.find(self.process, "Pianino.Neon.Notifications.Toast") == [toast]
+                and self.ui.get_client(toast, C.byref(rect))
+                and (rect.right, rect.bottom, self.ui.get_dpi(toast)) == (368, 148, 96),
+                "Updates toast ownership or actual client geometry differs")
+        history = self.ui.message(self.hwnd, 0x8162, 0)
+        point = 80 | (123 << 16)
+        self.ui.message(toast, 0x201, 1, point)
+        self.ui.message(toast, 0x202, 0, point)
+        if allowed:
+            self.wait(lambda: len(self.ui.find(self.process, "Pianino.Neon.Updates")) == 1,
+                      step + " actual native Updates settings")
+            dialog = self.ui.find(self.process, "Pianino.Neon.Updates")[0]
+            require(not self.ui.enabled(self.hwnd), "Updates settings did not own its native parent")
+            self.ui.message(dialog, 0x10)
+            self.wait(lambda: not self.ui.find(self.process, "Pianino.Neon.Updates")
+                      and self.ui.enabled(self.hwnd), step + " closed without checking or installing")
+        else:
+            # A fresh refusal history entry acknowledges execution of the
+            # posted navigation intent, so absence alone cannot pass early.
+            self.wait(lambda: self.ui.message(self.hwnd, 0x8162, 0) > history,
+                      step + " actual refusal recorded")
+            require(not self.ui.find(self.process, "Pianino.Neon.Updates")
+                    and self.ui.enabled(self.hwnd)
+                    and self.rehearsal_metric(60) == 2 and self.rehearsal_metric(75) != 0,
+                    "Updates hid, interrupted or outlived the visible MIDI count-in")
+        after = self.take_snapshot()
+        after.pop("75")
+        require(after == before, "Updates navigation changed the MIDI session: " + step)
+        self.retained_source(step)
+        self.evidence["ownership_checks"].append(dict(step=step, updates_open=allowed,
+            native_toast_clicked=True, owner_enabled=bool(self.ui.enabled(self.hwnd)),
+            check_or_install_invoked=False, before=before, after=after,
+            source=list(self.original)))
 
     def failure_state(self):
         state = super().failure_state()
@@ -218,6 +356,7 @@ class Proof(OwnerProof):
                       (4500, 0x82, 60, 31), (5000, 0xb2, 64, 0))
         for ms, status, key, value in events:
             self.packet(label, ms, status, key, value)
+        self.data_gate(label + " recording refuses Data", False)
         if interrupted:
             self.packet(label + " explicit fixture disconnect", 5500, 0)
         else:
@@ -225,6 +364,7 @@ class Proof(OwnerProof):
         self.wait(lambda: self.rehearsal_metric(60) == 4, label + " compare")
         require(self.rehearsal_metric(67) == int(interrupted), "interrupted outcome differs")
         require(self.rehearsal_metric(64) == (2 if interrupted else 1), "recorded attacks differ")
+        self.data_gate(label + " idle unsaved review permits Data", True)
         # Unsaved material must not be discarded just by opening a file.
         before = self.take_snapshot()
         self.key(27)
@@ -258,9 +398,9 @@ class Proof(OwnerProof):
         self.capture(step + ".png")
 
     def run(self):
-        self.evidence.update(schema="pianino.rehearsal-take.native.v3",
-            scope="P05 live MIDI monitor, selected channel, saved-take chooser, retained source and common-position paused A/B",
-            picker_calls=[], input_packets=[], source_files=[], physical_midi=False,
+        self.evidence.update(schema="pianino.rehearsal-take.native.v4",
+            scope="P05 live MIDI ownership, count-in cancellation, selected channel, saved-take chooser, retained source and common-position paused A/B",
+            picker_calls=[], input_packets=[], source_files=[], ownership_checks=[], physical_midi=False,
             physical_sound=False, full_acceptance=False)
         for name in SOURCES:
             data = (ROOT / name).read_bytes()
@@ -275,13 +415,25 @@ class Proof(OwnerProof):
         self.evidence["argument_midi_sha256"] = self.evidence["midi_sha256"]
         self.evidence["midi_sha256"] = sha256(self.source).hexdigest()
         self.evidence["fixture_sha256"] = sha256(self.source).hexdigest()
-        self.extra_environment = {"PIANINO_REHEARSAL_NATIVE": "1"}
+        notice_profile = work / "notification-settings.json"
+        notice_profile.write_text(json.dumps(dict(NoticePopupMask3187=2,
+            NoticeQuietDuringPlayback3187=False, NoticeSound3187=False,
+            NoticeSeconds3187=15)) + "\n", encoding="utf-8")
+        self.retain(notice_profile, "isolated-notification-settings.json")
+        self.extra_environment = {"PIANINO_REHEARSAL_NATIVE": "1",
+            "PIANINO_NOTICE_PROFILE": str(notice_profile),
+            "PIANINO_UPDATES_PROFILE": str(work / "updates-settings.json")}
         self.launch(work, work / "desktop-settings.v1")
+        require(self.ui.foreground(self.hwnd), "cannot foreground the owned rehearsal Studio")
+        require(self.ui.message(self.hwnd, 0x8162, 8) == 2
+                and self.ui.message(self.hwnd, 0x8162, 13) == 0,
+                "isolated Updates popup policy was not loaded")
         # The shared managed client accepts only its two fixed budgets.
         # Keep this multi-stage route within the supported bounded transport.
         self.client = Client(self.output, self.evidence, startup_timeout=45, command_limit=8192)
         self.call("bind ordinary source", "bind", pid=self.process.pid, hwnd=int(self.hwnd))
         self.until("source ready", lambda rows: "studio.seek" in rows)
+        self.assign_data_shortcut()
         self.call("nonzero retained source cue", "range", id="studio.seek", number=0.125)
         self.wait(lambda: self.metric(0) > 0, "source cue set")
         self.original = self.source_snapshot()
@@ -315,6 +467,7 @@ class Proof(OwnerProof):
         for channel in range(1, 4):
             self.invoke("rehearsal.next-channel", f"select MIDI channel {channel}")
             self.wait(lambda: self.rehearsal_metric(62) == channel, f"selected channel {channel}")
+        self.ownership_cancellation()
         self.monitor_disconnect()
         self.invoke("rehearsal.next-port", "explicitly select the second same-named input")
         self.wait(lambda: self.rehearsal_metric(61) == 1, "second same-named input selected")
@@ -389,6 +542,7 @@ class Proof(OwnerProof):
         # Retain the ordinary focus-loss rule; request Stop before choosing.
         self.invoke("rehearsal.take", "explicit take audition through UIA")
         self.wait(lambda: self.rehearsal_metric(69) == 2 and self.rehearsal_metric(76) == 2, "explicit take audition")
+        self.data_gate("playing comparison refuses Data", False)
         self.wait(lambda: self.rehearsal_metric(80) >= 22050, "actual nonzero comparison position")
         require(self.sound(80) == 0,
                 "the rehearsal position probe aliased the Sound panel or opened it")
@@ -399,6 +553,7 @@ class Proof(OwnerProof):
         cursor, common_duration = self.rehearsal_metric(80), self.rehearsal_metric(81)
         require(cursor > 0 and common_duration > cursor and self.rehearsal_metric(82) == 1,
                 "paused comparison has no actual retained cursor")
+        self.data_gate("paused comparison refuses Data", False)
         for index, (name, mode) in enumerate((("original", 1), ("take", 2), ("original", 1))):
             self.invoke("rehearsal." + name, f"paused A/B switch {index}")
             self.wait(lambda: self.rehearsal_metric(69) == mode and self.rehearsal_metric(76) == 3,
@@ -453,6 +608,8 @@ class Proof(OwnerProof):
         self.wait(lambda: self.rehearsal_metric(69) == 0 and self.rehearsal_metric(76) == -1, "comparison stopped explicitly")
         require(self.rehearsal_metric(80) == self.rehearsal_metric(81) == self.rehearsal_metric(82) == 0,
                 "Stop kept a live comparison cursor")
+        self.data_gate("stopped saved comparison permits Data", True)
+        self.updates_gate("idle saved comparison permits Updates settings", True)
         self.retained_source("after explicit comparison")
         self.selected("select-later-take-again", later, original_later, True)
         require(moved.read_bytes() == original_first and later.read_bytes() == original_later,

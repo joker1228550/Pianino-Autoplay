@@ -1,0 +1,3035 @@
+{
+  "schema": "pianino.manual-feedback.native.v1",
+  "passed": true,
+  "commit": "2e8d9494d3c1dd12d78292b61715e738d523386f",
+  "portable_sha256": null,
+  "exe_sha256": "0ef375b2f8a3d0f311d3131f03de9e5e4ca7ea65d0c839709104eb9003672f49",
+  "physical_audio": false,
+  "physical_game": false,
+  "physical_input": false,
+  "captures": [
+    {
+      "file": "ready-seek",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "d30b9c0b853c98d4713b7189422466e8a56889ed7d9c20708a63d481b3a343f5",
+      "colors": 2317,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    },
+    {
+      "file": "compact-library",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "515ecfe903996ff22bcb0d34df6cf4fbc39ccfd696a0dc6a1c6a105c5086a058",
+      "colors": 2201,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    },
+    {
+      "file": "compact-filtered-switch.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "7623194f432c8471599c9ab88e4fc662539928d912a9b78064c9be26193be048",
+      "colors": 2202,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    },
+    {
+      "file": "compact-library-handoff.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "160ce0d55bd23ba77e8156668930748b438a4ffcbf7466bbf26fe192ea1d8338",
+      "colors": 1360,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    },
+    {
+      "file": "acapella-settings",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "a738ef694a9164d3fdbcca95b161fe12946841e141fb1f53fdb92c2ac1669f1d",
+      "colors": 1659,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    },
+    {
+      "file": "acapella-window",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "d84fa77c93b4e134d91870350495b2b70e0fcade8773ff51f7e9f08e4b74f12a",
+      "colors": 832,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    }
+  ],
+  "files": [],
+  "observations": [
+    {
+      "step": "ready seek",
+      "frame": 553454,
+      "phase": 0
+    },
+    {
+      "step": "keyboard seek",
+      "frame": 773954,
+      "phase": 0
+    },
+    {
+      "step": "keyboard seek back",
+      "frame": 553454,
+      "phase": 0
+    },
+    {
+      "step": "Home seek",
+      "frame": 0,
+      "phase": 0
+    },
+    {
+      "step": "End seek",
+      "frame": 1106909,
+      "phase": 0
+    },
+    {
+      "step": "restore middle seek",
+      "frame": 553454,
+      "phase": 0
+    },
+    {
+      "step": "paused seek",
+      "frame": 276727,
+      "phase": 3
+    },
+    {
+      "step": "right library switches songs",
+      "ids": [
+        1,
+        2
+      ]
+    },
+    {
+      "step": "compact menu keyboard and click isolation"
+    },
+    {
+      "step": "UIA fractional seek",
+      "frame": 5513,
+      "phase": 0
+    },
+    {
+      "step": "UIA exact end",
+      "frame": 48509,
+      "phase": 0
+    },
+    {
+      "step": "UIA zero",
+      "frame": 0,
+      "phase": 0
+    },
+    {
+      "step": "compact real UIA text, precise seek and modal isolation"
+    },
+    {
+      "step": "cancel direct P09 and ordinary same-song retry",
+      "kept": 2,
+      "retried": 1
+    },
+    {
+      "step": "mp3 start voice and target",
+      "voice": 59,
+      "start": 62
+    }
+  ],
+  "clean_exits": 1,
+  "seek_pointer": {
+    "schema": "pianino.manual-seek-pointer.preparation.v1",
+    "commands": [
+      {
+        "ordinal": 1,
+        "label": "bind seek",
+        "request": {
+          "op": "bind",
+          "hwnd": 393310,
+          "pid": 6940
+        },
+        "response_bytes": 459,
+        "response_sha256": "9a830b919af8beb98a5a68519f3400e8e6e0337734c3fb99951f696401417d4f"
+      },
+      {
+        "ordinal": 2,
+        "label": "seek bounds 0",
+        "request": {
+          "op": "snapshot"
+        },
+        "response_bytes": 20107,
+        "response_sha256": "1cf29661136b798ffdc495a8ca391c366de3a111954b9fff492d6da44d33dfbc"
+      },
+      {
+        "ordinal": 3,
+        "label": "client_quit",
+        "request": {
+          "op": "quit"
+        },
+        "response_bytes": 46,
+        "response_sha256": "15bc50d7353e857ec399ff5ada189b618ba64743e2f57378021f44d9068dfb9f"
+      }
+    ],
+    "pid": 6940,
+    "hwnd": 393310,
+    "input_sent": false,
+    "client_startup": {
+      "phase": "client-bootstrap",
+      "timeout_ms": 30000,
+      "startup_ms": 4843,
+      "pid": 6464,
+      "exit_code": null,
+      "ready": true
+    },
+    "client": {
+      "ready": true,
+      "apartment": "MTA",
+      "api": "System.Windows.Automation"
+    },
+    "points": {
+      "half": [
+        528,
+        403
+      ],
+      "quarter": [
+        402,
+        403
+      ],
+      "eighth": [
+        339,
+        403
+      ]
+    },
+    "client_bounds": [
+      28,
+      51,
+      880,
+      520
+    ],
+    "snapshot": {
+      "process_id": 6940,
+      "nodes": [
+        {
+          "automation_id": "pianino.studio",
+          "name": "Pianino Studio",
+          "control_type": 50033,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            28,
+            51,
+            880,
+            520
+          ],
+          "runtime_id": [
+            42,
+            393310
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 393310,
+          "class_name": "Pianino.Semantic",
+          "help": "manual-seek",
+          "parent": "",
+          "patterns": [
+            10009,
+            10016
+          ]
+        },
+        {
+          "automation_id": "navigation.studio",
+          "name": "Студия",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            48,
+            141,
+            164,
+            42
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            18
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "navigation.learning",
+          "name": "Обучение",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            48,
+            189,
+            164,
+            42
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            19
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "navigation.midi",
+          "name": "Каталог MIDI",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            48,
+            237,
+            164,
+            42
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            20
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "navigation.notes",
+          "name": "Каталог нот",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            48,
+            285,
+            164,
+            42
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            21
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "navigation.import",
+          "name": "Импорт",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            48,
+            333,
+            164,
+            42
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            22
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "navigation.recognition",
+          "name": "Аудио → MIDI",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            48,
+            381,
+            164,
+            42
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            23
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "navigation.settings",
+          "name": "Настройки",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            48,
+            429,
+            164,
+            42
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            24
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "navigation.help",
+          "name": "Помощь",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            48,
+            477,
+            164,
+            42
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            25
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.modes",
+          "name": "Как играть",
+          "control_type": 50008,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            314,
+            55,
+            561,
+            26
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            26
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10001
+          ],
+          "selection": [
+            "studio.mode.automatic"
+          ],
+          "multiple_selection": false,
+          "selection_required": true
+        },
+        {
+          "automation_id": "studio.mode.automatic",
+          "name": "Автоматически",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            314,
+            55,
+            183,
+            26
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            28
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "Выбор не запускает музыку или ввод в игру. Запуск выполняется отдельно.",
+          "parent": "studio.modes",
+          "patterns": [
+            10000,
+            10010
+          ],
+          "selected": true,
+          "selection_container": "studio.modes"
+        },
+        {
+          "automation_id": "studio.mode.assisted",
+          "name": "Полуавтоматически",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            503,
+            55,
+            183,
+            26
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            29
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "Выбор не запускает музыку или ввод в игру. Запуск выполняется отдельно.",
+          "parent": "studio.modes",
+          "patterns": [
+            10000,
+            10010
+          ],
+          "selected": false,
+          "selection_container": "studio.modes"
+        },
+        {
+          "automation_id": "studio.mode.manual",
+          "name": "Вручную",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            692,
+            55,
+            183,
+            26
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            30
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "Выбор не запускает музыку или ввод в игру. Запуск выполняется отдельно.",
+          "parent": "studio.modes",
+          "patterns": [
+            10000,
+            10010
+          ],
+          "selected": false,
+          "selection_container": "studio.modes"
+        },
+        {
+          "automation_id": "studio.places",
+          "name": "Где играть",
+          "control_type": 50008,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            314,
+            85,
+            154,
+            25
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            27
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10001
+          ],
+          "selection": [
+            "studio.place.computer"
+          ],
+          "multiple_selection": false,
+          "selection_required": true
+        },
+        {
+          "automation_id": "studio.place.computer",
+          "name": "На ПК",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            314,
+            85,
+            70,
+            25
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            31
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "Выбор не запускает музыку или ввод в игру. Запуск выполняется отдельно.",
+          "parent": "studio.places",
+          "patterns": [
+            10000,
+            10010
+          ],
+          "selected": true,
+          "selection_container": "studio.places"
+        },
+        {
+          "automation_id": "studio.place.game",
+          "name": "В игре",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            390,
+            85,
+            78,
+            25
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            32
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "Выбор не запускает музыку или ввод в игру. Запуск выполняется отдельно.",
+          "parent": "studio.places",
+          "patterns": [
+            10000,
+            10010
+          ],
+          "selected": false,
+          "selection_container": "studio.places"
+        },
+        {
+          "automation_id": "studio.learning",
+          "name": "Обучение",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            474,
+            85,
+            112,
+            25
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            33
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "Выбор не запускает музыку или ввод в игру. Запуск выполняется отдельно.",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.sound",
+          "name": "Звук",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            592,
+            85,
+            84,
+            25
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            34
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "Выбор не запускает музыку или ввод в игру. Запуск выполняется отдельно.",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.mapping",
+          "name": "Раскладка Virtual Piano",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            682,
+            85,
+            194,
+            25
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            35
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "Выбор не запускает музыку или ввод в игру. Запуск выполняется отдельно.",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.play",
+          "name": "Слушать",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            240,
+            491,
+            179,
+            46
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            36
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.pause",
+          "name": "Пауза",
+          "control_type": 50000,
+          "enabled": false,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            431,
+            491,
+            157,
+            46
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            37
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.stop",
+          "name": "Стоп",
+          "control_type": 50000,
+          "enabled": false,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            600,
+            491,
+            138,
+            46
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            38
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.volume",
+          "name": "Громкость",
+          "control_type": 50015,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            742,
+            491,
+            81,
+            46
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            39
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10003
+          ],
+          "range": [
+            65,
+            0,
+            100,
+            1,
+            5
+          ],
+          "range_readonly": false
+        },
+        {
+          "automation_id": "studio.seek",
+          "name": "Позиция воспроизведения, секунды",
+          "control_type": 50015,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            296,
+            440,
+            520,
+            29
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            40
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "Стрелки — пять секунд; Home — начало; End — конец",
+          "parent": "pianino.studio",
+          "patterns": [
+            10003
+          ],
+          "range": [
+            0,
+            0,
+            25.099977324263037,
+            5,
+            25
+          ],
+          "range_readonly": false
+        },
+        {
+          "automation_id": "studio.compact",
+          "name": "Компактный список композиций",
+          "control_type": 50008,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            666,
+            250,
+            210,
+            157
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            41
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10001,
+            10004
+          ],
+          "selection": [
+            "studio.compact.song.1"
+          ],
+          "multiple_selection": false,
+          "selection_required": true,
+          "scroll": {
+            "horizontal_percent": -1,
+            "horizontal_view_size": 100,
+            "horizontal_scrollable": false,
+            "vertical_percent": -1,
+            "vertical_view_size": 100,
+            "vertical_scrollable": false
+          }
+        },
+        {
+          "automation_id": "studio.compact.open",
+          "name": "Открыть",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            675,
+            280,
+            97,
+            24
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            42
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "studio.compact",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.compact.import",
+          "name": "Добавить MIDI",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            776,
+            280,
+            28,
+            24
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            43
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "studio.compact",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.compact.favorite",
+          "name": "В избранное",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            808,
+            280,
+            28,
+            24
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            44
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "studio.compact",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.compact.more",
+          "name": "Действия с композицией",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            840,
+            280,
+            27,
+            24
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            45
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "studio.compact",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.compact.song.1",
+          "name": "Повтор A",
+          "control_type": 50007,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            675,
+            310,
+            189,
+            24
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            46
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "studio.compact",
+          "patterns": [
+            10000,
+            10010,
+            10017
+          ],
+          "selected": true,
+          "selection_container": "studio.compact"
+        },
+        {
+          "automation_id": "studio.compact.song.2",
+          "name": "Повтор B",
+          "control_type": 50007,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            675,
+            336,
+            189,
+            24
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            47
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "studio.compact",
+          "patterns": [
+            10000,
+            10010,
+            10017
+          ],
+          "selected": false,
+          "selection_container": "studio.compact"
+        },
+        {
+          "automation_id": "studio.music",
+          "name": "Плейлист",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            574,
+            209,
+            83,
+            34
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            48
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.source",
+          "name": "Разбор нот",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            742,
+            209,
+            57,
+            34
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            49
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.versions",
+          "name": "Версии",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            805,
+            209,
+            70,
+            34
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            50
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.new",
+          "name": "Новая партия",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            663,
+            209,
+            73,
+            34
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            51
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.game",
+          "name": "Адаптация Majestic",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            373,
+            209,
+            94,
+            34
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            52
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "Сравнить исходную и адаптированную партии, F9",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.performance",
+          "name": "Majestic / MP3",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            252,
+            209,
+            115,
+            34
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            53
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "Настройка Majestic: режим исполнения, MP3, окно процесса и аудиовыход. Не запускает игру.",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.assist",
+          "name": "Assist (ПК)",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            473,
+            209,
+            95,
+            34
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            54
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "Локальный Assist на ПК: часть нот играет человек, часть — приложение. Не управляет Majestic.",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.hud",
+          "name": "HUD",
+          "control_type": 50002,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            808,
+            139,
+            68,
+            36
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            55
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10015
+          ],
+          "toggle": 0
+        },
+        {
+          "automation_id": "studio.controls",
+          "name": "Управление",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            672,
+            139,
+            128,
+            36
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            56
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "studio.open",
+          "name": "Открыть",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            570,
+            139,
+            94,
+            36
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            57
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "screen.status",
+          "name": "Готово",
+          "control_type": 50020,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 6940,
+          "bounds_empty": false,
+          "bounds": [
+            140,
+            162,
+            518,
+            26
+          ],
+          "runtime_id": [
+            42,
+            393310,
+            4,
+            58
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": []
+        }
+      ],
+      "focused": "pianino.studio"
+    },
+    "dpi": 96,
+    "client_exit": 0,
+    "transcript": {
+      "file": "accessibility-client-transcript.jsonl",
+      "bytes": 20680,
+      "sha256": "ed5cb5894428efaa7c12b2a3674da9b46884202c4ce9fc35d48c1f2c0e712f19"
+    },
+    "passed": true
+  },
+  "compact_uia": {
+    "schema": "pianino.compact-uia.owner-barriers.v1",
+    "commands": [
+      {
+        "ordinal": 1,
+        "label": "bind",
+        "request": {
+          "op": "bind",
+          "hwnd": 393310,
+          "pid": 6940
+        },
+        "response_bytes": 471,
+        "response_sha256": "b7d21ab17ca04a9dbd92c468a9a3cfd9ac99df295ffde3f083e4b3a22f8cc0af"
+      },
+      {
+        "ordinal": 2,
+        "label": "first title",
+        "request": {
+          "op": "node",
+          "id": "studio.compact.song.1"
+        },
+        "response_bytes": 539,
+        "response_sha256": "099d1b54df9f8b1e1152660653c6d1fa7191f498443893ba0624380e5ac2a6fe"
+      },
+      {
+        "ordinal": 3,
+        "label": "retain transport",
+        "request": {
+          "op": "keep",
+          "id": "studio.play",
+          "key": "old-play"
+        },
+        "response_bytes": 560,
+        "response_sha256": "bb927b6dd87b196f426d93e9f82bfc8fdd83eb88cc04e76960c341d02d4a3d3c"
+      },
+      {
+        "ordinal": 4,
+        "label": "precise seek",
+        "request": {
+          "op": "range",
+          "id": "studio.seek",
+          "number": 0.125,
+          "text": ""
+        },
+        "response_bytes": 59,
+        "response_sha256": "aa7faae67c6d29e935c7981d4651f703a2288d0308f41142e99e2739b5c50d4d"
+      },
+      {
+        "ordinal": 5,
+        "label": "seek range",
+        "request": {
+          "op": "node",
+          "id": "studio.seek"
+        },
+        "response_bytes": 671,
+        "response_sha256": "cb82f646c1bfbed740243554fb7e216ff4a2111014c8c290ea47ec2ae5b1b6de"
+      },
+      {
+        "ordinal": 6,
+        "label": "seek exact end",
+        "request": {
+          "op": "range",
+          "id": "studio.seek",
+          "number": 1.0999773242630386,
+          "text": ""
+        },
+        "response_bytes": 47,
+        "response_sha256": "2e2361460802ae5208dc8608ce897e1e442f0af756e1f326377be2d31d74171c"
+      },
+      {
+        "ordinal": 7,
+        "label": "seek start",
+        "request": {
+          "op": "range",
+          "id": "studio.seek",
+          "number": 0,
+          "text": ""
+        },
+        "response_bytes": 59,
+        "response_sha256": "75de686438a0fd4321f7d76ebbfdde901c58a3038375ffc8226dfb0928e5c71b"
+      },
+      {
+        "ordinal": 8,
+        "label": "menu",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.more",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "c6461e35a7329bea74730491b5a38e97577d494de6c1eaa84b75da3543af7077"
+      },
+      {
+        "ordinal": 9,
+        "label": "hidden transport",
+        "request": {
+          "op": "retained-invoke",
+          "key": "old-play"
+        },
+        "response_bytes": 165,
+        "response_sha256": "1b62d273870b8dec7fca8512439626440096b042c0e9602b367f21926584a0b6"
+      },
+      {
+        "ordinal": 10,
+        "label": "search",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.search",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "0729f0b58cc4bfaef0a574ca0a44dbac6be45ae7ed6f92f794696889a20070c3"
+      },
+      {
+        "ordinal": 11,
+        "label": "retain search",
+        "request": {
+          "op": "keep",
+          "id": "studio.compact.editor.value",
+          "key": "old-search"
+        },
+        "response_bytes": 639,
+        "response_sha256": "d47951d81986c1dc31d632db52eb5b993281f35f3efcff5dc9ca7b488bcb77dd"
+      },
+      {
+        "ordinal": 12,
+        "label": "bad search",
+        "request": {
+          "op": "set-value",
+          "id": "studio.compact.editor.value",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "number": 0
+        },
+        "response_bytes": 162,
+        "response_sha256": "6724a156b7d761cd92c0bb20c083d29f2e195477210f1c557421f88ce25d72c8"
+      },
+      {
+        "ordinal": 13,
+        "label": "search B",
+        "request": {
+          "op": "set-value",
+          "id": "studio.compact.editor.value",
+          "text": "B",
+          "number": 0
+        },
+        "response_bytes": 59,
+        "response_sha256": "7916354fad2d5424c908b8b3f3f1c36b9b1927d13fc04985df75a7a137205607"
+      },
+      {
+        "ordinal": 14,
+        "label": "apply",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.editor.accept",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "32a40fc40dea56ce62a86e40ff3987b26624af34fafc82cb1e7b087f0b465f99"
+      },
+      {
+        "ordinal": 15,
+        "label": "choose A",
+        "request": {
+          "op": "select",
+          "id": "studio.compact.song.1",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "a780e528c87326fdd832e468dfaa87814323b2b05ba8c0685a9290301548852c"
+      },
+      {
+        "ordinal": 16,
+        "label": "menu for rename",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.more",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "bba54c9f8ebc2a3d382684f884da509417a46fc4251ce99ff3dbfaab69e00aeb"
+      },
+      {
+        "ordinal": 17,
+        "label": "rename",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.rename",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 48,
+        "response_sha256": "02299be63682d9cb87c2f0ee6c7778046d688aa4562cf31854365ec721fa1d68"
+      },
+      {
+        "ordinal": 18,
+        "label": "retired search",
+        "request": {
+          "op": "retained",
+          "key": "old-search"
+        },
+        "response_bytes": 153,
+        "response_sha256": "cfbd02e90b3b3aad6b5dd3ae8047eab1d5caf8f12be5b70b3edb4eabbff05513"
+      },
+      {
+        "ordinal": 19,
+        "label": "new text",
+        "request": {
+          "op": "set-value",
+          "id": "studio.compact.editor.value",
+          "text": "Временное имя 🎹",
+          "number": 0
+        },
+        "response_bytes": 59,
+        "response_sha256": "f221c6ae8812f5183028b76795c30922445f4b919aa875e3512c2b148407d841"
+      },
+      {
+        "ordinal": 20,
+        "label": "cancel rename",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.editor.cancel",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "57ea2d743e186fed662def6f309fb0231e0888a88912cf3b7b7586806096b53f"
+      },
+      {
+        "ordinal": 21,
+        "label": "rename menu again",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.more",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "9288012744ab9cd1f5f167183c4fb612c801bffa63877006fd891446ce63e059"
+      },
+      {
+        "ordinal": 22,
+        "label": "rename again",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.rename",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "58fad7a1499ca0774854e1f169985e053e9a837bdfad8efe66c22bd207b42b19"
+      },
+      {
+        "ordinal": 23,
+        "label": "Unicode title",
+        "request": {
+          "op": "set-value",
+          "id": "studio.compact.editor.value",
+          "text": "Проверка A 🎹",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "a653fa49dd3fd8be907c3a73dcd583bf0ec3b0f0a368769f3a5515add3c9495e"
+      },
+      {
+        "ordinal": 24,
+        "label": "save",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.editor.accept",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "36cd20c22b1fae1a7959ae605bc07c2e80003ebdcd1445cc130c4e98935703dd"
+      },
+      {
+        "ordinal": 25,
+        "label": "saved title",
+        "request": {
+          "op": "node",
+          "id": "studio.compact.song.1"
+        },
+        "response_bytes": 548,
+        "response_sha256": "c0a967b2a46a1514022329c9a6d63cb015da8d5cddd4e22920bd6919845f1f61"
+      },
+      {
+        "ordinal": 26,
+        "label": "restore menu",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.more",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "e5ee343018dd821561c1d899ceed181c32db540c279eb3d201196767c403a4f4"
+      },
+      {
+        "ordinal": 27,
+        "label": "restore original name",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.rename",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "8bf84510b74601eb831fc5f691db1adef61982b95950f5be5b35dd2ee3322771"
+      },
+      {
+        "ordinal": 28,
+        "label": "original text",
+        "request": {
+          "op": "set-value",
+          "id": "studio.compact.editor.value",
+          "text": "Повтор A",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "d8bd75f8f6c7cb0b89389c5cdf1a2281bc26e12ee1bddf70083b38284002de0a"
+      },
+      {
+        "ordinal": 29,
+        "label": "restore",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.editor.accept",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "53235b0f97ed438a4695d2bd4fb92418d37ab0fc2a3fad1e167fc35dce5a3d5f"
+      },
+      {
+        "ordinal": 30,
+        "label": "restored title",
+        "request": {
+          "op": "node",
+          "id": "studio.compact.song.1"
+        },
+        "response_bytes": 539,
+        "response_sha256": "c7c560d8ef3164b78d3e63d56814cfa938ef6b4bc7ac16827e2b1661f92fd214"
+      },
+      {
+        "ordinal": 31,
+        "label": "client_quit",
+        "request": {
+          "op": "quit"
+        },
+        "response_bytes": 47,
+        "response_sha256": "568befb3112afb6bfae40bcdcfa9e4c11efde3762e41f66729b6083cfb512028"
+      }
+    ],
+    "barriers": [
+      {
+        "label": "menu",
+        "command": 8,
+        "before": [
+          0,
+          4,
+          0,
+          1,
+          2
+        ],
+        "after": [
+          0,
+          4,
+          1,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "search",
+        "command": 10,
+        "before": [
+          0,
+          4,
+          1,
+          1,
+          2
+        ],
+        "after": [
+          1,
+          5,
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "apply",
+        "command": 14,
+        "before": [
+          1,
+          5,
+          0,
+          2,
+          2
+        ],
+        "after": [
+          0,
+          6,
+          0,
+          2,
+          2
+        ]
+      },
+      {
+        "label": "menu for rename",
+        "command": 16,
+        "before": [
+          0,
+          6,
+          0,
+          1,
+          2
+        ],
+        "after": [
+          0,
+          6,
+          1,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "rename",
+        "command": 17,
+        "before": [
+          0,
+          6,
+          1,
+          1,
+          2
+        ],
+        "after": [
+          2,
+          7,
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "cancel rename",
+        "command": 20,
+        "before": [
+          2,
+          7,
+          0,
+          1,
+          2
+        ],
+        "after": [
+          0,
+          8,
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "rename menu again",
+        "command": 21,
+        "before": [
+          0,
+          8,
+          0,
+          1,
+          2
+        ],
+        "after": [
+          0,
+          8,
+          1,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "rename again",
+        "command": 22,
+        "before": [
+          0,
+          8,
+          1,
+          1,
+          2
+        ],
+        "after": [
+          2,
+          9,
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "save",
+        "command": 24,
+        "before": [
+          2,
+          9,
+          0,
+          1,
+          2
+        ],
+        "after": [
+          0,
+          10,
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "restore menu",
+        "command": 26,
+        "before": [
+          0,
+          10,
+          0,
+          1,
+          2
+        ],
+        "after": [
+          0,
+          10,
+          1,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "restore original name",
+        "command": 27,
+        "before": [
+          0,
+          10,
+          1,
+          1,
+          2
+        ],
+        "after": [
+          2,
+          11,
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "restore",
+        "command": 29,
+        "before": [
+          2,
+          11,
+          0,
+          1,
+          2
+        ],
+        "after": [
+          0,
+          12,
+          0,
+          1,
+          2
+        ]
+      }
+    ],
+    "pid": 6940,
+    "hwnd": 393310,
+    "selected_song": 1,
+    "loaded_song": 2,
+    "client_startup": {
+      "phase": "client-bootstrap",
+      "timeout_ms": 30000,
+      "startup_ms": 327,
+      "pid": 6520,
+      "exit_code": null,
+      "ready": true
+    },
+    "client": {
+      "ready": true,
+      "apartment": "MTA",
+      "api": "System.Windows.Automation"
+    },
+    "original_title": "Повтор A",
+    "library_before_sha256": "bbda3aea23bf76fcd63fdd167f5858b060ab32ddfa375bfb0149925c339fa701",
+    "library_after_cancel_sha256": "bbda3aea23bf76fcd63fdd167f5858b060ab32ddfa375bfb0149925c339fa701",
+    "saved_title": "Проверка A 🎹",
+    "restored_title": "Повтор A",
+    "final_state": [
+      0,
+      12,
+      0,
+      1,
+      2
+    ],
+    "client_exit": 0,
+    "transcript": {
+      "file": "accessibility-client-transcript.jsonl",
+      "bytes": 5551,
+      "sha256": "da1e06d0dfc06face21cfd48ab5db9697aa8ca202d7f77d921c408300808eefd"
+    }
+  },
+  "compact_filtered_switch": {
+    "schema": "pianino.compact-filtered-switch.native.v1",
+    "commands": [
+      {
+        "ordinal": 1,
+        "label": "bind",
+        "request": {
+          "op": "bind",
+          "hwnd": 393310,
+          "pid": 6940
+        },
+        "response_bytes": 460,
+        "response_sha256": "6562c8c2c7f2bb984534fa42f9ace9212c624d94250ea6cdae5af338121c9bcf"
+      },
+      {
+        "ordinal": 2,
+        "label": "menu",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.more",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 48,
+        "response_sha256": "5e2e37029d53ad10746eb139869fd535f8a8f804e869ce9b755764fac4563266"
+      },
+      {
+        "ordinal": 3,
+        "label": "search",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.search",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 59,
+        "response_sha256": "f9fdb49f142ddab69a8b1e8d61f60da5ff8b8cf2307434c6706a613c97198500"
+      },
+      {
+        "ordinal": 4,
+        "label": "filter A",
+        "request": {
+          "op": "set-value",
+          "id": "studio.compact.editor.value",
+          "text": "A",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "10d2dc98b45117df1cdff8feb4fd6170d5d6ed88103d432dd692299b4331d05a"
+      },
+      {
+        "ordinal": 5,
+        "label": "accept search",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.editor.accept",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 59,
+        "response_sha256": "8bf2c0c07e2852dff1f82fdfb659d0235bae154a45302a74e34d01b8879fbcdd"
+      },
+      {
+        "ordinal": 6,
+        "label": "client_quit",
+        "request": {
+          "op": "quit"
+        },
+        "response_bytes": 47,
+        "response_sha256": "2a1c8eeaaa3500c1bd1d736f7dfefd1ac72f169e24bbe175432b69c3f59d1b72"
+      }
+    ],
+    "selected_song": 1,
+    "original_song": 2,
+    "observations": [
+      {
+        "stage": "accepted search",
+        "rows": 1,
+        "selected": 1,
+        "document": 2
+      },
+      {
+        "stage": "deferred switch reaches decode",
+        "rows": 1,
+        "selected": 1,
+        "document": 2
+      },
+      {
+        "stage": "cancelled decode",
+        "rows": 1,
+        "selected": 1,
+        "document": 2
+      },
+      {
+        "stage": "completed deferred switch",
+        "rows": 1,
+        "selected": 1,
+        "document": 1
+      }
+    ],
+    "client_startup": {
+      "phase": "client-bootstrap",
+      "timeout_ms": 30000,
+      "startup_ms": 328,
+      "pid": 3032,
+      "exit_code": null,
+      "ready": true
+    },
+    "client": {
+      "ready": true,
+      "apartment": "MTA",
+      "api": "System.Windows.Automation"
+    },
+    "library_sha256": "bbda3aea23bf76fcd63fdd167f5858b060ab32ddfa375bfb0149925c339fa701",
+    "passed": true,
+    "client_exit": 0,
+    "transcript": {
+      "file": "accessibility-client-transcript.jsonl",
+      "bytes": 788,
+      "sha256": "48f19bbdf56d217002c6a307c1cb40e6cdb9295382fa8bc5d1b4b15f0effd9df"
+    }
+  },
+  "compact_library_handoff": {
+    "schema": "pianino.compact-library-handoff.native.v1",
+    "commands": [
+      {
+        "ordinal": 1,
+        "label": "bind",
+        "request": {
+          "op": "bind",
+          "hwnd": 393310,
+          "pid": 6940
+        },
+        "response_bytes": 460,
+        "response_sha256": "44aad48717abf7f18a7e3fde8127e7f2371bb4826852f62c02f798c28d1b0840"
+      },
+      {
+        "ordinal": 2,
+        "label": "compact menu",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.more",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 59,
+        "response_sha256": "4abd5a70deb5aa72e9edd98fd01d08dbfe389b792b46be75f65149bc78ea9576"
+      },
+      {
+        "ordinal": 3,
+        "label": "compact search",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.search",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 48,
+        "response_sha256": "076e9efbe00568d04a600a1e9324906d6ecabe14f57e88da12198d0198563db5"
+      },
+      {
+        "ordinal": 4,
+        "label": "filter B",
+        "request": {
+          "op": "set-value",
+          "id": "studio.compact.editor.value",
+          "text": "B",
+          "number": 0
+        },
+        "response_bytes": 59,
+        "response_sha256": "b0a5e00e7a5c4968537b7791ad781e578e7db95b2ecbcb0a210e650fbd4f1880"
+      },
+      {
+        "ordinal": 5,
+        "label": "accept filter",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.editor.accept",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 46,
+        "response_sha256": "718f68c95dffc3489309b1156316076135208854e26ede0774a0149c4a2e6bc8"
+      },
+      {
+        "ordinal": 6,
+        "label": "library menu",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.more",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "a0236cfbdf57fd1e99f318e3b9d806235b098349619dbc0f983e75afd868261d"
+      },
+      {
+        "ordinal": 7,
+        "label": "open selected in full library",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.library",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 59,
+        "response_sha256": "f300810c4f044785e317210a67214369ca8c9a0b73306143fdd9472afc8aaa6c"
+      },
+      {
+        "ordinal": 8,
+        "label": "full selection",
+        "request": {
+          "op": "node",
+          "id": "library.list"
+        },
+        "response_bytes": 717,
+        "response_sha256": "49af96199822653cf7156d56c60b3272b52b2b48b6ab012a14e0445ec665b162"
+      },
+      {
+        "ordinal": 9,
+        "label": "full independent search",
+        "request": {
+          "op": "node",
+          "id": "library.search"
+        },
+        "response_bytes": 498,
+        "response_sha256": "c92269eae3e77858e0ff712dda93de8145e9b306397a7933cb118b74fc4c8584"
+      },
+      {
+        "ordinal": 10,
+        "label": "full search A",
+        "request": {
+          "op": "set-value",
+          "id": "library.search",
+          "text": "A",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "9344dcf7e39d2dffaa3e2020b548675decb6df3cf01e63292da3949315c94c05"
+      },
+      {
+        "ordinal": 11,
+        "label": "full search exact source A",
+        "request": {
+          "op": "set-value",
+          "id": "library.search",
+          "text": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae.mid",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "b46ccf8001bdc4688afee6725cec901a712a0165c591c6f9ae1da83dd1ad5f89"
+      },
+      {
+        "ordinal": 12,
+        "label": "full exact query",
+        "request": {
+          "op": "node",
+          "id": "library.search"
+        },
+        "response_bytes": 565,
+        "response_sha256": "1ad6a38fbf349065fb8e56125fed28efe3946e792b388266764945c49bc0d862"
+      },
+      {
+        "ordinal": 13,
+        "label": "full A selection",
+        "request": {
+          "op": "node",
+          "id": "library.list"
+        },
+        "response_bytes": 717,
+        "response_sha256": "fcfd2fccbf08d7850fbd7b4c68bf0876d579cef16d1c3840308f51fd66153f32"
+      },
+      {
+        "ordinal": 14,
+        "label": "return to compact B",
+        "request": {
+          "op": "invoke",
+          "id": "library.action.back",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "d4a934308d6dd8dbe0cd9b48358a7f5083d5bc81f0348b5d82882ddf2b70c9c5"
+      },
+      {
+        "ordinal": 15,
+        "label": "return menu",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.more",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 58,
+        "response_sha256": "9083b22a33b9b05d54af140ea7465861febcb721d35d21f1078f91ad0a31037b"
+      },
+      {
+        "ordinal": 16,
+        "label": "inspect preserved query",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.search",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 59,
+        "response_sha256": "2c422700b1b057bbfd2d0e9b80a503708da58848dede8b2ebb851681fc593c8c"
+      },
+      {
+        "ordinal": 17,
+        "label": "preserved B query",
+        "request": {
+          "op": "node",
+          "id": "studio.compact.editor.value"
+        },
+        "response_bytes": 531,
+        "response_sha256": "e2d53e247c1330aedbd705b1e843fc74d78ff4383cdec3cafeab14d15b466afc"
+      },
+      {
+        "ordinal": 18,
+        "label": "leave query unchanged",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.editor.cancel",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 59,
+        "response_sha256": "b78ce99de669e23911263896aeb6a27adcf3e4a27ff7668754e221c5516916c1"
+      },
+      {
+        "ordinal": 19,
+        "label": "restore A selection",
+        "request": {
+          "op": "select",
+          "id": "studio.compact.song.1",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 59,
+        "response_sha256": "ed93d893694595a2f45a08fa33009371bbea210ac7eb92f8c50443c2f1d644fa"
+      },
+      {
+        "ordinal": 20,
+        "label": "client_quit",
+        "request": {
+          "op": "quit"
+        },
+        "response_bytes": 47,
+        "response_sha256": "93b951dc348db149a124d68af2e18680f155f607b91b22870684d03cbc1aba0a"
+      }
+    ],
+    "observations": [
+      {
+        "step": "independent full and compact searches",
+        "compact_query": "B",
+        "compact_selected": 2,
+        "full_query": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae.mid",
+        "full_selected": 1,
+        "retained_document": 2,
+        "index_sha256": "bbda3aea23bf76fcd63fdd167f5858b060ab32ddfa375bfb0149925c339fa701"
+      }
+    ],
+    "selected_song": 2,
+    "original_song": 2,
+    "client_startup": {
+      "phase": "client-bootstrap",
+      "timeout_ms": 30000,
+      "startup_ms": 327,
+      "pid": 1212,
+      "exit_code": null,
+      "ready": true
+    },
+    "client": {
+      "ready": true,
+      "apartment": "MTA",
+      "api": "System.Windows.Automation"
+    },
+    "passed": true,
+    "client_exit": 0,
+    "transcript": {
+      "file": "accessibility-client-transcript.jsonl",
+      "bytes": 4297,
+      "sha256": "5bd0b2b7c1f6392d9b2cf2e5314f54bd4283ee37bfb949adf90e837747ced100"
+    }
+  },
+  "commands": [
+    {
+      "ordinal": 1,
+      "label": "bind P09",
+      "request": {
+        "op": "bind",
+        "hwnd": 393310,
+        "pid": 6940
+      },
+      "response_bytes": 460,
+      "response_sha256": "c52464a5ff473192ea1afae638709f48c54a260462c6ea439f5593ce1248ab4c"
+    },
+    {
+      "ordinal": 2,
+      "label": "actual picker: Клавиша голосового чата",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 5052,
+      "response_sha256": "2d6fff037e87ab027a02404322f9547bece6c28b940aa92a4b9fd75f3a4b41c6"
+    },
+    {
+      "ordinal": 3,
+      "label": "explicit key choice",
+      "request": {
+        "op": "invoke",
+        "id": "p09.picker.row.1",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "c05b61700aa23054fbbdd31d356f5c0149aefeee2af1b142a2b6a0c59138e4fb"
+    },
+    {
+      "ordinal": 4,
+      "label": "settings returned",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 15451,
+      "response_sha256": "5544ea29cc1e28c4a6958ecad98594f454af4d60c4d49c903acdd87ec8362f91"
+    },
+    {
+      "ordinal": 5,
+      "label": "actual picker: Клавиша старта",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 5033,
+      "response_sha256": "4fa91341f8c0d48b2eb701734f077af222787ce8b37756c467eb1e9495ab3a81"
+    },
+    {
+      "ordinal": 6,
+      "label": "explicit key choice",
+      "request": {
+        "op": "invoke",
+        "id": "p09.picker.row.1",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "958e3b6b69e54cefac2ceeacbe5ce93d5233ecd634d9de440a144b25f7d36949"
+    },
+    {
+      "ordinal": 7,
+      "label": "settings returned",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 15436,
+      "response_sha256": "f484b47b0c95271cd8a5149d4ef0fd97630e7d046fb9f4a7eb10e4a578cfc780"
+    },
+    {
+      "ordinal": 8,
+      "label": "actual picker: Игровое окно",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 5416,
+      "response_sha256": "85052ea09c94f26eb41add88ed42ab7aa1cc7104112e038954f76356603a09d0"
+    },
+    {
+      "ordinal": 9,
+      "label": "cancel target selection",
+      "request": {
+        "op": "invoke",
+        "id": "p09.picker.cancel",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "a963118e760ace83fa7b6ffbc57d4c5a91fb96f5b1d4af23b89e847f2c5b96e7"
+    },
+    {
+      "ordinal": 10,
+      "label": "settings after target cancel",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 15387,
+      "response_sha256": "7aa8311e120c51bd2fedc85db3c25e4588cd9e13edb084803a8aaa8383c145ff"
+    },
+    {
+      "ordinal": 11,
+      "label": "window selector",
+      "request": {
+        "op": "node",
+        "id": "p09.target"
+      },
+      "response_bytes": 474,
+      "response_sha256": "71a94921a136ce1a914e118e8eb55e1bcc5be689d77fb71e7efa794822749324"
+    },
+    {
+      "ordinal": 12,
+      "label": "readiness",
+      "request": {
+        "op": "node",
+        "id": "p09.arm"
+      },
+      "response_bytes": 574,
+      "response_sha256": "c0716c95d2b2381b5f5095d5ea49d773f8e0d3670e1b7f8d8734bc8fe7e0762a"
+    },
+    {
+      "ordinal": 13,
+      "label": "MIDI-only arm",
+      "request": {
+        "op": "node",
+        "id": "p09.arm-midi"
+      },
+      "response_bytes": 573,
+      "response_sha256": "aa757048bfb77c529ae60dfc3a309fb7cf0305d318dd9cfdb9a3fb2473f13822"
+    },
+    {
+      "ordinal": 14,
+      "label": "CI MIDI arm blocked",
+      "request": {
+        "op": "invoke",
+        "id": "p09.arm-midi",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "496b08f075d284fadb53079151b288bfdcd39ed5309781dd7ae3b39a40ff7b1f"
+    },
+    {
+      "ordinal": 15,
+      "label": "UIA target picker",
+      "request": {
+        "op": "invoke",
+        "id": "p09.target",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "e5a8f0eb1d7fedc462323a6c5cd6f7e1857e4484d3ab0359026160e298664ead"
+    },
+    {
+      "ordinal": 16,
+      "label": "actual picker: Игровое окно",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 5416,
+      "response_sha256": "05106abc935a84991d9b58a7b8bbc5b39aea78ba20b2e2d371f43d0bef2d6724"
+    },
+    {
+      "ordinal": 17,
+      "label": "refuse capability-free target",
+      "request": {
+        "op": "invoke",
+        "id": "p09.picker.row.0",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "11aa833ca72a10e2e6d2803a477fb7a9a482cf4b2e8b603c38a63db773ed4867"
+    },
+    {
+      "ordinal": 18,
+      "label": "target refusal returned",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8066,
+      "response_sha256": "3906a93214b04d77de89ea454562aed9cf7d09d9a8b1d8e4b92c67ae1037d41e"
+    },
+    {
+      "ordinal": 19,
+      "label": "retain target",
+      "request": {
+        "op": "keep",
+        "id": "p09.target",
+        "key": "old-target"
+      },
+      "response_bytes": 582,
+      "response_sha256": "057fece0a072f5e004e41d717a68ab1f7205815d88ef36dd4d9552b8ca78f1af"
+    },
+    {
+      "ordinal": 20,
+      "label": "return settings",
+      "request": {
+        "op": "invoke",
+        "id": "p09.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "044a6ce212ce134a62acbb04c51230696ac521a62e1227420e368681baefd3df"
+    },
+    {
+      "ordinal": 21,
+      "label": "settings attach",
+      "request": {
+        "op": "node",
+        "id": "p09.attach"
+      },
+      "response_bytes": 526,
+      "response_sha256": "40328605da6cb738e1868a568be7c7307788fa6479e39080052af331d9af3601"
+    },
+    {
+      "ordinal": 22,
+      "label": "settings voice",
+      "request": {
+        "op": "node",
+        "id": "p09.voice"
+      },
+      "response_bytes": 585,
+      "response_sha256": "efa336ae511bb8f0bed092b9d51493f3a43731586553251d4b448726d5acf8c8"
+    },
+    {
+      "ordinal": 23,
+      "label": "settings start-key",
+      "request": {
+        "op": "node",
+        "id": "p09.start-key"
+      },
+      "response_bytes": 472,
+      "response_sha256": "07336b94b19f3821f7a6f34bf90b53c79fdfae16b015f4e921cf77ba1a7c9f19"
+    },
+    {
+      "ordinal": 24,
+      "label": "settings mode",
+      "request": {
+        "op": "node",
+        "id": "p09.mode"
+      },
+      "response_bytes": 459,
+      "response_sha256": "2446fc5188a915d58f86a6d7e0e4e81b5037b6762abdd41eff371e4482416320"
+    },
+    {
+      "ordinal": 25,
+      "label": "settings vocal",
+      "request": {
+        "op": "node",
+        "id": "p09.vocal"
+      },
+      "response_bytes": 488,
+      "response_sha256": "9e7dddce17aeb6d5a36ddd0972c79714e6538c2030a4cb6bd353c12cc31f469c"
+    },
+    {
+      "ordinal": 26,
+      "label": "settings save-profile",
+      "request": {
+        "op": "node",
+        "id": "p09.save-profile"
+      },
+      "response_bytes": 476,
+      "response_sha256": "3e1ca4ae71383ba9b33ae0fd8fa1b4e7e243dba37039e6c2547c446506216b7e"
+    },
+    {
+      "ordinal": 27,
+      "label": "old page cannot invoke",
+      "request": {
+        "op": "retained-invoke",
+        "key": "old-target"
+      },
+      "response_bytes": 154,
+      "response_sha256": "2a7efb0fe3e3f8639b9bf87b7160541263902a6c6b6c0695582d966985aac402"
+    },
+    {
+      "ordinal": 28,
+      "label": "UIA choose target from settings",
+      "request": {
+        "op": "invoke",
+        "id": "p09.target",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 58,
+      "response_sha256": "d406cb2984bac4e6f0aa75525c28daf806e4ed6745bf3473267f85cf624858c0"
+    },
+    {
+      "ordinal": 29,
+      "label": "actual picker: Игровое окно",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 5416,
+      "response_sha256": "c59e79f769e13a22bf109b4eccd9fc445b9ba68e9a559625f0d98e65b2655b7b"
+    },
+    {
+      "ordinal": 30,
+      "label": "cancel settings picker",
+      "request": {
+        "op": "invoke",
+        "id": "p09.picker.cancel",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "6ba5da0f1772505e59b3cefc4936581c5d4d9cd0b8ef1aadd6ed0f7035234dbf"
+    },
+    {
+      "ordinal": 31,
+      "label": "settings after UIA cancel",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 15387,
+      "response_sha256": "2685bb00e4745c471b55d147244c7452be34f615cd7baf41b6efa1546ed3ed78"
+    },
+    {
+      "ordinal": 32,
+      "label": "explicit UIA launch page",
+      "request": {
+        "op": "invoke",
+        "id": "p09.live",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "67e2ded5368f639f58dd88ca8c7e0fdbe98af04dae9ad9596605e4310667fc2e"
+    },
+    {
+      "ordinal": 33,
+      "label": "client_quit",
+      "request": {
+        "op": "quit"
+      },
+      "response_bytes": 47,
+      "response_sha256": "166298fe5b818b1ff1598311541690098925ce9d8282fac8971aef7e0318305e"
+    }
+  ],
+  "client_startup": {
+    "phase": "client-bootstrap",
+    "timeout_ms": 30000,
+    "startup_ms": 312,
+    "pid": 8060,
+    "exit_code": null,
+    "ready": true
+  },
+  "client": {
+    "ready": true,
+    "apartment": "MTA",
+    "api": "System.Windows.Automation"
+  },
+  "modeless_selectors_verified": true,
+  "client_exit": 0,
+  "transcript": {
+    "file": "accessibility-client-transcript.jsonl",
+    "bytes": 102539,
+    "sha256": "90d3accb0704135cd3e2184b84c0e82a199baf25f899b5f1495283d8dcc129a7"
+  }
+}

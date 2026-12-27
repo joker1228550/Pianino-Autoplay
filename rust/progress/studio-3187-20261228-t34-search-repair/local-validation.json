@@ -1,0 +1,75 @@
+{
+  "schema": "pianino.t34-search-local.v1",
+  "date": "2026-12-28",
+  "timezone": "Europe/Moscow",
+  "checks": [
+    {
+      "command": "python3 -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_search.py -v",
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "command": "python3 -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_cycle_receipt.py -v",
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "command": "python3 -B rust/baseline/tools/diagnostic_export_receipt.py --self-test",
+      "reader_controls": 28,
+      "resource_controls": 4,
+      "passed": true
+    },
+    {
+      "check": "AST parse of changed Python files",
+      "files": 5,
+      "passed": true
+    },
+    {
+      "check": "Corrected reader paths against both original artifact ZIP member lists",
+      "passed": true
+    },
+    {
+      "check": "git diff --check of changed tracked files",
+      "passed": true
+    },
+    {
+      "command": "python3 -B -m unittest discover -s .github/scripts -p test_retained_c4.py -v",
+      "passed": 18,
+      "failed": 0
+    }
+  ],
+  "files": [
+    {
+      "file": "rust/baseline/tools/diagnostic_search.py",
+      "sha256": "35194ec4241b2bdfc94656570ba57705029522e9f8fd9162471a744d37bec571"
+    },
+    {
+      "file": "rust/baseline/tools/test_diagnostic_search.py",
+      "sha256": "0352d8802496940a649e9813f71e605d7576acd7ef2fdd83aa0b3f1803d8839f"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_export_window.py",
+      "sha256": "0251d1dc13dd854d75286c8f3746edd0d18ead083c7a2c86942ba3f070535973"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_close_cycles.py",
+      "sha256": "b35412738f05ba809228b4dd5a32f1bbe42cb86cb87c2ee232e20a8b20933c41"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_export_receipt.py",
+      "sha256": "697eb81c9f147cc92c2d0eb68a912d2c72a7e9f1ecafe64e298662aeac15349b"
+    },
+    {
+      "file": ".github/workflows/pianino-t34-authority-strict.yml",
+      "sha256": "eb93f24c060297f671cf02fe35cc33382a401e19f80cc9e4a1fdd597e4df075f"
+    },
+    {
+      "file": ".github/scripts/retained_c4.py",
+      "sha256": "7ba9883e619ebb274ab969effab89f6586d26ade0c69d5facfecc61c4ac6ede3"
+    }
+  ],
+  "resource_thresholds_changed": false,
+  "requested_workloads_changed": false,
+  "native_repair_executed": false,
+  "physical_acceptance": false
+}

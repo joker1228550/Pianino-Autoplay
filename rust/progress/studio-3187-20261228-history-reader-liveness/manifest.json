@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "reporting_date": "2026-12-28",
+  "reporting_timezone": "Europe/Moscow",
+  "scope": "Independent production-source scheduling and lifetime reproduction; Linux Rust harness, no GUI execution",
+  "baseline_source_commit": "2e8d9494d3c1dd12d78292b61715e738d523386f",
+  "baseline_source_matches_commit_exactly": true,
+  "after_source": "Uncommitted production reader.rs and queue_work.rs snapshots copied before verification; hashes identify exact tested source",
+  "source_inclusion": "Both harnesses include the captured production reader.rs unchanged; after uses unchanged captured queue_work.rs as a module aliased to pianino_neon",
+  "substitutions": [
+    "catalog reads and minimal catalog record types",
+    "PostMessageW forwarding to a wake mailbox instead of a Win32 window"
+  ],
+  "real_operations": [
+    "thread creation",
+    "persistent thread-local lane ownership",
+    "barrier-held read",
+    "production Job drop and cancellation",
+    "production bounded pending queue",
+    "production terminal result publication and consumption",
+    "production caught worker panic"
+  ],
+  "commands": [
+    {
+      "cwd": "before",
+      "command": "rustc +1.88.0 --edition=2024 harness.rs -o harness",
+      "exit_code": 0
+    },
+    {
+      "cwd": "before",
+      "command": "./harness > before.json",
+      "exit_code": 0,
+      "meaning": "Reproduction succeeded; liveness_requirement_passed remains false"
+    },
+    {
+      "cwd": "after",
+      "command": "rustc +1.88.0 --edition=2024 harness.rs -o harness",
+      "exit_code": 0
+    },
+    {
+      "cwd": "after",
+      "command": "./harness > after.json 2> run.stderr.log",
+      "exit_code": 0,
+      "meaning": "New production lifecycle satisfies asserted barrier ordering, single worker and exact task isolation"
+    }
+  ],
+  "limitations": [
+    "Linux harness does not execute Windows UI or a real blocked filesystem call; barriers model an operation that has not returned",
+    "Observed microsecond timings are descriptive only; acceptance relies on barrier ordering and exact result assertions",
+    "Archive codec and game review identity are covered separately by catalog/publication tests; these harnesses do not substitute for them"
+  ],
+  "files": [
+    {
+      "path": "before/reader.rs",
+      "bytes": 2625,
+      "sha256": "84b64ca4ecace39d0a4f0c30b73fcea42313a36ddcb835aab1822e0dc7743cfe"
+    },
+    {
+      "path": "before/harness.rs",
+      "bytes": 4624,
+      "sha256": "1cd3616582aca11e2e28b0d2a033b2a4566eaf021ac051a0a5281dac60c1f393"
+    },
+    {
+      "path": "before/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "before/before.json",
+      "bytes": 454,
+      "sha256": "c2c33a954026848900f3b48f1e33d8be4bc1deb99c86e468cd932aba288a2756"
+    },
+    {
+      "path": "after/reader.rs",
+      "bytes": 2624,
+      "sha256": "0bc612f3784f458bc49d533fc4a7856c27a5c32662071c5c9407ec48ad9b4f4f"
+    },
+    {
+      "path": "after/queue_work.rs",
+      "bytes": 7911,
+      "sha256": "4695549689e52c4410e5b605d1000dd6386bd8903d5ad49627c1a84401ac4094"
+    },
+    {
+      "path": "after/harness.rs",
+      "bytes": 9211,
+      "sha256": "9b15f23cfe5942b7a2f2499f2d97d1fb7384c4110d3250bdf44f5e069015af4b"
+    },
+    {
+      "path": "after/build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "after/after.json",
+      "bytes": 752,
+      "sha256": "05c13413d82307a44b1fcee246c1953b05c862fdc39f843520280035249b6f60"
+    },
+    {
+      "path": "after/run.stderr.log",
+      "bytes": 178,
+      "sha256": "9f67b1898ec7626f806147fffa8f54d83794cad1bb7d0275f5f507648a8e837a"
+    }
+  ]
+}

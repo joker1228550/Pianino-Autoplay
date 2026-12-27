@@ -109,6 +109,20 @@ impl Snapshot {
     pub fn completed(&self) -> bool {
         self.terminal.as_ref().is_some_and(Terminal::completed)
     }
+
+    /// A saved archive is a navigation target only after a returned child
+    /// result and confirmed cleanup. The UI must additionally join its Job
+    /// before leaving the retained game owner. Partial saved attempts remain
+    /// viewable; this grants no playback, input or completed-rank authority.
+    pub fn saved_review(&self) -> Option<&crate::review_archive::Receipt> {
+        if !self.cleanup_confirmed() || !matches!(self.terminal, Some(Terminal::Returned(_))) {
+            return None;
+        }
+        match &self.review {
+            archive::Publication::Saved(receipt) => Some(receipt),
+            _ => None,
+        }
+    }
 }
 
 /// One coalesced pulse; no queue can keep a stalled UI alive. The worker

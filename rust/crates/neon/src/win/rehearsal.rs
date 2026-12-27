@@ -112,6 +112,13 @@ impl Panel {
         self.input.is_some()
     }
 
+    /// A monitor/count-in owns the input before a take exists. An A/B
+    /// request keeps ownership while its worker opens or remains paused.
+    /// Neither session may be hidden by an unrelated modal workflow.
+    pub(super) fn owns_session(&self) -> bool {
+        matches!(self.step, 2 | 3) || self.listening != 0
+    }
+
     fn scan(&mut self) {
         self.port = 0;
         self.ports.clear();
@@ -857,6 +864,100 @@ mod tests {
     }
 
     #[test]
+    fn monitor_and_count_in_keep_ownership_until_stop_cancels_pending_recording() {
+        let source = include_bytes!("../../../../fixtures/neon-etude.mid");
+        let song = pianino_midi::parse(source).unwrap();
+        let bank = bank();
+        for count_in in [false, true] {
+            let mut panel = Panel {
+                step: 1,
+                channel: 3,
+                test: true,
+                ..Panel::default()
+            };
+            panel.scan();
+            assert!(!panel.owns_session());
+            command_inner(&mut panel, 13, &song, &bank, 65).unwrap();
+            assert!(panel.owns_session());
+            assert!(panel.accept(0, [0x92, 60, 83]).unwrap());
+            assert!(panel.accept(1, [0xb2, 64, 127]).unwrap());
+            assert!(panel.verified && panel.take.is_none());
+            if count_in {
+                command_inner(&mut panel, 13, &song, &bank, 65).unwrap();
+                assert_eq!(panel.count, 3);
+                assert!(panel.origin.is_some() && panel.take.is_none());
+            }
+            assert!(panel.owns_session());
+            let after_count_in = panel.origin.unwrap_or_else(Instant::now) + COUNT;
+            command_inner(&mut panel, sc::STOP, &song, &bank, 65).unwrap();
+            assert!(!panel.owns_session());
+            assert_eq!((panel.step, panel.count), (1, 0));
+            assert!(panel.input.is_none() && panel.origin.is_none() && panel.take.is_none());
+            assert!(!panel.verified && panel.last.is_none());
+            assert_eq!(panel.monitor_state.pedal(), None);
+            assert!(!panel.monitor_state.held(60) && !panel.monitor_state.sounding(60));
+            // A timer queued before Stop must not arm a hidden recording.
+            assert!(!panel.advance(after_count_in).unwrap());
+            assert_eq!(panel.step, 1);
+            assert!(panel.take.is_none());
+        }
+    }
+
+    #[test]
+    fn recording_and_ready_or_pending_ab_own_the_session_until_stop() {
+        let source = include_bytes!("../../../../fixtures/neon-etude.mid");
+        let song = pianino_midi::parse(source).unwrap();
+        let bank = bank();
+        let mut panel = Panel {
+            step: 1,
+            test: true,
+            sha: project_file::sha256(source),
+            ..Panel::default()
+        };
+        panel.scan();
+        command_inner(&mut panel, 13, &song, &bank, 65).unwrap();
+        panel.accept(0, [0x90, 60, 83]).unwrap();
+        command_inner(&mut panel, 13, &song, &bank, 65).unwrap();
+        panel.advance(panel.origin.unwrap()).unwrap();
+        assert!(panel.owns_session());
+        assert_eq!(panel.step, 3);
+        panel.accept(0, [0x90, 64, 91]).unwrap();
+        panel.accept(100, [0x80, 64, 31]).unwrap();
+        command_inner(&mut panel, sc::STOP, &song, &bank, 65).unwrap();
+        assert!(!panel.owns_session());
+        assert_eq!(panel.step, 4);
+        let take = panel.take.as_ref().unwrap();
+        assert!(!take.interrupted() && !take.recording());
+        assert_eq!(take.attacks(), 1);
+        let bytes = take.smf().unwrap();
+        for mode in [1, 2] {
+            for paused in [false, true] {
+                panel.player = Some(crate::runtime::idle_player_fixture());
+                panel.listening = mode;
+                assert_eq!(panel.player.as_ref().unwrap().read().0, Phase::Ready);
+                assert!(panel.owns_session());
+                panel
+                    .player
+                    .as_mut()
+                    .unwrap()
+                    .start_at(12345, paused)
+                    .unwrap();
+                let player = panel.player.as_ref().unwrap();
+                assert_eq!(player.read().0, Phase::Opening);
+                assert_eq!(player.requested_pause(), paused);
+                assert!(panel.owns_session());
+                command_inner(&mut panel, sc::STOP, &song, &bank, 65).unwrap();
+                assert!(!panel.owns_session());
+                assert!(panel.player.is_none());
+                assert_eq!(panel.comparison_position(), 0);
+                assert_eq!(panel.take.as_ref().unwrap().smf().unwrap(), bytes);
+            }
+        }
+        panel.saved = true;
+        assert!(!panel.owns_session());
+    }
+
+    #[test]
     fn rejected_comparison_preserves_the_pending_pause_and_recorded_material() {
         let source = include_bytes!("../../../../fixtures/neon-etude.mid");
         let mut song = pianino_midi::parse(source).unwrap();
@@ -927,10 +1028,12 @@ mod tests {
             assert!(player.requested_pause());
             assert_eq!(player.volume(), 41);
             assert_eq!(panel.listening, mode);
+            assert!(panel.owns_session());
             assert_eq!(panel.comparison_duration, source_duration);
             assert_eq!(panel.take.as_ref().unwrap().smf().unwrap(), original_take);
         }
         panel.stop_listening();
+        assert!(!panel.owns_session());
         assert_eq!(panel.comparison_position(), 0);
         assert!(panel.player.is_none());
     }

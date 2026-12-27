@@ -230,6 +230,9 @@ class Proof(Desktop):
             self.wait(lambda: self.metric(790) == 1 and self.metric(791) == 1
                       and self.metric(792) == other and self.metric(794, 0) == other,
                       "return preserves compact B result and selection")
+            returned = client.call("returned compact focus", "node", id=f"studio.compact.song.{other}")["result"]
+            require(returned["focused"] is True,
+                    "full library return lost the initiating compact keyboard focus")
             client.call("return menu", "invoke", id="studio.compact.more")
             self.wait(lambda: self.metric(797) == 1, "return search menu")
             client.call("inspect preserved query", "invoke", id="studio.compact.search")
@@ -242,11 +245,13 @@ class Proof(Desktop):
                     and library.read_bytes() == before, "library handoff changed document, playback or index")
             evidence["observations"].append(dict(step="independent full and compact searches",
                 compact_query="B", compact_selected=other, full_query=source_query, full_selected=expected,
-                retained_document=other, index_sha256=sha256(before).hexdigest()))
+                compact_focus_restored=True, retained_document=other, index_sha256=sha256(before).hexdigest()))
             self.key(27)
             self.wait(lambda: self.metric(791) == 2, "handoff idle Escape restores full compact list")
-            client.call("restore A selection", "select", id=f"studio.compact.song.{expected}")
-            self.wait(lambda: self.metric(792) == expected, "handoff original compact selection")
+            self.key(0x24)
+            self.wait(lambda: self.metric(792) == expected, "handoff keyboard Home restores A selection")
+            require(self.metric(286) == other and self.metric(979) == 0
+                    and library.read_bytes() == before, "returned keyboard navigation changed the source or index")
             evidence["passed"] = True
             client.finish()
         finally:
@@ -319,6 +324,58 @@ class Proof(Desktop):
             evidence["library_sha256"] = sha256(before).hexdigest()
             evidence["passed"] = True
             client.finish()
+        finally:
+            if client.process is not None and client.process.poll() is None:
+                client.cleanup()
+
+    def confirm_home_library_focus(self, work, profile):
+        """Explicit Back restores Home; opening a song retires its old focus."""
+        from accessibility_window import Client
+        folder = self.output / "library-entry-focus"
+        folder.mkdir()
+        evidence = dict(schema="pianino.library-entry-focus.native.v1", commands=[], observations=[])
+        self.evidence["library_entry_focus"] = evidence
+        before = (work / "Music/music.pnlib").read_bytes()
+        self.launch(work, profile, song=False)
+        self.ui.foreground(self.hwnd)
+        self.ui.message(self.hwnd, 0x07)
+        evidence.update(pid=self.process.pid, hwnd=int(self.hwnd), index_sha256=sha256(before).hexdigest())
+        client = Client(folder, evidence, startup_timeout=30)
+        try:
+            client.call("bind Home", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
+            client.call("focus Home library", "focus", id="home.music")
+            self.key(13)
+            self.wait(lambda: self.metric(190) == 1 and self.metric(191) == 2,
+                      "Home keyboard library entry")
+            client.call("explicit Home return", "invoke", id="library.action.back")
+            self.wait(lambda: self.metric(190) == 0 and self.metric(315) == 1,
+                      "library returns to unchanged Home")
+            returned = client.call("returned Home focus", "node", id="home.music")["result"]
+            require(returned["focused"] is True, "library Back lost Home keyboard focus")
+            self.capture("library-home-return.png")
+            # No SetFocus/Select between Back and this Enter: the restored
+            # product cursor itself must activate the same original entry.
+            self.key(13)
+            self.wait(lambda: self.metric(190) == 1, "returned Home Enter reopens library")
+            client.call("select source A", "select", id="library.song.1")
+            self.wait(lambda: self.metric(263) == 1, "Home library selects exact A")
+            client.call("open source A", "invoke", id="library.action.open")
+            self.release_fixture_load(1)
+            self.wait(lambda: self.metric(190) == 0 and self.metric(286) == 1
+                      and self.metric(315) == 0 and not self.metric(690),
+                      "asynchronous library load publishes A")
+            transport = client.call("new Studio does not inherit Home focus", "node", id="studio.stop")["result"]
+            require(transport["focused"] is False and self.metric(979) == 0,
+                    "asynchronous source replacement reused Home focus or started playback")
+            require((work / "Music/music.pnlib").read_bytes() == before,
+                    "library entry/return changed the saved index")
+            self.capture("library-home-source.png")
+            evidence["observations"].append(dict(home_focus_restored=True,
+                keyboard_reentry=True, loaded_song=1, stale_home_focus_restored=False,
+                playback_started=False, index_sha256=sha256(before).hexdigest()))
+            client.finish()
+            self.close()
+            evidence["passed"] = True
         finally:
             if client.process is not None and client.process.poll() is None:
                 client.cleanup()
@@ -638,6 +695,7 @@ class Proof(Desktop):
         self.key(27)
         self.key(27)
         self.close()
+        self.confirm_home_library_focus(work, profile)
         self.evidence["passed"] = True
 
 

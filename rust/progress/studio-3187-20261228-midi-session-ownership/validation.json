@@ -1,0 +1,125 @@
+{
+  "schema": "pianino.midi-session-ownership.validation.v1",
+  "date": "2026-12-28",
+  "timezone": "Europe/Moscow",
+  "base_commit": "2e8d9494",
+  "source_files": [
+    {
+      "file": "rust/crates/neon/src/win/rehearsal.rs",
+      "sha256": "a1a3d1cf6398de8629f3aa64b1ebfdd8db29bd97f14571e6ca9b8a37fb3dc5e0"
+    },
+    {
+      "file": "rust/crates/neon/src/win/shortcuts.rs",
+      "sha256": "bf874d28509f348a3c10697b4b0aa8c97a2375d68d57363b2d89bcb3513cfda5"
+    },
+    {
+      "file": "rust/crates/neon/src/win/notice_bridge.rs",
+      "sha256": "354882e57744998c5ad68b16446b30e10c71260faf733a621093d1dcd86ac02c"
+    },
+    {
+      "file": "rust/baseline/tools/rehearsal_take_window.py",
+      "sha256": "fb8bcec8091a32783511b0a2b2ab76d07ef869f238ee816c25307328a3f67bab"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "sha256": "80f71d02bc7cf17b51d8a05007080b8b493199adc48614468636c3b68c6ab70e"
+    }
+  ],
+  "behavior": {
+    "blocks_data_and_unrelated_notification_navigation": [
+      "unverified monitor",
+      "verified monitor",
+      "count-in",
+      "recording",
+      "ready A/B",
+      "opening A/B",
+      "playing A/B",
+      "paused A/B"
+    ],
+    "allows_data": [
+      "idle input setup",
+      "idle unsaved review",
+      "idle saved review"
+    ],
+    "emergency_stop_preserved": true,
+    "captured_take_bytes_preserved": true,
+    "central_updates_dialog_guard": "Refuses owns_session before updates::open, including existing dialog activation; idle review stays available.",
+    "updates_activity": "Already includes notice_bridge::performing; monitor/count-in now Busy independently of dialog navigation."
+  },
+  "local_checks": {
+    "python_syntax": {
+      "command": "python3 -m py_compile rust/baseline/tools/rehearsal_take_window.py",
+      "exit_code": 0
+    },
+    "rustfmt": {
+      "command": "rustfmt --edition 2024 --check <three changed Windows Rust files>",
+      "exit_code": 0
+    },
+    "diff_check": {
+      "command": "git diff --check",
+      "exit_code": 0
+    },
+    "windows_clippy": {
+      "command": "CARGO_BUILD_JOBS=1 cargo clippy --frozen -p pianino-neon --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+      "status": "passed",
+      "rust": "1.88.0",
+      "previous_attempts": [
+        {
+          "outcome": "SIGKILL",
+          "parallel": true,
+          "source_diagnostic": false
+        },
+        {
+          "outcome": "E0599",
+          "file": "win/practice_history/reader.rs:44",
+          "message": "submit_notified API was concurrently being added to queue_work.rs; rerun after integration was requested"
+        }
+      ],
+      "exit_code": 0,
+      "cargo_reported_seconds": 68,
+      "log_sha256": "2f47f2142db2f49272e07123d49614a0b7693113b3dcc4dc47a9c689823181eb"
+    },
+    "windows_clippy_after_navigation_audit": {
+      "command": "CARGO_BUILD_JOBS=1 cargo clippy --frozen -p pianino-neon --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+      "rust": "1.88.0",
+      "status": "passed",
+      "exit_code": 0,
+      "cargo_reported_seconds": 51.53,
+      "log_sha256": "7dd9dae896bbfdbb1c4d128685a156f3f686251dc7b050322bc6f311aa189844"
+    }
+  },
+  "regressions": [
+    "monitor_and_count_in_keep_ownership_until_stop_cancels_pending_recording",
+    "recording_and_ready_or_pending_ab_own_the_session_until_stop",
+    "shorter_take_keeps_the_source_timeline_and_paused_ab_position ownership assertions"
+  ],
+  "native_proof": {
+    "file": "rust/baseline/tools/rehearsal_take_window.py",
+    "schema": "pianino.rehearsal-take.native.v4",
+    "status": "pending published Windows execution",
+    "data_key": "F24 assigned through ordinary shortcut editor inside isolated profile",
+    "ownership_checks": true,
+    "late_count_in_deadline_checked_after_stop": true,
+    "updates_regression": {
+      "producer": "existing operation 3, bounded indexes 1/2; legacy index 0 unchanged",
+      "trigger": "real owned nonactivating toast action click",
+      "blocked_acknowledgement": "new refusal history entry before checking absence",
+      "cases": [
+        "visible count-in refuses Updates and keeps owner enabled",
+        "idle saved review opens/closes actual Updates settings"
+      ],
+      "check_or_install_requested": false,
+      "isolated_popup_policy": "Updates only, quiet disabled, sound disabled",
+      "synthetic_notification_source": true
+    }
+  },
+  "native_pass_claimed": false,
+  "physical_midi": false,
+  "physical_sound": false,
+  "full_acceptance": false,
+  "defects": [
+    "The Data overlay and notification transitions did not count MIDI monitor/count-in as an active session, allowing a queued count-in to start recording behind the overlay.",
+    "The OpenUpdates toast intent synchronously disabled/focused its native parent while App was mutably borrowed; reentrant WM_KILLFOCUS could not borrow App and therefore could skip cancelling a MIDI count-in."
+  ],
+  "audit_file": "navigation-audit.md"
+}

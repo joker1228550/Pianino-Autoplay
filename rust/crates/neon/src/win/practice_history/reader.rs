@@ -1,14 +1,7 @@
 use super::{Handle, catalog};
 use crate::session::attempt_review::{Receipt, Summary};
-use std::{
-    path::PathBuf,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-        mpsc::{self, Receiver, TryRecvError},
-    },
-    thread::{self, JoinHandle},
-};
+use pianino_neon::queue_work::{Lane, Task};
+use std::{cell::RefCell, path::PathBuf};
 
 pub(super) const READY: u32 = 0x81e8;
 
@@ -27,9 +20,15 @@ pub(super) enum Update {
 
 pub(super) struct Job {
     pub revision: u64,
-    result: Receiver<Result<Update, &'static str>>,
-    stop: Arc<AtomicBool>,
-    worker: Option<JoinHandle<()>>,
+    task: Option<Task<Result<Update, &'static str>>>,
+}
+
+thread_local! {
+    // Closing a panel cancels its Task but retains this single worker.
+    // Reopening replaces at most one pending request; a blocked filesystem
+    // read cannot stall the UI or create another concurrent history reader.
+    static READS: RefCell<Lane<Result<Update, &'static str>>> =
+        RefCell::new(Lane::new("Pianino history reader"));
 }
 
 impl Job {
@@ -39,53 +38,41 @@ impl Job {
         revision: u64,
         hwnd: Handle,
     ) -> Result<Self, &'static str> {
-        let (sender, result) = mpsc::sync_channel(1);
-        let stop = Arc::new(AtomicBool::new(false));
-        let cancelled = stop.clone();
-        let worker = thread::Builder::new()
-            .name("Pianino history reader".into())
-            .spawn(move || {
-                let value = match request {
-                    Request::Catalog => {
-                        catalog::Catalog::read(&root, &cancelled).map(Update::Catalog)
-                    }
-                    Request::Detail { receipt, rows } => {
-                        catalog::detail::open_detail(&root, &receipt, &rows, &cancelled)
-                            .map(Update::Detail)
-                    }
-                };
-                let _ = sender.send(value);
-                // A wake has no action or pointer payload. The live panel reads
-                // only its retained channel and checks the revision itself.
-                unsafe { super::PostMessageW(hwnd, READY, 0, 0) };
-            })
-            .map_err(|_| "Не удалось начать чтение истории.")?;
+        let task = READS.with(|lane| {
+            lane.try_borrow_mut()
+                .map_err(|_| "Чтение истории уже подготавливается.")?
+                .submit_notified(
+                    move |cancelled| match request {
+                        Request::Catalog => {
+                            catalog::Catalog::read(&root, cancelled).map(Update::Catalog)
+                        }
+                        Request::Detail { receipt, rows } => {
+                            catalog::detail::open_detail(&root, &receipt, &rows, cancelled)
+                                .map(Update::Detail)
+                        }
+                    },
+                    move || {
+                        // Result publication precedes this wake. A retired or
+                        // reused HWND cannot authorize another panel's reply;
+                        // it polls only its own channel and captured revision.
+                        unsafe { super::PostMessageW(hwnd, READY, 0, 0) };
+                    },
+                )
+                .map_err(|_| "Не удалось начать чтение истории.")
+        })?;
         Ok(Self {
             revision,
-            result,
-            stop,
-            worker: Some(worker),
+            task: Some(task),
         })
     }
 
     pub fn cancel(&self) {
-        self.stop.store(true, Ordering::Release);
-    }
-
-    pub fn poll(&self) -> Option<Result<Update, &'static str>> {
-        match self.result.try_recv() {
-            Ok(value) => Some(value),
-            Err(TryRecvError::Empty) => None,
-            Err(TryRecvError::Disconnected) => Some(Err("Чтение истории прервано.")),
+        if let Some(task) = &self.task {
+            task.cancel();
         }
     }
-}
 
-impl Drop for Job {
-    fn drop(&mut self) {
-        self.cancel();
-        if let Some(worker) = self.worker.take() {
-            let _ = worker.join();
-        }
+    pub fn poll(&mut self) -> Option<Result<Update, &'static str>> {
+        Task::take(&mut self.task).map(|result| result.unwrap_or(Err("Чтение истории прервано.")))
     }
 }

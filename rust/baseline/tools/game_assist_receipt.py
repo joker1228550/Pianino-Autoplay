@@ -42,6 +42,9 @@ SOURCES = (
     "rust/crates/neon/src/training/setup/preferences.rs",
     "rust/crates/neon/src/win/assist_settings.rs",
     "rust/crates/neon/src/win/assist_settings/game.rs",
+    "rust/crates/neon/src/win/practice_history.rs",
+    "rust/crates/neon/src/session/attempts/catalog/link.rs",
+    "rust/crates/neon/src/session/attempts/catalog/detail.rs",
     "rust/crates/neon/src/win/game/acapella.rs",
     "rust/crates/neon/src/win/game/acapella/controls.rs",
     "rust/crates/neon/src/win/studio_mode.rs",
@@ -68,8 +71,8 @@ def source_binding(commit):
 def native_tree(snapshot, pid):
     require(isinstance(snapshot, dict) and type(pid) is int and pid > 0
             and snapshot.get("process_id") == pid, "Game Assist native owner")
-    known = {str(i) for i in (*range(201, 206), *range(1001, 1011))}
-    required = known - {"204", "1002", "1003", "1008"}
+    known = {str(i) for i in (*range(201, 206), *range(1001, 1012))}
+    required = known - {"204", "1002", "1003", "1008", "1011"}
     rows = snapshot.get("nodes")
     require(isinstance(rows, list) and len(required) <= len(rows) <= len(known),
             "Game Assist native child bound")
@@ -86,7 +89,7 @@ def native_tree(snapshot, pid):
                 and all(type(n) is int for n in runtime) and tuple(runtime) not in runtimes,
                 "Game Assist child HWND/runtime")
         role, klass = ((50003, "combobox") if ident in ("1001", "1002", "1003", "1009") else
-                       (50000, "button") if ident in ("1006", "1007", "1008", "1010") else
+                       (50000, "button") if ident in ("1006", "1007", "1008", "1010", "1011") else
                        (50020, "static"))
         require(row.get("control_type") == role and isinstance(row.get("class_name"), str)
                 and row["class_name"].casefold() == klass
@@ -119,6 +122,10 @@ def native_tree(snapshot, pid):
                 ((recovery["offscreen"] and not recovery["enabled"]) or
                  (not recovery["offscreen"] and recovery["enabled"]
                   and "повреждён" in nodes["1005"]["name"])), "Game Assist explicit recovery")
+    if "1011" in nodes:
+        review = nodes["1011"]
+        require(review["name"] == "Открыть разбор" and review["offscreen"] and not review["enabled"],
+                "Game Assist preparation cannot navigate to an unsaved result")
     geometry(nodes)
     return nodes
 

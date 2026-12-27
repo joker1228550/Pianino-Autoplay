@@ -1,0 +1,13 @@
+{
+  "test": "history reader production Drop while catalog read is held",
+  "production_source": "reader.rs",
+  "cancellation_observed_before_release": true,
+  "read_held_during_observation": true,
+  "observation_timeout_ms": 250,
+  "drop_completed_while_read_held": false,
+  "drop_completed_after_release": true,
+  "release_to_teardown_us": 208,
+  "harmless_wake_calls": 1,
+  "liveness_requirement_passed": false,
+  "baseline_failure_reproduced": true
+}
