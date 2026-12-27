@@ -1,0 +1,60 @@
+{
+  "schema": "pianino.c17.catalog-route-c16-audit.v1",
+  "workflow_run": 52069916716,
+  "native_job": 161003343220,
+  "readback_job": 161004773945,
+  "commit": "b9b9d5af1e6e646b01d9a6a517d78773d782658f",
+  "artifact_id": 17960611663,
+  "artifact_sha256": "33e1cd6565d713a411c68dedb343d26ee37ab46501d47fd754d88ff7b4a5c239",
+  "artifact_bytes": 15989818,
+  "native_material": {
+    "completed_checks": 1,
+    "metric_190": 1,
+    "metric_240": 0,
+    "expected_metric_240": 1,
+    "passed": false
+  },
+  "native_download": {
+    "completed_checks": 1,
+    "metric_190": 1,
+    "metric_240": 0,
+    "expected_metric_240": 1,
+    "passed": false
+  },
+  "readback": "refused missing successful scoped material and download receipts",
+  "artifact_entries": [
+    {
+      "archive_entry": "catalog-material/window-check.json",
+      "bytes": 3732,
+      "sha256": "17ed29be7ce8b193011e8b2ed49020061d532396a598a8585309168fdc43a495",
+      "retained_file": "catalog-material/window-check.json.gz",
+      "retained_sha256": "369e74e69219a9c824b8d18c2688cdf58f7570cfa5e86c60a1cf17fac8bf9db2"
+    },
+    {
+      "archive_entry": "catalog-download/window-check.json",
+      "bytes": 5989,
+      "sha256": "24677a2739cec8880ed8519891b36088c296aa9d2d4f9b9997f46d9391d4f00e",
+      "retained_file": "catalog-download/window-check.json.gz",
+      "retained_sha256": "32f5a8a946560620db2f24b40265d80453f991d1db22c0fe9a68744d4a83ed26"
+    },
+    {
+      "archive_entry": "catalog-download/catalog-download-failure.json",
+      "bytes": 1490,
+      "sha256": "e29264cf865951cd37208cddf58e2655831fbb87b7d4b0a3abcdcd099ecdf66e",
+      "retained_file": "catalog-download/catalog-download-failure.json.gz",
+      "retained_sha256": "bb4326cd64bba978fa43e0543d04117937f2e7c5a591a89cea5c896d8bfb8669"
+    }
+  ],
+  "decoded_job_log_storage": "GitHub decoded text, LF normalized, gzip compressed with mtime=0; gzip failure receipts preserve original archive bytes including CRLF",
+  "new_source_native_execution": false,
+  "decoded_logs": [
+    {
+      "file": "catalog-readback-161004773945.txt.gz",
+      "sha256": "7b0865e2ff1e163cc71d77e240154d2aa4590e4a8d99e6272d954dc708f91bbb"
+    },
+    {
+      "file": "native-local-161003343220.txt.gz",
+      "sha256": "f7b2f013468bd0fe825f801279b2366268492076b76deddfb19d8b9be738daa4"
+    }
+  ]
+}

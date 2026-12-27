@@ -4,14 +4,14 @@ use super::*;
 use pianino_preview::queue_timing;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-struct Fixture {
-    deck: Deck,
-    bank: Arc<Bank>,
+pub(super) struct Fixture {
+    pub(super) deck: Deck,
+    pub(super) bank: Arc<Bank>,
     song: pianino_midi::Song,
-    directory: PathBuf,
+    pub(super) directory: PathBuf,
 }
 impl Fixture {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let directory = std::env::temp_dir().join(format!(
             "pianino-queue-selection-{}-{}",
@@ -47,7 +47,7 @@ impl Fixture {
         }
     }
 
-    fn prepared(&self, id: u64, skipped: usize) -> Track {
+    pub(super) fn prepared(&self, id: u64, skipped: usize) -> Track {
         let speed = self.deck.queue.items[self.deck.at(id)].speed;
         let timing = queue_timing(
             &self.song,
@@ -59,6 +59,9 @@ impl Fixture {
         .unwrap();
         Track {
             id,
+            digest: self.deck.queue.items[self.deck.at(id)].digest,
+            bank: self.bank.clone(),
+            tone: Tone::Classic,
             speed,
             frames: timing.source_frames,
             length: timing.playback_frames,
@@ -68,6 +71,15 @@ impl Fixture {
     }
 
     fn start(&mut self, track: Track) {
+        let deadline = Instant::now() + std::time::Duration::from_secs(5);
+        while self.deck.ownership.retired.is_some() {
+            self.deck.reap(false);
+            assert!(
+                Instant::now() < deadline,
+                "previous queue output did not join"
+            );
+            std::thread::yield_now();
+        }
         self.deck
             .start(track, self.bank.clone(), true, Tone::Classic, 65)
             .unwrap();
@@ -110,7 +122,7 @@ impl Fixture {
 }
 impl Drop for Fixture {
     fn drop(&mut self) {
-        self.deck.halt();
+        self.deck.drain();
         let _ = std::fs::remove_dir_all(&self.directory);
     }
 }

@@ -163,9 +163,12 @@ function Test-CatalogVirtualIsolated {
         Wait-PianinoState Ready 'Virtual isolated startup'
         Set-PianinoClientSize 880 520
         $window.SimulateFocus($true)
-        $window.ClickSync(512,175)
+        # R2 compact Studio: use the visible Compositions toolbar button.
+        $window.ClickSync(512,202)
         Wait-VirtualStudio 'Virtual opens private My Music' 190 1
-        $window.ClickSync(435,94)
+        # R2 workspace puts the library filter row at y=142. The collection
+        # picker itself keeps its Create button at y=94.
+        $window.ClickSync(435,142)
         Wait-VirtualStudio 'Virtual opens collection picker' 240 1
         $window.ClickSync(95,94)
         Wait-VirtualStudio 'Virtual names first collection' 241 1

@@ -1,6 +1,7 @@
 use super::*;
 use crate::notes::loading::observation::{self, Stage};
 use pianino_midi::project_file::sha256;
+use pianino_preview::queue_timing;
 use std::{
     fs,
     sync::{
@@ -79,6 +80,7 @@ impl Fixture {
             bank: self.bank.clone(),
             tone: Tone::Classic,
             files: [(id, self.files[&id].clone())].into(),
+            failures: None,
         }
     }
 
@@ -305,6 +307,7 @@ fn cancellation_after_one_duration_never_delivers_the_partial_map() {
         bank: fixture.bank.clone(),
         tone: Tone::Classic,
         files: fixture.files.clone(),
+        failures: None,
     };
     let mut lane = Lane::new("queue-lengths-partial-refusal");
     let mut task = Some(sources.lengths(&mut lane).unwrap());
@@ -312,5 +315,60 @@ fn cancellation_after_one_duration_never_delivers_the_partial_map() {
     task.as_ref().unwrap().cancel();
     release.send(()).unwrap();
     assert!(finish(&mut task).is_err());
+    fixture.assert_unchanged();
+}
+
+#[test]
+fn cancellation_during_failed_decode_retains_the_real_fault_after_receiver_is_gone() {
+    let fixture = Fixture::new(0);
+    fs::write(&fixture.files[&1].0, b"Malformed local queue fixture").unwrap();
+    let (entered, ready) = mpsc::channel();
+    let (release, waiting) = mpsc::channel();
+    let waiting = Mutex::new(waiting);
+    let _watch = observation::watch(&fixture.files[&1].0, move |stage| {
+        if matches!(stage, Stage::Decoding) {
+            entered.send(()).unwrap();
+            waiting
+                .lock()
+                .unwrap()
+                .recv_timeout(Duration::from_secs(5))
+                .unwrap();
+        }
+    });
+    let mut deck = super::super::Deck::new(None);
+    let source = fixture
+        .sources(1)
+        .tracked(37, deck.ownership.reader_failures.clone());
+    deck.loading = Some(source.pick(vec![1], &mut deck.play_lane).unwrap());
+    ready.recv_timeout(Duration::from_secs(5)).unwrap();
+    deck.halt();
+    assert!(deck.play_lane.busy());
+    assert!(deck.loading.is_none());
+    release.send(()).unwrap();
+    deck.play_lane.finish_shutdown();
+    deck.reap(false);
+    assert_eq!(deck.ownership.failures.len(), 1);
+    assert_eq!(deck.ownership.failures[0].generation, 37);
+    assert_eq!(deck.ownership.failures[0].kind, FailureKind::Read);
+    assert!(!deck.ownership.failures[0].message.is_empty());
+    assert_eq!(deck.ownership.starts, 0);
+}
+
+#[test]
+fn cancelled_source_is_neutral_and_changed_identity_keeps_its_verification_stage() {
+    let fixture = Fixture::new(0);
+    let mut deck = super::super::Deck::new(None);
+    let mut source = fixture
+        .sources(1)
+        .tracked(41, deck.ownership.reader_failures.clone());
+    assert!(source.read(1, &AtomicBool::new(true)).is_none());
+    deck.reap(false);
+    assert!(deck.ownership.failures.is_empty());
+    source.files.get_mut(&1).unwrap().1 = [0; 32];
+    assert!(source.read(1, &AtomicBool::new(false)).is_none());
+    deck.reap(false);
+    assert_eq!(deck.ownership.failures.len(), 1);
+    assert_eq!(deck.ownership.failures[0].generation, 41);
+    assert_eq!(deck.ownership.failures[0].kind, FailureKind::Verification);
     fixture.assert_unchanged();
 }

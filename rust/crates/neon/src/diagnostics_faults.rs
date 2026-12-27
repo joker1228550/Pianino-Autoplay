@@ -32,6 +32,9 @@ pub(crate) enum Operation {
     CatalogAudition = 16,
     SourcePreparation = 17,
     SourceAudition = 18,
+    SoundAudition = 19,
+    QueuePreparation = 20,
+    QueueAudition = 21,
 }
 
 impl Operation {
@@ -55,6 +58,9 @@ impl Operation {
             16 => Self::CatalogAudition,
             17 => Self::SourcePreparation,
             18 => Self::SourceAudition,
+            19 => Self::SoundAudition,
+            20 => Self::QueuePreparation,
+            21 => Self::QueueAudition,
             _ => return None,
         })
     }
@@ -79,6 +85,9 @@ impl Operation {
             Self::CatalogAudition => "catalog-audition",
             Self::SourcePreparation => "source-audition-preparation",
             Self::SourceAudition => "source-audition-output",
+            Self::SoundAudition => "sound-audition-output",
+            Self::QueuePreparation => "queue-preparation",
+            Self::QueueAudition => "queue-audition-output",
         }
     }
 
@@ -102,6 +111,9 @@ impl Operation {
             Self::CatalogAudition => "Прослушивание каталога",
             Self::SourcePreparation => "Подготовка прослушивания источника",
             Self::SourceAudition => "Прослушивание источника",
+            Self::SoundAudition => "Прослушивание звучания A/B",
+            Self::QueuePreparation => "Подготовка очереди прослушивания",
+            Self::QueueAudition => "Аудиовывод очереди прослушивания",
         }
     }
 }
@@ -227,7 +239,10 @@ impl Fault {
             Operation::CatalogWrite => {
                 matches!(self.reason, Reason::Publication | Reason::WorkerPanic)
             }
-            Operation::CatalogAudition | Operation::SourceAudition => {
+            Operation::CatalogAudition
+            | Operation::SourceAudition
+            | Operation::SoundAudition
+            | Operation::QueueAudition => {
                 matches!(self.reason, Reason::OutputStream | Reason::WorkerPanic)
             }
             _ => matches!(
@@ -276,8 +291,14 @@ impl Fault {
             (Operation::CatalogAudition, Reason::OutputStream) => {
                 "Не удалось воспроизвести или завершить прослушивание композиции каталога."
             }
+            (Operation::SoundAudition, Reason::OutputStream) => {
+                "Не удалось воспроизвести или завершить прослушивание звучания A/B."
+            }
             (Operation::SourceAudition, Reason::OutputStream) => {
                 "Не удалось воспроизвести или завершить прослушивание источника."
+            }
+            (Operation::QueueAudition, Reason::OutputStream) => {
+                "Не удалось воспроизвести или завершить прослушивание очереди."
             }
             _ => self.reason.explanation(),
         };
@@ -887,6 +908,15 @@ mod tests {
             (Operation::SourcePreparation, Reason::WorkerPanic),
             (Operation::SourceAudition, Reason::OutputStream),
             (Operation::SourceAudition, Reason::WorkerPanic),
+            (Operation::SoundAudition, Reason::OutputStream),
+            (Operation::SoundAudition, Reason::WorkerPanic),
+            (Operation::QueuePreparation, Reason::ReadOrDecode),
+            (Operation::QueuePreparation, Reason::Preparation),
+            (Operation::QueuePreparation, Reason::SourceVerification),
+            (Operation::QueuePreparation, Reason::Publication),
+            (Operation::QueuePreparation, Reason::WorkerPanic),
+            (Operation::QueueAudition, Reason::OutputStream),
+            (Operation::QueueAudition, Reason::WorkerPanic),
         ] {
             let root = Fixture::new();
             let fault = Fault { operation, reason };
@@ -943,6 +973,24 @@ mod tests {
             ),
             (
                 Operation::SourceAudition,
+                &[Reason::OutputStream, Reason::WorkerPanic][..],
+            ),
+            (
+                Operation::SoundAudition,
+                &[Reason::OutputStream, Reason::WorkerPanic][..],
+            ),
+            (
+                Operation::QueuePreparation,
+                &[
+                    Reason::ReadOrDecode,
+                    Reason::Preparation,
+                    Reason::SourceVerification,
+                    Reason::Publication,
+                    Reason::WorkerPanic,
+                ][..],
+            ),
+            (
+                Operation::QueueAudition,
                 &[Reason::OutputStream, Reason::WorkerPanic][..],
             ),
         ] {

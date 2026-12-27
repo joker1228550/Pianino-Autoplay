@@ -19,6 +19,10 @@ mod calibration;
 #[cfg(windows)]
 mod canvas;
 #[cfg(all(test, not(windows)))]
+#[allow(dead_code)]
+#[path = "win/sound/output.rs"]
+mod sound_output;
+#[cfg(all(test, not(windows)))]
 #[path = "win/source/audition.rs"]
 mod source_audition;
 #[cfg(any(windows, test))]

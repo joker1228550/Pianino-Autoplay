@@ -37,6 +37,7 @@ pub(crate) mod playlist;
 mod preparation_settings;
 mod recognition;
 pub(crate) mod rehearsal;
+mod settings_lifetime;
 pub(crate) mod shortcuts;
 pub(crate) mod sound;
 mod source;
@@ -753,6 +754,7 @@ fn finish_app_diagnostics(hwnd: Handle, app: &mut App, kind: crate::diagnostics:
     calibrate::drain_on_shutdown(app);
     catalog::drain_on_shutdown(app);
     source::drain_on_shutdown(app);
+    playlist::drain_on_shutdown(app);
     let snapshot = diagnostic_snapshot(hwnd, app);
     if let Some(logger) = app.diagnostic.take() {
         let _ = logger.finish(kind, snapshot);
@@ -801,6 +803,7 @@ fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
         || sound::busy(app)
         || rehearsal::busy(app)
         || source::busy(app)
+        || playlist::busy(app)
         || app.import.as_ref().is_some_and(|panel| panel.busy())
         || recognition::busy(owner)
         || model_manager::busy()
@@ -1127,6 +1130,13 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
 }
 
 fn action(hwnd: Handle, app: &mut App, k: usize) {
+    if playlist::busy(app)
+        && (k == 0 || k == 1 && matches!(app.player.read().0, Phase::Paused | Phase::CountPaused))
+    {
+        app.hud_error = Some("Дождитесь завершения очереди прослушивания перед запуском.".into());
+        invalidate(hwnd);
+        return;
+    }
     if k == 2 {
         source::stop(app);
     }
@@ -1140,6 +1150,11 @@ fn action(hwnd: Handle, app: &mut App, k: usize) {
     // A hidden, cancelled calibration still owns its endpoint. Consult the
     // actual player phase before any pending take, setup, or output starts;
     // Stop and an ordinary pause remain available during this drain.
+    if sound::blocks_transport(app, k, app.player.read().0) {
+        app.hud_error = Some("Дождитесь завершения прослушивания звучания перед запуском.".into());
+        invalidate(hwnd);
+        return;
+    }
     if app.calibration.blocks_transport(k, app.player.read().0) {
         app.hud_error = Some("Дождитесь завершения проверки аудиовыхода перед запуском.".into());
         invalidate(hwnd);
@@ -1297,6 +1312,13 @@ fn app_layout(hwnd: Handle, app: &App) -> canvas::Layout {
     client_layout(hwnd).with_app(app)
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    playlist::poll_completed(app);
+    if msg == 0x10 && playlist::busy(app) {
+        if update_owner::closing() {
+            return Some(0);
+        }
+        playlist::cancel_for_window_close(hwnd, app);
+    }
     source::poll_completed(hwnd, app);
     if app.ci && msg == 0x8152 && (750..=753).contains(&wp) {
         return Some(source::metric(app, wp));
@@ -1834,7 +1856,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             }
             // A hidden L05 session still owns a live Player and the queue
             // cursor. Persist it only after every close guard has accepted.
-            playlist::shutdown_library(hwnd, app);
+            playlist::shutdown_window(hwnd, app);
             return None;
         }
         0x20a if app.book.selecting() || app.book.rack.is_some() => {
@@ -2374,6 +2396,8 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         // Reap before dispatch, but admit a prepared audition only after
         // this message has applied Stop, focus loss, editing or close intent.
         source::watch(hwnd, app);
+        sound::watch(hwnd, app);
+        playlist::after_message(hwnd, app);
         shortcuts::navigation::poll(hwnd, app);
         if !was_modal
             && matches!(
@@ -2658,6 +2682,8 @@ pub fn launch() -> Result<(), String> {
             recognition::drain();
             model_manager::drain();
             midi_import_settings::drain();
+            keyboard_timing_settings::drain();
+            preparation_settings::drain();
             accessibility::flush();
             match GetMessageW(&mut m, 0, 0, 0) {
                 0 => break,

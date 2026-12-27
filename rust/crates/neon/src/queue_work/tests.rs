@@ -247,3 +247,84 @@ fn replaced_and_closed_requests_dispose_outside_owner_lock() {
     assert_eq!(wait(pending), Err(CANCELLED.into()));
     assert_eq!(wait(newest), Err(CANCELLED.into()));
 }
+
+#[test]
+fn explicit_shutdown_retains_blocked_owner_and_discards_unstarted_work() {
+    let mut lane = Lane::new("queue-owned-close");
+    let (entered, ready) = mpsc::channel();
+    let (release, waiting) = mpsc::channel();
+    let active = lane
+        .submit(move |stop| {
+            entered.send(()).unwrap();
+            waiting.recv_timeout(Duration::from_secs(5)).unwrap();
+            assert!(stop.load(Ordering::Acquire));
+            1
+        })
+        .unwrap();
+    ready.recv_timeout(Duration::from_secs(5)).unwrap();
+    let pending = lane
+        .submit(|_| panic!("shutdown admitted queued work"))
+        .unwrap();
+    lane.request_shutdown();
+    assert!(lane.busy());
+    assert!(lane.shutdown_pending());
+    assert!(!lane.poll_shutdown());
+    assert!(lane.submit(|_| 3).is_err());
+    assert_eq!(wait(pending), Err(CANCELLED.into()));
+    release.send(()).unwrap();
+    lane.finish_shutdown();
+    assert!(!lane.busy() && !lane.shutdown_pending());
+    assert!(lane.poll_shutdown());
+    assert_eq!(wait(active), Err(CANCELLED.into()));
+    assert!(lane.take_failures().is_empty());
+}
+
+#[test]
+fn cancelled_panicked_reader_survives_discarded_receiver_until_join_once() {
+    let mut lane = Lane::<usize>::new("queue-late-panic");
+    let (entered, ready) = mpsc::channel();
+    let (release, waiting) = mpsc::channel();
+    let task = lane
+        .submit(move |_| {
+            entered.send(()).unwrap();
+            waiting.recv_timeout(Duration::from_secs(5)).unwrap();
+            panic!("late queue decoder panic")
+        })
+        .unwrap();
+    ready.recv_timeout(Duration::from_secs(5)).unwrap();
+    drop(task);
+    lane.request_shutdown();
+    assert!(!lane.poll_shutdown());
+    assert!(lane.take_failures().is_empty());
+    release.send(()).unwrap();
+    lane.finish_shutdown();
+    assert_eq!(
+        lane.take_failures(),
+        [Failure {
+            request: 1,
+            message: FAILED.into()
+        }]
+    );
+    lane.finish_shutdown();
+    assert!(lane.take_failures().is_empty());
+}
+
+#[test]
+fn actual_worker_panic_is_not_relabelled_as_a_later_cancellation() {
+    let mut lane = Lane::<usize>::new("queue-panic-result");
+    let (entered, ready) = mpsc::channel();
+    let (release, waiting) = mpsc::channel();
+    let task = lane
+        .submit(move |_| {
+            entered.send(()).unwrap();
+            waiting.recv_timeout(Duration::from_secs(5)).unwrap();
+            panic!("decoder failed after cancel")
+        })
+        .unwrap();
+    ready.recv_timeout(Duration::from_secs(5)).unwrap();
+    task.cancel();
+    release.send(()).unwrap();
+    assert_eq!(wait(task), Err(FAILED.into()));
+    lane.finish_shutdown();
+    assert_eq!(lane.take_failures().len(), 1);
+}

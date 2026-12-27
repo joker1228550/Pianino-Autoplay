@@ -1,0 +1,57 @@
+{
+  "schema": "pianino.c17.journal-return-local-validation.v1",
+  "date": "2026-12-27",
+  "base_commit": "2f5ea56c83772bc87bb59f65057149062ed67c3d",
+  "journal_controls_passed": 31,
+  "handle_controls_passed": 11,
+  "failed": 0,
+  "new_native_execution": false,
+  "workload_and_resource_gates_unchanged": true,
+  "new_cases": [
+    "current and older retained actual close-panel method",
+    "legacy Cancel cannot replace a present CloseSearch or current product",
+    "stale/disabled/offscreen/foreign/duplicate search and still-open Studio refused after rehash"
+  ],
+  "changed_sources": [
+    {
+      "file": "rust/baseline/tools/portable_journal_soak.py",
+      "sha256": "2b0125c4acf0b10b1b364d9cad36d56d88b6895396d04b1b33f07dbc2e4b24c1"
+    },
+    {
+      "file": "rust/baseline/tools/portable_journal_soak_receipt.py",
+      "sha256": "2aa0c34b7b91d1a89e98f4caf07739dd7cc1445e104bdb49a41203c33cbd72dd"
+    },
+    {
+      "file": "rust/baseline/tools/test_portable_journal_soak_receipt.py",
+      "sha256": "4acc947e3c124ff3e0ab88fbd4a3c33930e71bdfc564eea494bc4e64c0442e4a"
+    }
+  ],
+  "unchanged_workload_sources": [
+    {
+      "file": "rust/baseline/tools/portable_mixed_soak.py",
+      "sha256": "d395a208709e17cae91804f82731d6b275d10d7ca26f52e1a42cecfdda66f671"
+    },
+    {
+      "file": "rust/baseline/tools/portable_soak_receipt.py",
+      "sha256": "27145bdc0aa3bb96bcb5a0dfda82d05630b84a586cfc5e6e75fac41d4f4d560f"
+    },
+    {
+      "file": "rust/baseline/tools/portable_journal_handles.py",
+      "sha256": "6e79591a523195b598d8cc8937d8f336227db095344f9c2918985a534deeb267"
+    },
+    {
+      "file": "rust/baseline/tools/portable_journal_handles_receipt.py",
+      "sha256": "d1f86b1427b85a661cae1bfc45cf4a2018a696d170f8ee1eb952cc542b52d037"
+    }
+  ],
+  "logs": [
+    {
+      "file": "handle-controls.txt",
+      "sha256": "3540ca20d9933daedd9a1998ac57eb1ebc98ed7c7619ecb761e1249c401a9525"
+    },
+    {
+      "file": "journal-controls.txt",
+      "sha256": "b8fe9f856dc6021343a549905fa50ac3c1cf712d1ef0c9b30f8dd9aafbdd003e"
+    }
+  ]
+}

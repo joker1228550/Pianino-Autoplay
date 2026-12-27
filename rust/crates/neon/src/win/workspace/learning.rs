@@ -307,6 +307,7 @@ pub fn enabled(app: &App, control: Control) -> bool {
         Control::Pause => {
             !app.calibration.blocks_transport(1, app.player.read().0)
                 && !source::blocks_transport(app, 1, app.player.read().0)
+                && !sound::blocks_transport(app, 1, app.player.read().0)
                 && matches!(
                     app.state,
                     Phase::Playing | Phase::Paused | Phase::CountIn | Phase::CountPaused
@@ -322,6 +323,7 @@ pub fn enabled(app: &App, control: Control) -> bool {
             !busy
                 && !app.calibration.busy()
                 && !source::busy(app)
+                && !sound::busy(app)
                 && prepared
                 && app.state != Phase::Error
                 && !external_visit(app)

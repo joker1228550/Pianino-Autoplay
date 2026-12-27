@@ -1,6 +1,7 @@
 //! Approved R2 navigation. Every entry delegates to an existing product owner;
 //! opening a page or selecting a mode never starts playback.
 use super::*;
+pub(crate) mod clear;
 pub(crate) mod fragment;
 pub(crate) mod learning;
 pub(crate) mod parts;
@@ -82,6 +83,9 @@ pub enum Action {
     Library,
     More,
     New,
+    Clear,
+    ClearConfirm(u64),
+    ClearCancel(u64),
     Menu,
     Sound,
     Controls,
@@ -125,6 +129,9 @@ impl Action {
             Self::Menu => "navigation.menu".into(),
             Self::More => "workspace.more".into(),
             Self::New => "studio.new".into(),
+            Self::Clear => "studio.clear".into(),
+            Self::ClearConfirm(_) => "studio.clear.confirm".into(),
+            Self::ClearCancel(_) => "studio.clear.cancel".into(),
             Self::Game => "studio.performance".into(),
             Self::Notes => "studio.source".into(),
             Self::Tracks => "workspace.tracks".into(),
@@ -136,6 +143,8 @@ impl Action {
 }
 #[derive(Default)]
 pub struct State {
+    clear_document: Option<Box<clear::Confirmation>>,
+    clear_serial: u64,
     pub learning: bool,
     pub learning_tab: LearningTab,
     pub focus: Option<Action>,
@@ -201,7 +210,9 @@ pub(crate) fn offer(app: &App) -> Option<crate::training::setup::Offer> {
     assist_settings::earned_offer(app)
 }
 pub fn primary(app: &App) -> bool {
-    primary_without_lesson(app) && app.practice.as_ref().is_none_or(|t| t.panel().is_none())
+    !clear::opened(app)
+        && primary_without_lesson(app)
+        && app.practice.as_ref().is_none_or(|t| t.panel().is_none())
 }
 fn primary_without_lesson(app: &App) -> bool {
     !app.loading.active()
@@ -291,6 +302,9 @@ pub fn selected(app: &App) -> Destination {
     }
 }
 pub fn enabled(app: &App, a: Action) -> bool {
+    if clear::opened(app) {
+        return clear::enabled(app, a);
+    }
     if app.loading.active() {
         return false;
     }
@@ -328,6 +342,8 @@ pub fn enabled(app: &App, a: Action) -> bool {
         Action::New => {
             source::available(app) && primary(app) && app.practice.is_none() && app.manual.is_none()
         }
+        Action::Clear => primary(app) && clear::available(app),
+        Action::ClearConfirm(_) | Action::ClearCancel(_) => false,
         Action::Song => !app.state.busy(),
         Action::Input => !app.state.busy() && (primary(app) || learning_visible(app)),
         Action::Keyboard => !app.state.busy() && (primary(app) || learning_visible(app)),
@@ -567,6 +583,9 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
         Action::Menu => app.workspace.drawer = !app.workspace.drawer,
         Action::More => app.workspace.more = !app.workspace.more,
         Action::New => document::create(hwnd, app),
+        Action::Clear => clear::open(hwnd, app),
+        Action::ClearConfirm(serial) => clear::confirm(hwnd, app, serial),
+        Action::ClearCancel(serial) => clear::cancel(hwnd, app, serial),
         Action::Navigate(d) => {
             app.workspace.drawer = false;
             if d == Destination::Learning && !learning::enter(hwnd, app) {
@@ -718,7 +737,7 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
             }
         }
     }
-    if !primary(app) && !learning_visible(app) {
+    if !primary(app) && !learning_visible(app) && !clear::opened(app) {
         app.workspace.focus = None;
     }
     invalidate(hwnd);
@@ -731,6 +750,9 @@ pub fn route(
     wp: usize,
     lp: isize,
 ) -> bool {
+    if clear::route(hwnd, app, l, msg, wp, lp) {
+        return true;
+    }
     fragment::retire_replaced(app);
     parts::retire_replaced(app);
     learning::retire_replaced(app);

@@ -1,0 +1,107 @@
+{
+  "schema": "pianino.c17.integration-local-validation.v1",
+  "date": "2026-12-27",
+  "source_commit": "a411ac26de8a5108a97db43b2073a9b404988f99",
+  "source_tree": "ecbf800efafff52b93206177fc5cc55cf9035606",
+  "core_validation": "validation.json",
+  "final_rust_checked_commit": "1f5578315323cf60eee5c96d7b829e28ede3311d",
+  "rust_source_changes_after_final_msvc_check": false,
+  "msvc_strict_workspace_all_targets_clippy_exit": 0,
+  "final_reader_controls": {
+    "passed": 97,
+    "failed": 0,
+    "suites": [
+      8,
+      5,
+      24,
+      5,
+      13,
+      31,
+      11
+    ]
+  },
+  "registered_native_cases": 142,
+  "native_execution": false,
+  "full_tz_acceptance": false,
+  "physical_acceptance": false,
+  "changed_sources_after_core_validation": [
+    {
+      "file": "rust/baseline/tools/c6_native_lifetimes.py",
+      "bytes": 30039,
+      "sha256": "4ab5e2a6b530cd706fd35a6290fd3564b78da1a31331f1a17ff9dcd149c07ed7"
+    },
+    {
+      "file": "rust/baseline/tools/catalog_download_window.ps1",
+      "bytes": 38339,
+      "sha256": "a782b4da15a7eec1db9f8a8adf3b8d7f266b38b8ddd1f7e0cc4fb5a0a576011d"
+    },
+    {
+      "file": "rust/baseline/tools/catalog_material_window.ps1",
+      "bytes": 29424,
+      "sha256": "cc6191f3fae00fb2221b21ba95f9c8ce491573bcf7c2151fdeccbe4434114d43"
+    },
+    {
+      "file": "rust/baseline/tools/catalog_virtual_download_window.ps1",
+      "bytes": 47228,
+      "sha256": "0ebb467ef59a8ea57aea0baa80144290b95c2d1481006e7000b639453aa1d233"
+    },
+    {
+      "file": "rust/baseline/tools/catalog_virtual_window.ps1",
+      "bytes": 23118,
+      "sha256": "3f744dfe98ebfc38d6b4e2103081459c4f4cb2f12513aeacf8f0b270e2ca5ca8"
+    },
+    {
+      "file": "rust/baseline/tools/portable_journal_soak.py",
+      "bytes": 15181,
+      "sha256": "2b0125c4acf0b10b1b364d9cad36d56d88b6895396d04b1b33f07dbc2e4b24c1"
+    },
+    {
+      "file": "rust/baseline/tools/portable_journal_soak_receipt.py",
+      "bytes": 39772,
+      "sha256": "2aa0c34b7b91d1a89e98f4caf07739dd7cc1445e104bdb49a41203c33cbd72dd"
+    },
+    {
+      "file": "rust/baseline/tools/test_c6_native_lifetimes.py",
+      "bytes": 7726,
+      "sha256": "217b8d8800d1ccdd36e45a081dc794d45daf238f295fbce5ff987588408a9a87"
+    },
+    {
+      "file": "rust/baseline/tools/test_portable_journal_soak_receipt.py",
+      "bytes": 39061,
+      "sha256": "4acc947e3c124ff3e0ab88fbd4a3c33930e71bdfc564eea494bc4e64c0442e4a"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/workspace.rs",
+      "bytes": 36808,
+      "sha256": "c5169950d61c4c974ef7461df34ba2c4a8669903b73dc1b5b52d3cf55f126dfe"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music.rs",
+      "bytes": 45390,
+      "sha256": "ed747ebdcf1e65f19c53c0a75f1d58fa37d1dffed45d7c49b5a18afc8049e9e1"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music/route_tests.rs",
+      "bytes": 8110,
+      "sha256": "bd8498aca56abe99ddcd89d96ca55307b0693891e78019803df2d85da2ee6b62"
+    },
+    {
+      "file": "rust/crates/neon/src/win/workspace/clear/tests.rs",
+      "bytes": 10549,
+      "sha256": "95a4192e5e770e9c5d1f24af002f3ee94638bd67b821c9d76d6134dca64e2d51"
+    }
+  ],
+  "logs_archive": "integration-logs.zip",
+  "logs": [
+    {
+      "file": "c17-final-msvc-clippy.log",
+      "bytes": 12984,
+      "sha256": "b3b2ea8356be83b7491e254e1952ab3c8664eb028d71585a653800798d42148b"
+    },
+    {
+      "file": "c17-final-python.log",
+      "bytes": 787,
+      "sha256": "b2ef24941c966d2aed42cdaf9f1c5bb3d3081b58931f4690a35ae329788e8408"
+    }
+  ]
+}

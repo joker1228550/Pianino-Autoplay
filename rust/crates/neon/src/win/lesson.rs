@@ -139,6 +139,7 @@ pub(super) fn enabled(app: &App, key: usize) -> bool {
         || app.calibration.active()
         || app.calibration.busy()
         || source::busy(app)
+        || sound::busy(app)
     {
         return false;
     }
@@ -169,7 +170,7 @@ pub(super) fn running(app: &App) -> bool {
         .is_some_and(|d| d.page == Page::Playing)
 }
 pub(super) fn start(app: &mut App) -> bool {
-    if app.calibration.busy() || source::busy(app) {
+    if app.calibration.busy() || source::busy(app) || sound::busy(app) {
         return false;
     }
     super::calibrate::snapshot(app);

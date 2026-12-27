@@ -10,6 +10,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 const CANCELLED: &str = "Расчёт длительности очереди отменён.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum QueueTimingError {
+    Cancelled,
+    Fault(&'static str),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct QueueTiming {
     pub source_frames: u64,
     pub playback_frames: u64,
@@ -22,11 +28,33 @@ pub fn queue_timing(
     tone: Tone,
     stop: &AtomicBool,
 ) -> Result<QueueTiming, &'static str> {
+    queue_timing_typed(song, bank, speed, tone, stop).map_err(|error| match error {
+        QueueTimingError::Cancelled => CANCELLED,
+        QueueTimingError::Fault(error) => error,
+    })
+}
+
+/// The exact existing timing calculation, with cancellation separated from
+/// a real validation failure. A later token never replaces a returned fault.
+pub fn queue_timing_typed(
+    song: &Song,
+    bank: &Bank,
+    speed: u8,
+    tone: Tone,
+    stop: &AtomicBool,
+) -> Result<QueueTiming, QueueTimingError> {
     timing_with(song, bank, speed, tone, || {
         if stop.load(Ordering::Acquire) {
             Err(CANCELLED)
         } else {
             Ok(())
+        }
+    })
+    .map_err(|error| {
+        if error == CANCELLED {
+            QueueTimingError::Cancelled
+        } else {
+            QueueTimingError::Fault(error)
         }
     })
 }
@@ -203,6 +231,24 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn queue_timing_distinguishes_explicit_cancellation_from_real_validation_fault() {
+        let bank = test_bank();
+        let song = family(0, 0, 60);
+        assert_eq!(
+            queue_timing_typed(&song, &bank, 100, Tone::Classic, &AtomicBool::new(true)),
+            Err(QueueTimingError::Cancelled)
+        );
+        assert_eq!(
+            queue_timing_typed(&song, &bank, 0, Tone::Classic, &AtomicBool::new(false)),
+            Err(QueueTimingError::Fault("invalid queue speed"))
+        );
+        assert_eq!(
+            queue_timing_typed(&song, &bank, 125, Tone::Classic, &AtomicBool::new(false)).unwrap(),
+            old(&song, &bank, 125, Tone::Classic).unwrap()
+        );
     }
 
     #[test]

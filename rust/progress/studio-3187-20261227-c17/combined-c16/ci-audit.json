@@ -1,0 +1,218 @@
+{
+  "schema": "pianino.c17.c16-completed-ci-audit.v1",
+  "commit": "b9b9d5af1e6e646b01d9a6a517d78773d782658f",
+  "run_id": 52069916716,
+  "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52069916716",
+  "total_jobs": 33,
+  "counts": {
+    "success": 29,
+    "failure": 4
+  },
+  "local_readers": [
+    {
+      "name": "local-readback (playlist, playlist_accessibility_receipt.py)",
+      "id": 161004774275,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (import, r2_import_receipt.py)",
+      "id": 161004774285,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (personal-assist, r2_personal_assist_receipt.py)",
+      "id": 161004774305,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (command-navigation, command_navigation_receipt.py)",
+      "id": 161004774306,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (settings, r2_settings_receipt.py)",
+      "id": 161004774311,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (cover-details, cover_details_receipt.py)",
+      "id": 161004774317,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (motion, motion_accessibility_receipt.py)",
+      "id": 161004774320,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (search-rehearsal, search_rehearsal_receipt.py)",
+      "id": 161004774325,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (legacy-accessibility, legacy_accessibility_receipt.py)",
+      "id": 161004774328,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (versions-resume, versions_resume_receipt.py)",
+      "id": 161004774349,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (metadata-details, metadata_details_receipt.py)",
+      "id": 161004774365,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (notifications, notifications_receipt.py)",
+      "id": 161004774369,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (vocal-library, vocal_library_receipt.py)",
+      "id": 161004774397,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (vocal-draft-exit, vocal_draft_exit_receipt.py)",
+      "id": 161004774426,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (score-fragment, score_fragment_receipt.py)",
+      "id": 161004774433,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (learning-hands, learning_hands_receipt.py)",
+      "id": 161004774468,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (hud-preferences, hud_preferences_receipt.py)",
+      "id": 161004774503,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (learning-review, learning_review_receipt.py)",
+      "id": 161004774534,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (library-context, library_context_receipt.py)",
+      "id": 161004774537,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (score-parts, score_parts_receipt.py)",
+      "id": 161004774605,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (duplicate-groups, duplicate_groups_receipt.py)",
+      "id": 161004774608,
+      "conclusion": "success"
+    },
+    {
+      "name": "local-readback (transfer-operation, transfer_operation_receipt.py)",
+      "id": 161004774628,
+      "conclusion": "success"
+    }
+  ],
+  "other_jobs": [
+    {
+      "name": "workspace-tests (windows-2022)",
+      "id": 161002143528,
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "name": "workspace-tests (ubuntu-24.04)",
+      "id": 161002143736,
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "name": "lint (ubuntu-24.04)",
+      "id": 161002143777,
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "name": "native-lifetimes",
+      "id": 161002143810,
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "name": "native-build",
+      "id": 161002143814,
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "name": "lint (windows-2022)",
+      "id": 161002143823,
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "name": "native-local",
+      "id": 161003343220,
+      "conclusion": "failure",
+      "failed_steps": [
+        "Exercise catalog preparation, private preview, cancellation and source preservation",
+        "Exercise catalog download publication, recovery and close on local fixtures",
+        "Bind all catalog observations to this release and retained local fixtures"
+      ]
+    },
+    {
+      "name": "native-portable",
+      "id": 161003343242,
+      "conclusion": "failure",
+      "failed_steps": [
+        "Exercise one minute of the real manual journal on this exact Portable",
+        "Observe handle types on a separate diagnostic journal session"
+      ]
+    },
+    {
+      "name": "catalog-readback",
+      "id": 161004773945,
+      "conclusion": "failure",
+      "failed_steps": [
+        "Independently bind all catalog routes and passive prefetch to this release",
+        "Read actual catalog material output and original source independently",
+        "Read actual catalog publication and recovery independently"
+      ]
+    },
+    {
+      "name": "lifetime-readback",
+      "id": 161005034370,
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "name": "portable-readback",
+      "id": 161006673557,
+      "conclusion": "failure",
+      "failed_steps": [
+        "Independently read the exact one-minute journal smoke without promoting T24",
+        "Independently read diagnostic handle types without replacing the ordinary screen"
+      ]
+    }
+  ],
+  "native_registered_cases": 103,
+  "windows_workspace": {
+    "summary_groups": 108,
+    "total_across_debug_and_release": [
+      8140,
+      0,
+      278
+    ]
+  },
+  "catalog_failure": "Two actual local collection-route producers hit obsolete library coordinates; independent readback refused them.",
+  "journal_failure": "Both journal probes fail before measurement: controls.cancel returns from search to bindings, metric120 remains1. No resource growth conclusion.",
+  "physical_acceptance": false,
+  "full_tz_acceptance": false
+}

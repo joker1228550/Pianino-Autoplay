@@ -43,7 +43,10 @@ SOURCE_FILES = tuple("rust/baseline/tools/" + name for name in (
     ".github/workflows/pianino-portable-journal-soak.yml", ".github/workflows/pianino-portable-soak.yml",
     ".github/workflows/pianino-c9.yml",
     "Release3187Package/rust_contract.py", "rust/crates/neon/src/diagnostics.rs",
-    "rust/crates/neon/src/diagnostics_resources.rs", "rust/crates/neon/src/win/diagnostic_export.rs")
+    "rust/crates/neon/src/diagnostics_resources.rs", "rust/crates/neon/src/win/diagnostic_export.rs",
+    "rust/crates/neon/src/shortcuts.rs", "rust/crates/neon/src/canvas/shortcuts.rs",
+    "rust/crates/neon/src/win/shortcuts.rs", "rust/crates/neon/src/win/shortcuts/navigation.rs",
+    "rust/crates/neon/src/win/accessibility/scene.rs")
 
 
 def digest(raw):
@@ -341,6 +344,57 @@ def observed_session(report, replies):
         previous = command
 
 
+def observed_search_return(report, replies):
+    """Require the actual returned editor and actual exit to the same Studio."""
+    commands, exits = report["commands"], {}
+
+    def nodes(index):
+        result = replies[index + 1].get("result", {})
+        raw = result.get("nodes", [])
+        require(result.get("process_id") == report["pid"] and type(raw) is list
+                and 1 <= len(raw) <= 512 and all(type(node) is dict for node in raw),
+                "search return snapshot owner/inventory")
+        return raw
+
+    def control(raw, ident, pattern):
+        selected = [node for node in raw if node.get("automation_id") == ident]
+        require(len(selected) == 1 and selected[0].get("process_id") == report["pid"]
+                and selected[0].get("enabled") is True and selected[0].get("offscreen") is False
+                and pattern in selected[0].get("patterns", []), "search return control unavailable: " + ident)
+        return selected[0]
+
+    for phase in ("begin", "end"):
+        closing = next((index for index, entry in enumerate(commands)
+                        if entry["label"] == phase + "-close-search"), None)
+        require(type(closing) is int and closing > 0, "missing explicit search close")
+        before = commands[closing - 1]
+        require(before["request"] == dict(op="snapshot")
+                and before["label"].startswith(phase + "-controls-returned-snapshot-"),
+                "search close has no immediately preceding returned-editor snapshot")
+        raw = nodes(closing - 1)
+        query = control(raw, "controls.find", 10002)
+        require(query.get("value") == "диагностика отчёт", "returned diagnostics search changed")
+        # An older retained Portable may lack this provider. If it exists,
+        # neither disabled state nor a failed Invoke authorizes Cancel.
+        ident = ("controls.search.close" if any(node.get("automation_id") == "controls.search.close" for node in raw)
+                 else "controls.cancel")
+        require(ident == "controls.search.close" or report["product_commit"] != report["controller_commit"],
+                "current product must expose the explicit CloseSearch operation")
+        control(raw, ident, 10000)
+        require(commands[closing]["request"].get("id") == ident, "wrong close operation for actual returned search")
+        exits[phase] = ident
+        returned = [index for index, entry in enumerate(commands) if index > closing
+                    and entry["label"].startswith(phase + "-studio-returned-snapshot-")]
+        require(returned and all(commands[index]["request"] == dict(op="snapshot")
+                and commands[index]["label"].startswith(phase + "-studio-returned-snapshot-")
+                for index in range(closing + 1, returned[-1] + 1)), "search exit did not directly observe returned Studio")
+        studio = nodes(returned[-1])
+        control(studio, "workspace.controls", 10000)
+        require(not any(str(node.get("automation_id", "")).startswith("controls.") for node in studio),
+                "search or assignments remain open after explicit close")
+    return exits
+
+
 def journal_transcript(report, transcript):
     lines = transcript.splitlines(keepends=True)
     require(all(line.endswith(b"\n") and 0 < len(line) <= 1 << 20 for line in lines), "journal UIA line bound")
@@ -356,6 +410,7 @@ def journal_transcript(report, transcript):
         if command["request"]["op"] == "snapshot":
             require(command["request"] == dict(op="snapshot") and reply.get("result", {}).get("process_id") == report["pid"],
                     "journal snapshot changed owner or payload")
+    exits = observed_search_return(report, replies)
     actions = [(entry["label"], entry["request"]) for entry in commands if entry["request"]["op"] != "snapshot"]
     expected = []
     for phase in ("begin", "end"):
@@ -366,7 +421,7 @@ def journal_transcript(report, transcript):
         if phase == "begin": expected.append(("routes", "set-value", "120", "T24"))
         expected.append(("manual-start" if phase == "begin" else "manual-stop", "invoke", "118" if phase == "begin" else "119", ""))
         expected.extend((phase + "-" + label, op, ident, value) for label, op, ident, value in (
-            ("close", "invoke", "114", ""), ("return", "bind", None, None), ("cancel", "invoke", "controls.cancel", "")))
+            ("close", "invoke", "114", ""), ("return", "bind", None, None), ("close-search", "invoke", exits[phase], "")))
     expected.append(("client_quit", "quit", None, None))
     require([(label, request["op"], request.get("id"), request.get("text")) for label, request in actions] == expected,
             "ordinary journal start/stop/navigation sequence changed")

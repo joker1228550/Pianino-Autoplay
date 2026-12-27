@@ -1,0 +1,200 @@
+{
+  "schema": "pianino.c17.queue-local-validation.v1",
+  "date": "2026-12-27",
+  "base_commit": "9adf4cefaaf03b5ad8047b7d8eb2045284c9fcb3",
+  "rust_version": "1.88.0",
+  "offline": true,
+  "source_binding": "changed_sources below identify the checked files; no earlier CI is promoted to this source state",
+  "linux": {
+    "queue_lane": {
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    "playlist": {
+      "passed": 36,
+      "failed": 0,
+      "ignored": 0
+    },
+    "diagnostic_faults": {
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    "queue_timing": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 1
+    },
+    "strict_workspace_all_targets_clippy": true
+  },
+  "windows": {
+    "target": "x86_64-pc-windows-msvc",
+    "strict_workspace_all_targets_clippy": true,
+    "native_execution": false
+  },
+  "format_passed": true,
+  "python_controls": {
+    "native_inventory_and_playlist_uia": 29,
+    "failed": 0
+  },
+  "native_registered_cases": 113,
+  "new_queue_native_cases": [
+    {
+      "name": "win::playlist::ownership_tests::stop_retires_pending_source_and_retains_late_fault_without_newer_message_changes",
+      "ignored_for_isolated_runner": false
+    },
+    {
+      "name": "win::playlist::ownership_tests::saved_replacement_keeps_retired_reader_and_never_restores_old_cursor",
+      "ignored_for_isolated_runner": false
+    },
+    {
+      "name": "win::playlist::ownership_tests::stop_and_close_revoke_prepared_success_and_shut_both_reader_lanes",
+      "ignored_for_isolated_runner": false
+    },
+    {
+      "name": "win::playlist::ownership_tests::changed_source_speed_or_bank_refuses_prepared_playback_without_queue_commit",
+      "ignored_for_isolated_runner": false
+    },
+    {
+      "name": "win::playlist::ownership_tests::queue_idle_playing_and_paused_stop_keeps_actual_output_until_join",
+      "ignored_for_isolated_runner": false
+    },
+    {
+      "name": "win::playlist::ownership_tests::queue_late_output_error_and_panic_survive_retirement_once",
+      "ignored_for_isolated_runner": false
+    },
+    {
+      "name": "win::playlist::native_tests::prepared_queue_never_starts_before_the_current_stop_focus_or_close_message",
+      "ignored_for_isolated_runner": true
+    },
+    {
+      "name": "win::playlist::native_tests::library_close_keeps_reader_and_output_until_join_and_blocks_competing_start",
+      "ignored_for_isolated_runner": true
+    },
+    {
+      "name": "win::playlist::native_tests::teardown_failure_cancels_automatic_next_but_preserves_new_explicit_request",
+      "ignored_for_isolated_runner": true
+    },
+    {
+      "name": "win::playlist::native_tests::terminal_diagnostics_join_queue_owner_before_recording_its_final_fault",
+      "ignored_for_isolated_runner": true
+    }
+  ],
+  "physical_audio": false,
+  "t24_acceptance": false,
+  "t34_acceptance": false,
+  "full_tz_acceptance": false,
+  "changed_sources": [
+    {
+      "file": "rust/baseline/tools/c6_native_lifetimes.py",
+      "sha256": "f97687efc309f7994c7b570ad51d8d4c92bdfa9339aa406b4e0ffcc69884e5a8"
+    },
+    {
+      "file": "rust/baseline/tools/test_c6_native_lifetimes.py",
+      "sha256": "a0b566dc1d5994b5f2a88b6ee578c6c214eeb37b10d3b03d5c71b23142e21dcf"
+    },
+    {
+      "file": "rust/crates/neon/src/diagnostics_faults.rs",
+      "sha256": "660fec08afa7a8d8da878bd9c4b2058b1482d164a6869b8d5ce791b99fccb711"
+    },
+    {
+      "file": "rust/crates/neon/src/queue_work.rs",
+      "sha256": "ff8ab7109070314102ae97756f081ecf6affb6a1fb52192598b378e04d6b6f2c"
+    },
+    {
+      "file": "rust/crates/neon/src/queue_work/tests.rs",
+      "sha256": "979ddd82f1ace29c307f0fe07f10039f18edb7b158e976fa3234de5a4ae0a19f"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "sha256": "a4bb67ed8b97df12346b77847c762dc913ca1241e658cdb34e3beb9ac67bb41f"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music.rs",
+      "sha256": "a6b6b1704800bcff41d07074568f3f24443a604f3bc650f587d3049b02b3201e"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist.rs",
+      "sha256": "561398badb5d71c2f547067ed346d5a9549fdb8a45bd04ae5d524854211bb1ba"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist/native_tests.rs",
+      "sha256": "591f6672d1bdc2d82659968e081ade5f86c7b3f00c0cef903c3579e36aea1592"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist/ownership.rs",
+      "sha256": "8aa0b24348daf30168cae8f6d9668cae76f912a75600ce27c92fbb8de11b3494"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist/ownership_tests.rs",
+      "sha256": "95b471ed49646a6cf269462946b6681ce3128728ba083d48ab709030b18b4f79"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist/reader.rs",
+      "sha256": "f07578e8106e8899ff3cfa67e5aa48c0d95b8ff22a9948c0bb6ec045cea8ff7b"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist/reader/tests.rs",
+      "sha256": "8ee992bc071059e147999e691218aea2176cc9f2f80feab18ca77a2f05e9976f"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist/tests.rs",
+      "sha256": "935322ebc052ed5ab6bf8bb2bbea3752c9004c18cee135707fd351ba5a96d29e"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source.rs",
+      "sha256": "cfbfbda5a82f13ffee4becce195745d2577e5f8121d294dfce2ec3f0db0238b4"
+    },
+    {
+      "file": "rust/crates/preview/src/lib.rs",
+      "sha256": "f972aa88775d903b2bdaafae7744ae8aafd65eaedd8a69215c6c1660a32ea57a"
+    },
+    {
+      "file": "rust/crates/preview/src/queue_timing.rs",
+      "sha256": "c119f4e19af0fc85a1922eb908402fb46de543812cd8924684d37cf070c64664"
+    }
+  ],
+  "logs": [
+    {
+      "file": "diagnostic-faults.txt",
+      "bytes": 14329,
+      "sha256": "efd5521272d6a5bb802de747327a7d1f91cfe84ad4ee9ae0ed6e56a8b5b5aaa0"
+    },
+    {
+      "file": "format.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "linux-clippy.txt",
+      "bytes": 12981,
+      "sha256": "b83478e4af85fb13bf5705d7cc0336e975880967eec8a03508cdf03cd2cb1a81"
+    },
+    {
+      "file": "python-controls.txt",
+      "bytes": 128,
+      "sha256": "612da2f93885b9ca7ae3e4bc35dc8ec3c414e4e1350e72b7a0db6db1fa55f019"
+    },
+    {
+      "file": "queue-lane.txt",
+      "bytes": 13986,
+      "sha256": "70a9e6ea4dd05da567f47add7c50f8049a2e0f8b2fc7ebdeaa9a5a0dede5bdf5"
+    },
+    {
+      "file": "queue-playlist.txt",
+      "bytes": 16940,
+      "sha256": "7100e01b839ebd4d82a29d9e12e32932b5fba36f99534c4e7d73c6fdc2d332cf"
+    },
+    {
+      "file": "queue-timing.txt",
+      "bytes": 833,
+      "sha256": "4addc5a907354d08b19b0b8d028ac3ebbaaa7127e799214acc7c6fc5879833c5"
+    },
+    {
+      "file": "windows-clippy.txt",
+      "bytes": 13035,
+      "sha256": "d0d93d42dc9036271d09cb7393cf650e2d397467278912e5fc26f34991c711c2"
+    }
+  ]
+}

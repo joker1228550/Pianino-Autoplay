@@ -34,10 +34,13 @@ pub(crate) const BUILTIN_BANK: usize = 0x707;
 
 pub(crate) mod midi;
 pub(crate) use midi::Picker;
+mod output;
 mod work;
 
 #[cfg(test)]
 mod lifetime_tests;
+#[cfg(test)]
+mod output_tests;
 
 struct Outputs {
     audio: Vec<(String, String)>,
@@ -97,6 +100,35 @@ struct Pending {
     operation: Operation,
 }
 
+struct Listen {
+    song: Song,
+    bank: Arc<Bank>,
+    ci: bool,
+    duration: u64,
+    anchor: u64,
+    tone: Tone,
+    gain: f32,
+    bank_selection: BankSelection,
+    route: crate::runtime::Route,
+}
+
+struct ListenStamp {
+    project: pianino_midi::ProjectSnapshot,
+    bank: Arc<Bank>,
+    game: Option<Arc<pianino_assist::majestic::Review>>,
+}
+impl ListenStamp {
+    fn matches(&self, app: &App) -> bool {
+        self.project.matches(&app.book.project)
+            && Arc::ptr_eq(&self.bank, &app.bank)
+            && match (&self.game, &app.sound.game) {
+                (None, None) => true,
+                (Some(old), Some(now)) => Arc::ptr_eq(old, now),
+                _ => false,
+            }
+    }
+}
+
 pub struct Panel {
     pub open: bool,
     pub confirm: bool,
@@ -135,6 +167,11 @@ pub struct Panel {
     edited: bool,
     levels: Option<Levels>,
     player: Option<Player>,
+    output: output::Owner<Listen>,
+    output_generation: u64,
+    output_error_generation: u64,
+    output_stamp: Option<ListenStamp>,
+    output_faults: Vec<Fault>,
     job: Option<Pending>,
     close_after_job: bool,
     close_window_after_job: bool,
@@ -181,6 +218,11 @@ impl Panel {
             edited: true,
             levels: None,
             player: None,
+            output: output::Owner::default(),
+            output_generation: 0,
+            output_error_generation: 0,
+            output_stamp: None,
+            output_faults: Vec::new(),
             job: None,
             close_after_job: false,
             close_window_after_job: false,
@@ -232,6 +274,8 @@ impl Panel {
         self.remember = false;
         self.settings_snapshot = None;
         self.legacy_preview = None;
+        self.output_stamp = None;
+        self.output_error_generation = 0;
         self.phase = Phase::Ready;
         self.anchor = anchor;
         self.frame = anchor;
@@ -260,6 +304,9 @@ impl Panel {
         }
     }
     pub(crate) fn enabled(&self, key: usize) -> bool {
+        if self.close_after_job || self.close_window_after_job {
+            return key == 27;
+        }
         if let Some(picker) = &self.picker {
             return picker.enabled(key);
         }
@@ -271,11 +318,17 @@ impl Panel {
         }
         let midi = self.midi_output.is_some();
         match key {
-            OUTPUT => !self.blind && !self.phase.busy(),
-            BUILTIN_BANK => self.bank_choice_visible() && !self.blind && !self.phase.busy(),
+            OUTPUT => !self.blind && !self.phase.busy() && !self.output_busy(),
+            BUILTIN_BANK => {
+                self.bank_choice_visible()
+                    && !self.blind
+                    && !self.phase.busy()
+                    && !self.output_busy()
+            }
             0x53 => true,
             13 => {
                 !self.blind
+                    && !self.output_busy()
                     && (self.levels.is_some() || midi && self.duration > 0 && self.midi_notes > 0)
             }
             0x26 => self.volume < 100 && (self.levels.is_some() || midi),
@@ -284,8 +337,8 @@ impl Panel {
             0x27 | 0x23 => self.anchor < self.last_anchor(),
             _ if midi || self.levels.is_none() => false,
             0x57 => !self.blind,
-            0x72 => matches!(self.phase, Phase::Playing | Phase::Paused),
-            0x73 => self.phase.busy() && self.phase != Phase::Stopping,
+            0x72 => self.player.is_some() && matches!(self.phase, Phase::Playing | Phase::Paused),
+            0x73 => self.player.is_some() || self.output.pending(),
             _ => true,
         }
     }
@@ -294,11 +347,45 @@ impl Panel {
         self.status = msg;
     }
     fn stop(&mut self) {
-        if let Some(mut player) = self.player.take() {
-            player.action(2);
-        }
-        self.phase = Phase::Stopped;
+        self.output.cancel();
+        self.retire_player();
+        self.phase = if self.output.retiring() {
+            Phase::Stopping
+        } else {
+            Phase::Stopped
+        };
         self.frame = self.anchor;
+    }
+    fn pause_for_focus(&mut self) {
+        // A replacement waiting for the old device's terminal join has not
+        // started. Losing focus revokes that request instead of allowing it
+        // to start later in an unfocused window. An already active audition
+        // keeps its explicit resume path and never resumes on focus return.
+        if self.output.pending() {
+            self.output.cancel();
+            self.advance();
+            if self.player.is_none() {
+                self.phase = if self.output.retiring() {
+                    Phase::Stopping
+                } else {
+                    Phase::Stopped
+                };
+            }
+        }
+        if let Some(player) = &mut self.player {
+            player.pause_for_focus();
+        }
+    }
+    fn retire_player(&mut self) {
+        if let Some(player) = self.player.take() {
+            self.output.retire(self.output_generation, player);
+        }
+    }
+    fn output_busy(&self) -> bool {
+        self.player.is_some() || self.output.busy()
+    }
+    fn owned(&self) -> bool {
+        self.job.is_some() || self.output_busy()
     }
     pub fn last_anchor(&self) -> u64 {
         if self.midi_output.is_some() {
@@ -319,8 +406,10 @@ impl Panel {
         }
     }
     fn choose(&mut self, project: &Project, bank: &Arc<Bank>) -> Result<(), String> {
-        self.ensure_idle()?;
+        self.ensure_job_idle()?;
         self.stop();
+        self.output_stamp = None;
+        self.output_error_generation = 0;
         self.source = if self.edited {
             "Для игры"
         } else {
@@ -362,6 +451,14 @@ impl Panel {
         Ok(())
     }
     fn ensure_idle(&self) -> Result<(), String> {
+        self.ensure_job_idle()?;
+        if self.output_busy() {
+            Err("Дождитесь завершения предыдущего прослушивания".into())
+        } else {
+            Ok(())
+        }
+    }
+    fn ensure_job_idle(&self) -> Result<(), String> {
         if self.job.is_some() || self.close_window_after_job || self.close_after_job {
             Err("Дождитесь завершения обработки звука".into())
         } else {
@@ -373,40 +470,42 @@ impl Panel {
         operation: Operation,
         task: impl FnOnce(&AtomicBool) -> Result<Done, Failure> + Send + 'static,
     ) -> Result<(), String> {
-        self.ensure_idle()?;
+        self.ensure_job_idle()?;
         let work = work::Job::spawn(task).map_err(|_| BUSY.to_string())?;
         self.job = Some(Pending { work, operation });
         Ok(())
     }
     fn listen(&mut self, project: &Project, bank: &Arc<Bank>, ci: bool) -> Result<(), String> {
+        self.ensure_job_idle()?;
         let levels = self.levels.ok_or(AGAIN)?;
         let tone = self.tone();
         self.length();
-        let song = self.song(project);
-        let mut player = Player::new(
-            song.clone().into_owned(),
-            bank.clone(),
+        self.stop();
+        let request = Listen {
+            song: self.song(project).into_owned(),
+            bank: bank.clone(),
             ci,
-            self.duration,
-            None,
-        )
-        .map_err(|_| BUSY)?;
-        player.set_bank_selection(self.bank_selection)?;
-        player.audition_output = Some(crate::runtime::Route {
-            endpoint: self.endpoint.clone(),
-            profile: self.buffer_profile,
+            duration: self.duration,
+            anchor: self.anchor,
+            tone,
+            gain: levels.gains[usize::from(tone == Tone::Expressive)],
+            bank_selection: self.bank_selection,
+            route: crate::runtime::Route {
+                endpoint: self.endpoint.clone(),
+                profile: self.buffer_profile,
+            },
+        };
+        self.output_error_generation = self.output.request(request)?;
+        self.output_stamp = Some(ListenStamp {
+            project: project.snapshot(),
+            bank: bank.clone(),
+            game: self.game.clone(),
         });
         self.output_summary = None;
-        player.set_sound(
-            tone,
-            levels.gains[usize::from(tone == Tone::Expressive)],
-            self.anchor,
-            self.duration,
-        );
-        player.set_volume(self.volume);
-        player.action(0);
         self.phase = Phase::Opening;
-        self.player = Some(player);
+        if self.output.retiring() {
+            self.status = "Завершаем предыдущий выход перед выбранным вариантом…".into();
+        }
         Ok(())
     }
     fn target(&mut self) -> Result<(), String> {
@@ -608,7 +707,11 @@ impl Panel {
         }
     }
     fn request_window_close(&mut self, ordinary: bool) -> bool {
-        if self.job.is_none() {
+        if !ordinary {
+            return self.owned();
+        }
+        self.stop();
+        if !self.owned() {
             return false;
         }
         self.advance();
@@ -617,7 +720,7 @@ impl Panel {
         true
     }
     fn take_window_close(&mut self, updating: bool) -> bool {
-        if self.job.is_some() || updating {
+        if self.owned() || updating {
             return false;
         }
         std::mem::take(&mut self.close_window_after_job)
@@ -654,10 +757,30 @@ impl Panel {
                 self.output_summary = Some(summary);
             }
             if !phase.busy() {
-                self.player = None;
-                if phase == Phase::Error {
-                    self.fail("Проверьте устройство вывода Windows".into());
-                }
+                self.retire_player();
+            }
+        }
+        self.output.poll();
+        self.output_failures();
+        if !self.output_busy() && matches!(self.phase, Phase::Stopping | Phase::Opening) {
+            self.phase = Phase::Stopped;
+        }
+    }
+    fn output_failures(&mut self) {
+        for failed in self.output.take_failures() {
+            let (reason, message) = match failed.error {
+                crate::runtime::ShutdownError::Output(message) => (Reason::OutputStream, message),
+                crate::runtime::ShutdownError::WorkerPanic => (
+                    Reason::WorkerPanic,
+                    "Прослушивание звучания аварийно завершилось.".into(),
+                ),
+            };
+            self.output_faults.push(Fault {
+                operation: Operation::SoundAudition,
+                reason,
+            });
+            if failed.generation == self.output_error_generation {
+                self.fail(message);
             }
         }
     }
@@ -668,6 +791,8 @@ impl Panel {
         {
             self.settle(result, true, job.operation);
         }
+        self.output.drain();
+        self.output_failures();
     }
     pub(super) fn metric(&self, key: usize, master: u8) -> isize {
         match key {
@@ -701,10 +826,17 @@ impl Panel {
     }
 }
 
+impl Drop for Panel {
+    fn drop(&mut self) {
+        self.drain();
+    }
+}
+
 fn schedule(hwnd: Handle, s: &mut Panel) {
     // SAFETY: owned window timer. It never supplies an audio timestamp.
     unsafe {
         if s.job.is_some()
+            || s.output.busy()
             || s.close_window_after_job
             || s.player.as_ref().is_some_and(|p| p.needs_poll(s.phase))
         {
@@ -718,7 +850,98 @@ fn schedule(hwnd: Handle, s: &mut Panel) {
 }
 
 pub(super) fn busy(app: &App) -> bool {
-    app.sound.job.is_some()
+    app.sound.owned()
+}
+
+pub(super) fn blocks_transport(app: &App, key: usize, phase: Phase) -> bool {
+    busy(app) && (key == 0 || key == 1 && matches!(phase, Phase::Paused | Phase::CountPaused))
+}
+
+/// This publication boundary runs after the actual Stop/Escape/edit intent.
+/// Polling before a message may reap owners but must never start its successor.
+pub(super) fn watch(hwnd: Handle, app: &mut App) {
+    let relevant = app.sound.open || busy(app) || app.sound.close_window_after_job;
+    if !relevant {
+        return;
+    }
+    let permitted = app.sound.open
+        && !app.sound.close_after_job
+        && !app.sound.close_window_after_job
+        && !app.player.read().0.busy()
+        && !app.state.busy()
+        && !app.loading.active()
+        && !app.calibration.busy()
+        && !source::busy(app)
+        && !app.game.open
+        && app.midi.step == 0
+        && app.manual.is_none();
+    let current = app
+        .sound
+        .output_stamp
+        .as_ref()
+        .is_some_and(|stamp| stamp.matches(app));
+    if !current && app.sound.output_stamp.is_some() {
+        // The retired owner may outlive the source too: revoke only its
+        // presentation authority, retaining the real terminal diagnostic.
+        app.sound.output_stamp = None;
+        app.sound.output_error_generation = 0;
+    }
+    if (app.sound.player.is_some() || app.sound.output.pending()) && (!permitted || !current) {
+        app.sound.stop();
+        app.sound.output_stamp = None;
+    }
+    app.sound.poll();
+    report_fault(app);
+    finish_close(hwnd, app);
+    if permitted
+        && app.sound.open
+        && app.sound.job.is_none()
+        && let Some((generation, request)) = app.sound.output.take_ready()
+    {
+        // The earlier owner has joined before even constructing this player.
+        // Creation does not open a device; only the explicit retained request
+        // may enqueue its first run below.
+        match Player::new(
+            request.song,
+            request.bank,
+            request.ci,
+            request.duration,
+            None,
+        ) {
+            Ok(mut player) => {
+                if let Err(reason) = player.set_bank_selection(request.bank_selection) {
+                    app.sound.output.retire(generation, player);
+                    app.sound.fault = Some(Fault {
+                        operation: Operation::SoundPreparation,
+                        reason: Reason::Preparation,
+                    });
+                    app.sound.fail(reason.into());
+                } else {
+                    player.audition_output = Some(request.route);
+                    player.set_sound(request.tone, request.gain, request.anchor, request.duration);
+                    player.set_volume(app.sound.volume);
+                    player.action(0);
+                    app.sound.output_generation = generation;
+                    app.sound.phase = Phase::Opening;
+                    app.sound.player = Some(player);
+                    app.sound.status.clear();
+                }
+            }
+            Err(reason) => {
+                app.sound.fault = Some(Fault {
+                    operation: Operation::SoundPreparation,
+                    reason: Reason::Preparation,
+                });
+                app.sound.fail(reason);
+            }
+        }
+        app.sound.advance();
+    }
+    report_fault(app);
+    if !app.sound.open && app.sound.error {
+        app.hud_error = Some(app.sound.status.clone());
+    }
+    schedule(hwnd, &mut app.sound);
 }
 
 fn report_fault(app: &mut App) {
@@ -727,10 +950,15 @@ fn report_fault(app: &mut App) {
     {
         logger.record_failure(fault);
     }
+    for fault in std::mem::take(&mut app.sound.output_faults) {
+        if let Some(logger) = app.diagnostic.as_mut() {
+            logger.record_failure(fault);
+        }
+    }
 }
 
 fn finish_close(hwnd: Handle, app: &mut App) {
-    if app.sound.job.is_some() {
+    if app.sound.owned() {
         return;
     }
     if app.sound.close_after_job {
@@ -829,15 +1057,12 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     invalidate(hwnd);
 }
 pub(super) fn pause(hwnd: Handle, app: &mut App) {
-    if let Some(p) = &mut app.sound.player {
-        p.pause_for_focus();
-        schedule(hwnd, &mut app.sound);
-    }
+    app.sound.pause_for_focus();
+    schedule(hwnd, &mut app.sound);
 }
 pub(super) fn closing(hwnd: Handle, app: &mut App) -> bool {
     app.sound.poll();
     report_fault(app);
-    app.sound.stop();
     if app.sound.request_window_close(!update_owner::closing()) {
         schedule(hwnd, &mut app.sound);
         return true;
@@ -847,7 +1072,8 @@ pub(super) fn closing(hwnd: Handle, app: &mut App) -> bool {
 fn close(hwnd: Handle, app: &mut App) {
     app.sound.poll();
     report_fault(app);
-    if app.sound.job.is_some() {
+    app.sound.stop();
+    if app.sound.owned() {
         app.sound.close_after_job = true;
         app.sound.cancel();
         schedule(hwnd, &mut app.sound);
@@ -875,6 +1101,11 @@ fn hide(hwnd: Handle, app: &mut App) {
 // The training chart and played score stay attached to the edited notes.
 // Switching sound must not erase a review or silently accept a pending edit.
 fn apply(app: &mut App) -> Result<(), String> {
+    if app.sound.output_busy() {
+        return Err(
+            "Остановите прослушивание и дождитесь освобождения выхода перед применением.".into(),
+        );
+    }
     if !review_allows_sound(app.practice.as_ref()) {
         return Err(RETURN_FOR_SOUND.into());
     }

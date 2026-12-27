@@ -270,7 +270,9 @@ function Test-CatalogDownloadIsolated {
         # Compositions occupies y=186..218 at the owned 880x520 size.
         $window.ClickSync(512,202)
         Wait-DownloadStudio 'Queue opens private My Music' 190 1
-        $window.ClickSync(435,94)
+        # R2 workspace puts the library filter row at y=142. The collection
+        # picker itself keeps its Create button at y=94.
+        $window.ClickSync(435,142)
         Wait-DownloadStudio 'Queue opens collection picker' 240 1
         $window.ClickSync(95,94)
         Wait-DownloadStudio 'Queue names collection' 241 1

@@ -271,6 +271,7 @@ pub(super) fn source_available(app: &App) -> bool {
         && !app.calibration.active()
         && !app.calibration.busy()
         && !source::busy(app)
+        && !sound::busy(app)
         && !app.game.open
         && !app.sound.open
         && app.midi.step == 0

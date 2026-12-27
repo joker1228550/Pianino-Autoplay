@@ -1850,7 +1850,9 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     unsafe {
         ffi::ClientToScreen(hwnd, &mut origin);
     }
-    let context = if layout.workspace_drawer_open(app) {
+    let context = if workspace::clear::opened(app) {
+        "clear-document"
+    } else if layout.workspace_drawer_open(app) {
         // The drawn drawer is the current interaction surface, including when
         // a settings, import or editor page is retained underneath it.
         "navigation-drawer"
@@ -1930,6 +1932,9 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         app.book.root().bytes().as_ptr(),
         app.book.project.bytes().as_ptr(),
     );
+    if context == "clear-document" {
+        identity.push_str(&format!(":{}", workspace::clear::serial(app).unwrap_or(0)));
+    }
     if context == "assessment" {
         identity.push_str(&format!(":{}", app.calibration.exercise.stage().id()));
     }
@@ -2028,6 +2033,9 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         b.navigation();
     }
     match context {
+        "clear-document" => {
+            b.status(workspace::clear::description(app));
+        }
         "navigation-drawer" => {}
         "import-hub" => b.status(
             app.hud_error

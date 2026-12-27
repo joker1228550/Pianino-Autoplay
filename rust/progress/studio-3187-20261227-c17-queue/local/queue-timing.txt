@@ -1,0 +1,12 @@
+    Finished `test` profile [unoptimized] target(s) in 0.00s
+     Running unittests src/lib.rs (/workspace/scratch/a8a7dbf4913e/queue-target/debug/deps/pianino_preview-71b91a96dd0aa8f8)
+
+running 5 tests
+test queue_timing::tests::measured_queue_timing_150000_notes ... ignored, paired 150k-note timing component measurement
+test queue_timing::tests::queue_timing_distinguishes_explicit_cancellation_from_real_validation_fault ... ok
+test queue_timing::tests::cancellation_checks_controls_notes_and_voice_budget_before_publication ... ok
+test queue_timing::tests::timing_refuses_missing_bank_subframe_overload_and_limits_like_renderer ... ok
+test queue_timing::tests::exact_queue_timing_for_every_speed_tone_family_and_percussion ... ok
+
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 127 filtered out; finished in 0.71s
+

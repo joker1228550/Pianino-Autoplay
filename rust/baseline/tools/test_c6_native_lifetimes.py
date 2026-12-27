@@ -45,8 +45,15 @@ class NativeResultTests(unittest.TestCase):
         names = [name for name, _ in CASES]
         self.assertEqual(len(names), len(set(names)))
         for module, tests, filename in (
+                ("win/music", "route_tests", "win/music/route_tests.rs"),
+                ("win/workspace/clear", "tests", "win/workspace/clear/tests.rs"),
+                ("win/keyboard_timing_settings", "lifetime_tests", "win/settings_lifetime_regression.rs"),
+                ("win/preparation_settings", "lifetime_tests", "win/settings_lifetime_regression.rs"),
+                ("win/midi_import_settings", "lifetime_tests", "win/midi_import_settings/lifetime_tests.rs"),
                 ("win/document/loading", "lifetime_tests", "win/document/loading/lifetime_tests.rs"),
                 ("win/sound", "lifetime_tests", "win/sound/lifetime_tests.rs"),
+                ("win/sound/output", "tests", "win/sound/output.rs"),
+                ("win/sound", "output_tests", "win/sound/output_tests.rs"),
                 ("win/game/acapella/window_close", "tests", "win/game/acapella/window_close.rs"),
                 ("win/versions", "tests", "win/versions/tests.rs"),
                 ("win/rehearsal", "lifetime_tests", "win/rehearsal/lifetime_tests.rs"),
@@ -57,6 +64,8 @@ class NativeResultTests(unittest.TestCase):
                 ("runtime", "shutdown_tests", "runtime/shutdown_tests.rs"),
                 ("win/source/audition/owner", "tests", "win/source/audition/owner_tests.rs"),
                 ("win/source/lifecycle", "tests", "win/source/lifecycle_tests.rs"),
+                ("win/playlist", "ownership_tests", "win/playlist/ownership_tests.rs"),
+                ("win/playlist", "native_tests", "win/playlist/native_tests.rs"),
                 ("win/shortcuts/navigation", "tests", "win/shortcuts/navigation/tests.rs")):
             prefix = module.replace("/", "::") + "::" + tests + "::"
             source = ROOT / "rust/crates/neon/src" / filename

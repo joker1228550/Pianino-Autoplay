@@ -1,5 +1,7 @@
 //! A library queue is an independent listening session. The open Book, its
 //! undo history, MIDI routing, playback cursor and input states stay in place.
+#[cfg_attr(not(windows), path = "playlist/ownership.rs")]
+mod ownership;
 #[cfg_attr(not(windows), path = "playlist/reader.rs")]
 mod reader;
 #[cfg(windows)]
@@ -9,6 +11,9 @@ use crate::{
     queue::{Item, Queue, Repeat, Step, Store},
     runtime::{Phase, Player},
 };
+#[cfg(windows)]
+use ownership::Next as PendingRead;
+use ownership::{Failure, FailureKind, Ownership};
 use pianino_neon::queue_work::{Lane, Task};
 #[cfg(windows)]
 use pianino_preview::RATE;
@@ -151,6 +156,7 @@ fn next_owner() -> u64 {
 }
 
 struct Active {
+    generation: u64,
     player: Player,
     start: u64,
     speed: u8,
@@ -191,6 +197,7 @@ pub struct Deck {
     info: Option<Task<HashMap<u64, u64>>>,
     play_lane: Lane<Option<Track>>,
     info_lane: Lane<HashMap<u64, u64>>,
+    ownership: Ownership,
     resume: Option<u64>,
     timer: bool,
     protected: bool,
@@ -215,13 +222,20 @@ impl Deck {
     /// writing its old cursor over the newly saved queue. Carry the timer's
     /// ownership into the new Deck until the window caller releases it.
     fn adopt_saved(&mut self, queue: Queue, store: Store, replace: bool) -> bool {
-        if !replace && (self.visited || self.active.is_some() || self.loading.is_some()) {
+        if self.closing() || !replace && (self.visited || self.busy()) {
             return false;
         }
         self.halt();
         self.info = None;
         let timer = self.timer;
-        *self = Self::from_saved(queue, store);
+        let mut next = Self::from_saved(queue, store);
+        // The durable replacement retires its view, never its still-running
+        // readers or output. Keep the same serial lanes and late-fault owner.
+        std::mem::swap(&mut next.play_lane, &mut self.play_lane);
+        std::mem::swap(&mut next.info_lane, &mut self.info_lane);
+        std::mem::swap(&mut next.ownership, &mut self.ownership);
+        let _ = next.ownership.advance();
+        *self = next;
         self.timer = timer;
         true
     }
@@ -259,6 +273,7 @@ impl Deck {
             info: None,
             play_lane: Lane::new("queue-play-reader"),
             info_lane: Lane::new("queue-duration-reader"),
+            ownership: Ownership::default(),
             resume: None,
             timer: false,
             protected: false,
@@ -415,6 +430,9 @@ impl Deck {
         }
     }
     pub fn enabled(&self, action: Action) -> bool {
+        if self.closing() {
+            return false;
+        }
         match action {
             Back => true,
             Row(_) | Play | Next | Previous => !self.queue.items.is_empty(),
@@ -426,12 +444,17 @@ impl Deck {
                         .as_ref()
                         .is_some_and(|active| active.player.read().0 == self.phase)
             }
-            Stop => self.active.is_some() || self.loading.is_some() || self.position > 0,
-            Cycle => self.loading.is_none(),
-            Shuffle => self.loading.is_none() && (self.queue.shuffle || self.queue.items.len() > 1),
-            Remove => self.loading.is_none() && self.selected().is_some(),
-            Slower => self.loading.is_none() && self.selected().is_some() && self.speed() > 50,
-            Faster => self.loading.is_none() && self.selected().is_some() && self.speed() < 150,
+            Stop => {
+                self.outputs_owned()
+                    || self.pending_play()
+                    || self.play_lane.busy()
+                    || self.position > 0
+            }
+            Cycle => !self.pending_play(),
+            Shuffle => !self.pending_play() && (self.queue.shuffle || self.queue.items.len() > 1),
+            Remove => !self.pending_play() && self.selected().is_some(),
+            Slower => !self.pending_play() && self.selected().is_some() && self.speed() > 50,
+            Faster => !self.pending_play() && self.selected().is_some() && self.speed() < 150,
         }
     }
     pub fn select_accessible(
@@ -457,6 +480,7 @@ impl Deck {
             Phase::Paused => "Пауза",
             Phase::Playing => "Звучит",
             Phase::Opening => "Открытие",
+            Phase::Stopping => "Завершение",
             Phase::Finished => "Завершено",
             Phase::Error => "Ошибка",
             Phase::Stopped => "Остановлено",
@@ -534,7 +558,11 @@ impl Deck {
     fn idle(&mut self, hwnd: Handle) {
         if self.timer
             && self.info.is_none()
-            && self.loading.is_none()
+            && !self.pending_play()
+            && self.ownership.retired.is_none()
+            && !self.play_lane.busy()
+            && !self.info_lane.busy()
+            && (!self.closing() || self.stopped_owners())
             && !self
                 .active
                 .as_ref()
@@ -549,11 +577,14 @@ impl Deck {
     }
     fn halt(&mut self) {
         self.loading = None;
+        self.ownership.loading_generation = None;
+        self.ownership.next = None;
+        self.ownership.ready = None;
         self.pause_pending = None;
         self.pause_generation = self.pause_generation.wrapping_add(1);
-        if let Some(mut a) = self.active.take() {
+        if let Some(a) = self.active.take() {
             self.position = a.read().1;
-            a.player.action(2);
+            self.ownership.retire(a.generation, a.player);
         }
         self.phase = Phase::Stopped;
     }
@@ -615,6 +646,22 @@ impl Deck {
         tone: Tone,
         volume: u8,
     ) -> Result<(), String> {
+        if self.closing() || self.outputs_owned() {
+            return Err("Дождитесь завершения предыдущего прослушивания.".into());
+        }
+        if !Arc::ptr_eq(&t.bank, &bank) || t.tone != tone {
+            return Err(
+                "Звучание изменилось после подготовки очереди. Выберите композицию ещё раз.".into(),
+            );
+        }
+        if !self
+            .queue
+            .items
+            .iter()
+            .any(|item| item.id == t.id && item.digest == t.digest && item.speed == t.speed)
+        {
+            return Err("Подготовленная запись очереди изменилась. Выберите её ещё раз.".into());
+        }
         let first = if self.resume == Some(t.id) {
             self.position
         } else {
@@ -626,15 +673,39 @@ impl Deck {
             } else {
                 0
             };
-        let mut player = Player::new(t.song, bank, ci, t.frames, None)
-            .map_err(|_| "Не удалось открыть проигрыватель очереди")?;
+        let mut player = Player::new(t.song, bank, ci, t.frames, None).map_err(|_| {
+            let message = "Не удалось открыть проигрыватель очереди".to_owned();
+            self.ownership.failures.push(Failure {
+                generation: self.ownership.generation,
+                kind: FailureKind::Output,
+                message: message.clone(),
+            });
+            message
+        })?;
         player.set_sound(tone, 1., 0, t.frames);
         player.set_volume(volume);
-        player.queue_start(t.speed, start)?;
+        if let Err(message) = player.queue_start(t.speed, start) {
+            let message = message.to_owned();
+            self.ownership.retire(self.ownership.generation, player);
+            self.ownership.failures.push(Failure {
+                generation: self.ownership.generation,
+                kind: FailureKind::Preparation,
+                message: message.clone(),
+            });
+            return Err(message);
+        }
         let mut q = self.queue.clone();
         q.current = Some(t.id);
         q.position = start;
-        self.save(q)?;
+        if let Err(message) = self.save(q) {
+            self.ownership.retire(self.ownership.generation, player);
+            self.ownership.failures.push(Failure {
+                generation: self.ownership.generation,
+                kind: FailureKind::Publication,
+                message: message.clone(),
+            });
+            return Err(message);
+        }
         self.position = start;
         self.duration = t.length;
         self.playing_speed = t.speed;
@@ -653,7 +724,9 @@ impl Deck {
             false,
         );
         player.action(0);
+        self.ownership.starts = self.ownership.starts.saturating_add(1);
         self.active = Some(Active {
+            generation: self.ownership.generation,
             player,
             start,
             speed: t.speed,
@@ -832,12 +905,17 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         225 => d.times.as_ref().map_or(0, |t| t.len()) as isize,
         226 => (d.total * 1000 / u64::from(RATE)) as isize,
         227 => d.protected as isize,
+        228 => d.busy() as isize,
+        229 => (d.ownership.retired.is_some() || d.closing()) as isize,
         _ => -1,
     }
 }
 #[cfg(windows)]
 fn measure(hwnd: Handle, app: &mut App) -> Result<(), String> {
     let p = app.music.as_mut().unwrap();
+    if p.deck.closing() {
+        return Ok(());
+    }
     p.deck.info = None;
     p.deck.times = None;
     p.deck.total = 0;
@@ -846,13 +924,19 @@ fn measure(hwnd: Handle, app: &mut App) -> Result<(), String> {
         return Ok(());
     }
     p.deck.watch(hwnd)?;
-    let sources = Sources::new(p, app.bank.clone(), app.sound.applied);
+    let sources = Sources::new(p, app.bank.clone(), app.sound.applied).tracked(
+        p.deck.ownership.generation,
+        p.deck.ownership.reader_failures.clone(),
+    );
     p.deck.info = Some(sources.lengths(&mut p.deck.info_lane)?);
     Ok(())
 }
 #[cfg(windows)]
 pub(super) fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
     let d = &mut app.music.as_mut().unwrap().deck;
+    if d.closing() {
+        return Err("Дождитесь завершения закрытия библиотеки.".into());
+    }
     let interrupted = d.store.as_ref().map_err(Clone::clone)?.interrupted_notice();
     let first_visit = !d.visited;
     d.enter();
@@ -936,22 +1020,105 @@ fn refresh_library_notice(hwnd: Handle, app: &mut App) {
 /// Leaving the owning library ends its listening session and releases the
 /// timer even when L05 is hidden. The exact cursor is saved before Deck drops.
 #[cfg(windows)]
-pub(super) fn shutdown_library(hwnd: Handle, app: &mut App) {
+pub(super) fn shutdown_library(hwnd: Handle, app: &mut App) -> bool {
     let Some(panel) = &mut app.music else {
-        return;
+        return true;
     };
     let deck = &mut panel.deck;
-    deck.halt();
-    deck.info = None;
+    deck.request_shutdown();
     let saved = deck.remember();
+    deck.reap(false);
+    let ready = deck.stopped_owners();
+    if !ready {
+        let _ = deck.watch(hwnd);
+    }
     deck.idle(hwnd);
     if let Err(reason) = saved {
         app.hud_error = Some(format!("Позиция очереди не сохранена. {reason}"));
     }
+    report_faults(app);
+    ready
+}
+
+#[cfg(windows)]
+pub(super) fn busy(app: &App) -> bool {
+    app.music.as_ref().is_some_and(|panel| panel.deck.busy())
+}
+
+#[cfg(windows)]
+pub(super) fn request_library_close(hwnd: Handle, app: &mut App) -> bool {
+    if let Some(panel) = &mut app.music {
+        panel.deck.ownership.library_close = true;
+    }
+    shutdown_library(hwnd, app)
+}
+
+#[cfg(windows)]
+pub(super) fn shutdown_window(hwnd: Handle, app: &mut App) {
+    if let Some(panel) = &mut app.music {
+        panel.deck.ownership.library_close = false;
+        panel.deck.ownership.performance_after_close = None;
+    }
+    shutdown_library(hwnd, app);
+}
+
+#[cfg(windows)]
+pub(super) fn cancel_for_window_close(hwnd: Handle, app: &mut App) {
+    if let Some(panel) = &mut app.music {
+        let deck = &mut panel.deck;
+        deck.halt();
+        deck.ownership.performance_after_close = None;
+        if let Err(message) = deck.watch(hwnd).and_then(|()| deck.remember()) {
+            deck.notice(message, true);
+        }
+    }
+}
+
+#[cfg(windows)]
+pub(super) fn defer_performance_close(app: &mut App, identity: (u64, [u8; 32])) -> bool {
+    if let Some(panel) = &mut app.music
+        && panel.deck.closing()
+    {
+        panel.deck.ownership.performance_after_close = Some(identity);
+        true
+    } else {
+        false
+    }
+}
+
+#[cfg(windows)]
+fn report_faults(app: &mut App) {
+    use crate::diagnostics::faults::{Fault, Operation, Reason};
+    let Some(panel) = &mut app.music else { return };
+    for failure in std::mem::take(&mut panel.deck.ownership.failures) {
+        let (operation, reason) = match failure.kind {
+            FailureKind::Read => (Operation::QueuePreparation, Reason::ReadOrDecode),
+            FailureKind::Preparation => (Operation::QueuePreparation, Reason::Preparation),
+            FailureKind::Verification => (Operation::QueuePreparation, Reason::SourceVerification),
+            FailureKind::Publication => (Operation::QueuePreparation, Reason::Publication),
+            FailureKind::ReaderPanic => (Operation::QueuePreparation, Reason::WorkerPanic),
+            FailureKind::Output => (Operation::QueueAudition, Reason::OutputStream),
+            FailureKind::OutputPanic => (Operation::QueueAudition, Reason::WorkerPanic),
+        };
+        if let Some(logger) = &mut app.diagnostic {
+            logger.record_failure(Fault { operation, reason });
+        }
+    }
+}
+
+#[cfg(windows)]
+pub(super) fn drain_on_shutdown(app: &mut App) {
+    if let Some(panel) = &mut app.music {
+        panel.deck.drain();
+    }
+    report_faults(app);
 }
 #[cfg(windows)]
 fn begin(hwnd: Handle, app: &mut App, step: Step) -> Result<(), String> {
     let p = app.music.as_ref().unwrap();
+    if p.deck.closing() {
+        return Err("Дождитесь завершения закрытия библиотеки.".into());
+    }
     if p.deck.queue.items.is_empty() {
         return Err(EMPTY.into());
     }
@@ -983,8 +1150,16 @@ fn begin(hwnd: Handle, app: &mut App, step: Step) -> Result<(), String> {
     };
     d.phase = Phase::Opening;
     d.notice("Проверяем композицию…", false);
-    let sources = Sources::new(p, app.bank.clone(), app.sound.applied);
-    p.deck.loading = Some(sources.pick(ids, &mut p.deck.play_lane)?);
+    let generation = d.ownership.advance()?;
+    let sources = Sources::new(p, app.bank.clone(), app.sound.applied)
+        .tracked(generation, p.deck.ownership.reader_failures.clone());
+    p.deck.ownership.next = Some(PendingRead {
+        generation,
+        automatic: step == Step::Ended,
+        sources,
+        ids,
+    });
+    p.deck.prepare_next()?;
     Ok(())
 }
 #[cfg(windows)]
@@ -1001,6 +1176,7 @@ fn action(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
         }
         Stop => {
             d.halt();
+            d.watch(hwnd)?;
             d.position = 0;
             d.remember()?;
             d.notice("Остановлено. Позиция сброшена.", false);
@@ -1017,7 +1193,7 @@ fn action(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
             );
         }
         Cycle | Shuffle | Slower | Faster | Remove => {
-            if d.loading.is_some() {
+            if d.pending_play() {
                 return Err("Дождитесь открытия или нажмите «Стоп».".into());
             }
             let selected = d.selected();
@@ -1117,7 +1293,7 @@ pub(super) fn stop_from_notifications(hwnd: Handle, app: &mut App) {
     let Some(panel) = app.music.as_ref() else {
         return;
     };
-    if panel.deck.active.is_none() && panel.deck.loading.is_none() && !panel.deck.phase.busy() {
+    if !panel.deck.enabled(Stop) {
         return;
     }
     if let Err(reason) = action(hwnd, app, Action::Stop)
@@ -1131,6 +1307,10 @@ pub(super) fn stop_from_notifications(hwnd: Handle, app: &mut App) {
 #[cfg(windows)]
 fn poll(hwnd: Handle, app: &mut App) -> Result<bool, String> {
     let d = &mut app.music.as_mut().unwrap().deck;
+    d.reap(false);
+    if d.closing() {
+        return Ok(false);
+    }
     let mut changed = false;
     if let Some(info) = Task::take(&mut d.info) {
         let times = info?;
@@ -1147,29 +1327,17 @@ fn poll(hwnd: Handle, app: &mut App) -> Result<bool, String> {
         changed = true;
     }
     if let Some(result) = Task::take(&mut d.loading) {
+        let generation = d.ownership.loading_generation.take();
+        if generation != Some(d.ownership.generation) {
+            return Ok(changed);
+        }
         let Some(track) = result? else {
             measure(hwnd, app)?;
             return Err(MISSING.into());
         };
-        let refresh_times = track.skipped > 0
-            || d.times
-                .as_ref()
-                .is_some_and(|ts| !ts.contains_key(&track.id));
-        // The candidate was prepared in isolation. Only the current request
-        // may acquire the output and publish its ID and position.
-        let mut panel = app.music.take().unwrap();
-        let started = panel.deck.start(
-            track,
-            app.bank.clone(),
-            app.ci,
-            app.sound.applied,
-            app.player.volume(),
-        );
-        app.music = Some(panel);
-        started?;
-        if refresh_times {
-            measure(hwnd, app)?;
-        }
+        // Completion has no authority to start audio. The post-message
+        // boundary first observes this message's Stop/focus/close intent.
+        d.ownership.ready = Some((d.ownership.generation, track));
         return Ok(true);
     }
     let Some(active) = &d.active else {
@@ -1215,6 +1383,100 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         Ok(false) => {}
     }
     d.idle(hwnd);
+    report_faults(app);
+    refresh_library_notice(hwnd, app);
+}
+
+/// Called before dispatch: reap exited owners only. Never publish a prepared
+/// player or replay navigation ahead of the user's current message.
+#[cfg(windows)]
+pub(super) fn poll_completed(app: &mut App) {
+    if let Some(panel) = &mut app.music {
+        panel.deck.reap(false);
+    }
+    report_faults(app);
+}
+
+/// At most one retained reader and one private output may be admitted here,
+/// after the native message has revoked any obsolete playback authority.
+#[cfg(windows)]
+pub(super) fn after_message(hwnd: Handle, app: &mut App) {
+    let Some(panel) = &mut app.music else { return };
+    let deck = &mut panel.deck;
+    deck.reap(false);
+    if deck.closing() {
+        let ready = deck.stopped_owners();
+        let close = ready && deck.ownership.library_close;
+        let performance = if close {
+            deck.ownership.performance_after_close.take()
+        } else {
+            None
+        };
+        deck.idle(hwnd);
+        report_faults(app);
+        if close {
+            music::close(hwnd, app);
+            if let Some(identity) = performance {
+                if app.music.is_some()
+                    || app.music_link != Some(identity)
+                    || !game::entry_available(app)
+                {
+                    app.quick_music
+                        .notice("Партия не готова к игровому исполнению.", true);
+                } else if let Err(error) = game::open_direct(hwnd, app) {
+                    app.quick_music.notice(error, true);
+                }
+            }
+            invalidate(hwnd);
+        }
+        return;
+    }
+    if !app.focused && deck.pending_play() {
+        deck.halt();
+        deck.notice("Запуск отменён при потере фокуса.", false);
+    }
+    let mut refresh_times = false;
+    let result = deck.prepare_next().and_then(|()| {
+        if deck.outputs_owned() || deck.play_lane.busy() {
+            return Ok(());
+        }
+        let Some((generation, track)) = deck.ownership.ready.take() else {
+            return Ok(());
+        };
+        if generation != deck.ownership.generation {
+            return Ok(());
+        }
+        refresh_times = track.skipped > 0
+            || deck
+                .times
+                .as_ref()
+                .is_some_and(|ts| !ts.contains_key(&track.id));
+        deck.start(
+            track,
+            app.bank.clone(),
+            app.ci,
+            app.sound.applied,
+            app.player.volume(),
+        )
+    });
+    if let Err(message) = result {
+        deck.fail(message);
+        invalidate(hwnd);
+    }
+    if deck.pending_play()
+        || deck.ownership.retired.is_some()
+        || deck.play_lane.busy()
+        || deck.info_lane.busy()
+    {
+        if let Err(message) = deck.watch(hwnd) {
+            deck.fail(message);
+        }
+    }
+    deck.idle(hwnd);
+    report_faults(app);
+    if refresh_times && let Err(message) = measure(hwnd, app) {
+        app.music.as_mut().unwrap().deck.notice(message, true);
+    }
     refresh_library_notice(hwnd, app);
 }
 
@@ -1231,12 +1493,12 @@ pub(super) fn background_route(
     let Some(panel) = &app.music else {
         return false;
     };
-    if panel.deck.open || panel.deck.active.is_none() && panel.deck.loading.is_none() {
+    if panel.deck.open || !panel.deck.busy() {
         return false;
     }
     if msg == 0x08 || msg == 0x05 && wp == 1 || msg == 0x218 && wp == 4 {
         let d = &mut app.music.as_mut().unwrap().deck;
-        if d.loading.is_some() {
+        if d.pending_play() {
             d.halt();
             d.notice("Запуск отменён при потере фокуса.", false);
         }
@@ -1368,7 +1630,7 @@ pub(super) fn route(
             return false;
         }
         0x08 | 0x05 | 0x218 if msg == 0x08 || msg == 0x05 && wp == 1 || msg == 0x218 && wp == 4 => {
-            if d.loading.is_some() {
+            if d.pending_play() {
                 d.halt();
                 d.notice("Запуск отменён при потере фокуса.", false);
             }
@@ -1393,3 +1655,11 @@ pub(super) fn route(
 #[cfg(test)]
 #[cfg_attr(not(windows), path = "playlist/tests.rs")]
 mod tests;
+
+#[cfg(test)]
+#[cfg_attr(not(windows), path = "playlist/ownership_tests.rs")]
+mod ownership_tests;
+
+#[cfg(all(test, windows))]
+#[cfg_attr(not(windows), path = "playlist/native_tests.rs")]
+mod native_tests;

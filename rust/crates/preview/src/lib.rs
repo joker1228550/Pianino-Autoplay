@@ -12,7 +12,7 @@ mod instrument;
 pub mod live;
 pub mod practice;
 mod queue_timing;
-pub use queue_timing::{QueueTiming, queue_timing};
+pub use queue_timing::{QueueTiming, QueueTimingError, queue_timing, queue_timing_typed};
 pub mod wav;
 mod window;
 pub use document::{DocumentTiming, document_timing};

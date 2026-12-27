@@ -459,14 +459,14 @@ fn idle_context(app: &App) -> bool {
         && app.practice.as_ref().is_none_or(|t| !t.reviews.busy())
 }
 fn idle_source(app: &App) -> bool {
-    !app.calibration.busy() && idle_context(app)
+    !app.calibration.busy() && !sound::busy(app) && idle_context(app)
 }
 pub(super) fn available(app: &App) -> bool {
     idle_source(app) && app.practice.as_ref().is_none_or(|t| t.desk.is_none())
 }
 /// Other output owners cannot reuse source editing's permissive Stop route.
 pub(super) fn external_available(app: &App) -> bool {
-    available(app) && !busy(app)
+    available(app) && !busy(app) && !playlist::busy(app)
 }
 pub(super) fn blocks_transport(app: &App, key: usize, phase: Phase) -> bool {
     busy(app) && (key == 0 || key == 1 && matches!(phase, Phase::Paused | Phase::CountPaused))
@@ -477,6 +477,8 @@ pub(super) fn blocks_transport(app: &App, key: usize, phase: Phase) -> bool {
 /// before opening the assessment; every other source constraint remains.
 pub(super) fn eligible_for_assessment(app: &App) -> bool {
     !busy(app)
+        && !sound::busy(app)
+        && !playlist::busy(app)
         && idle_context(app)
         && (app.practice.as_ref().is_none_or(|t| t.desk.is_none())
             || workspace::assessment_inline_selection(app))

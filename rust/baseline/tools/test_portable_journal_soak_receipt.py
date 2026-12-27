@@ -13,6 +13,7 @@ import shutil
 import struct
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -123,7 +124,13 @@ def transcript_fixture():
         state(after, phase == "begin", hwnd)
         action(phase + "-close", "invoke", id="114")
         action(phase + "-return", "bind", dict(process_id=PID, automation_id="pianino.studio"), pid=PID, hwnd=42)
-        action(phase + "-cancel", "invoke", id="controls.cancel")
+        action(phase + "-controls-returned-snapshot-0", "snapshot", dict(process_id=PID, nodes=[
+            dict(automation_id="controls.find", process_id=PID, enabled=True, offscreen=False,
+                 patterns=[10002], value="диагностика отчёт"),
+            dict(automation_id="controls.search.close", process_id=PID, enabled=True, offscreen=False, patterns=[10000])]))
+        action(phase + "-close-search", "invoke", id="controls.search.close")
+        action(phase + "-studio-returned-snapshot-0", "snapshot", dict(process_id=PID, nodes=[
+            dict(automation_id="workspace.controls", process_id=PID, enabled=True, offscreen=False, patterns=[10000])]))
     action("client_quit", "quit")
     return report, replies
 
@@ -265,6 +272,79 @@ class NativeBoundaryTests(unittest.TestCase):
     def test_native_crlf_status_and_two_owned_panel_visits_are_bound(self):
         report, replies = transcript_fixture()
         p.journal_transcript(report, serialized_transcript(report, replies))
+
+    def test_legacy_cancel_is_only_allowed_when_the_actual_close_search_provider_is_absent(self):
+        report, replies = transcript_fixture()
+        report["controller_commit"] = CONTROLLER
+        for phase in ("begin", "end"):
+            for index, command in enumerate(report["commands"]):
+                if command["label"] == phase + "-controls-returned-snapshot-0":
+                    replies[index + 1]["result"]["nodes"][1]["automation_id"] = "controls.cancel"
+                if command["label"] == phase + "-close-search":
+                    command["request"]["id"] = "controls.cancel"
+        p.journal_transcript(report, serialized_transcript(report, replies))
+        current_report = deepcopy(report)
+        current_report["controller_commit"] = PRODUCT
+        with self.assertRaises(ValueError):
+            p.journal_transcript(current_report, serialized_transcript(current_report, replies))
+        index = next(i for i, command in enumerate(report["commands"])
+                     if command["label"] == "begin-controls-returned-snapshot-0")
+        current = deepcopy(replies[index + 1]["result"]["nodes"][1])
+        current["automation_id"] = "controls.search.close"
+        replies[index + 1]["result"]["nodes"].append(current)
+        with self.assertRaises(ValueError):
+            p.journal_transcript(report, serialized_transcript(report, replies))
+
+    def test_returned_editor_and_final_studio_cannot_be_forged_by_rehashing(self):
+        for mode in ("query", "disabled", "offscreen", "foreign", "duplicate", "still-open", "studio-disabled", "stale-label"):
+            report, replies = transcript_fixture()
+            before = next(i for i, command in enumerate(report["commands"])
+                          if command["label"] == "begin-controls-returned-snapshot-0")
+            after = next(i for i, command in enumerate(report["commands"])
+                         if command["label"] == "begin-studio-returned-snapshot-0")
+            editor = replies[before + 1]["result"]["nodes"]
+            studio = replies[after + 1]["result"]["nodes"]
+            if mode == "query": editor[0]["value"] = "другая команда"
+            elif mode == "disabled": editor[1]["enabled"] = False
+            elif mode == "offscreen": editor[1]["offscreen"] = True
+            elif mode == "foreign": editor[1]["process_id"] += 1
+            elif mode == "duplicate": editor.append(deepcopy(editor[1]))
+            elif mode == "still-open": studio.append(deepcopy(editor[0]))
+            elif mode == "studio-disabled": studio[0]["enabled"] = False
+            else: report["commands"][before]["label"] = "unrelated-snapshot-0"
+            with self.subTest(mode=mode), self.assertRaises(ValueError):
+                p.journal_transcript(report, serialized_transcript(report, replies))
+
+    def test_actual_controller_uses_explicit_exit_for_current_and_retained_search(self):
+        # Execute the actual platform-neutral method, without importing the
+        # Windows controller. The old Cancel leaves current K01 assignments
+        # open, exactly as the retained C16 UIA failure does.
+        tree = ast.parse((p.ROOT / "rust/baseline/tools/portable_journal_soak.py").read_text())
+        cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "JournalSoak")
+        method = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == "close_panel")
+        namespace = {}
+        exec(compile(ast.fix_missing_locations(ast.Module(body=[method], type_ignores=[])), "actual-close-panel", "exec"), namespace)
+        for current in (True, False):
+            for phase in ("begin", "end"):
+                state = dict(dialog=True, controls=True, calls=[])
+                exit_id = "controls.search.close" if current else "controls.cancel"
+                def call(label, operation, **args):
+                    state["calls"].append((label, operation, args))
+                    if operation == "invoke" and args["id"] == "114": state["dialog"] = False
+                    if operation == "invoke" and args["id"] == exit_id: state["controls"] = False
+                def snapshot(label, check):
+                    nodes = ({"controls.find": {"value": "диагностика отчёт"}, exit_id: {"enabled": True}}
+                             if state["controls"] else {"workspace.controls": {"enabled": True}})
+                    self.assertTrue(check(nodes), label)
+                    return dict(nodes=[dict(automation_id=key, **value) for key, value in nodes.items()])
+                fake = SimpleNamespace(panel=SimpleNamespace(hwnd=91), hwnd=42, process=SimpleNamespace(pid=PID),
+                    product=PRODUCT, controller=PRODUCT if current else CONTROLLER,
+                    call=call, snapshot=snapshot, metric=lambda key: int(state["controls"]),
+                    wait=lambda check, label: self.assertTrue(check(), label),
+                    ui=SimpleNamespace(is_window=lambda hwnd: state["dialog"], enabled=lambda hwnd: not state["dialog"], foreground=lambda hwnd: None))
+                namespace["close_panel"](fake, phase)
+                self.assertFalse(state["controls"])
+                self.assertIn((phase + "-close-search", "invoke", dict(id=exit_id)), state["calls"])
 
     def test_wrong_process_window_or_ui_state_cannot_relabel_a_manual_session(self):
         for mode in ("pid", "owner", "panel", "enabled", "logger", "snapshot-owner", "bind", "class", "handle"):

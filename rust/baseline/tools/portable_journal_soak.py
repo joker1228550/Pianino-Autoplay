@@ -149,9 +149,17 @@ class JournalSoak(Soak):
         self.wait(lambda: not self.ui.is_window(hwnd) and self.ui.enabled(self.hwnd), "diagnostics close returns same owner")
         self.panel = None
         self.call(phase + "-return", "bind", pid=self.process.pid, hwnd=int(self.hwnd))
-        self.snapshot(phase + "-controls-returned", lambda nodes: nodes.get("controls.cancel", {}).get("enabled") is True)
-        self.call(phase + "-cancel", "invoke", id="controls.cancel")
-        self.wait(lambda: self.metric(120) == 0, "controls Cancel returns Studio")
+        # K01 returns the exact search editor after a native settings visit.
+        # Cancel now returns to assignments; CloseSearch leaves the editor.
+        # A retained pre-K01 Portable has no CloseSearch provider at all.
+        current = self.product == self.controller
+        returned = self.snapshot(phase + "-controls-returned", lambda nodes:
+            nodes.get("controls.find", {}).get("value") == "диагностика отчёт"
+            and nodes.get("controls.search.close" if current or "controls.search.close" in nodes else "controls.cancel", {}).get("enabled") is True)
+        ids = {node["automation_id"] for node in returned["nodes"]}
+        close = "controls.search.close" if current or "controls.search.close" in ids else "controls.cancel"
+        self.call(phase + "-close-search", "invoke", id=close)
+        self.wait(lambda: self.metric(120) == 0, "explicit search close returns Studio")
         self.snapshot(phase + "-studio-returned", lambda nodes: nodes.get("workspace.controls", {}).get("enabled") is True)
         self.ui.foreground(self.hwnd)
 

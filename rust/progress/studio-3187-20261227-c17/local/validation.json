@@ -1,0 +1,279 @@
+{
+  "schema": "pianino.c17.combined-local-validation.v1",
+  "date": "2026-12-27",
+  "source_commit": "cb93f295ddf4c70dab0fddfba3b5410c927c7789",
+  "source_tree": "1bf8dc1c2c14a5105f74554a3186675ba7236bc5",
+  "published_parent": "b9b9d5af1e6e646b01d9a6a517d78773d782658f",
+  "rust_version": "1.88.0",
+  "offline": true,
+  "linux_workspace": {
+    "groups": 54,
+    "passed": 3513,
+    "failed": 0,
+    "ignored": 86,
+    "exit_code": 0
+  },
+  "linux_strict_all_targets_clippy": {
+    "exit_code": 0
+  },
+  "msvc_strict_all_targets_clippy": {
+    "target": "x86_64-pc-windows-msvc",
+    "exit_code": 0,
+    "native_execution": false
+  },
+  "format": {
+    "exit_code": 0
+  },
+  "python_controls": {
+    "clear_readback": 8,
+    "native_inventory": 5,
+    "playlist_readback": 24,
+    "isolated_lifecycle_runner": 5,
+    "total": 42,
+    "failed": 0
+  },
+  "native_registered_cases": 141,
+  "new_native_cases": 38,
+  "native_execution": false,
+  "physical_audio": false,
+  "physical_game": false,
+  "t18_acceptance": false,
+  "t24_acceptance": false,
+  "t34_acceptance": false,
+  "full_tz_acceptance": false,
+  "commands": [
+    "cargo test --frozen --offline --workspace",
+    "cargo fmt --all --check",
+    "cargo clippy --frozen --offline --workspace --all-targets -- -D warnings",
+    "cargo clippy --frozen --offline --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+    "python -B -m unittest discover -s rust/baseline/tools -p test_clear_document_receipt.py -v",
+    "python -B rust/baseline/tools/test_c6_native_lifetimes.py",
+    "python -B -m unittest discover -s rust/baseline/tools -p test_playlist_accessibility*.py",
+    "python -B -m unittest discover -s .github/scripts -p test_recognition_lifecycle.py"
+  ],
+  "changed_source_files": [
+    {
+      "file": ".github/workflows/pianino-c9.yml",
+      "bytes": 63511,
+      "sha256": "0cfccbfb9ed161e48f50e0357038f8a7fab0a7ac02e98f0f06c5079a94005cce"
+    },
+    {
+      "file": "rust/baseline/tools/c6_native_lifetimes.py",
+      "bytes": 29931,
+      "sha256": "f597faf58dc0d5c1cdcd42d1f7221e08e249e07035c9c47f657ba983c9abad56"
+    },
+    {
+      "file": "rust/baseline/tools/clear_document_receipt.py",
+      "bytes": 17414,
+      "sha256": "056eadf2a9ed53b15d77c4fbbbf12dd31fdd6a6398bf11f5509ad9659604fbb3"
+    },
+    {
+      "file": "rust/baseline/tools/clear_document_window.py",
+      "bytes": 4840,
+      "sha256": "40e44f0a457a51680eca2991d1c98a0b1d72f8890830aef227f617de47d871d3"
+    },
+    {
+      "file": "rust/baseline/tools/test_c6_native_lifetimes.py",
+      "bytes": 7652,
+      "sha256": "8e9264e0aa59f905437e9eddbe60a12acb67f6c3f39cb9f215b921e9a08d41a9"
+    },
+    {
+      "file": "rust/baseline/tools/test_clear_document_receipt.py",
+      "bytes": 6941,
+      "sha256": "aa9dbeeec2b4d6f5358f3a70bfb0219e53f1ee7602b6831f4704ac91c7f244c7"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/workspace.rs",
+      "bytes": 36538,
+      "sha256": "8d26092319452add530e141c254c9b56606bf125227a01518ca93cfe46333f30"
+    },
+    {
+      "file": "rust/crates/neon/src/diagnostics_faults.rs",
+      "bytes": 41445,
+      "sha256": "e01ed1fa5bf0efc9e036494bb30f43d490260ad0bdc1e92665b201fd5d532809"
+    },
+    {
+      "file": "rust/crates/neon/src/main.rs",
+      "bytes": 6233,
+      "sha256": "65a6b07b33d2e807cec6176377aabf37ac0342ecd28871a435d569ba73dfd0ee"
+    },
+    {
+      "file": "rust/crates/neon/src/queue_work.rs",
+      "bytes": 9987,
+      "sha256": "ff8ab7109070314102ae97756f081ecf6affb6a1fb52192598b378e04d6b6f2c"
+    },
+    {
+      "file": "rust/crates/neon/src/queue_work/tests.rs",
+      "bytes": 10191,
+      "sha256": "979ddd82f1ace29c307f0fe07f10039f18edb7b158e976fa3234de5a4ae0a19f"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "bytes": 100962,
+      "sha256": "92500f7fd82b2e72db0b6fd1ebd7b7edf233036e21415c711008fb798e466489"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "bytes": 98290,
+      "sha256": "4852e2b2a87e900d628aeed1df12099b860d9998b853f5565e04f55c2f16fba0"
+    },
+    {
+      "file": "rust/crates/neon/src/win/assist_settings.rs",
+      "bytes": 38921,
+      "sha256": "0b2f29a11201bce182a7c9dc99e3ca40c7c20f10292b7af114a1f80cf893a979"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "bytes": 40385,
+      "sha256": "9b65f8c5fe1cbcc15f72042f92f198e9a6820665ce871c359d2635d3fd4ee9b4"
+    },
+    {
+      "file": "rust/crates/neon/src/win/keyboard_timing_settings.rs",
+      "bytes": 26803,
+      "sha256": "d0691f2d841cea06c39c56627866a8685aabbb349139714d32f107a2be7eebe4"
+    },
+    {
+      "file": "rust/crates/neon/src/win/lesson.rs",
+      "bytes": 14760,
+      "sha256": "4d639fc8d0fafdcd52110899adcf8b075979091d1452253ec3b3017d1af7b516"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music.rs",
+      "bytes": 45360,
+      "sha256": "a6b6b1704800bcff41d07074568f3f24443a604f3bc650f587d3049b02b3201e"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist.rs",
+      "bytes": 55608,
+      "sha256": "561398badb5d71c2f547067ed346d5a9549fdb8a45bd04ae5d524854211bb1ba"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist/native_tests.rs",
+      "bytes": 9534,
+      "sha256": "591f6672d1bdc2d82659968e081ade5f86c7b3f00c0cef903c3579e36aea1592"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist/ownership.rs",
+      "bytes": 7400,
+      "sha256": "8aa0b24348daf30168cae8f6d9668cae76f912a75600ce27c92fbb8de11b3494"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist/ownership_tests.rs",
+      "bytes": 9321,
+      "sha256": "95b471ed49646a6cf269462946b6681ce3128728ba083d48ab709030b18b4f79"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist/reader.rs",
+      "bytes": 5294,
+      "sha256": "f07578e8106e8899ff3cfa67e5aa48c0d95b8ff22a9948c0bb6ec045cea8ff7b"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist/reader/tests.rs",
+      "bytes": 13549,
+      "sha256": "8ee992bc071059e147999e691218aea2176cc9f2f80feab18ca77a2f05e9976f"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist/tests.rs",
+      "bytes": 27646,
+      "sha256": "935322ebc052ed5ab6bf8bb2bbea3752c9004c18cee135707fd351ba5a96d29e"
+    },
+    {
+      "file": "rust/crates/neon/src/win/preparation_settings.rs",
+      "bytes": 24133,
+      "sha256": "908e51353028dbce8003f7539809a753a0f4147fffab4b9daa9ee8c8d67f6fb2"
+    },
+    {
+      "file": "rust/crates/neon/src/win/settings_lifetime.rs",
+      "bytes": 10294,
+      "sha256": "c921f84a379e928a94bf73db7fc43a632b211fde087c5621f6ed564eda4fb1c8"
+    },
+    {
+      "file": "rust/crates/neon/src/win/settings_lifetime_regression.rs",
+      "bytes": 7730,
+      "sha256": "01c98750186f248f5fc2564616a8455fe5d7763293c8b4b1b8d19271ca77e00e"
+    },
+    {
+      "file": "rust/crates/neon/src/win/sound.rs",
+      "bytes": 57571,
+      "sha256": "80b305df9859271b30d7ddcde87428fe266b8919e81d94a6d3ecea67db933269"
+    },
+    {
+      "file": "rust/crates/neon/src/win/sound/lifetime_tests.rs",
+      "bytes": 11347,
+      "sha256": "4bab282977a931ff1a20e3fea5cb6de85eeb3078952c56dd4ef87c4b2b92b858"
+    },
+    {
+      "file": "rust/crates/neon/src/win/sound/output.rs",
+      "bytes": 5316,
+      "sha256": "165cdb2fef92868cbd319d64131ccdb300134059af45e041a602a6fe373cae6e"
+    },
+    {
+      "file": "rust/crates/neon/src/win/sound/output_tests.rs",
+      "bytes": 12610,
+      "sha256": "fd9d4bf8a8dc94953b0127e6c560b8be9cf2aa08757dfcfa96c09eb7159f2e13"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source.rs",
+      "bytes": 33470,
+      "sha256": "626f76780f59d3f690d4a4ef8ed810e4b13cfdcde53e4d2d69e5912f8dcbb425"
+    },
+    {
+      "file": "rust/crates/neon/src/win/workspace.rs",
+      "bytes": 33992,
+      "sha256": "ae456444fc11e400b28c16957f24a9201c250da3d1ecda754041152e32ab418e"
+    },
+    {
+      "file": "rust/crates/neon/src/win/workspace/clear.rs",
+      "bytes": 7389,
+      "sha256": "899203f7ac6c6d9edaead9a990a60f6c2112e4aaf284f3376a651cf1dc06952a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/workspace/clear/tests.rs",
+      "bytes": 9180,
+      "sha256": "395b3e24a1320222671c188c23c78aaf08529865474655db0d6eff641effbf26"
+    },
+    {
+      "file": "rust/crates/neon/src/win/workspace/learning.rs",
+      "bytes": 29490,
+      "sha256": "9da3def530fc3f9de030dd796668f0809bba107b852a62e2248f802e29e77a19"
+    },
+    {
+      "file": "rust/crates/preview/src/lib.rs",
+      "bytes": 24844,
+      "sha256": "f972aa88775d903b2bdaafae7744ae8aafd65eaedd8a69215c6c1660a32ea57a"
+    },
+    {
+      "file": "rust/crates/preview/src/queue_timing.rs",
+      "bytes": 12976,
+      "sha256": "c119f4e19af0fc85a1922eb908402fb46de543812cd8924684d37cf070c64664"
+    }
+  ],
+  "logs_archive": "validation-logs.zip",
+  "logs": [
+    {
+      "file": "linux-workspace.log",
+      "bytes": 391965,
+      "sha256": "81a51988103228592b9368d1f196331bb74765909ac37a7e7540840bb2da7ab6"
+    },
+    {
+      "file": "linux-clippy.log",
+      "bytes": 13935,
+      "sha256": "316729a9bd6e8e2542fed3a5ccd17a90fca0da8dbbbe5d87ddee802be8e9804b"
+    },
+    {
+      "file": "msvc-clippy.log",
+      "bytes": 13522,
+      "sha256": "c08401238b20e53105047a7ee1992999a79547cbb1f29b6b004f5fa706eb8031"
+    },
+    {
+      "file": "format.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "python-controls.log",
+      "bytes": 1855,
+      "sha256": "64ad33102e1a154a56ff61448aacd83dcd82568d523ec04a91d3b4c8d9934592"
+    }
+  ]
+}

@@ -761,6 +761,9 @@ enum Request {
     Drop(Handle),
 }
 pub(super) fn ready_to_change(app: &App) -> Result<(), String> {
+    if workspace::clear::opened(app) {
+        return Err("Завершите подтверждение очистки открытой партии.".into());
+    }
     if app.preferences.is_some()
         || !source::available(app)
         || app.book.open
@@ -859,10 +862,15 @@ fn install_with_title(
     app.hud_error = None;
     take.activate(app);
     refresh_view(hwnd, app, true);
+    let message = if app.book.is_home() {
+        "Открытая партия очищена. Файлы библиотеки сохранены.".into()
+    } else {
+        format!("Загружена композиция · {}", app.title)
+    };
     let event = pianino_neon::notifications::Event::new(
         pianino_neon::notifications::Category::LoadSelection,
         "Студия",
-        format!("Загружена композиция · {}", app.title),
+        message,
     );
     notice_bridge::emit(hwnd, app, event);
 }

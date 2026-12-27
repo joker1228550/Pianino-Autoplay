@@ -1,0 +1,71 @@
+{
+  "schema": "pianino.c17.catalog-route-local-validation.v1",
+  "date": "2026-12-27",
+  "base_commit": "440d1e291287e31627e71f1164fd66e065ac23e9",
+  "rust_version": "1.88.0",
+  "offline": true,
+  "format_passed": true,
+  "windows_strict_workspace_all_targets_clippy": true,
+  "catalog_binding_controls": 13,
+  "native_inventory_controls": 5,
+  "failed": 0,
+  "native_registered_cases": 132,
+  "new_native_case": "win::music::route_tests::catalog_producers_create_collections_through_current_library_routes",
+  "windows_native_execution": false,
+  "full_catalog_route_reexecution": false,
+  "physical_input": false,
+  "physical_audio": false,
+  "full_tz_acceptance": false,
+  "changed_sources": [
+    {
+      "file": "rust/baseline/tools/c6_native_lifetimes.py",
+      "sha256": "3d7312c1f0ab8d9f4ec4b73f21135a0520d4932bc9811d2394ba2a8edd78ea7e"
+    },
+    {
+      "file": "rust/baseline/tools/catalog_download_window.ps1",
+      "sha256": "a782b4da15a7eec1db9f8a8adf3b8d7f266b38b8ddd1f7e0cc4fb5a0a576011d"
+    },
+    {
+      "file": "rust/baseline/tools/catalog_material_window.ps1",
+      "sha256": "cc6191f3fae00fb2221b21ba95f9c8ce491573bcf7c2151fdeccbe4434114d43"
+    },
+    {
+      "file": "rust/baseline/tools/catalog_virtual_download_window.ps1",
+      "sha256": "0ebb467ef59a8ea57aea0baa80144290b95c2d1481006e7000b639453aa1d233"
+    },
+    {
+      "file": "rust/baseline/tools/catalog_virtual_window.ps1",
+      "sha256": "3f744dfe98ebfc38d6b4e2103081459c4f4cb2f12513aeacf8f0b270e2ca5ca8"
+    },
+    {
+      "file": "rust/baseline/tools/test_c6_native_lifetimes.py",
+      "sha256": "8a1d25f58c9a2f4558b843ff1e6f86856d23de2f145532765e2342593b0b1613"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music.rs",
+      "sha256": "2046161a22337de3aea2796b04c76ac3f3d0d75258ebf65df1bf8a53342366c9"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music/route_tests.rs",
+      "sha256": "bd8498aca56abe99ddcd89d96ca55307b0693891e78019803df2d85da2ee6b62"
+    }
+  ],
+  "logs": [
+    {
+      "file": "catalog-binding-controls.txt",
+      "sha256": "00367a926433a2c91f1dc22d9ecbcf19a6a1cd1ccd3c10035282eb9b1b6e6b31"
+    },
+    {
+      "file": "format.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "native-inventory-controls.txt",
+      "sha256": "a2e97b7515932007aa3d038fcfa41fdd107cb2467ff84d182512ff3c7e24f045"
+    },
+    {
+      "file": "windows-clippy.txt",
+      "sha256": "569b689154ef3088cea535479cbdbd8713e4f3284881eda6eb1788b27299ab25"
+    }
+  ]
+}

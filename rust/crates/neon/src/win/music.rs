@@ -34,6 +34,8 @@ pub(crate) mod resume;
 pub(crate) mod rows;
 pub use audit::Audit;
 pub use resume::{Pane, ResumeAction};
+#[cfg(test)]
+mod route_tests;
 mod sets;
 mod storage;
 pub(crate) mod transfer;
@@ -140,7 +142,7 @@ impl Panel {
         }
     }
     pub fn busy(&self) -> bool {
-        self.scan.is_some()
+        self.scan.is_some() || self.deck.closing()
     }
     pub fn progress(&self) -> Option<(usize, usize)> {
         self.scan.as_ref().map(Scan::progress)
@@ -225,9 +227,9 @@ impl Panel {
 }
 
 pub(super) fn accessibility_snapshot(app: &App) -> bool {
-    app.music
-        .as_ref()
-        .is_some_and(|p| p.context.is_none() && p.view.snapshot_current(&p.lib))
+    app.music.as_ref().is_some_and(|p| {
+        !p.deck.closing() && p.context.is_none() && p.view.snapshot_current(&p.lib)
+    })
 }
 
 /// UI Automation shares the actual command path, including the two explicit
@@ -236,7 +238,8 @@ pub(super) fn accessibility_action(hwnd: Handle, app: &mut App, action: Action) 
     let Some(p) = app.music.as_ref() else {
         return;
     };
-    if !p.view.snapshot_current(&p.lib)
+    if p.deck.closing()
+        || !p.view.snapshot_current(&p.lib)
         || p.context.is_some()
         || p.writer.is_some()
         || p.resume.is_some()
@@ -260,7 +263,8 @@ pub(super) fn accessibility_select(app: &mut App, id: Id, operation: u8) -> bool
     let Some(p) = app.music.as_mut() else {
         return false;
     };
-    if !p.view.snapshot_current(&p.lib)
+    if p.deck.closing()
+        || !p.view.snapshot_current(&p.lib)
         || p.context.is_some()
         || p.writer.is_some()
         || p.name.is_some()
@@ -303,7 +307,8 @@ pub(super) fn accessibility_value(app: &mut App, value: &str) -> bool {
     let Some(p) = app.music.as_mut() else {
         return false;
     };
-    if !p.view.snapshot_current(&p.lib)
+    if p.deck.closing()
+        || !p.view.snapshot_current(&p.lib)
         || p.context.is_some()
         || p.writer.is_some()
         || p.card.is_some()
@@ -326,15 +331,21 @@ pub(super) fn accessibility_value(app: &mut App, value: &str) -> bool {
 }
 
 pub(super) fn accessibility_set_stamp(app: &App, action: SetAction) -> Option<String> {
-    app.music.as_ref()?.set_stamp(action)
+    app.music
+        .as_ref()
+        .filter(|p| !p.deck.closing())?
+        .set_stamp(action)
 }
 
 pub(super) fn accessibility_set_enabled(app: &App, action: SetAction) -> bool {
-    app.music.as_ref().is_some_and(|p| p.set_enabled(action))
+    app.music
+        .as_ref()
+        .is_some_and(|p| !p.deck.closing() && p.set_enabled(action))
 }
 
 pub(super) fn accessibility_set_action(hwnd: Handle, app: &mut App, action: SetAction) {
     if let Some(p) = &mut app.music
+        && !p.deck.closing()
         && let Err(error) = p.set_action(action)
     {
         p.notice(error, true);
@@ -343,7 +354,12 @@ pub(super) fn accessibility_set_action(hwnd: Handle, app: &mut App, action: SetA
 }
 
 pub(super) fn accessibility_set_focus(app: &mut App, action: SetAction) {
-    if let Some(picker) = app.music.as_mut().and_then(|p| p.picker.as_mut()) {
+    if let Some(picker) = app
+        .music
+        .as_mut()
+        .filter(|p| !p.deck.closing())
+        .and_then(|p| p.picker.as_mut())
+    {
         // UIA may SetFocus immediately before Invoke. Focus is not
         // selection: changing the destination here would retire the very
         // provider the client is about to invoke, and change delete scope.
@@ -358,7 +374,7 @@ pub(super) fn accessibility_set_name(app: &mut App, value: &str) -> bool {
     let Some(p) = app
         .music
         .as_mut()
-        .filter(|p| p.set_enabled(SetAction::Name))
+        .filter(|p| !p.deck.closing() && p.set_enabled(SetAction::Name))
     else {
         return false;
     };
@@ -662,7 +678,13 @@ pub(super) fn close(hwnd: Handle, app: &mut App) {
     }
     covers::stop(hwnd);
     stop_timer(hwnd);
-    playlist::shutdown_library(hwnd, app);
+    if !playlist::request_library_close(hwnd, app) {
+        if let Some(panel) = &mut app.music {
+            panel.notice("Завершаем прослушивание и чтение очереди…", false);
+        }
+        invalidate(hwnd);
+        return;
+    }
     app.music = None;
     app.focus = None;
     app.hover = None;
@@ -783,7 +805,7 @@ pub(super) fn finish_loaded(
     }
     // The load owns this one-shot navigation intent for both library views.
     // Opening preparation still leaves the actual performance unstarted.
-    if performance {
+    if performance && !playlist::defer_performance_close(app, (s.id, digest)) {
         if app.music_link != Some((s.id, digest)) || !game::entry_available(app) {
             app.quick_music
                 .notice("Партия не готова к игровому исполнению.", true);
@@ -796,6 +818,9 @@ pub(super) fn finish_loaded(
 
 fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
     let p = app.music.as_mut().unwrap();
+    if p.deck.closing() {
+        return Err("Дождитесь завершения закрытия библиотеки.".into());
+    }
     let confirmed = p.confirm.take();
     p.notice("", false);
     p.surrogate = None;
@@ -1211,6 +1236,13 @@ pub(super) fn route(
     wp: usize,
     lp: isize,
 ) -> bool {
+    if app.music.as_ref().is_some_and(|panel| panel.deck.closing()) {
+        if msg == 0x233 {
+            let _ = document::music_drop(wp);
+            return true;
+        }
+        return matches!(msg, 0x100..=0x109 | 0x200..=0x20e | ime::CHARACTER);
+    }
     if playlist::background_route(hwnd, app, msg, wp, lp) {
         return true;
     }

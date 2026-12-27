@@ -2,15 +2,19 @@
 //! A stale scan cannot commit a transport request after stop, switch or close.
 #[cfg(windows)]
 use super::music;
+use super::ownership::{FailureKind, Failures};
 use super::{Bank, HashMap, Lane, PathBuf, Task};
 use crate::notes::{loading, writing::Input};
-use pianino_preview::{Tone, queue_timing};
+use pianino_preview::{QueueTimingError, Tone, queue_timing_typed};
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
 pub(super) struct Track {
     pub id: u64,
+    pub digest: [u8; 32],
+    pub bank: Arc<Bank>,
+    pub tone: Tone,
     pub speed: u8,
     pub frames: u64,
     pub length: u64,
@@ -21,6 +25,7 @@ pub(super) struct Sources {
     bank: Arc<Bank>,
     tone: Tone,
     files: HashMap<u64, (PathBuf, [u8; 32], u8)>,
+    failures: Option<(u64, Failures)>,
 }
 impl Sources {
     #[cfg(windows)]
@@ -35,7 +40,21 @@ impl Sources {
                 Some((item.id, (s.path.clone(), item.digest, item.speed)))
             })
             .collect();
-        Self { bank, tone, files }
+        Self {
+            bank,
+            tone,
+            files,
+            failures: None,
+        }
+    }
+    pub(super) fn tracked(mut self, generation: u64, failures: Failures) -> Self {
+        self.failures = Some((generation, failures));
+        self
+    }
+    fn failure(&self, kind: FailureKind, message: String) {
+        if let Some((generation, failures)) = &self.failures {
+            failures.record(*generation, kind, message);
+        }
     }
     fn read(&self, id: u64, cancel: &AtomicBool) -> Option<Track> {
         if cancel.load(Ordering::Acquire) {
@@ -44,21 +63,54 @@ impl Sources {
         let (path, hash, speed) = self.files.get(&id)?;
         // Stop must reach the chunked file reader before this persistent
         // lane can admit the user's next requested composition.
-        let loaded = loading::read(path, true, cancel).ok()?;
+        let loaded = match loading::read_typed(path, true, cancel) {
+            Ok(loaded) => loaded,
+            Err(loading::OperationError::Cancelled) => return None,
+            Err(loading::OperationError::Fault(error)) => {
+                self.failure(FailureKind::Read, error);
+                return None;
+            }
+        };
         let (input, digest) = (loaded.input, loaded.digest);
-        if cancel.load(Ordering::Acquire) || digest != *hash {
+        if digest != *hash {
+            self.failure(
+                FailureKind::Verification,
+                "Запись очереди изменилась после выбора источника.".into(),
+            );
+            return None;
+        }
+        if cancel.load(Ordering::Acquire) {
             return None;
         }
         let song = match input {
             Input::Score(book) => book.project.song().clone(),
-            Input::Draft(mut editor) => editor.check()?.song().clone(),
+            Input::Draft(mut editor) => match editor.check() {
+                Some(project) => project.song().clone(),
+                None => {
+                    self.failure(
+                        FailureKind::Read,
+                        "Текст выбранной записи очереди не удалось прочитать.".into(),
+                    );
+                    return None;
+                }
+            },
         };
-        let timing = queue_timing(&song, &self.bank, *speed, self.tone, cancel).ok()?;
+        let timing = match queue_timing_typed(&song, &self.bank, *speed, self.tone, cancel) {
+            Ok(timing) => timing,
+            Err(QueueTimingError::Cancelled) => return None,
+            Err(QueueTimingError::Fault(error)) => {
+                self.failure(FailureKind::Preparation, error.into());
+                return None;
+            }
+        };
         if cancel.load(Ordering::Acquire) {
             return None;
         }
         Some(Track {
             id,
+            digest,
+            bank: self.bank.clone(),
+            tone: self.tone,
             speed: *speed,
             frames: timing.source_frames,
             length: timing.playback_frames,

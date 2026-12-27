@@ -216,6 +216,22 @@ impl Layout {
         if !self.workspace {
             return Vec::new();
         }
+        if let Some(serial) = workspace::clear::serial(app) {
+            let panel = self.clear_document_rect();
+            let width = (panel.width - 60) / 2;
+            return vec![
+                (
+                    Action::ClearCancel(serial),
+                    Rect::new(panel.x + 20, panel.y + panel.height - 52, width, 34),
+                    "Отменить".into(),
+                ),
+                (
+                    Action::ClearConfirm(serial),
+                    Rect::new(panel.x + 40 + width, panel.y + panel.height - 52, width, 34),
+                    "Очистить партию".into(),
+                ),
+            ];
+        }
         let mut out = self.workspace_header_actions();
         let compact = self.compact_workspace();
         let collapsed = self.compact_navigation();
@@ -333,6 +349,7 @@ impl Layout {
                             (Action::Notes, "Редактор"),
                             (Action::Versions, "Версии"),
                             (Action::New, "Новая партия"),
+                            (Action::Clear, "Очистить открытую партию…"),
                         ]
                     } else {
                         vec![
@@ -340,17 +357,14 @@ impl Layout {
                             (Action::Library, "Вся библиотека"),
                             (Action::Versions, "Версии композиции"),
                             (Action::New, "Новая партия"),
+                            (Action::Clear, "Очистить открытую партию…"),
                         ]
                     };
+                    let menu_top = (top + 45).min(self.h - 36 * entries.len() as i32 - 12);
                     for (i, (a, label)) in entries.into_iter().enumerate() {
                         out.push((
                             a,
-                            Rect::new(
-                                right - 240,
-                                (top + 45).min(self.h - 36 * 7 - 12) + i as i32 * 36,
-                                240,
-                                34,
-                            ),
+                            Rect::new(right - 240, menu_top + i as i32 * 36, 240, 34),
                             label.into(),
                         ));
                     }
@@ -410,10 +424,31 @@ impl Layout {
     }
     pub(crate) fn workspace_hit(&self, app: &App, x: i32, y: i32) -> Option<Action> {
         let (x, y) = self.logical_point(x, y);
-        self.workspace_actions(app)
+        let actions = self.workspace_actions(app);
+        // The menu is painted last, also over score-part and fragment rows
+        // that are appended later to the ordinary action inventory.
+        if app.workspace.more
+            && workspace::primary(app)
+            && let Some((action, _, _)) = actions
+                .iter()
+                .find(|(_, r, _)| r.height == 34 && r.contains(x, y))
+        {
+            return Some(*action);
+        }
+        actions
             .into_iter()
             .find(|(_, r, _)| r.contains(x, y))
             .map(|v| v.0)
+    }
+    pub(crate) fn clear_document_rect(&self) -> Rect {
+        let width = (self.w - 64).clamp(260, 600);
+        let height = 224;
+        Rect::new(
+            (self.w - width) / 2,
+            ((self.h - height) / 2).max(68),
+            width,
+            height,
+        )
     }
     pub(crate) fn accessible_workspace(
         &self,
@@ -730,13 +765,67 @@ impl Canvas<'_> {
         }
     }
     pub(super) fn workspace_popovers(&mut self, app: &App) {
+        if workspace::clear::opened(app) {
+            let r = self.layout.clear_document_rect();
+            self.panel(r.x, r.y, r.width, r.height, CYAN);
+            self.label(
+                (r.x + 20, r.y + 30, r.width - 40),
+                "Очистить открытую партию?",
+                19,
+                600,
+                WHITE,
+                0,
+            );
+            self.label(
+                (r.x + 20, r.y + 62, r.width - 40),
+                &app.title,
+                15,
+                500,
+                CYAN,
+                0,
+            );
+            self.label(
+                (r.x + 20, r.y + 94, r.width - 40),
+                "Файлы библиотеки сохранятся.",
+                14,
+                400,
+                MUTED,
+                0,
+            );
+            let detail = if app.book.dirty() {
+                "Несохранённые правки останутся в восстановимой версии."
+            } else {
+                "Текущая композиция закроется. Звук не запускается."
+            };
+            self.label(
+                (r.x + 20, r.y + 119, r.width - 40),
+                detail,
+                13,
+                400,
+                MUTED,
+                0,
+            );
+            if let Some(reason) = &app.hud_error {
+                self.label(
+                    (r.x + 20, r.y + 145, r.width - 40),
+                    reason,
+                    12,
+                    400,
+                    MUTED,
+                    0,
+                );
+            }
+            for (a, rect, name) in self.layout.workspace_actions(app) {
+                self.workspace_button(app, a, rect, &name);
+            }
+            return;
+        }
         if app.workspace.more && workspace::primary(app) {
-            let top = self.layout.workspace_score_top(app) + 40;
             let items = self
                 .layout
                 .workspace_actions(app)
                 .into_iter()
-                .filter(|(_, r, _)| r.y > top && r.height == 34)
+                .filter(|(_, r, _)| r.height == 34)
                 .collect::<Vec<_>>();
             if let (Some((_, first, _)), Some((_, last, _))) = (items.first(), items.last()) {
                 self.panel(

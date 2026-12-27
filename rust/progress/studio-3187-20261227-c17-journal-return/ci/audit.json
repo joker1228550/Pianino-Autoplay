@@ -1,0 +1,294 @@
+{
+  "schema": "pianino.c17.journal-return-c16-audit.v1",
+  "workflow_run": 52069916716,
+  "native_job": 161003343242,
+  "artifact_id": 17960163894,
+  "artifact_bytes": 102559267,
+  "artifact_sha256": "6db1e333464a656bf614a1d1d657ff4d5823b0ddb69b669d5241a87e100b8616",
+  "observations": [
+    {
+      "route": "journal-smoke",
+      "passed": false,
+      "failure": "AssertionError: timeout: controls Cancel returns Studio",
+      "pid": 4008,
+      "hwnd": 393284,
+      "clean_exits": 0,
+      "resource_samples": 0,
+      "last_command": {
+        "ordinal": 16,
+        "label": "begin-cancel",
+        "request": {
+          "op": "invoke",
+          "id": "controls.cancel",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 46,
+        "response_sha256": "429b9dce6cfc773a8b7fa349cb19b99ceccff410995a1ac1366c3053c5c8c3f8"
+      },
+      "returned_search": [
+        {
+          "automation_id": "controls.find",
+          "name": "Поиск команд и настроек",
+          "control_type": 50004,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4008,
+          "bounds_empty": false,
+          "bounds": [
+            508,
+            124,
+            354,
+            34
+          ],
+          "runtime_id": [
+            42,
+            393284,
+            4,
+            74
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10002
+          ],
+          "value": "диагностика отчёт",
+          "value_readonly": false
+        },
+        {
+          "automation_id": "controls.cancel",
+          "name": "Отмена",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4008,
+          "bounds_empty": false,
+          "bounds": [
+            487,
+            508,
+            153,
+            40
+          ],
+          "runtime_id": [
+            42,
+            393284,
+            4,
+            66
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "controls.search.close",
+          "name": "Закрыть поиск",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 4008,
+          "bounds_empty": false,
+          "bounds": [
+            686,
+            508,
+            190,
+            40
+          ],
+          "runtime_id": [
+            42,
+            393284,
+            4,
+            76
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        }
+      ],
+      "begin_workload_finished": false,
+      "resource_growth_established": false
+    },
+    {
+      "route": "journal-handles",
+      "passed": false,
+      "failure": "AssertionError: timeout: controls Cancel returns Studio",
+      "pid": 5144,
+      "hwnd": 458992,
+      "clean_exits": 0,
+      "resource_samples": 0,
+      "last_command": {
+        "ordinal": 16,
+        "label": "begin-cancel",
+        "request": {
+          "op": "invoke",
+          "id": "controls.cancel",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 46,
+        "response_sha256": "7139487416ecef8018cb6c3bd0d7003d4eebd76cec179dd388aa435842ca56cd"
+      },
+      "returned_search": [
+        {
+          "automation_id": "controls.find",
+          "name": "Поиск команд и настроек",
+          "control_type": 50004,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 5144,
+          "bounds_empty": false,
+          "bounds": [
+            508,
+            124,
+            354,
+            34
+          ],
+          "runtime_id": [
+            42,
+            458992,
+            4,
+            74
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10002
+          ],
+          "value": "диагностика отчёт",
+          "value_readonly": false
+        },
+        {
+          "automation_id": "controls.cancel",
+          "name": "Отмена",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 5144,
+          "bounds_empty": false,
+          "bounds": [
+            487,
+            508,
+            153,
+            40
+          ],
+          "runtime_id": [
+            42,
+            458992,
+            4,
+            66
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        },
+        {
+          "automation_id": "controls.search.close",
+          "name": "Закрыть поиск",
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "offscreen": false,
+          "control": true,
+          "content": true,
+          "process_id": 5144,
+          "bounds_empty": false,
+          "bounds": [
+            686,
+            508,
+            190,
+            40
+          ],
+          "runtime_id": [
+            42,
+            458992,
+            4,
+            76
+          ],
+          "framework": "Pianino.Win32",
+          "native_window_handle": 0,
+          "class_name": "Pianino.Semantic",
+          "help": "",
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ]
+        }
+      ],
+      "begin_workload_finished": false,
+      "resource_growth_established": false
+    }
+  ],
+  "retained": [
+    {
+      "archive_entry": "journal-smoke/result.json",
+      "bytes": 16334,
+      "sha256": "0d3c0d07ac07c937e333560712410fc40ca6f4457ba4a880ecd8e50371e88a4b",
+      "retained_file": "journal-smoke/result.json.gz",
+      "retained_sha256": "286ae62680cde48feb93554259cadad4c8902daa3ca618bb72b9885bf17b41ca"
+    },
+    {
+      "archive_entry": "journal-smoke/accessibility-client-transcript.jsonl",
+      "bytes": 57250,
+      "sha256": "20f411a29bce55208b69a67c2cfd2276d52c5c913154c814cdc5c1e437b6dfe8",
+      "retained_file": "journal-smoke/accessibility-client-transcript.jsonl.gz",
+      "retained_sha256": "8778636715af08154e3de3f4b196cbcc5a80eb173fc837562d7fa4251a90eef0"
+    },
+    {
+      "archive_entry": "journal-handles/workload-result.json",
+      "bytes": 16151,
+      "sha256": "35b5b0c0d68ed76bc011bf1d7656fe872a9ceb93cb9ea47b1d22c9f174dc297c",
+      "retained_file": "journal-handles/workload-result.json.gz",
+      "retained_sha256": "e6ae52504f2ee5e77e67c5036fb066b57b0ef310d934965b7b46e3058e9f883e"
+    },
+    {
+      "archive_entry": "journal-handles/accessibility-client-transcript.jsonl",
+      "bytes": 57275,
+      "sha256": "7ad443eaeb176e057eee4d3564fb1a2c32cfa989aa160e6d358afb3bc5de5f62",
+      "retained_file": "journal-handles/accessibility-client-transcript.jsonl.gz",
+      "retained_sha256": "f8ef10a3fdd255a6a974cd16103e35effb8003bb43eabc5d0baae5013d021134"
+    }
+  ],
+  "new_native_execution": false,
+  "full_tz_acceptance": false
+}
