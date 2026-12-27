@@ -18,6 +18,7 @@ mod channel;
 mod hello;
 #[cfg(any(windows, test))]
 pub(crate) mod owner;
+pub mod performance;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod protocol;
 #[cfg(windows)]
@@ -169,13 +170,16 @@ const fn piano_scan(code: u8) -> bool {
 #[cfg(windows)]
 pub fn dispatch_helper() -> Option<i32> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    if !args.iter().any(|arg| arg == runtime::FLAG) {
+    let performance = args.iter().any(|arg| arg == performance::FLAG);
+    if !performance && !args.iter().any(|arg| arg == runtime::FLAG) {
         return None;
     }
-    Some(if args.len() == 1 {
-        worker::run_stdio()
-    } else {
+    Some(if args.len() != 1 {
         2
+    } else if performance {
+        performance::run_stdio()
+    } else {
+        worker::run_stdio()
     })
 }
 

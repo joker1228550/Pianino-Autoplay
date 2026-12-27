@@ -226,6 +226,18 @@ impl Payload {
         &self.bytes
     }
 
+    /// The admitted physical mapping, including every unmapped pitch.
+    /// The helper transport binds this same value before explicit ARM.
+    pub fn mapping(&self) -> Layout {
+        self.prepared.layout
+    }
+
+    /// Transfer only the immutable admitted input. Consuming the local
+    /// preparation cannot create capture or an output lease in the parent.
+    pub fn into_bytes(self) -> Vec<u8> {
+        self.bytes
+    }
+
     pub fn summary(&self) -> Summary {
         self.summary
     }

@@ -1,0 +1,578 @@
+//! Observations from the private performance pipe cannot construct native
+//! capture, FinalReceipt, a live Session or a completed local ranking.
+use super::*;
+use crate::acapella::{game_performance::Closed, scheduler::TimingStats};
+use pianino_assist::{Level, Results, Score};
+use pianino_preview::practice::ReviewOutcome;
+use std::io::{Read, Write};
+
+const MAGIC: &[u8; 4] = b"G9F1";
+const HEADER: usize = 16;
+const MAX_BODY: usize = 2048;
+const MAX_TEXT: usize = 512;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Binding {
+    pub descriptor: Descriptor,
+    pub summary: Summary,
+}
+
+impl Binding {
+    pub fn new(descriptor: Descriptor, summary: Summary) -> Result<Self, Error> {
+        let n = summary.original_notes;
+        if summary.document == 0
+            || !(2..=pianino_midi::MAX_NOTES).contains(&n)
+            || summary.human_notes == 0
+            || summary.accompaniment_notes == 0
+            || summary.human_notes.checked_add(summary.accompaniment_notes) != Some(n)
+            || summary.expected_attacks == 0
+            || summary.expected_attacks > summary.human_notes
+            || !(2..=4 * pianino_midi::MAX_NOTES).contains(&summary.program_edges)
+            || !matches!(summary.speed, 50 | 70 | 85 | 100)
+        {
+            return Err(Error::Frame);
+        }
+        Ok(Self {
+            descriptor,
+            summary,
+        })
+    }
+
+    fn encode(&self, bytes: &mut Vec<u8>) {
+        let d = &self.descriptor;
+        bytes.extend(d.generation.id().to_le_bytes());
+        bytes.extend(d.target.window_id().to_le_bytes());
+        bytes.extend(d.target.process_id().to_le_bytes());
+        bytes.extend(d.target.thread_id().to_le_bytes());
+        bytes.extend(d.mapping.0);
+        bytes.extend(self.summary.digest);
+        bytes.extend(self.summary.source_digest);
+        bytes.extend(self.summary.document.to_le_bytes());
+        bytes.extend([self.summary.level as u8, self.summary.speed, 0, 0]);
+        for count in [
+            self.summary.original_notes,
+            self.summary.human_notes,
+            self.summary.accompaniment_notes,
+            self.summary.expected_attacks,
+            self.summary.program_edges,
+        ] {
+            bytes.extend((count as u32).to_le_bytes());
+        }
+    }
+
+    fn decode(r: &mut Reader<'_>) -> Result<Self, Error> {
+        let descriptor = Descriptor {
+            generation: LaunchGeneration::checked(r.long()?)?,
+            target: super::super::protocol::TargetIdentity::new(r.long()?, r.word()?, r.word()?)?,
+            mapping: Mapping::decode(&r.take::<256>()?)?,
+        };
+        let (digest, source_digest, document) = (r.take()?, r.take()?, r.long()?);
+        let [level, speed, a, b] = r.take()?;
+        if a != 0 || b != 0 {
+            return Err(Error::Frame);
+        }
+        Self::new(
+            descriptor,
+            Summary {
+                digest,
+                source_digest,
+                document,
+                level: *Level::ALL.get(usize::from(level)).ok_or(Error::Frame)?,
+                speed,
+                original_notes: r.count()?,
+                human_notes: r.count()?,
+                accompaniment_notes: r.count()?,
+                expected_attacks: r.count()?,
+                program_edges: r.count()?,
+            },
+        )
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Identity {
+    generation: u64,
+    document: u64,
+    digest: [u8; 32],
+}
+impl Identity {
+    fn new(binding: &Binding) -> Self {
+        Self {
+            generation: binding.descriptor.generation.id(),
+            document: binding.summary.document,
+            digest: binding.summary.digest,
+        }
+    }
+    fn encode(self, bytes: &mut Vec<u8>) {
+        bytes.extend(self.generation.to_le_bytes());
+        bytes.extend(self.document.to_le_bytes());
+        bytes.extend(self.digest);
+    }
+    fn decode(r: &mut Reader<'_>) -> Result<Self, Error> {
+        let result = Self {
+            generation: r.long()?,
+            document: r.long()?,
+            digest: r.take()?,
+        };
+        if result.generation == 0 || result.document == 0 {
+            return Err(Error::Identity);
+        }
+        Ok(result)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Cause {
+    Completed = 1,
+    Cancelled,
+    ParentExited,
+    Watchdog,
+    InputClosed,
+    OutputClosed,
+    Protocol,
+    Coordinator,
+}
+impl Cause {
+    fn decode(value: u8) -> Result<Self, Error> {
+        Ok(match value {
+            1 => Self::Completed,
+            2 => Self::Cancelled,
+            3 => Self::ParentExited,
+            4 => Self::Watchdog,
+            5 => Self::InputClosed,
+            6 => Self::OutputClosed,
+            7 => Self::Protocol,
+            8 => Self::Coordinator,
+            _ => return Err(Error::Frame),
+        })
+    }
+}
+
+/// Resolved musical score only. It does not carry raw physical input or
+/// claim that the game rendered/accepted an output event.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Progress {
+    identity: Identity,
+    sequence: u64,
+    score: Score,
+}
+impl Progress {
+    pub fn generation(self) -> u64 {
+        self.identity.generation
+    }
+    pub fn document(self) -> u64 {
+        self.identity.document
+    }
+    pub fn sequence(self) -> u64 {
+        self.sequence
+    }
+    pub fn score(self) -> Score {
+        self.score
+    }
+
+    pub(super) fn new(binding: &Binding, sequence: u64, score: Score) -> Result<Self, Error> {
+        let result = Self {
+            identity: Identity::new(binding),
+            sequence,
+            score,
+        };
+        result.check(binding)?;
+        Ok(result)
+    }
+    pub(super) fn check(&self, binding: &Binding) -> Result<(), Error> {
+        if self.identity != Identity::new(binding) || self.sequence == 0 {
+            return Err(Error::Identity);
+        }
+        valid_score(self.score, binding.summary.expected_attacks)
+    }
+    fn encode(self, bytes: &mut Vec<u8>) {
+        self.identity.encode(bytes);
+        bytes.extend(self.sequence.to_le_bytes());
+        score_bytes(self.score, bytes);
+    }
+    fn decode(r: &mut Reader<'_>) -> Result<Self, Error> {
+        Ok(Self {
+            identity: Identity::decode(r)?,
+            sequence: r.long()?,
+            score: read_score(r)?,
+        })
+    }
+}
+
+/// A terminal observation, distinct from native FinalReceipt. Detailed
+/// review export remains unavailable in G9F1; summary results may never be
+/// promoted to a complete PNREVIEW journal or a fixed-local score record.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Finished {
+    progress: Progress,
+    epoch: u64,
+    cause: Cause,
+    completed: bool,
+    remaining: u64,
+    lease_clean: bool,
+    storage_error: bool,
+    scheduler: TimingStats,
+    detail_captured: bool,
+    failure: Option<String>,
+    archive_error: Option<String>,
+}
+impl Finished {
+    pub fn progress(&self) -> Progress {
+        self.progress
+    }
+    pub fn epoch(&self) -> u64 {
+        self.epoch
+    }
+    pub fn cause(&self) -> Cause {
+        self.cause
+    }
+    pub fn outcome(&self) -> ReviewOutcome {
+        if self.completed {
+            ReviewOutcome::Completed
+        } else {
+            ReviewOutcome::Interrupted
+        }
+    }
+    pub fn possible_owned(&self) -> u64 {
+        self.remaining
+    }
+    pub fn program_clean(&self) -> bool {
+        self.remaining == 0
+    }
+    pub fn lease_clean(&self) -> bool {
+        self.lease_clean
+    }
+    pub fn storage_error(&self) -> bool {
+        self.storage_error
+    }
+    pub fn scheduler(&self) -> TimingStats {
+        self.scheduler
+    }
+    pub fn detail_captured(&self) -> bool {
+        self.detail_captured
+    }
+    pub fn detail_available(&self) -> bool {
+        false
+    }
+    pub fn failure(&self) -> Option<&str> {
+        self.failure.as_deref()
+    }
+    pub fn archive_error(&self) -> Option<&str> {
+        self.archive_error.as_deref()
+    }
+
+    pub(super) fn from_closed(
+        binding: &Binding,
+        sequence: u64,
+        cause: Cause,
+        closed: &Closed,
+    ) -> Result<Self, Error> {
+        if closed.take.context.document() != binding.summary.document
+            || closed.output.generation() != binding.descriptor.generation.id()
+        {
+            return Err(Error::Identity);
+        }
+        let error = closed
+            .failure
+            .clone()
+            .or_else(|| closed.take.error.as_ref().map(ToString::to_string));
+        let result = Self {
+            progress: Progress::new(binding, sequence, closed.take.session.score())?,
+            epoch: closed.output.token().epoch(),
+            cause,
+            completed: closed.take.outcome == ReviewOutcome::Completed,
+            remaining: closed.output.possible_owned(),
+            lease_clean: closed.output.lease_clean(),
+            storage_error: closed.output.storage_error().is_some(),
+            scheduler: closed.scheduler,
+            detail_captured: closed.take.snapshot.is_some(),
+            failure: error.as_deref().map(bounded_text).transpose()?,
+            archive_error: closed.take.archive_error.map(bounded_text).transpose()?,
+        };
+        result.check(binding)?;
+        Ok(result)
+    }
+    pub(super) fn check(&self, binding: &Binding) -> Result<(), Error> {
+        self.progress.check(binding)?;
+        let stats = self.scheduler;
+        let allowed = (0..64)
+            .filter(|&code| binding.descriptor.mapping.contains(code, None))
+            .fold(0u64, |mask, code| mask | (1u64 << code));
+        if self.epoch == 0
+            || stats.total != binding.summary.program_edges
+            || stats.processed > stats.total
+            || stats.delivered > stats.total
+            || stats.skipped != 0
+            || stats.restored != 0
+            || self.remaining & !allowed != 0
+            || (self.remaining != 0 && (self.lease_clean || self.storage_error))
+            || (self.storage_error && self.lease_clean)
+            || (self.completed
+                && (self.cause != Cause::Completed
+                    || !self.program_clean()
+                    || !self.lease_clean
+                    || self.storage_error
+                    || self.failure.is_some()
+                    || stats.processed != stats.total
+                    || stats.delivered != stats.total
+                    || stats.deadline_failed
+                    || self.progress.score.results.expected()
+                        != binding.summary.expected_attacks as u64))
+            || (!self.completed && self.cause == Cause::Completed)
+        {
+            return Err(Error::Frame);
+        }
+        Ok(())
+    }
+    fn encode(&self, bytes: &mut Vec<u8>) {
+        self.progress.encode(bytes);
+        bytes.extend(self.epoch.to_le_bytes());
+        bytes.extend([
+            self.cause as u8,
+            u8::from(self.completed),
+            u8::from(self.lease_clean),
+            u8::from(self.storage_error),
+            u8::from(self.detail_captured),
+            u8::from(self.scheduler.deadline_failed),
+            0,
+            0,
+        ]);
+        for value in [
+            self.remaining,
+            self.scheduler.total as u64,
+            self.scheduler.processed as u64,
+            self.scheduler.delivered as u64,
+            self.scheduler.skipped as u64,
+            self.scheduler.restored as u64,
+            self.scheduler.max_due_lag_frames,
+        ] {
+            bytes.extend(value.to_le_bytes());
+        }
+        write_text(self.failure.as_deref(), bytes);
+        write_text(self.archive_error.as_deref(), bytes);
+    }
+    fn decode(r: &mut Reader<'_>) -> Result<Self, Error> {
+        let (progress, epoch) = (Progress::decode(r)?, r.long()?);
+        let flags = r.take::<8>()?;
+        if flags[1..6].iter().any(|&v| v > 1) || flags[6..] != [0, 0] {
+            return Err(Error::Frame);
+        }
+        Ok(Self {
+            progress,
+            epoch,
+            cause: Cause::decode(flags[0])?,
+            completed: flags[1] == 1,
+            lease_clean: flags[2] == 1,
+            storage_error: flags[3] == 1,
+            detail_captured: flags[4] == 1,
+            remaining: r.long()?,
+            scheduler: TimingStats {
+                total: r.long_count()?,
+                processed: r.long_count()?,
+                delivered: r.long_count()?,
+                skipped: r.long_count()?,
+                restored: r.long_count()?,
+                max_due_lag_frames: r.long()?,
+                deadline_failed: flags[5] == 1,
+            },
+            failure: r.text()?,
+            archive_error: r.text()?,
+        })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Rejected {
+    pub binding: Binding,
+    pub message: String,
+    pub lease_clean: Option<bool>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Message {
+    Prepared(Binding),
+    Arm(Binding),
+    Armed(Binding),
+    Progress(Progress),
+    Finished(Finished),
+    Rejected(Rejected),
+}
+impl Message {
+    pub fn encode(&self) -> Vec<u8> {
+        let mut body = Vec::new();
+        let kind = match self {
+            Self::Prepared(value) => {
+                value.encode(&mut body);
+                1
+            }
+            Self::Arm(value) => {
+                value.encode(&mut body);
+                2
+            }
+            Self::Armed(value) => {
+                value.encode(&mut body);
+                3
+            }
+            Self::Progress(value) => {
+                value.encode(&mut body);
+                4
+            }
+            Self::Finished(value) => {
+                value.encode(&mut body);
+                5
+            }
+            Self::Rejected(value) => {
+                value.binding.encode(&mut body);
+                body.push(
+                    value
+                        .lease_clean
+                        .map_or(0, |clean| if clean { 2 } else { 1 }),
+                );
+                write_text(Some(&value.message), &mut body);
+                6
+            }
+        };
+        let mut bytes = vec![0; HEADER];
+        bytes[..4].copy_from_slice(MAGIC);
+        bytes[4..8].copy_from_slice(&(body.len() as u32).to_le_bytes());
+        bytes[8] = kind;
+        bytes.extend(body);
+        bytes
+    }
+    pub fn write(&self, writer: &mut impl Write) -> Result<(), Error> {
+        writer
+            .write_all(&self.encode())
+            .and_then(|()| writer.flush())
+            .map_err(|_| Error::Disconnected)
+    }
+    pub fn read(reader: &mut impl Read) -> Result<Self, Error> {
+        let mut header = [0; HEADER];
+        reader
+            .read_exact(&mut header)
+            .map_err(|_| Error::Disconnected)?;
+        if &header[..4] != MAGIC
+            || !(1..=6).contains(&header[8])
+            || header[9..].iter().any(|&v| v != 0)
+        {
+            return Err(Error::Frame);
+        }
+        let size = u32::from_le_bytes(header[4..8].try_into().unwrap()) as usize;
+        if !(1..=MAX_BODY).contains(&size) {
+            return Err(Error::Capacity);
+        }
+        let mut bytes = vec![0; size];
+        reader
+            .read_exact(&mut bytes)
+            .map_err(|_| Error::Disconnected)?;
+        let mut r = Reader(&bytes);
+        let message = match header[8] {
+            1 => Self::Prepared(Binding::decode(&mut r)?),
+            2 => Self::Arm(Binding::decode(&mut r)?),
+            3 => Self::Armed(Binding::decode(&mut r)?),
+            4 => Self::Progress(Progress::decode(&mut r)?),
+            5 => Self::Finished(Finished::decode(&mut r)?),
+            6 => {
+                let binding = Binding::decode(&mut r)?;
+                let lease_clean = match r.take::<1>()?[0] {
+                    0 => None,
+                    1 => Some(false),
+                    2 => Some(true),
+                    _ => return Err(Error::Frame),
+                };
+                Self::Rejected(Rejected {
+                    binding,
+                    lease_clean,
+                    message: r.text()?.ok_or(Error::Frame)?,
+                })
+            }
+            _ => unreachable!("kind checked before allocation"),
+        };
+        if !r.0.is_empty() {
+            return Err(Error::Frame);
+        }
+        Ok(message)
+    }
+}
+
+pub(super) fn valid_score(score: Score, expected: usize) -> Result<(), Error> {
+    let r = score.results;
+    let weight = 100 * u64::from(r.perfect) + 75 * u64::from(r.great) + 50 * u64::from(r.good);
+    if r.expected() > expected as u64
+        || score.combo > score.best_combo
+        || score.best_combo > r.hits()
+        || score.points < 0
+        || !(weight..=4 * weight).contains(&(score.points as u64))
+    {
+        return Err(Error::Frame);
+    }
+    Ok(())
+}
+fn score_bytes(score: Score, bytes: &mut Vec<u8>) {
+    bytes.extend(score.points.to_le_bytes());
+    bytes.extend(score.combo.to_le_bytes());
+    bytes.extend(score.best_combo.to_le_bytes());
+    let r = score.results;
+    for count in [r.perfect, r.great, r.good, r.miss, r.wrong] {
+        bytes.extend(count.to_le_bytes());
+    }
+}
+fn read_score(r: &mut Reader<'_>) -> Result<Score, Error> {
+    Ok(Score {
+        points: i64::from_le_bytes(r.take()?),
+        combo: r.long()?,
+        best_combo: r.long()?,
+        results: Results::new(r.word()?, r.word()?, r.word()?, r.word()?, r.word()?),
+    })
+}
+pub(super) fn bounded_text(value: &str) -> Result<String, Error> {
+    if value.is_empty() || value.contains('\0') {
+        return Err(Error::Frame);
+    }
+    let mut end = value.len().min(MAX_TEXT);
+    while !value.is_char_boundary(end) {
+        end -= 1;
+    }
+    Ok(value[..end].to_owned())
+}
+fn write_text(value: Option<&str>, bytes: &mut Vec<u8>) {
+    let value = value.unwrap_or("");
+    bytes.extend((value.len() as u16).to_le_bytes());
+    bytes.extend(value.as_bytes());
+}
+struct Reader<'a>(&'a [u8]);
+impl Reader<'_> {
+    fn take<const N: usize>(&mut self) -> Result<[u8; N], Error> {
+        let (value, rest) = self.0.split_first_chunk::<N>().ok_or(Error::Frame)?;
+        self.0 = rest;
+        Ok(*value)
+    }
+    fn long(&mut self) -> Result<u64, Error> {
+        Ok(u64::from_le_bytes(self.take()?))
+    }
+    fn word(&mut self) -> Result<u32, Error> {
+        Ok(u32::from_le_bytes(self.take()?))
+    }
+    fn count(&mut self) -> Result<usize, Error> {
+        Ok(self.word()? as usize)
+    }
+    fn long_count(&mut self) -> Result<usize, Error> {
+        usize::try_from(self.long()?).map_err(|_| Error::Capacity)
+    }
+    fn text(&mut self) -> Result<Option<String>, Error> {
+        let count = usize::from(u16::from_le_bytes(self.take()?));
+        if count == 0 {
+            return Ok(None);
+        }
+        if count > MAX_TEXT {
+            return Err(Error::Capacity);
+        }
+        let (bytes, rest) = self.0.split_at_checked(count).ok_or(Error::Frame)?;
+        self.0 = rest;
+        let value = std::str::from_utf8(bytes).map_err(|_| Error::Frame)?;
+        if value.contains('\0') {
+            return Err(Error::Frame);
+        }
+        Ok(Some(value.into()))
+    }
+}

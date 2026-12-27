@@ -17,6 +17,7 @@ on:
       - 'rust/.cargo/config.toml'
       - '.github/scripts/game_assist_supervisor.py'
       - '.github/scripts/game_performance.py'
+      - '.github/scripts/game_performance_helper.py'
       - '.github/workflows/pianino-game-assist-supervisor.yml'
   workflow_dispatch:
 permissions:
@@ -52,6 +53,9 @@ jobs:
       - name: Reject corrupted G9H1 observations before compiling
         shell: bash
         run: python -B .github/scripts/game_assist_supervisor.py --self-test-only
+      - name: Reject corrupted fixed performance results before compiling
+        shell: bash
+        run: python -B .github/scripts/game_performance_helper.py --self-test-only
       - name: Verify bounded protocol and cleanup owner on Linux
         if: runner.os == 'Linux'
         shell: bash
@@ -68,6 +72,14 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: python -B .github/scripts/game_performance.py --output "$RUNNER_TEMP/game-assist-supervisor/coordinator" --commit "$GITHUB_SHA" --native
+      - name: Verify fixed performance source binding and returned result admission on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: python3 -B .github/scripts/game_performance_helper.py --output "$RUNNER_TEMP/game-assist-supervisor/performance-helper" --commit "$GITHUB_SHA"
+      - name: Execute seven real fixed performance helper lifecycles on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: python -B .github/scripts/game_performance_helper.py --output "$RUNNER_TEMP/game-assist-supervisor/performance-helper" --commit "$GITHUB_SHA" --native
       - name: Retain exact source, raw typed receipts and native observations
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
