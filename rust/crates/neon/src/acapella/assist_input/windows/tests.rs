@@ -1,4 +1,5 @@
 use super::*;
+use crate::acapella::{game_collision::Delivery, input::Edge};
 use std::{
     mem::{offset_of, size_of},
     sync::atomic::{AtomicU64, Ordering},
@@ -233,6 +234,15 @@ fn inject_pair() {
     );
 }
 
+fn send_program_edge(key: PhysicalKey, edge: Edge) -> Delivery {
+    let packet = packet(key.0, edge == Edge::Down);
+    match unsafe { SendInput(1, &packet, size_of::<Packet>() as i32) } {
+        1 => Delivery::Accepted,
+        0 => Delivery::Rejected,
+        _ => Delivery::Partial,
+    }
+}
+
 struct ReleaseFixtureKeys;
 
 impl Drop for ReleaseFixtureKeys {
@@ -293,20 +303,106 @@ fn native_program_input_is_observed_as_injected_and_never_published_as_human() {
     assert!(edges.is_empty());
     assert!(fence.through_ns() > 0);
     assert_eq!(source.held_mask(token).unwrap(), 0);
-    let injected = source
-        .inbox
-        .shared
-        .observed_injected
-        .load(Ordering::Relaxed);
-
+    let mut program = source.take_program_gate().unwrap();
+    assert!(source.take_program_gate().is_none());
+    let down = program
+        .reserve(token, PhysicalKey(0x1e), Edge::Down)
+        .unwrap();
+    program
+        .execute(down, |key, edge| {
+            let result = send_program_edge(key, edge);
+            if result == Delivery::Accepted {
+                wait_until(|| {
+                    source
+                        .inbox
+                        .shared
+                        .observed_injected
+                        .load(Ordering::Relaxed)
+                        >= 5
+                });
+            }
+            result
+        })
+        .unwrap();
+    assert_eq!(program.possible_owned(), 1 << 0x1e);
     source.stop(token).unwrap();
-    inject_pair();
     assert_eq!(
         source.drain_into(token, &mut edges),
         Err(InputError::Stopped)
     );
     assert!(edges.is_empty());
+    let up = program.reserve(token, PhysicalKey(0x1e), Edge::Up).unwrap();
+    program
+        .execute(up, |key, edge| {
+            let result = send_program_edge(key, edge);
+            if result == Delivery::Accepted {
+                wait_until(|| {
+                    source
+                        .inbox
+                        .shared
+                        .observed_injected
+                        .load(Ordering::Relaxed)
+                        >= 6
+                });
+            }
+            result
+        })
+        .unwrap();
+    assert_eq!(program.possible_owned(), 0);
+    assert!(program.status().is_err());
+    let injected = source
+        .inbox
+        .shared
+        .observed_injected
+        .load(Ordering::Relaxed);
+    assert!(injected >= 6);
     drop(source);
+
+    // A missing release receipt must not make Source::drop wait for the
+    // cleanup budget, nor fabricate a clean ledger. This is our own fixture
+    // Down; the separate fixture owner restores it after the observer closes.
+    let mut bounded = local_source(&target, origin);
+    let mut obligation = bounded.take_program_gate().unwrap();
+    let down = obligation
+        .reserve(bounded.token(), PhysicalKey(0x1e), Edge::Down)
+        .unwrap();
+    obligation
+        .execute(down, |key, edge| {
+            let result = send_program_edge(key, edge);
+            if result == Delivery::Accepted {
+                wait_until(|| {
+                    bounded
+                        .inbox
+                        .shared
+                        .observed_injected
+                        .load(Ordering::Relaxed)
+                        >= 1
+                });
+            }
+            result
+        })
+        .unwrap();
+    bounded.stop(bounded.token()).unwrap();
+    let dropping = Instant::now();
+    drop(bounded);
+    let drop_elapsed_ms = dropping.elapsed().as_millis();
+    assert!(
+        drop_elapsed_ms < 1000,
+        "observer Drop waited for an unresolved release"
+    );
+    assert!(!obligation.capture_known());
+    assert_eq!(obligation.possible_owned(), 1 << 0x1e);
+    assert!(
+        obligation
+            .reserve(obligation.token(), PhysicalKey(0x1e), Edge::Up)
+            .is_err()
+    );
+    assert_eq!(
+        send_program_edge(PhysicalKey(0x1e), Edge::Up),
+        Delivery::Accepted
+    );
+    assert_eq!(obligation.possible_owned(), 1 << 0x1e); // No invented gate ACK.
+    drop(obligation);
 
     let mut next = local_source(&target, origin);
     assert_ne!(next.token(), token);
@@ -320,6 +416,6 @@ fn native_program_input_is_observed_as_injected_and_never_published_as_human() {
     );
     assert!(edges.is_empty());
     println!(
-        "GAME_ASSIST_NON_INJECTED_NATIVE_PASS injected_observed={injected} human_events=0 stop_terminal=true focus_terminal=true hardware_acceptance=false live_integration=false"
+        "GAME_ASSIST_NON_INJECTED_NATIVE_PASS injected_observed={injected} human_events=0 stop_terminal=true focus_terminal=true guarded_cleanup=true drop_elapsed_ms={drop_elapsed_ms} pending_retained=true hardware_acceptance=false live_integration=false"
     );
 }

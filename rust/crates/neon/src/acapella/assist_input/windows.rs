@@ -11,6 +11,9 @@
 //! A timed-out low-level hook may be silently removed by Windows. A running
 //! thread is not proof of hardware observation. This source does not claim
 //! that unobserved physical input or its device can be reconstructed.
+//! After revocation, no human edges are published. If the program gate still
+//! has possible holds, at most two seconds of scoped observation remain for
+//! guarded cleanup; Drop immediately ends this observation even without ACKs.
 
 use super::{CapturedEdge, InputError, Token, Watermark, capture};
 use crate::acapella::{
@@ -141,7 +144,7 @@ extern "system" fn foreground_changed(
             {
                 // The event's HWND matters even if focus has already returned.
                 // Retain only the terminal fact, never another window's identity.
-                context.producer.shared.close(InputError::FocusLost);
+                context.producer.revoke_capture(InputError::FocusLost);
             }
         })
     }));
@@ -161,13 +164,10 @@ extern "system" fn observe(code: i32, wparam: usize, lparam: isize) -> isize {
                 let Some(context) = context.as_mut() else {
                     return;
                 };
-                if context.producer.shared.status().is_err() {
-                    return;
-                }
                 // Do not retain even a scoped event from a different window.
                 // target_current checks the retained process and HWND/TID/PID.
                 if !context.target.target_current() {
-                    context.producer.shared.close(InputError::FocusLost);
+                    context.producer.revoke_capture(InputError::FocusLost);
                     return;
                 }
                 if !context.ready {
@@ -200,7 +200,10 @@ extern "system" fn observe(code: i32, wparam: usize, lparam: isize) -> isize {
                     capture::RawEdge {
                         code: event.scan,
                         flags: event.flags,
-                        command_modifier: matches!(event.vk, 0x11 | 0xa2 | 0xa3 | 0x5b | 0x5c),
+                        command_modifier: matches!(
+                            event.vk,
+                            0x11 | 0x12 | 0xa2..=0xa5 | 0x5b | 0x5c
+                        ),
                         down: matches!(wparam, 0x100 | 0x104),
                         at_ns,
                     },
@@ -287,9 +290,9 @@ fn run(
             let context = slot.as_mut().ok_or(InputError::ObserverUnavailable)?;
             let mut initial = 0u64;
             let mut command_held = false;
-            // Initial Ctrl/Win context cannot be authenticated. Refuse the
+            // Initial Ctrl/Alt/Win context cannot be authenticated. Refuse the
             // epoch conservatively; a later release never creates a score.
-            for code in [0x1d, 0xe01d, 0xe05b, 0xe05c] {
+            for code in [0x1d, 0xe01d, 0x38, 0xe038, 0xe05b, 0xe05c] {
                 command_held |= context
                     .target
                     .already_down(PhysicalKey(code))
@@ -321,8 +324,22 @@ fn run(
             Ok(())
         })?;
         ready.try_send(Ok(())).map_err(|_| InputError::Stopped)?;
+        let mut cleanup_since = None;
         loop {
-            shared.status()?;
+            if shared.shutdown.load(std::sync::atomic::Ordering::Acquire) {
+                return Err(shared.status().err().unwrap_or(InputError::Stopped));
+            }
+            if let Err(error) = shared.status() {
+                let since = cleanup_since.get_or_insert_with(Instant::now);
+                let pending = CONTEXT.with(|slot| {
+                    slot.borrow().as_ref().is_some_and(|context| {
+                        context.producer.cleanup_pending() && context.target.target_current()
+                    })
+                });
+                if !pending || since.elapsed() >= Duration::from_secs(2) {
+                    return Err(error);
+                }
+            }
             // SAFETY: no external windows belong to this observer thread.
             // PeekMessage dispatches pending low-level callbacks; Dispatch is
             // only for messages in this thread's own queue.
@@ -331,15 +348,18 @@ fn run(
                     return Err(InputError::Stopped);
                 }
                 unsafe { DispatchMessageW(&message) };
-                shared.status()?;
             }
             CONTEXT.with(|slot| {
                 let mut slot = slot.borrow_mut();
                 let context = slot.as_mut().ok_or(InputError::ObserverUnavailable)?;
                 if !context.target.target_current() {
+                    context.producer.revoke_capture(InputError::FocusLost);
                     return Err(InputError::FocusLost);
                 }
-                context.producer.fence(elapsed(origin)?)
+                if shared.status().is_ok() {
+                    context.producer.fence(elapsed(origin)?)?;
+                }
+                Ok(())
             })?;
             // SAFETY: zero handles waits solely on this thread's input queue.
             // A short timeout also checks focus/Stop without an idle key log.
@@ -422,12 +442,14 @@ impl Source {
             })
             .map_err(|_| InputError::ObserverUnavailable)?;
         match receive.recv_timeout(Duration::from_secs(2)) {
-            Ok(Ok(())) if shared.status().is_ok() && target.target_current() => Ok(Self {
-                inbox,
-                target,
-                origin,
-                worker: Some(worker),
-            }),
+            Ok(Ok(())) if shared.publication_status().is_ok() && target.target_current() => {
+                Ok(Self {
+                    inbox,
+                    target,
+                    origin,
+                    worker: Some(worker),
+                })
+            }
             _ => {
                 let error = shared
                     .status()
@@ -453,11 +475,17 @@ impl Source {
     pub fn stop_handle(&self) -> super::StopHandle {
         self.inbox.stop_handle()
     }
+    /// Exactly one sender can acquire the program ownership endpoint. The
+    /// callback endpoint is already bound to this source and its initial
+    /// quarantine; taking it does not emit input or authorize live playback.
+    pub fn take_program_gate(&mut self) -> Option<crate::acapella::game_collision::ProgramGate> {
+        self.inbox.program.take()
+    }
     pub fn stop(&self, expected: Token) -> Result<(), InputError> {
         self.inbox.stop_handle().stop(expected)
     }
     pub fn status(&self) -> Result<(), InputError> {
-        self.inbox.shared.status()
+        self.inbox.shared.publication_status()
     }
     /// No event from an old token or a changed target is published. Process
     /// this batch first, then advance only up to the returned clock watermark.
@@ -480,7 +508,7 @@ impl Source {
             self.inbox.shared.close(InputError::FocusLost);
             return Err(InputError::FocusLost);
         }
-        self.inbox.shared.status()?;
+        self.inbox.shared.publication_status()?;
         Ok(held)
     }
 }
@@ -488,6 +516,10 @@ impl Source {
 impl Drop for Source {
     fn drop(&mut self) {
         let _ = self.stop(self.token());
+        self.inbox
+            .shared
+            .shutdown
+            .store(true, std::sync::atomic::Ordering::Release);
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
         }

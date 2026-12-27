@@ -6,6 +6,8 @@ on:
       - 'rust/crates/neon/src/acapella.rs'
       - 'rust/crates/neon/src/acapella/assist_input.rs'
       - 'rust/crates/neon/src/acapella/assist_input/**'
+      - 'rust/crates/neon/src/acapella/game_collision.rs'
+      - 'rust/crates/neon/src/acapella/game_collision/**'
       - 'rust/crates/neon/src/acapella/input/**'
       - 'rust/crates/neon/src/keys.rs'
       - 'rust/crates/assist/src/score.rs'

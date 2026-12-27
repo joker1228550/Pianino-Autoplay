@@ -1,8 +1,9 @@
 use super::{CapturedEdge, InputError, QUEUE_CAPACITY, Token, Watermark};
+use crate::acapella::game_collision::{self, CaptureGuard, ProgramGate};
 use pianino_assist::majestic::Layout;
 use std::sync::{
     Arc,
-    atomic::{AtomicU8, AtomicU64, Ordering},
+    atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering},
     mpsc::{self, Receiver, SyncSender, TryRecvError},
 };
 
@@ -97,7 +98,7 @@ impl Filter {
         // Capture command context before discarding non-piano/extended keys.
         // A Ctrl↓ note↓ Ctrl↑ burst cannot turn into an unmodified attack
         // merely because all three events precede the consumer's next poll.
-        if event.command_modifier {
+        if event.command_modifier || event.flags & 0x20 != 0 {
             return Err(InputError::CommandModifier);
         }
         if event.flags & 0x01 != 0
@@ -155,15 +156,23 @@ impl Filter {
 }
 
 pub(super) struct Shared {
-    error: AtomicU8,
+    error: Arc<AtomicU8>,
+    capture_valid: Arc<AtomicBool>,
     held: AtomicU64,
     watermark: AtomicU64,
+    #[cfg(windows)]
+    pub shutdown: std::sync::atomic::AtomicBool,
     #[cfg(all(windows, test))]
     pub observed_injected: AtomicU64,
 }
 
 impl Shared {
     pub fn close(&self, error: InputError) {
+        // The first human-readable cause stays stable, but a later loss of
+        // observation must still revoke cleanup knowledge independently.
+        if error.invalidates_capture() {
+            self.capture_valid.store(false, Ordering::SeqCst);
+        }
         let _ = self
             .error
             .compare_exchange(0, error as u8, Ordering::AcqRel, Ordering::Acquire);
@@ -171,16 +180,15 @@ impl Shared {
     }
 
     pub fn status(&self) -> Result<(), InputError> {
-        match self.error.load(Ordering::Acquire) {
-            0 => Ok(()),
-            1 => Err(InputError::Stopped),
-            2 => Err(InputError::FocusLost),
-            3 => Err(InputError::Overflow),
-            4 => Err(InputError::ClockReversed),
-            6 => Err(InputError::InvalidEvent),
-            10 => Err(InputError::CommandModifier),
-            _ => Err(InputError::ObserverUnavailable),
+        InputError::stored_status(self.error.load(Ordering::Acquire))
+    }
+
+    pub fn publication_status(&self) -> Result<(), InputError> {
+        self.status()?;
+        if !self.capture_valid.load(Ordering::SeqCst) {
+            return Err(InputError::ObserverUnavailable);
         }
+        Ok(())
     }
 }
 
@@ -207,6 +215,7 @@ impl StopHandle {
 
 pub(super) struct Producer {
     filter: Filter,
+    collision: CaptureGuard,
     send: SyncSender<CapturedEdge>,
     pub shared: Arc<Shared>,
 }
@@ -221,16 +230,42 @@ impl Producer {
             self.shared.close(error);
             return Err(error);
         }
+        self.collision.seed(initial, at_ns);
         self.shared.held.store(initial, Ordering::Release);
         self.fence(at_ns)
     }
 
     pub fn observe(&mut self, event: RawEdge, current: bool) {
-        if self.shared.status().is_err() {
+        if !current {
+            self.collision.invalidate();
+            self.shared.close(InputError::FocusLost);
             return;
         }
-        if !current {
-            self.shared.close(InputError::FocusLost);
+        // Run before accept/queue publication, including releases during the
+        // bounded terminal cleanup interval. Synthetic metadata never changes
+        // either the interlock or the scoring source.
+        if event.flags & 0x12 == 0 {
+            let command = event.command_modifier || event.flags & 0x20 != 0;
+            let scoped = event.flags & 0x01 == 0
+                && event.code < SLOTS as u32
+                && self.filter.scope.mask & (1 << event.code) != 0;
+            if command || scoped {
+                if event.flags & !0xb3 != 0 || (event.flags & 0x80 == 0) != event.down {
+                    self.collision.invalidate();
+                    self.shared.close(InputError::InvalidEvent);
+                    return;
+                }
+                if let Err(error) = self.collision.observe(
+                    if command { 0 } else { event.code as u8 },
+                    event.down,
+                    event.at_ns,
+                    command,
+                ) {
+                    self.shared.close(error);
+                }
+            }
+        }
+        if self.shared.status().is_err() {
             return;
         }
         match self.filter.accept(event) {
@@ -253,6 +288,17 @@ impl Producer {
         }
     }
 
+    #[cfg(windows)]
+    pub fn cleanup_pending(&self) -> bool {
+        self.collision.cleanup_pending()
+    }
+
+    #[cfg(windows)]
+    pub fn revoke_capture(&self, error: InputError) {
+        self.collision.invalidate();
+        self.shared.close(error);
+    }
+
     /// Called only on the producer/message-loop thread. A later callback
     /// timestamps itself on that same clock; it cannot predate this fence.
     pub fn fence(&mut self, at_ns: u64) -> Result<(), InputError> {
@@ -273,6 +319,7 @@ pub(super) struct Inbox {
     pending: Option<CapturedEdge>,
     last_sequence: u64,
     last_ns: u64,
+    pub program: Option<ProgramGate>,
 }
 
 impl Inbox {
@@ -297,7 +344,7 @@ impl Inbox {
             return Err(InputError::StaleToken);
         }
         let result = (|| {
-            self.shared.status()?;
+            self.shared.publication_status()?;
             if !current() {
                 return Err(InputError::FocusLost);
             }
@@ -339,7 +386,7 @@ impl Inbox {
             if !current() {
                 return Err(InputError::FocusLost);
             }
-            self.shared.status()?;
+            self.shared.publication_status()?;
             self.last_ns = through_ns;
             Ok(Watermark {
                 token: self.token,
@@ -359,13 +406,13 @@ impl Inbox {
         if expected != self.token {
             return Err(InputError::StaleToken);
         }
-        self.shared.status()?;
+        self.shared.publication_status()?;
         if !current {
             self.shared.close(InputError::FocusLost);
             return Err(InputError::FocusLost);
         }
         let held = self.shared.held.load(Ordering::Acquire);
-        self.shared.status()?;
+        self.shared.publication_status()?;
         Ok(held)
     }
 }
@@ -379,10 +426,19 @@ pub(super) fn open(layout: &Layout, session: u64) -> Result<(Producer, Inbox), I
         .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_add(1))
         .map_err(|_| InputError::InvalidSession)?;
     let token = Token { session, epoch };
+    let error = Arc::new(AtomicU8::new(0));
+    let mut modes = [0u64; 2];
+    for key in layout.iter().flatten() {
+        modes[usize::from(key.shift)] |= 1 << key.code;
+    }
+    let (collision, program) = game_collision::bind(token, modes, Arc::clone(&error));
     let shared = Arc::new(Shared {
-        error: AtomicU8::new(0),
+        error,
+        capture_valid: collision.validity(),
         held: AtomicU64::new(0),
         watermark: AtomicU64::new(0),
+        #[cfg(windows)]
+        shutdown: std::sync::atomic::AtomicBool::new(false),
         #[cfg(all(windows, test))]
         observed_injected: AtomicU64::new(0),
     });
@@ -397,6 +453,7 @@ pub(super) fn open(layout: &Layout, session: u64) -> Result<(Producer, Inbox), I
             sequence: 0,
             last_ns: 0,
         },
+        collision,
         send,
         shared: Arc::clone(&shared),
     };
@@ -409,6 +466,7 @@ pub(super) fn open(layout: &Layout, session: u64) -> Result<(Producer, Inbox), I
             pending: None,
             last_sequence: 0,
             last_ns: 0,
+            program: Some(program),
         },
     ))
 }
@@ -417,4 +475,10 @@ pub(super) fn open(layout: &Layout, session: u64) -> Result<(Producer, Inbox), I
 pub(super) fn publish_without_fence(producer: &mut Producer, event: RawEdge) {
     let edge = producer.filter.accept(event).unwrap().unwrap();
     producer.send.try_send(edge).unwrap();
+}
+
+#[cfg(test)]
+pub(super) fn invalidate_without_reason(producer: &Producer) {
+    // Interleaving between independent validity revocation and reason CAS.
+    producer.collision.invalidate();
 }

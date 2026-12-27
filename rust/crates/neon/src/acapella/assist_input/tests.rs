@@ -29,7 +29,7 @@ fn event(code: u32, down: bool, at_ns: u64, flags: u32) -> RawEdge {
         down,
         at_ns,
         flags: flags | if down { 0 } else { 0x80 },
-        command_modifier: matches!(code, 0x1d | 0x5b | 0x5c),
+        command_modifier: matches!(code, 0x1d | 0x38 | 0x5b | 0x5c),
     }
 }
 
@@ -157,17 +157,19 @@ fn both_physical_shifts_and_release_pitch_are_independent_of_program_shift() {
     assert_eq!(edges.iter().filter(|e| e.pitch().is_none()).count(), 4);
     assert_eq!(inbox.held_mask(inbox.token(), true).unwrap(), 0);
     producer.observe(event(48, true, 7, 0x20), true);
-    let alt = drain(&mut inbox).0[0];
-    assert!(alt.alt_context());
-    assert_eq!(alt.pitch(), Some(62));
-    assert_eq!(alt.note_attack(), None);
+    let mut edges = Vec::new();
+    assert_eq!(
+        inbox.drain_into(inbox.token(), || true, &mut edges),
+        Err(InputError::CommandModifier)
+    );
+    assert!(edges.is_empty());
 }
 
 #[test]
 fn only_mapped_piano_positions_and_shift_enter_the_bounded_source() {
     let (mut producer, mut inbox) = source(0);
     let snapshot = layout();
-    for code in [0, 1, 16, 56, 64, 255, u32::MAX] {
+    for code in [0, 1, 16, 57, 64, 255, u32::MAX] {
         producer.observe(event(code, true, 10, 0), true);
     }
     producer.observe(event(30, true, 10, 0x01), true); // Extended is a different key.
@@ -198,7 +200,14 @@ fn only_mapped_piano_positions_and_shift_enter_the_bounded_source() {
 
 #[test]
 fn command_modifier_bursts_and_initial_holds_never_become_music_after_drain() {
-    for (code, extended) in [(0x1d, 0), (0x1d, 1), (0x5b, 1), (0x5c, 1)] {
+    for (code, extended) in [
+        (0x1d, 0),
+        (0x1d, 1),
+        (0x38, 0),
+        (0x38, 1),
+        (0x5b, 1),
+        (0x5c, 1),
+    ] {
         let (mut producer, mut inbox) = source(0);
         // Program command events cannot modify or cancel the human source.
         for injected in [0x10, 0x02, 0x12] {
@@ -385,4 +394,149 @@ fn overflow_reversed_time_and_invalid_metadata_never_publish_partial_batches() {
         Err(InputError::InvalidEvent)
     );
     assert!(edges.is_empty());
+}
+
+#[test]
+fn program_gate_is_bound_once_and_catches_callback_before_human_publication() {
+    use crate::acapella::{game_collision::Delivery, input::Edge, voice_key::PhysicalKey};
+    let (mut producer, mut inbox) = source(0);
+    let mut gate = inbox.program.take().unwrap();
+    assert!(inbox.program.take().is_none());
+    assert_eq!(gate.token(), inbox.token());
+    let ticket = gate
+        .reserve(inbox.token(), PhysicalKey(30), Edge::Down)
+        .unwrap();
+    producer.observe(event(30, true, 1, 0), true);
+    let mut edges = Vec::new();
+    assert_eq!(
+        inbox.drain_into(inbox.token(), || true, &mut edges),
+        Err(InputError::ProgramCollision)
+    );
+    assert!(edges.is_empty());
+    let mut sent = false;
+    assert!(
+        gate.execute(ticket, |_, _| {
+            sent = true;
+            Delivery::Accepted
+        })
+        .is_err()
+    );
+    assert!(!sent);
+    assert_eq!(gate.possible_owned(), 0);
+}
+
+#[test]
+fn program_callbacks_and_unknown_ack_keep_cleanup_state_without_human_events() {
+    use crate::acapella::{game_collision::Delivery, input::Edge, voice_key::PhysicalKey};
+    let (mut producer, mut inbox) = source(0);
+    let mut gate = inbox.program.take().unwrap();
+    let down = gate
+        .reserve(inbox.token(), PhysicalKey(30), Edge::Down)
+        .unwrap();
+    assert!(
+        gate.execute(down, |_, _| {
+            producer.observe(event(30, true, 1, 0x10), true);
+            Delivery::Unknown
+        })
+        .is_err()
+    );
+    assert_eq!(gate.possible_owned(), 1 << 30);
+    // This unrelated white hold remains known for cleanup, but a terminal
+    // observer cannot turn it into a scored edge or reopen the same epoch.
+    producer.observe(event(48, true, 2, 0), true);
+    let mut edges = Vec::new();
+    assert_eq!(
+        inbox.drain_into(inbox.token(), || true, &mut edges),
+        Err(InputError::ProgramDelivery)
+    );
+    assert!(edges.is_empty());
+    let up = gate
+        .reserve(inbox.token(), PhysicalKey(30), Edge::Up)
+        .unwrap();
+    gate.execute(up, |_, _| {
+        producer.observe(event(30, false, 3, 0x10), true);
+        Delivery::Accepted
+    })
+    .unwrap();
+    assert_eq!(gate.possible_owned(), 0);
+    assert!(gate.status().is_err());
+}
+
+#[test]
+fn initial_quarantine_and_alt_context_revoke_program_before_send() {
+    use crate::acapella::{input::Edge, voice_key::PhysicalKey};
+    let (_producer, mut inbox) = source(1 << 30);
+    let mut gate = inbox.program.take().unwrap();
+    assert!(
+        gate.reserve(inbox.token(), PhysicalKey(30), Edge::Down)
+            .is_err()
+    );
+    assert_eq!(gate.possible_owned(), 0);
+
+    let (mut producer, mut inbox) = source(0);
+    let mut gate = inbox.program.take().unwrap();
+    producer.observe(event(0x38, true, 1, 0x10), true);
+    assert!(gate.status().is_ok()); // Injected Alt did not alter the source.
+    producer.observe(event(30, true, 2, 0x20), true);
+    assert!(
+        gate.reserve(inbox.token(), PhysicalKey(48), Edge::Down)
+            .is_err()
+    );
+    let mut edges = Vec::new();
+    assert_eq!(
+        inbox.drain_into(inbox.token(), || true, &mut edges),
+        Err(InputError::CommandModifier)
+    );
+    assert!(edges.is_empty());
+}
+
+#[test]
+fn secondary_capture_failure_revokes_cleanup_despite_the_first_terminal_reason() {
+    use crate::acapella::{
+        game_collision::{Delivery, Error},
+        input::Edge,
+        voice_key::PhysicalKey,
+    };
+    let (mut producer, mut inbox) = source(0);
+    producer.observe(event(30, true, 1, 0), true);
+    invalidate_without_reason(&producer);
+    assert!(inbox.shared.status().is_ok()); // First-error CAS has not happened.
+    let mut edges = Vec::new();
+    assert_eq!(
+        inbox.drain_into(inbox.token(), || true, &mut edges),
+        Err(InputError::ObserverUnavailable)
+    );
+    assert!(edges.is_empty());
+    for first in [
+        InputError::Stopped,
+        InputError::ProgramCollision,
+        InputError::ProgramDelivery,
+    ] {
+        for failure in [
+            InputError::FocusLost,
+            InputError::ObserverUnavailable,
+            InputError::ClockReversed,
+            InputError::InvalidEvent,
+            InputError::Overflow,
+        ] {
+            let (_producer, mut inbox) = source(0);
+            let mut gate = inbox.program.take().unwrap();
+            let down = gate
+                .reserve(inbox.token(), PhysicalKey(30), Edge::Down)
+                .unwrap();
+            gate.execute(down, |_, _| Delivery::Accepted).unwrap();
+            inbox.shared.close(first);
+            assert!(gate.capture_known());
+            // The same central path is used by callback panic/reentrancy,
+            // elapsed failures and unhook errors, even after Stop is latched.
+            inbox.shared.close(failure);
+            assert_eq!(inbox.shared.status(), Err(first));
+            assert!(!gate.capture_known());
+            assert_eq!(
+                gate.reserve(inbox.token(), PhysicalKey(30), Edge::Up),
+                Err(Error::CaptureUnknown)
+            );
+            assert_eq!(gate.possible_owned(), 1 << 30);
+        }
+    }
 }

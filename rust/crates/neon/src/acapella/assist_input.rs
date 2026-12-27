@@ -7,8 +7,10 @@
 //! clock beyond that batch's watermark. Capture time uses the caller's common
 //! `Instant` origin; it is not the timestamp of eventual UI/worker delivery.
 //! Pause, seek and lost focus require a new capture epoch and a fresh baseline.
-//! Any non-injected Ctrl/Win event closes the epoch before another batch can
+//! Any non-injected Ctrl/Alt/Win event closes the epoch before another batch can
 //! be published; releasing a command modifier does not silently resume it.
+//! Its optional program gate publishes possible ownership before sending;
+//! callback collisions are checked before a human event enters this source.
 
 #[cfg(any(windows, test))]
 mod capture;
@@ -34,6 +36,10 @@ impl Token {
     }
     pub fn epoch(self) -> u64 {
         self.epoch
+    }
+    #[cfg(test)]
+    pub(crate) fn fixture(session: u64, epoch: u64) -> Self {
+        Self { session, epoch }
     }
 }
 
@@ -77,8 +83,8 @@ impl CapturedEdge {
         self.alt_context
     }
     /// Necessary, not sufficient, for scoring: the owner must also validate
-    /// its active epoch, transport phase and clock. Ctrl/Win terminates the
-    /// source at capture time; Alt context is carried by this original event.
+    /// its active epoch, transport phase and clock. Command modifiers
+    /// terminate the source at capture time; Alt context is also rejected.
     pub fn note_attack(self) -> Option<u8> {
         (self.down && !self.alt_context)
             .then_some(self.pitch)
@@ -118,6 +124,36 @@ pub enum InputError {
     InvalidMapping,
     InvalidSession,
     CommandModifier,
+    ProgramCollision,
+    ProgramDelivery,
+}
+
+impl InputError {
+    pub(crate) fn invalidates_capture(self) -> bool {
+        matches!(
+            self,
+            Self::FocusLost
+                | Self::ObserverUnavailable
+                | Self::ClockReversed
+                | Self::InvalidEvent
+                | Self::Overflow
+        )
+    }
+
+    pub(crate) fn stored_status(value: u8) -> Result<(), Self> {
+        match value {
+            0 => Ok(()),
+            1 => Err(Self::Stopped),
+            2 => Err(Self::FocusLost),
+            3 => Err(Self::Overflow),
+            4 => Err(Self::ClockReversed),
+            6 => Err(Self::InvalidEvent),
+            10 => Err(Self::CommandModifier),
+            11 => Err(Self::ProgramCollision),
+            12 => Err(Self::ProgramDelivery),
+            _ => Err(Self::ObserverUnavailable),
+        }
+    }
 }
 
 impl std::fmt::Display for InputError {
@@ -133,8 +169,12 @@ impl std::fmt::Display for InputError {
             Self::InvalidMapping => "Нужна однозначная физическая раскладка игрового пианино.",
             Self::InvalidSession => "Нужна действующая сессия игрового исполнения.",
             Self::CommandModifier => {
-                "Нажата командная клавиша Ctrl или Win; требуется новый запуск."
+                "Нажата командная клавиша Ctrl, Alt или Win; требуется новый запуск."
             }
+            Self::ProgramCollision => {
+                "Наблюдаемая клавиатура пересеклась с программным сопровождением."
+            }
+            Self::ProgramDelivery => "Программное событие не получило точного подтверждения.",
         })
     }
 }
