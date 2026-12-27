@@ -49,17 +49,19 @@ impl Drop for Owner {
 fn ticket(prefix: &str) -> Ticket {
     RUNTIME.with(|slot| {
         let runtime = slot.borrow();
-        let runtime = runtime.as_ref().unwrap();
-        let id = runtime
-            .frame
-            .scene
+        let runtime = runtime.as_ref().expect("STA provider attached");
+        // Publication moves the scene into the bridge. The retained frame
+        // contains dispatch commands, not a second copy of the live nodes.
+        let state = runtime.bridge.lock();
+        let node = state
+            .scene()
             .nodes
             .iter()
             .find(|node| node.id.starts_with(prefix))
-            .unwrap()
-            .id
-            .clone();
-        runtime.bridge.lock().ticket(&id).unwrap()
+            .unwrap_or_else(|| panic!("published export control missing: {prefix}"));
+        state
+            .ticket(&node.id)
+            .expect("live published export ticket")
     })
 }
 fn invoke(hwnd: Handle, app: &mut App, ticket: Ticket) -> i32 {

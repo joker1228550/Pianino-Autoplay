@@ -1,0 +1,12 @@
+{
+  "source_commit": "2114da083d994513e8225190976c0ca5cb6b4c18",
+  "run": 52076474139,
+  "job": 161022935496,
+  "original_failure": "accepted changed field 80",
+  "root_cause": "The negative control assigned 0xff to a hash byte that could already equal 0xff. The corrected control XORs the binding byte and asserts that it changes. Unknown enum controls still use forbidden value 255.",
+  "production_parser_changed": false,
+  "targeted_actual_cases_passed": 2,
+  "actual_test_filter": "diagnostics::faults::tests::sidecar_rejects_other_session_event_and_unknown_cause_even_with_valid_record_checksum",
+  "native_windows_repeat_pending": true,
+  "zero_match_trial_accepted": false
+}

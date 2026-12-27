@@ -3,6 +3,8 @@
 #[cfg(test)]
 use crate::notes::writing;
 pub use crate::shortcut_bindings::*;
+#[path = "shortcuts/confirmation.rs"]
+mod confirmation;
 #[path = "shortcuts/destinations.rs"]
 mod destinations;
 pub use destinations::{DESTINATIONS, Destination};
@@ -79,6 +81,8 @@ pub enum Control {
     Reset,
     Extended,
     Empty,
+    ConfirmEmpty,
+    KeepEmpty,
     Cancel,
     Save,
     OpenData,
@@ -209,6 +213,7 @@ pub struct Editor {
     pub hover: Option<Control>,
     pub listening: Option<usize>,
     pub swap: Option<usize>,
+    confirmation: Option<confirmation::Confirmation>,
     pub notice: String,
     undo: std::collections::VecDeque<Bindings>,
     pub query: String,
@@ -227,6 +232,7 @@ impl Editor {
             hover: None,
             listening: None,
             swap: None,
+            confirmation: None,
             notice: String::new(),
             undo: Default::default(),
             query: String::new(),
@@ -238,6 +244,8 @@ impl Editor {
         }
     }
     pub fn replace(&mut self, next: Bindings) {
+        self.confirmation = None;
+        self.swap = None;
         if next != self.draft {
             if self.undo.len() == 32 {
                 self.undo.pop_front();
@@ -463,6 +471,12 @@ impl Editor {
         self.select((self.group + if reverse { GROUPS.len() - 1 } else { 1 }) % GROUPS.len());
     }
     pub fn cancel_capture(&mut self) {
+        if self.confirming_empty() {
+            self.focus = Control::Empty;
+        } else if let Some(index) = self.listening {
+            self.focus = Control::Bind(index);
+        }
+        self.confirmation = None;
         self.listening = None;
         self.swap = None;
         self.notice.clear();
@@ -474,6 +488,7 @@ impl Editor {
         self.focus = Control::Bind(first);
     }
     pub fn bind(&mut self, i: usize, k: u16) {
+        self.confirmation = None;
         self.focus = Control::Bind(i);
         self.swap = None;
         let mut next = self.draft;
@@ -488,20 +503,22 @@ impl Editor {
                     && let Some(j) = self.draft.conflict(i, k)
                     && self.draft.exchanged(i, j).is_some()
                 {
-                    self.swap = Some(j);
-                    self.notice = format!(
-                        "Клавиша занята. Обменять?    «{}» → {}     ·     «{}» → {}",
-                        ACTIONS[i].name,
-                        name(k),
-                        ACTIONS[j].name,
-                        name(self.draft.0[i])
-                    );
+                    if let Some(confirmation) =
+                        confirmation::Confirmation::new(self.draft, Some((i, j)))
+                    {
+                        self.swap = Some(j);
+                        self.confirmation = Some(confirmation);
+                        self.focus = Control::Swap;
+                        self.notice = self.confirmation_description();
+                    }
                 }
             }
         }
     }
     pub fn confirm_swap(&mut self) {
-        if let (Some(i), Some(j)) = (self.listening, self.swap) {
+        if self.confirmation_current()
+            && let (Some(i), Some(j)) = (self.listening, self.swap)
+        {
             if let Some(next) = self.draft.exchanged(i, j) {
                 self.replace(next);
             }
@@ -509,9 +526,15 @@ impl Editor {
         }
     }
     pub fn lost_focus(&mut self) {
-        if self.listening.is_some() {
+        if self.listening.is_some() || self.confirming_empty() {
+            let confirming_empty = self.confirming_empty();
             self.cancel_capture();
-            self.notice = "Назначение отменено при смене окна".into()
+            self.notice = if confirming_empty {
+                "Подтверждение отменено при смене окна"
+            } else {
+                "Назначение отменено при смене окна"
+            }
+            .into()
         }
     }
 }

@@ -1,0 +1,925 @@
+{
+  "source_commit": "0d7cf18011d180cf8fb847292462fb0ece791fd0",
+  "source_tree": "7cd702bbd9853c5912dbf396cab69c585a49ef3a",
+  "checks": [
+    {
+      "name": "format",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.057,
+      "log": "format.log"
+    },
+    {
+      "name": "linux-workspace",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "--offline",
+        "--workspace"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 72.767,
+      "log": "linux-workspace.log"
+    },
+    {
+      "name": "linux-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--frozen",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--no-deps",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 22.895,
+      "log": "linux-clippy.log"
+    },
+    {
+      "name": "msvc-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--frozen",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--no-deps",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 38.125,
+      "log": "msvc-clippy.log"
+    }
+  ],
+  "linux_workspace": {
+    "passed": 3583,
+    "failed": 0,
+    "ignored": 86,
+    "groups": 54
+  },
+  "date": "2026-12-27",
+  "source_kind": "local-test-checkpoint",
+  "compiled_input_objects": {
+    "rust/crates": "a9df9c7a7100294661995f4546f6a200df8bf0e0",
+    "rust/vendor": "f6013bb5d8c1a06d90ba6c4979ff47e521e46a2f",
+    "rust/Cargo.toml": "f7d99ae6a3ec41573c9381477348562d92e017d9",
+    "rust/Cargo.lock": "94043d75115ac37dd2fa2d3aefe52498d02c2c52",
+    "rust/.cargo": "f78fcca5e13bba43beb2598aabed932a8c11d49b",
+    "rust/rust-toolchain.toml": "fdda5b9efd647423d4291378e709a3b16c8624d3"
+  },
+  "runtime_changed_after_combined_checks": false,
+  "native_inventory": 185,
+  "windows_native_executed_for_c20": false,
+  "full_tz_accepted": false,
+  "python_checks": [
+    {
+      "name": "Strict retained-byte reader refusal controls",
+      "command": [
+        "python",
+        "-B",
+        "rust/baseline/tools/test_r2_personal_assist_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.169,
+      "log": "python-01.log"
+    },
+    {
+      "name": "Require one actually executed native case per lifecycle process",
+      "command": [
+        "python",
+        "-B",
+        "rust/baseline/tools/test_c6_native_lifetimes.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.16,
+      "log": "python-02.log"
+    },
+    {
+      "name": "Settings retained-state reader refusal controls",
+      "command": [
+        "python",
+        "-B",
+        "rust/baseline/tools/test_r2_settings_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.217,
+      "log": "python-03.log"
+    },
+    {
+      "name": "Import retained-state and native chooser refusal controls",
+      "command": [
+        "python",
+        "-B",
+        "rust/baseline/tools/test_r2_import_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.095,
+      "log": "python-04.log"
+    },
+    {
+      "name": "Queue accessibility retained-action and source controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_playlist_accessibility*.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.134,
+      "log": "python-05.log"
+    },
+    {
+      "name": "Motion preference publication and functional cursor controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_motion_accessibility*.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.15,
+      "log": "python-06.log"
+    },
+    {
+      "name": "Search-to-rehearsal refusal and retained editor controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_search_rehearsal*.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.134,
+      "log": "python-07.log"
+    },
+    {
+      "name": "K01 command destination identity, input and return controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_command_navigation_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.123,
+      "log": "python-08.log"
+    },
+    {
+      "name": "U02 concrete shortcut draft review and confirmation controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_shortcut_confirmation_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.066,
+      "log": "python-09.log"
+    },
+    {
+      "name": "Confirmed document clear owner, keyboard and recovery controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_clear_document_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.097,
+      "log": "python-10.log"
+    },
+    {
+      "name": "D02 export publication, stale Save and retained-byte refusal controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_document_export_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 2.74,
+      "log": "python-11.log"
+    },
+    {
+      "name": "D02 explicit replacement, revoked consent and retained backup controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_document_replace_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.45,
+      "log": "python-12.log"
+    },
+    {
+      "name": "E04 accepted adaptation and D02 Game MIDI retained-byte controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_document_game_export_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.318,
+      "log": "python-13.log"
+    },
+    {
+      "name": "Notification revision, isolated scope and retained-byte controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_notifications_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.213,
+      "log": "python-14.log"
+    },
+    {
+      "name": "Versions Resume origin, stale visit and exact source controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_versions_resume_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.189,
+      "log": "python-15.log"
+    },
+    {
+      "name": "Preserved legacy accessibility, explicit plans and exact migration controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_legacy_accessibility_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.124,
+      "log": "python-16.log"
+    },
+    {
+      "name": "Atomic metadata draft, cancellation and stale action controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_metadata_details_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.092,
+      "log": "python-17.log"
+    },
+    {
+      "name": "Main score source-range and captured gesture controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_score_fragment_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.744,
+      "log": "python-18.log"
+    },
+    {
+      "name": "Vocal library search, source preservation and explicit binding controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_vocal_library_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.09,
+      "log": "python-19.log"
+    },
+    {
+      "name": "Vocal draft exit, separate save conflicts and explicit discard controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_vocal_draft_exit_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.101,
+      "log": "python-20.log"
+    },
+    {
+      "name": "Cover editor return, separate save and retained metadata controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_cover_details_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.108,
+      "log": "python-21.log"
+    },
+    {
+      "name": "Per-note hand assignment and exact lesson owner controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_learning_hands_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 2.026,
+      "log": "python-22.log"
+    },
+    {
+      "name": "Saved learning review, exact attempt ownership and repeat controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_learning_review_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.486,
+      "log": "python-23.log"
+    },
+    {
+      "name": "Fresh-profile HUD preferences and persistent explicit save controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_hud_preferences_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.081,
+      "log": "python-24.log"
+    },
+    {
+      "name": "Owned library transfer, cancellation and publication controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_transfer_operation_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.112,
+      "log": "python-25.log"
+    },
+    {
+      "name": "Exact own and accompaniment visibility controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_score_parts_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 6.03,
+      "log": "python-26.log"
+    },
+    {
+      "name": "Owned library context selection and navigation controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_library_context_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.129,
+      "log": "python-27.log"
+    },
+    {
+      "name": "Duplicate group membership, criteria and unchanged source controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_duplicate_groups_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.145,
+      "log": "python-28.log"
+    },
+    {
+      "name": "Unified R2 readers and retained source controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_unified_r2_*.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 2.19,
+      "log": "python-29.log"
+    },
+    {
+      "name": "Compact deferred-source and posted UIA transition controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_compact_library_scope.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.146,
+      "log": "python-30.log"
+    },
+    {
+      "name": "Current bundle posted transition controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_current_bundle_barriers.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.182,
+      "log": "python-31.log"
+    },
+    {
+      "name": "Retained Portable input mutation controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        ".github/scripts",
+        "-p",
+        "test_c9_retained_inputs.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.112,
+      "log": "python-32.log"
+    },
+    {
+      "name": "Catalog release, local fixture and detached prefetch binding controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        ".github/scripts",
+        "-p",
+        "test_c15_catalog_inputs.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.889,
+      "log": "python-33.log"
+    },
+    {
+      "name": "Journal-on soak, exact retained producer and discontinuity refusal controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_portable*soak*.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.686,
+      "log": "python-34.log"
+    },
+    {
+      "name": "Bounded journal handle-type attribution and fault-preserving reader controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_portable_journal_handles_receipt.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.183,
+      "log": "python-35.log"
+    },
+    {
+      "name": "Native ownership log refusal controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        ".github/scripts",
+        "-p",
+        "test_recognition_lifecycle.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.055,
+      "log": "python-36.log"
+    },
+    {
+      "name": "U02 Settings Search reader controls",
+      "command": [
+        "python",
+        "-B",
+        "rust/baseline/tools/settings_search_tests.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.049,
+      "log": "python-37.log"
+    },
+    {
+      "name": "U02 Help reader controls",
+      "command": [
+        "python",
+        "-B",
+        "rust/baseline/tools/help_tests.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.065,
+      "log": "python-38.log"
+    }
+  ],
+  "reader_controls": {
+    "passed": 573,
+    "failed": 0,
+    "suites": 38,
+    "native_evidence": false
+  },
+  "logs": [
+    {
+      "file": "format.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "linux-clippy.log",
+      "bytes": 13522,
+      "sha256": "b9cb134d39785dce6740e60f4ad1d64c85c0d1986465a0905c07a98beef62203"
+    },
+    {
+      "file": "linux-workspace.log",
+      "bytes": 398904,
+      "sha256": "1f139fa8caa0d0643567ffe07ad88c7d07f5c2aa8a1a2d252c4f2bcf813cd4aa"
+    },
+    {
+      "file": "msvc-clippy.log",
+      "bytes": 13522,
+      "sha256": "e3d231a47aacd85c5d7b01c315379ddd0bc1a4b0bf5b9620f34caf9c8ef9b911"
+    },
+    {
+      "file": "python-01.log",
+      "bytes": 131,
+      "sha256": "582dd3ba03efda3be052d43e6fe35946381585447f82821a13803d34428438ce"
+    },
+    {
+      "file": "python-02.log",
+      "bytes": 103,
+      "sha256": "1eaba3423ea9e541257f8617a96f6bf0983ba853701b72cba72d56831fc8f7bf"
+    },
+    {
+      "file": "python-03.log",
+      "bytes": 113,
+      "sha256": "31e6742ae2150dc0f316461dccbcb964de451177aa97b6363a1f9edffac0bdc3"
+    },
+    {
+      "file": "python-04.log",
+      "bytes": 117,
+      "sha256": "9c82595ec56d7cc3b36940b986ee80a1a255469882f93e93eb0faa6d1dae30e3"
+    },
+    {
+      "file": "python-05.log",
+      "bytes": 123,
+      "sha256": "35ca44b72f2036f11f388272afcc96c8b05cd32d318e135feb1ba51c7a7c65be"
+    },
+    {
+      "file": "python-06.log",
+      "bytes": 115,
+      "sha256": "d5b7036bbe23fe70d9478fd0fdcfe83ae4a268ef56cfc06a95c1c08d0049033a"
+    },
+    {
+      "file": "python-07.log",
+      "bytes": 110,
+      "sha256": "3c4546d50591d7d5a1cbab25e6594ac67d09d6805af2912fa404d95a69217349"
+    },
+    {
+      "file": "python-08.log",
+      "bytes": 109,
+      "sha256": "38eeff1237d74275801617a271eced659e08b1cad8069897d18e659ae40641d8"
+    },
+    {
+      "file": "python-09.log",
+      "bytes": 100,
+      "sha256": "fe008aab760eb03ccac7578e2b84665b1b50b0d7f855b17a0c7a8d039435b658"
+    },
+    {
+      "file": "python-10.log",
+      "bytes": 106,
+      "sha256": "75ff54e727b57e4bd7b88956ed0c92c4b9a416e6f0976707e8fb54aa385ac0bd"
+    },
+    {
+      "file": "python-11.log",
+      "bytes": 129,
+      "sha256": "acf89850dce7cda1ec2f281f804877ba854bcd57e4242d6127830976bcaca243"
+    },
+    {
+      "file": "python-12.log",
+      "bytes": 128,
+      "sha256": "18e932eb8247502fdd1a24ab2c2f28aa90a7af0e31f5bc22f32281f96db67260"
+    },
+    {
+      "file": "python-13.log",
+      "bytes": 126,
+      "sha256": "ac0f38fb99fce8d6300a73f524df3d697701f79f527d9cf0deeaf23b7aed8c80"
+    },
+    {
+      "file": "python-14.log",
+      "bytes": 110,
+      "sha256": "164476fac412bf263587bb2b14d17bf74672e76d1a21aa721485a977f7c9e1fa"
+    },
+    {
+      "file": "python-15.log",
+      "bytes": 111,
+      "sha256": "dc7b29482d4a22a28ef848954eb4d5e458c299d74ee9ae0f00cef251bc490a1c"
+    },
+    {
+      "file": "python-16.log",
+      "bytes": 112,
+      "sha256": "799a1eccbe8913a4214c637ac83fc778cd5caadb315f5f664c645ee44d2a6bc9"
+    },
+    {
+      "file": "python-17.log",
+      "bytes": 107,
+      "sha256": "ca18ffc8e8fdc6b71e49e9b4fd64e04661daa3243fb767d57a64ce80ea2d7b63"
+    },
+    {
+      "file": "python-18.log",
+      "bytes": 110,
+      "sha256": "febb5f8f840918ba28b09b03c9bdc0ee183edb756f4cd3b8447e8ce261e6c02e"
+    },
+    {
+      "file": "python-19.log",
+      "bytes": 105,
+      "sha256": "670a39115e7523a8984e4842e16547cb2094b03fad392b037b4b9dc8b2656e62"
+    },
+    {
+      "file": "python-20.log",
+      "bytes": 107,
+      "sha256": "7c758af7411e05fc2e6c4fb89045f7a03d9a5957d5305092903a23a66373d034"
+    },
+    {
+      "file": "python-21.log",
+      "bytes": 103,
+      "sha256": "c1dffb70dba98c39f6d3160dd8d69611f73e43edb30cec9880171bd2fc48adf8"
+    },
+    {
+      "file": "python-22.log",
+      "bytes": 110,
+      "sha256": "f35947aa5553ec5ca6dd0b0744ce91be5b5688736ec8d21a7dcad7fd4cae5943"
+    },
+    {
+      "file": "python-23.log",
+      "bytes": 111,
+      "sha256": "b857121e5d53667db3d020faf01703042dad724dd97f403bb31e1df78f7db19d"
+    },
+    {
+      "file": "python-24.log",
+      "bytes": 104,
+      "sha256": "62cfbeb2911bb226088bfb0918eb4b05008ea70b20bce854ee2ca8a564bd37a5"
+    },
+    {
+      "file": "python-25.log",
+      "bytes": 103,
+      "sha256": "0f7e4b97443e54aca647179972594d13bb587afcbf151fab8228148587ea844a"
+    },
+    {
+      "file": "python-26.log",
+      "bytes": 106,
+      "sha256": "5d9f90c0532821d30955f9958800a2b75355a3be482dd01ce8cf80cece3e8242"
+    },
+    {
+      "file": "python-27.log",
+      "bytes": 110,
+      "sha256": "85ca96fb207a9acf727b042ed3fd6fdb6890b8cc0d45810393b27db424a95d19"
+    },
+    {
+      "file": "python-28.log",
+      "bytes": 105,
+      "sha256": "e586fc0f3bb2a05f4c80f07d1b4c6171e830592f6c7aaf70d4af3b0aa3ebd072"
+    },
+    {
+      "file": "python-29.log",
+      "bytes": 206,
+      "sha256": "ad777f985f39f15c35108bd750b78200610407fea6549c1effdb65c01424903e"
+    },
+    {
+      "file": "python-30.log",
+      "bytes": 102,
+      "sha256": "7137eeba0f1475e79f6dce65a349431fdd4c73ecad493315cc596f599d3a273f"
+    },
+    {
+      "file": "python-31.log",
+      "bytes": 102,
+      "sha256": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6"
+    },
+    {
+      "file": "python-32.log",
+      "bytes": 101,
+      "sha256": "239573c1665ba0d20880d981ec7058ee3d44a42932e841724fdcee3ca672055d"
+    },
+    {
+      "file": "python-33.log",
+      "bytes": 112,
+      "sha256": "cc417474be54d423718eeb6089260495e984fc68d1baf11fdec9da2ce68eb9ea"
+    },
+    {
+      "file": "python-34.log",
+      "bytes": 145,
+      "sha256": "b55d024aa163ecb14f5c3b72af36dcd8227a9024e4044cd02e6ffe3f1a125cba"
+    },
+    {
+      "file": "python-35.log",
+      "bytes": 112,
+      "sha256": "0ddad63669987e0e417fdc8d96d362ee8d8191de389002f123926075f811f446"
+    },
+    {
+      "file": "python-36.log",
+      "bytes": 103,
+      "sha256": "6273232de4d3ef7acd4ecafa5c86beeeb974f56586b21089a2990b3f72facbe6"
+    },
+    {
+      "file": "python-37.log",
+      "bytes": 105,
+      "sha256": "83166b089fbcb82fac63f22522fa6ae99bb5e46368cd35d756277fd463dd6346"
+    },
+    {
+      "file": "python-38.log",
+      "bytes": 1584,
+      "sha256": "ce02d8529affa9a1b825d26f3389e07f2ea2a293ba996f33ebbabf0ca4ab0a80"
+    }
+  ],
+  "retained_archive": {
+    "file": "combined-checks.zip",
+    "bytes": 103302,
+    "sha256": "bc0036b74bc393640069436c08f98f17de939c988d2a5c3d489340778dd47941"
+  }
+}

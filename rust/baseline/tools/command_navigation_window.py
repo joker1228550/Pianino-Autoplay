@@ -6,6 +6,7 @@ import time
 import traceback
 
 from accessibility_receipt import require
+from shortcut_confirmation_receipt import clear_confirmation
 from command_navigation_receipt import (CAPTURES, CLEAR, CLOSE, NOTES, OPEN, PROCESS, SCHEMA, VERSIONS,
     button, categories_surface, destination_surface, refused_open, search_surface, source_binding, stale_refusal)
 from search_rehearsal_window import Proof as SearchProof
@@ -55,6 +56,8 @@ class Proof(SearchProof):
         self.invoke("open-controls", "workspace.controls")
         self.controls("controls")
         self.invoke("empty-draft", "controls.empty")
+        self.check("empty-confirmation", clear_confirmation)
+        self.invoke("confirm-empty-draft", "controls.empty.confirm")
         self.controls("empty")
         self.find("dirty-find", "dirty-find")
         self.call("dirty-query", "set-value", id="controls.find", text="ноты")

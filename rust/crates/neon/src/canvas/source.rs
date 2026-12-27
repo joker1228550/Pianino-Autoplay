@@ -65,13 +65,8 @@ impl Layout {
     fn tracks_left(&self) -> i32 {
         (self.w - 660).clamp(214, 430)
     }
-    fn writing_left(&self, b: &Book) -> i32 {
-        self.w
-            - if b.project.sheet().is_some() {
-                698
-            } else {
-                543
-            }
+    fn writing_left(&self, _b: &Book) -> i32 {
+        self.w - 698
     }
     pub(super) fn source_buttons(&self, app: &App) -> Vec<Button> {
         let (w, h) = (self.w, self.h);
@@ -138,15 +133,8 @@ impl Layout {
                     "Пауза"
                 },
             ));
-        } else if !draft
-            && b.root().sheet().is_some_and(|s| {
-                !s.events.is_empty()
-                    || s.workspace
-                        .as_ref()
-                        .is_some_and(|ws| !ws.source_events.is_empty())
-            })
-        {
-            out.push(Button(sc::STREAMS, w - 500, y, 145, "События MIDI"));
+        } else if !draft {
+            out.push(Button(sc::STREAMS, w - 500, y, 145, "MIDI и экспорт"));
         }
         for item in &mut out {
             if app
@@ -278,9 +266,7 @@ impl Layout {
                     "Копия MIDI"
                 },
             ));
-            if b.project.sheet().is_some() {
-                out.push(Button(sc::EXPORT, w - 525, h - 122, 147, "С правками"));
-            }
+            out.push(Button(sc::EXPORT, w - 525, h - 122, 147, "С правками"));
             if b.project.ids().len() > 3 {
                 out.push(Button(
                     0x21,

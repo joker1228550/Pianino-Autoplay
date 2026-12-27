@@ -12,6 +12,7 @@ from browser_receipt import png_pixels
 from r2_personal_assist_inputs import BANK_SHA256, CI_BANK_FIXTURE, CORRUPT_MIDI, fixture_bytes, variant_bytes
 from r2_personal_assist_receipt import ROOT, checked_binary, source_tree, skill_bytes
 from score_fragment_receipt import stale_refusal
+from shortcut_confirmation_receipt import clear_confirmation
 from search_rehearsal_receipt import (CUE, DIRTY_REASON, FILES, FLAGS, PREFERENCES, SOURCE_METRICS,
     binding_state, button, digest, owned_surface, refused_open, source_binding as search_sources,
     source_unchanged, stopped_rehearsal)
@@ -29,6 +30,7 @@ ACTIONS = (
     ("focus-origin", "focus", "workspace.controls"),
     ("open-controls", "invoke", "workspace.controls"),
     ("empty-draft", "invoke", "controls.empty"),
+    ("confirm-empty-draft", "invoke", "controls.empty.confirm"),
     ("dirty-find", "invoke", "controls.find"),
     ("dirty-query", "set-value", "controls.find"),
     ("dirty-refusal", "invoke", OPEN),
@@ -51,7 +53,8 @@ BOUNDARIES = {
     PROCESS + "-library": PROCESS + "-open-library",
     PROCESS + "-studio": PROCESS + "-open-song",
     "cued": "cue", "origin-focused": "focus-origin", "controls": "open-controls",
-    "empty": "empty-draft", "dirty-find": "dirty-find", "dirty-ready": "dirty-query",
+    "empty-confirmation": "empty-draft", "empty": "confirm-empty-draft",
+    "dirty-find": "dirty-find", "dirty-ready": "dirty-query",
     "dirty-refused": "dirty-refusal", "dirty-controls": "leave-dirty-find",
     "draft-restored": "undo-draft", "find": "find", "notes-ready": "notes-query",
     "versions-ready": "versions-query", "stale-refused": "stale-notes-open",
@@ -307,6 +310,8 @@ def verify(root, commit):
                 and row["values"]["43"] == row["values"]["981"] == 0, "K01 started output/training/game")
         stopped_rehearsal(row.get("rehearsal", {}), 0)
         binding_state(row, original, opened=step in EDITOR, dirty=step in DIRTY)
+        if step == "empty-confirmation":
+            clear_confirmation(nodes, sum(key != 0 for key in original), len(original))
         if step in SEARCHES:
             search_surface(nodes, *SEARCHES[step])
         if step == "categories":

@@ -1501,6 +1501,81 @@ impl Builder<'_> {
             editor.status.clone()
         });
     }
+    fn source_archive(&mut self) {
+        use crate::notes::archive as a;
+        let b = &self.app.book;
+        let identity = format!(
+            "{:?}:{}:{}:{}:{}",
+            b.id(),
+            b.archive.generation,
+            b.archive.selected,
+            b.archive.cursors[b.archive.selected],
+            b.archive.menu
+        );
+        for (key, bounds, name) in self.layout.accessible_archive(self.app) {
+            let tail = match key {
+                a::DOCUMENT => "document",
+                a::WORKSPACE => "workspace",
+                a::PREVIOUS => "previous",
+                a::NEXT => "next",
+                a::MATERIAL => "material",
+                a::ORIGINAL => "original-midi",
+                a::EDITED => "edited-midi",
+                a::PROJECT => "project",
+                a::LISTEN => "listen",
+                a::SAVE_STREAM => "save-stream",
+                sc::PAUSE => "pause",
+                sc::STOP => "stop",
+                _ => "back",
+            };
+            let mut node = Node::button(format!("source.archive.{tail}"), name, bounds);
+            node.identity = identity.clone();
+            node.enabled = source::archive_enabled(self.app, key);
+            node.focused = b.archive.focus == key;
+            if matches!(key, a::DOCUMENT | a::WORKSPACE) {
+                node.selected = Some(b.archive.selected == key - a::DOCUMENT);
+            }
+            node.help = if matches!(key, a::PREVIOUS | a::NEXT) {
+                "Стрелки влево и вправо выбирают исходное событие без правки документа."
+            } else {
+                "Tab — следующее действие; Enter — выполнить."
+            }
+            .into();
+            self.add(node, Some(Command::Source(key)));
+        }
+        if !b.archive.menu {
+            for (id, text, bounds) in [
+                (
+                    "source.archive.summary",
+                    b.archive.summary_line(),
+                    self.layout.accessible_archive_summary(0),
+                ),
+                (
+                    "source.archive.material-kind",
+                    b.original_book().archive.material_line(),
+                    self.layout.accessible_archive_summary(1),
+                ),
+            ] {
+                self.add(Node::new(id, text, Role::Text, bounds), None);
+            }
+            for (line, text) in b.archive.detail(b.root()).into_iter().enumerate() {
+                let mut node = Node::new(
+                    format!("source.archive.event.{line}"),
+                    text,
+                    Role::Text,
+                    self.layout.accessible_archive_detail(line),
+                );
+                node.identity = identity.clone();
+                self.add(node, None);
+            }
+        }
+        self.status(
+            b.export_note
+                .as_deref()
+                .or(b.message)
+                .unwrap_or(b.archive.notice()),
+        );
+    }
     fn source(&mut self) {
         let b = &self.app.book;
         if b.text.is_some() {
@@ -1516,7 +1591,7 @@ impl Builder<'_> {
             return;
         }
         if b.streams {
-            self.status("Дополнительный редактор. Escape возвращает к разбору нот.");
+            self.source_archive();
             return;
         }
         let draft = b.draft.is_some();
@@ -1536,6 +1611,10 @@ impl Builder<'_> {
             let mut n = Node::button(id, name, bounds);
             n.identity = format!("{:?}:{draft}", b.id());
             n.enabled = source::available(self.app) && source_history_enabled(b, key);
+            if key == sc::EXPORT && b.project.sheet().is_none() {
+                n.enabled &= source::external_available(self.app);
+                n.help = "Полный рабочий MIDI с правками. Предпросмотр состава и отдельное сохранение; исходник остаётся неизменным.".into();
+            }
             if key == crate::notes::roll_edit::OPEN {
                 n.enabled &= crate::notes::roll_edit::available(b).is_ok();
                 n.focused = self.app.focus == Some(key);
@@ -1756,6 +1835,8 @@ impl Builder<'_> {
                         C::Reset => ("reset", "По умолчанию"),
                         C::Extended => ("extended", "Расширенные"),
                         C::Empty => ("empty", "Убрать все"),
+                        C::ConfirmEmpty => ("empty.confirm", "Убрать из черновика"),
+                        C::KeepEmpty => ("empty.keep", "Оставить назначения"),
                         C::Cancel => ("cancel", "Отмена"),
                         C::Save => ("save", "Сохранить"),
                         C::OpenData => ("open-data", "Открыть данные"),
@@ -1775,6 +1856,13 @@ impl Builder<'_> {
             };
             let mut n = Node::button(id, name, bounds);
             n.focused = p.focus == key;
+            if matches!(key, C::Swap | C::Keep | C::ConfirmEmpty | C::KeepEmpty) {
+                n.identity = p.confirmation_identity();
+                n.help = p.confirmation_description();
+                if matches!(key, C::Swap | C::ConfirmEmpty) {
+                    n.enabled = p.confirmation_current();
+                }
+            }
             if key == C::Undo {
                 n.enabled = p.can_undo();
             }
@@ -1834,7 +1922,12 @@ impl Builder<'_> {
             result.identity = format!("{}:{}:{}", info.id, p.cursor, p.query);
             self.add(result, None);
         }
-        if p.group == 0 && p.listening.is_none() && p.swap.is_none() && p.focus != C::Find {
+        if p.group == 0
+            && p.listening.is_none()
+            && p.swap.is_none()
+            && !p.confirming_empty()
+            && p.focus != C::Find
+        {
             for (key, bounds, name) in self.layout.accessible_quick(self.app) {
                 let id = match key {
                     0x50 => "studio.hud-settings",
@@ -2381,6 +2474,8 @@ fn source_id(key: usize, draft: bool) -> String {
         0x22 => "next",
         crate::notes::writing::OPEN_LEGACY => "legacy-text",
         crate::notes::roll_edit::OPEN => "piano-roll",
+        sc::STREAMS => "midi-events",
+        sc::EXPORT => "export-edited",
         _ => return format!("source.command.{key}"),
     };
     format!("source.action.{tail}")

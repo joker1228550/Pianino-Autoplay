@@ -1,0 +1,27 @@
+{
+  "commit": "2114da083d994513e8225190976c0ca5cb6b4c18",
+  "workflow_run": 52076474130,
+  "jobs": {
+    "windows": 161022935185,
+    "linux_readback": 161024883028
+  },
+  "workflow_conclusions": {
+    "windows": "success",
+    "linux_readback": "success"
+  },
+  "full_artifact": {
+    "id": 17962827970,
+    "bytes": 35537543,
+    "sha256": "08cc74b23ea67a74541387ba2c1d2fe58614f7f7a9eb701779f5c589ff503282"
+  },
+  "exact_committed_reader_repeated_locally": true,
+  "portable_accepted": false,
+  "full_tz_accepted": false,
+  "retained_subset_omits": [
+    "executables",
+    "libraries",
+    "pixel_buffers",
+    "bank",
+    "nested software.candidate.zip containing binaries"
+  ]
+}

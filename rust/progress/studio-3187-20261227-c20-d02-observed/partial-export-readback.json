@@ -1,0 +1,33 @@
+{
+  "captures": 2,
+  "clean_exits": 3,
+  "commit": "2114da083d994513e8225190976c0ca5cb6b4c18",
+  "completed_format_count": 2,
+  "exact_source_files": 140,
+  "failure": {
+    "message": "score fragment button unavailable: studio.source",
+    "traceback": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\document_export_window.py\", line 186, in main\n    proof.run()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\document_export_window.py\", line 141, in run\n    if name == \"edited-midi\": self.edit_first_note()\n                              ^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\document_export_window.py\", line 103, in edit_first_note\n    self.invoke(\"edited-midi-source\", \"studio.source\")\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\document_export_window.py\", line 70, in invoke\n    else: button(nodes, identity, enabled)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\score_fragment_receipt.py\", line 111, in button\n    require(row.get(\"control_type\") == 50000 and 10000 in row.get(\"patterns\", [])\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\accessibility_receipt.py\", line 93, in require\n    raise ValueError(reason)\nValueError: score fragment button unavailable: studio.source\n",
+    "type": "ValueError",
+    "waiting_for": "edited-midi-source-before-snapshot-0"
+  },
+  "full_scenario_passed": false,
+  "full_tz_accepted": false,
+  "immutable_source_at_all_recorded_boundaries": true,
+  "job": 161024172479,
+  "partial_native_outputs": {
+    "original_midi_identical": true,
+    "project": {
+      "edits": 0,
+      "notes": 9,
+      "schema": "PNPROJ01",
+      "source_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+    }
+  },
+  "physical_audio_verified": false,
+  "raw_transcript_rows": 82,
+  "schema": "pianino.c19.partial-d02-observed.v1",
+  "source_menu_missing_before_more": true,
+  "tree": "ac162506fa734fb4df6cdf47e668e49e61c30070",
+  "workflow_run": 52076474139,
+  "workspace_more_visible_and_enabled": true
+}

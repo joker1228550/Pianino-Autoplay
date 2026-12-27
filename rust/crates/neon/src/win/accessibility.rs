@@ -11,6 +11,10 @@ mod ffi;
 mod owner_metrics_tests;
 mod provider;
 mod scene;
+#[cfg(test)]
+mod shortcut_confirmation_tests;
+#[cfg(test)]
+mod source_archive_tests;
 use super::*;
 use crate::accessibility::{
     CaptureKind, CapturePolicy, Node, PollStamp, Published, RangeValueUpdate, Ticket,

@@ -1,6 +1,6 @@
-# One scoped cycle for the merged C9-C19 product. Native GUI inputs are owned local
+# One scoped cycle for the merged C9-C20 product. Native GUI inputs are owned local
 # exercises and existing immutable repository assets; no music corpus is fetched.
-name: Pianino C19 confirmed replacement and complete export routes
+name: Pianino C20 MIDI event routes and concrete shortcut consent
 'on':
   push:
     branches:
@@ -15,6 +15,7 @@ name: Pianino C19 confirmed replacement and complete export routes
     - implementation/autonomous-cycle-20261227-c17
     - implementation/autonomous-cycle-20261227-c18
     - implementation/autonomous-cycle-20261227-c19
+    - implementation/autonomous-cycle-20261227-c20
     paths:
     - .github/**
     - rust/crates/**
@@ -87,12 +88,16 @@ jobs:
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_search_rehearsal*.py'
     - name: K01 command destination identity, input and return controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_command_navigation_receipt.py'
+    - name: U02 concrete shortcut draft review and confirmation controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_shortcut_confirmation_receipt.py'
     - name: Confirmed document clear owner, keyboard and recovery controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_clear_document_receipt.py'
     - name: D02 export publication, stale Save and retained-byte refusal controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_document_export_receipt.py'
     - name: D02 explicit replacement, revoked consent and retained backup controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_document_replace_receipt.py'
+    - name: E04 accepted adaptation and D02 Game MIDI retained-byte controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_document_game_export_receipt.py'
     - name: Notification revision, isolated scope and retained-byte controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_notifications_receipt.py'
     - name: Versions Resume origin, stale visit and exact source controls
@@ -456,6 +461,17 @@ jobs:
         if ($LASTEXITCODE -ne 0) { throw 'Native D02 replacement failed; inspect retained consent and recovery files' }
         python -B rust/baseline/tools/document_replace_receipt.py "$root/proof/document-replace" $env:GITHUB_SHA --output "$root/proof/document-replace-readback.json"
         if ($LASTEXITCODE -ne 0) { throw 'Independent D02 replacement or backup readback failed' }
+    - name: Export the explicitly accepted E04 plan as Game MIDI through actual UIA
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 6
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/document_game_export_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/document-game-export" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native accepted E04 plan or D02 Game MIDI export failed; inspect retained UIA and files' }
+        python -B rust/baseline/tools/document_game_export_receipt.py "$root/proof/document-game-export" $env:GITHUB_SHA --output "$root/proof/document-game-export-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent accepted-plan Game MIDI readback failed' }
     - name: Exercise owned library row and group context menus
       if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
       timeout-minutes: 4
@@ -560,6 +576,8 @@ jobs:
           reader: document_export_receipt.py
         - scenario: document-replace
           reader: document_replace_receipt.py
+        - scenario: document-game-export
+          reader: document_game_export_receipt.py
         - scenario: notifications
           reader: notifications_receipt.py
         - scenario: versions-resume

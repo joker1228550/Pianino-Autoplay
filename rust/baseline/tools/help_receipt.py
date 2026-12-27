@@ -8,7 +8,8 @@ from pathlib import Path
 import re
 import struct
 
-from accessibility_receipt import parse_json, require
+from accessibility_receipt import parse_json, require, tree
+from shortcut_confirmation_receipt import clear_confirmation
 from browser_receipt import png_pixels
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -65,10 +66,13 @@ def custom_bindings():
 
 
 def sources():
-    names = ("main.rs", "win.rs", "help.rs", "help/tests.rs", "shortcuts.rs", "shortcut_bindings.rs",
+    names = ("main.rs", "lib.rs", "win.rs", "help.rs", "help/tests.rs", "shortcuts.rs", "shortcuts/confirmation.rs", "shortcut_bindings.rs", "shortcut_key.rs",
              "desktop_settings/disk.rs", "canvas/shortcuts.rs", "win/help.rs", "win/shortcuts.rs",
-             "win/home.rs", "win/accessibility/scene.rs", "win/playback_settings/theme.rs", "win/diagnostic_export.rs")
+             "win/home.rs", "canvas/accessibility.rs", "accessibility.rs", "win/accessibility.rs",
+             "win/accessibility/scene.rs", "win/accessibility/actions.rs", "win/accessibility/provider.rs", "win/accessibility/ffi.rs",
+             "win/playback_settings/theme.rs", "win/diagnostic_export.rs")
     tools = ("help_window.py", "help_receipt.py", "help_tests.py", "accessibility_client.cs", "accessibility_client.ps1",
+             "shortcut_confirmation_receipt.py", "test_shortcut_confirmation_receipt.py",
              "accessibility_window.py", "accessibility_receipt.py", "recognition_window.py", "browser_window.py",
              "browser_receipt.py", "package_portable.py", "draft_transfer_inputs.py")
     return tuple("rust/crates/neon/src/" + n for n in names) + tuple("rust/baseline/tools/" + n for n in tools) + (
@@ -164,11 +168,43 @@ def search_edit_ready(node, pid):
             and 10002 in node["patterns"] and 10000 not in node["patterns"])
 
 
-def verify_search_commands(commands, responses, pids):
+def verify_clear_commands(commands, responses, pid):
+    require(len(commands) == len(responses), "Help confirmation command/response mismatch")
+    starts = [i for i, command in enumerate(commands) if command.get("label") == "make_dirty"]
+    ends = [i for i, command in enumerate(commands) if command.get("label") == "confirm_make_dirty"]
+    require(len(starts) == len(ends) == 1, "Help clear request and confirmation must occur once")
+    start, end = starts[0], ends[0]
+    for index, ident in ((start, "controls.empty"), (end, "controls.empty.confirm")):
+        request = commands[index].get("request", {})
+        require(request.get("op") == "invoke" and request.get("id") == ident
+                and responses[index].get("ok") is True, "Help explicit clear action missing")
+    require(1 <= end - start - 1 <= SEARCH_READY_LIMIT, "Help confirmation readiness bound")
+    require([i for i, command in enumerate(commands) if str(command.get("label", "")).startswith("clear_ready_")]
+            == list(range(start + 1, end)), "Help confirmation reads crossed another operation")
+    permitted = set()
+    for attempt, index in enumerate(range(start + 1, end), 1):
+        command, response = commands[index], responses[index]
+        require(command.get("label") == f"clear_ready_{attempt}"
+                and command.get("request") == {"op": "snapshot"}, "Help confirmation readiness must be read-only")
+        if response.get("ok") is not True:
+            require(index != end - 1 and response.get("ok") is False
+                    and response.get("error") == STALE_READ, "Help unrelated confirmation read failure")
+            permitted.add(index)
+            continue
+        nodes = tree(response.get("result"), pid)
+        try:
+            ready = clear_confirmation(nodes, 3, 73)
+        except ValueError:
+            ready = False
+        require(ready is (index == end - 1), "Help confirmation is absent or readiness continued after success")
+    return permitted
+
+
+def verify_search_commands(commands, responses, pids, clear_read_failures=()):
     # Only these bounded read-only readiness observations may be stale.
     # Every mutation must succeed once; never permit retry of Invoke/SetValue.
     require(len(commands) == len(responses), "Help command/response mismatch")
-    permitted = set()
+    permitted = set(clear_read_failures)
     for prefix, query, pid in (("home_search", "help_query", pids[0]),
                                ("hidden_search", "hidden_search_query", pids[1])):
         indices = [i for i, command in enumerate(commands) if command.get("label") == query]
@@ -236,7 +272,8 @@ def verify(root, exe, bank, commit):
                 and command.get("response_sha256") == digest(line), "Help UIA response binding")
         response = parse_json(line)
         responses.append(response)
-    verify_search_commands(commands, responses, pids)
+    clear_reads = verify_clear_commands(commands, responses, pids[0])
+    verify_search_commands(commands, responses, pids, clear_reads)
     observations = data.get("observations", [])
     require(len(observations) == len(STEPS), "Help native scenarios missing")
     for item, expected in zip(observations, STEPS):

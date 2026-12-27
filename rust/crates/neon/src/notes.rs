@@ -1,5 +1,7 @@
 //! The source cursor follows the original event, even after reordering or
 //! exclusion. A draft is a sparse change set. Opening a card costs no reprojection.
+#[path = "notes/archive.rs"]
+pub mod archive;
 #[path = "notes/batch.rs"]
 mod batch;
 #[path = "notes/gesture.rs"]
@@ -38,26 +40,6 @@ pub const FIELDS: [&str; 8] = [
 pub const FIELD: usize = 0x1000;
 pub const SELECT: usize = 0x10000;
 
-pub struct StreamStats {
-    pub bars: [u8; 64],
-    pub notes: usize,
-}
-impl StreamStats {
-    fn summarize(events: &[pianino_midi::legacy::Event]) -> Self {
-        let mut bars = [0; 64];
-        let end = events.last().map_or(0., |e| e.time_ms).max(1.);
-        let mut notes = 0;
-        for e in events
-            .iter()
-            .filter(|e| e.status & 0xf0 == 0x90 && e.data2 != 0)
-        {
-            let idx = ((e.time_ms / end * 64.) as usize).min(63);
-            bars[idx] = bars[idx].max(e.data2);
-            notes += 1;
-        }
-        Self { bars, notes }
-    }
-}
 pub struct Book {
     // Only the internal home constructor may have no source notes.
     // It is not an opened or savable document.
@@ -67,7 +49,7 @@ pub struct Book {
     pub backup: Option<Box<Book>>,
     script: Option<project_file::writing::Draft>,
     switched: bool,
-    pub stream_stats: [StreamStats; 2],
+    pub archive: archive::View,
     pub project: Project,
     name: String,
     path: PathBuf,
@@ -211,14 +193,7 @@ impl Book {
                 None,
             )
         };
-        let stream_stats = [
-            StreamStats::summarize(root.sheet().map_or(&[], |s| s.events.as_slice())),
-            StreamStats::summarize(
-                root.sheet()
-                    .and_then(|s| s.workspace.as_ref())
-                    .map_or(&[], |ws| ws.source_events.as_slice()),
-            ),
-        ];
+        let archive = archive::View::new(&root)?;
         let [events, source] = extra;
         let mut layers = tracks::Layers::new([Some(root), events, source], active);
         let project = layers.pool[active].take().ok_or("Нет активной партии")?;
@@ -232,7 +207,7 @@ impl Book {
             backup: None,
             script: None,
             switched: false,
-            stream_stats,
+            archive,
             layers,
             rack: None,
             track_focus: false,

@@ -154,6 +154,20 @@ fn close(hwnd: Handle, app: &mut App) {
     invalidate(hwnd);
 }
 pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
+    if let Some(panel) = app.preferences.as_mut()
+        && panel.confirming_empty()
+    {
+        match c {
+            C::ConfirmEmpty => panel.confirm_empty(),
+            C::KeepEmpty | C::Cancel => panel.cancel_capture(),
+            _ => return,
+        }
+        invalidate(hwnd);
+        return;
+    }
+    if matches!(c, C::ConfirmEmpty | C::KeepEmpty) {
+        return;
+    }
     if let C::OpenDestination(destination) = c {
         navigation::open(hwnd, app, destination);
         return;
@@ -231,7 +245,8 @@ pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
         C::Find => p.find(),
         C::Undo => p.undo(),
         C::Reset => p.replace(sc::Bindings::default()),
-        C::Empty => p.replace(sc::Bindings::empty()),
+        C::Empty => p.request_empty(),
+        C::ConfirmEmpty | C::KeepEmpty => unreachable!("handled before editor mutations"),
         C::Extended => p.replace(sc::Bindings::extended()),
         C::OpenData => {
             if p.draft != app.keys {
@@ -402,6 +417,24 @@ fn panel_key(
     if matches!(wp, 16..=18 | 0x5b | 0x5c) {
         return;
     }
+    if p.confirming_empty() {
+        match wp {
+            27 => p.cancel_capture(),
+            9 if !ctrl => {
+                p.focus = if p.focus == C::KeepEmpty {
+                    C::ConfirmEmpty
+                } else {
+                    C::KeepEmpty
+                };
+            }
+            13 | 32 if !ctrl && !shift => {
+                let control = p.focus;
+                select(hwnd, app, control);
+            }
+            _ => {}
+        }
+        return;
+    }
     let selected = match p.focus {
         C::Find => p.matches.get(p.cursor).copied(),
         C::Bind(i) | C::Clear(i) => Some(i),
@@ -453,8 +486,16 @@ fn panel_key(
         return;
     }
     if let Some(i) = p.listening {
-        if wp == 13 && !ctrl && !shift && p.swap.is_some() {
-            p.confirm_swap();
+        if matches!(wp, 13 | 32) && !ctrl && !shift && p.swap.is_some() {
+            if p.focus == C::Keep {
+                p.cancel_capture();
+            } else {
+                p.confirm_swap();
+            }
+            return;
+        }
+        if wp == 9 && !ctrl && p.swap.is_some() {
+            p.focus = if p.focus == C::Keep { C::Swap } else { C::Keep };
             return;
         }
         if shift || wp > 255 {
@@ -558,6 +599,7 @@ pub(super) fn panel(
                     select(hwnd, app, c)
                 } else if p.focus != C::Find
                     && p.swap.is_none()
+                    && !p.confirming_empty()
                     && p.group == 0
                     && let Some(k) = layout.quick_hit(app, x, y)
                 {
@@ -570,7 +612,7 @@ pub(super) fn panel(
         }
         0x20a => {
             let delta = (wp >> 16) as i16;
-            if delta != 0 && p.listening.is_none() && p.swap.is_none() {
+            if delta != 0 && p.listening.is_none() && p.swap.is_none() && !p.confirming_empty() {
                 if p.focus == C::Find {
                     p.cycle(delta > 0);
                 } else {

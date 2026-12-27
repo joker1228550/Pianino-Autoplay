@@ -8,8 +8,9 @@ import unittest
 
 from help_receipt import (
     IDS, BUTTONS, STEPS, CLASS, panel, accessible, checked, row, custom_bindings, digest,
-    verify_search_commands, STALE_READ,
+    verify_search_commands, verify_clear_commands, STALE_READ,
 )
+from test_shortcut_confirmation_receipt import confirmation
 
 
 def example():
@@ -124,6 +125,40 @@ class ReaderTests(unittest.TestCase):
         values=struct.unpack("<71H",data[8:-32]); self.assertEqual(values[0],0x77)
         self.assertEqual(values[1],0); self.assertEqual(values[2],0x78); self.assertEqual(values[69],0x14b)
         self.assertEqual(sum(value!=0 for value in values),3)
+
+    def test_clear_requires_fresh_review_then_single_confirmation_without_invoke_retry(self):
+        nodes = confirmation()
+        nodes["pianino.studio"] = dict(name="Pianino Studio", control_type=50033,
+            enabled=True, focused=False, offscreen=False, patterns=[])
+        for index, (ident, node) in enumerate(nodes.items(), 1):
+            node.update(automation_id=ident, runtime_id=[17, index], process_id=11,
+                parent="" if ident == "pianino.studio" else "pianino.studio",
+                focusable=True, control=True, content=True, bounds_empty=False, bounds=[0, 0, 200, 40])
+        snapshot = dict(process_id=11, nodes=list(nodes.values()), focused="controls.empty.keep")
+        commands = [dict(label=label, request=request) for label, request in (
+            ("make_dirty", dict(op="invoke", id="controls.empty")),
+            ("clear_ready_1", dict(op="snapshot")),
+            ("clear_ready_2", dict(op="snapshot")),
+            ("confirm_make_dirty", dict(op="invoke", id="controls.empty.confirm")),
+        )]
+        responses = [dict(ok=True), dict(ok=False, error=STALE_READ),
+                     dict(ok=True, result=snapshot), dict(ok=True)]
+        self.assertEqual(verify_clear_commands(commands, responses, 11), {1})
+        for change in (
+            lambda c,r:(c.pop(), r.pop()),
+            lambda c,r:c[-1]["request"].update(id="controls.empty.keep"),
+            lambda c,r:c[1]["request"].update(op="invoke", id="controls.empty.confirm"),
+            lambda c,r:r[1].update(error="System.InvalidOperationException"),
+            lambda c,r:r[-1].update(ok=False, error=STALE_READ),
+            lambda c,r:r[2].update(ok=False, error=STALE_READ),
+            lambda c,r:r[1].update(ok=True, result=copy.deepcopy(snapshot)),
+            lambda c,r:r[2]["result"].update(process_id=12),
+            lambda c,r:(c.append(copy.deepcopy(c[-1])), r.append(dict(ok=True))),
+        ):
+            c, r = copy.deepcopy(commands), copy.deepcopy(responses)
+            change(c, r)
+            with self.assertRaises(ValueError):
+                verify_clear_commands(c, r, 11)
 
 
 if __name__ == "__main__":

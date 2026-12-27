@@ -11,6 +11,7 @@ import time
 import traceback
 
 from accessibility_receipt import require
+from shortcut_confirmation_receipt import clear_confirmation
 from r2_personal_assist_window import Proof as PersonalProof
 from search_rehearsal_receipt import (CAPTURE, CUE, DIRTY_REASON, FLAGS, HOME_REASON,
     PREFERENCES, PROCESS, REHEARSAL, SCHEMA, button, cue_slider, owned_surface, rehearsal_surface, refused_open,
@@ -136,6 +137,8 @@ class Proof(PersonalProof):
         self.invoke("loaded-open-controls", "workspace.controls")
         self.controls("loaded-controls")
         self.invoke("empty-bindings", "controls.empty")
+        self.check("empty-confirmation", clear_confirmation)
+        self.invoke("confirm-empty-bindings", "controls.empty.confirm")
         self.controls("empty-draft")
         self.find("dirty-find-action", "dirty-find")
         self.call("dirty-pedal-query", "set-value", id="controls.find", text="педаль")

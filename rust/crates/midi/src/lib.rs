@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, VecDeque, btree_map::Entry};
 use std::fmt;
 use std::sync::Arc;
 
+pub mod archive;
 mod bookmarks;
 pub mod deflate;
 mod editor;

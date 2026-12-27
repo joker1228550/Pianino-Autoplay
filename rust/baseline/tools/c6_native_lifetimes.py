@@ -20,6 +20,10 @@ ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.c6.native-lifetimes.v1"
 CASES = (
     ("win::accessibility::owner_metrics_tests::native_uia_owner_counters_do_not_dispatch_or_drain_and_are_ci_scoped", True),
+    ("win::accessibility::shortcut_confirmation_tests::native_shortcut_swap_ticket_cannot_confirm_a_new_pair_or_changed_draft", True),
+    ("win::accessibility::shortcut_confirmation_tests::native_shortcut_clear_requires_exact_current_consent_and_preserves_active_profile", True),
+    ("win::accessibility::shortcut_confirmation_tests::native_shortcut_keep_focus_enter_space_and_escape_do_not_confirm_swap", True),
+    ("win::accessibility::shortcut_confirmation_tests::native_shortcut_confirmation_only_exposes_two_nonoverlapping_current_actions", True),
     ("win::music::route_tests::catalog_producers_create_collections_through_current_library_routes", True),
     ("win::workspace::clear::tests::cancel_and_covered_input_keep_the_current_document_and_transport", True),
     ("win::workspace::clear::tests::confirmed_dirty_clear_preserves_original_library_and_exact_recovery", True),
@@ -170,6 +174,9 @@ CASES = (
     ("runtime::shutdown_tests::delayed_open_failure_survives_retirement_and_success_never_starts_output", False),
     ("runtime::shutdown_tests::late_audition_worker_panic_is_not_lost_at_shutdown", False),
     ("runtime::shutdown_tests::final_audition_drain_joins_real_teardown_before_returning", False),
+    ("win::accessibility::source_archive_tests::native_archive_selection_rejects_old_tickets_and_preserves_the_source", True),
+    ("win::accessibility::source_archive_tests::native_archive_export_uses_shared_bounds_and_returns_to_the_same_view", True),
+    ("win::accessibility::source_archive_tests::native_archive_edited_midi_preview_and_save_keep_metadata_and_original_bytes", True),
     ("win::source::audition::owner::tests::cancellation_keeps_actual_preparation_owned_and_rejects_late_success", False),
     ("win::source::audition::owner::tests::cancelled_and_stale_preparation_failures_keep_their_original_owner", False),
     ("win::source::audition::owner::tests::rapid_replacements_keep_only_latest_request_and_never_overlap_preparation", False),

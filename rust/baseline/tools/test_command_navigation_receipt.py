@@ -128,6 +128,8 @@ class CommandNavigationControls(unittest.TestCase):
             with self.subTest(label=label, key=key), self.assertRaises(ValueError): command_contract(bad)
         bad = deepcopy(commands); bad.insert(-1, action("hidden-start", "invoke", "studio.play"))
         with self.assertRaises(ValueError): command_contract(bad)
+        bad = [row for row in commands if row["label"] != "confirm-empty-draft"]
+        with self.assertRaises(ValueError): command_contract(bad)
 
     def test_observations_cannot_reuse_an_old_success_or_cross_a_new_action(self):
         commands, rows = ordered()

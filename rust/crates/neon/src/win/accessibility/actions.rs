@@ -1294,7 +1294,9 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
             panel.focus = versions::Action::NameField;
         }
         Command::Source(key) => {
-            if *key == crate::notes::roll_edit::OPEN {
+            if app.book.streams {
+                app.book.archive.focus = *key;
+            } else if *key == crate::notes::roll_edit::OPEN {
                 app.focus = Some(*key);
             } else if *key >= crate::notes::SELECT {
                 app.book.jump(*key);

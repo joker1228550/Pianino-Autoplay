@@ -2,7 +2,7 @@ name: Pianino Studio settings and text focused Windows diagnosis
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207, 'verification/studio-accessibility-*']
+    branches: [implementation/neon-studio-20261207, 'implementation/autonomous-cycle-*', 'verification/studio-accessibility-*']
     paths:
       - ".github/workflows/pianino-studio-accessibility-focused.yml"
       - "rust/baseline/tools/settings_search*"
@@ -22,9 +22,12 @@ on:
       - "rust/crates/neon/src/win/accessibility/**"
       - "rust/crates/neon/src/canvas/accessibility.rs"
       - "rust/crates/neon/src/shortcuts.rs"
+      - "rust/crates/neon/src/shortcuts/**"
       - "rust/crates/neon/src/shortcut_bindings.rs"
       - "rust/crates/neon/src/win/shortcuts.rs"
       - "rust/crates/neon/src/canvas/shortcuts.rs"
+      - "rust/baseline/tools/shortcut_confirmation_receipt.py"
+      - "rust/baseline/tools/test_shortcut_confirmation_receipt.py"
       - "rust/crates/neon/src/notes.rs"
       - "rust/crates/neon/src/notes/pad.rs"
       - "rust/crates/neon/src/notes/pad/**"

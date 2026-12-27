@@ -1,0 +1,466 @@
+{
+  "schema": "pianino.c19.journal-owner-review.v1",
+  "source_commit": "2114da083d994513e8225190976c0ca5cb6b4c18",
+  "ci_run": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52076474139",
+  "native_job": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52076474139/job/161024172496",
+  "readback_job": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52076474139/job/161028202810",
+  "artifact": {
+    "file": "portable.zip",
+    "bytes": 103077885,
+    "sha256": "4449403f7ec4fba33eff699eb529f7d03c6551282c7ada06a06525d06cf58b95"
+  },
+  "portable_sha256": "c052c7061db25b0d9e11813ae7c77066c02fe361e19cf0e876f88e640d251a7a",
+  "ordinary": {
+    "passed": false,
+    "accepted": false,
+    "pid": 7980,
+    "elapsed_ms": 60000,
+    "clean_exits": 1,
+    "resources": {
+      "warmup_cycles": 3,
+      "baseline": {
+        "private_bytes": 52879360,
+        "working_set_bytes": 72830976,
+        "handles": 265,
+        "gdi": 78,
+        "user_objects": 15
+      },
+      "final": {
+        "private_bytes": 52858880,
+        "working_set_bytes": 72830976,
+        "handles": 266,
+        "gdi": 78,
+        "user_objects": 15
+      },
+      "private_growth": -0.0003872966692486445,
+      "private_growth_within_10_percent": true,
+      "handle_medians_not_increased": false,
+      "measured_process_cpu_seconds": 0.109375
+    },
+    "late_settled_samples": [
+      {
+        "private_bytes": 52858880,
+        "working_set_bytes": 72830976,
+        "handles": 265,
+        "gdi": 78,
+        "user_objects": 15,
+        "cpu_100ns": 8906250,
+        "cycle": 10,
+        "elapsed_ms": 45578,
+        "action_ms": 578,
+        "run_id": 21,
+        "stopped": true,
+        "hud_cancelled": true,
+        "pid": 7980
+      },
+      {
+        "private_bytes": 52858880,
+        "working_set_bytes": 72830976,
+        "handles": 266,
+        "gdi": 78,
+        "user_objects": 15,
+        "cpu_100ns": 9062500,
+        "cycle": 11,
+        "elapsed_ms": 50594,
+        "action_ms": 578,
+        "run_id": 23,
+        "stopped": true,
+        "hud_cancelled": true,
+        "pid": 7980
+      },
+      {
+        "private_bytes": 52826112,
+        "working_set_bytes": 72810496,
+        "handles": 267,
+        "gdi": 78,
+        "user_objects": 15,
+        "cpu_100ns": 9218750,
+        "cycle": 12,
+        "elapsed_ms": 55578,
+        "action_ms": 578,
+        "run_id": 25,
+        "stopped": true,
+        "hud_cancelled": true,
+        "pid": 7980
+      }
+    ],
+    "growth_type_observed": false
+  },
+  "diagnostic": {
+    "passed": true,
+    "replaces_ordinary": false,
+    "pid": 5844,
+    "elapsed_ms": 60000,
+    "clean_exits": 1,
+    "resources": {
+      "warmup_cycles": 3,
+      "baseline": {
+        "private_bytes": 52678656,
+        "working_set_bytes": 72794112,
+        "handles": 267,
+        "gdi": 78,
+        "user_objects": 15
+      },
+      "final": {
+        "private_bytes": 52613120,
+        "working_set_bytes": 72765440,
+        "handles": 267,
+        "gdi": 78,
+        "user_objects": 15
+      },
+      "private_growth": -0.001244071223077521,
+      "private_growth_within_10_percent": true,
+      "handle_medians_not_increased": true,
+      "measured_process_cpu_seconds": 0.140625
+    },
+    "observations": 84,
+    "stable_handle_brackets": 71,
+    "unresolved_handle_brackets": 13,
+    "stable_owner_brackets": 59,
+    "pending_work_observations": 3,
+    "event_counts": [
+      55
+    ],
+    "thread_counts": [
+      10
+    ],
+    "file_counts": [
+      15
+    ],
+    "owner_first": {
+      "created": 91,
+      "dropped": 68,
+      "disconnected": 68,
+      "disconnect_failed": 0,
+      "registered": 23,
+      "retired": 0,
+      "last_disconnect_error": 0,
+      "idle_flushes": 4880,
+      "deferred_flushes": 0,
+      "wake_only_flushes": 3,
+      "flush_batches": 12,
+      "listener_checks": 12,
+      "pending_invokes": 0,
+      "pending_events": 0
+    },
+    "owner_last": {
+      "created": 267,
+      "dropped": 266,
+      "disconnected": 266,
+      "disconnect_failed": 0,
+      "registered": 1,
+      "retired": 0,
+      "last_disconnect_error": 0,
+      "idle_flushes": 5166,
+      "deferred_flushes": 0,
+      "wake_only_flushes": 3,
+      "flush_batches": 142,
+      "listener_checks": 142,
+      "pending_invokes": 0,
+      "pending_events": 0
+    },
+    "before_start_phases": [
+      {
+        "cycle": 1,
+        "elapsed_ms": 0,
+        "handles": 267,
+        "event": 55,
+        "owner_stable": true,
+        "created": 91,
+        "dropped": 68,
+        "registered": 23,
+        "retired": 0,
+        "pending_invokes": 0,
+        "pending_events": 0
+      },
+      {
+        "cycle": 2,
+        "elapsed_ms": 5000,
+        "handles": 267,
+        "event": 55,
+        "owner_stable": true,
+        "created": 91,
+        "dropped": 90,
+        "registered": 1,
+        "retired": 0,
+        "pending_invokes": 0,
+        "pending_events": 0
+      },
+      {
+        "cycle": 3,
+        "elapsed_ms": 10016,
+        "handles": 267,
+        "event": 55,
+        "owner_stable": true,
+        "created": 107,
+        "dropped": 106,
+        "registered": 1,
+        "retired": 0,
+        "pending_invokes": 0,
+        "pending_events": 0
+      },
+      {
+        "cycle": 4,
+        "elapsed_ms": 15000,
+        "handles": 267,
+        "event": 55,
+        "owner_stable": true,
+        "created": 123,
+        "dropped": 122,
+        "registered": 1,
+        "retired": 0,
+        "pending_invokes": 0,
+        "pending_events": 0
+      },
+      {
+        "cycle": 5,
+        "elapsed_ms": 20016,
+        "handles": 267,
+        "event": 55,
+        "owner_stable": true,
+        "created": 139,
+        "dropped": 138,
+        "registered": 1,
+        "retired": 0,
+        "pending_invokes": 0,
+        "pending_events": 0
+      },
+      {
+        "cycle": 6,
+        "elapsed_ms": 25016,
+        "handles": 267,
+        "event": 55,
+        "owner_stable": true,
+        "created": 155,
+        "dropped": 154,
+        "registered": 1,
+        "retired": 0,
+        "pending_invokes": 0,
+        "pending_events": 0
+      },
+      {
+        "cycle": 7,
+        "elapsed_ms": 30016,
+        "handles": 267,
+        "event": 55,
+        "owner_stable": true,
+        "created": 171,
+        "dropped": 170,
+        "registered": 1,
+        "retired": 0,
+        "pending_invokes": 0,
+        "pending_events": 0
+      },
+      {
+        "cycle": 8,
+        "elapsed_ms": 35016,
+        "handles": 267,
+        "event": 55,
+        "owner_stable": true,
+        "created": 187,
+        "dropped": 186,
+        "registered": 1,
+        "retired": 0,
+        "pending_invokes": 0,
+        "pending_events": 0
+      },
+      {
+        "cycle": 9,
+        "elapsed_ms": 40016,
+        "handles": 267,
+        "event": 55,
+        "owner_stable": true,
+        "created": 203,
+        "dropped": 202,
+        "registered": 1,
+        "retired": 0,
+        "pending_invokes": 0,
+        "pending_events": 0
+      },
+      {
+        "cycle": 10,
+        "elapsed_ms": 45016,
+        "handles": 267,
+        "event": 55,
+        "owner_stable": true,
+        "created": 219,
+        "dropped": 218,
+        "registered": 1,
+        "retired": 0,
+        "pending_invokes": 0,
+        "pending_events": 0
+      },
+      {
+        "cycle": 11,
+        "elapsed_ms": 50000,
+        "handles": 267,
+        "event": 55,
+        "owner_stable": true,
+        "created": 235,
+        "dropped": 234,
+        "registered": 1,
+        "retired": 0,
+        "pending_invokes": 0,
+        "pending_events": 0
+      },
+      {
+        "cycle": 12,
+        "elapsed_ms": 55016,
+        "handles": 267,
+        "event": 55,
+        "owner_stable": true,
+        "created": 251,
+        "dropped": 250,
+        "registered": 1,
+        "retired": 0,
+        "pending_invokes": 0,
+        "pending_events": 0
+      }
+    ]
+  },
+  "exact_diagnostic_readback": {
+    "native_bytes": 106602,
+    "native_sha256": "f325d1cfdfe0d97fb7c3e42595331b61b4e091f2efa4be917b83709ee767f1a0",
+    "linux_sha256": "f325d1cfdfe0d97fb7c3e42595331b61b4e091f2efa4be917b83709ee767f1a0",
+    "byte_equal": true
+  },
+  "ordinary_exact_reader_refused": true,
+  "root_cause_proven": false,
+  "object_identity_verified": false,
+  "observations_do_not_prove_no_leak": true,
+  "thresholds_changed": false,
+  "ordinary_resource_screen_replaced": false,
+  "production_acceptance": false,
+  "full_T24_accepted": false,
+  "full_T34_accepted": false,
+  "files": [
+    {
+      "source": "portable/journal-smoke/result.json",
+      "file": "ordinary-result.json.gz",
+      "bytes": 31270,
+      "sha256": "8feb75b5f7d0c741d70eee73061a371dbce809e2637285b1303e2c03f8e3a4de",
+      "gzip_bytes": 7486,
+      "gzip_sha256": "46058df62cf5850037434deed107c79b1d432244f1a4fe87bf6e75b27d267eb2"
+    },
+    {
+      "source": "portable/journal-smoke/samples.jsonl",
+      "file": "ordinary-samples.jsonl.gz",
+      "bytes": 2960,
+      "sha256": "14dc077aa63bfcb2fe9060f329647cb9391a34ec99e33c99113bbba011f3f288",
+      "gzip_bytes": 387,
+      "gzip_sha256": "f80e8865f31d888c2633181203d8c70f3d86474491c63fbccf3dfdbb9d6a9ec3"
+    },
+    {
+      "source": "portable/journal-smoke/journal/session-000000000000000018f50cf4ed81b88c-00001f2c-00.pndiag",
+      "file": "ordinary.pndiag.gz",
+      "bytes": 6217,
+      "sha256": "4e0149620eb62f81faa80c045d7afaaa7eabd0bd3a66e60c8a98a760ff3d2854",
+      "gzip_bytes": 2955,
+      "gzip_sha256": "ef7315ce20b2cae519045f06bb6e0ef524b0d41e7a84979159125942c9cd67dd"
+    },
+    {
+      "source": "portable/journal-smoke/journal/session-000000000000000018f50cf4ed81b88c-00001f2c-00.pnresource",
+      "file": "ordinary.pnresource.gz",
+      "bytes": 1490,
+      "sha256": "093ec733a3ff210f2dc36882668c13f9045cf5d4145e863afd690b3289022952",
+      "gzip_bytes": 859,
+      "gzip_sha256": "9ce758778c11d9378b40117110d334a63333e5d0b73c38c2987af56e16c9bc49"
+    },
+    {
+      "source": "portable/journal-handles/workload-result.json",
+      "file": "diagnostic-workload-result.json.gz",
+      "bytes": 33434,
+      "sha256": "bbad0d907469f41da087cfc0d1b2672de39256ba802574ba63c0eb9d6265cfd6",
+      "gzip_bytes": 7447,
+      "gzip_sha256": "3ef65b45361dc0380db284871e870da00a2f4ebd0d4802b67deeab4eb8f04604"
+    },
+    {
+      "source": "portable/journal-handles/samples.jsonl",
+      "file": "diagnostic-samples.jsonl.gz",
+      "bytes": 2969,
+      "sha256": "3c5703c874d31d95726dc65fb82537b150de02713f3caa739172f51561958f5f",
+      "gzip_bytes": 411,
+      "gzip_sha256": "0cdd68368433682f8b39fa091ea7729308696cd7d291fb66840afaf9873b663d"
+    },
+    {
+      "source": "portable/journal-handles/journal/session-000000000000000018f50d3980a9bcc4-000016d4-00.pndiag",
+      "file": "diagnostic.pndiag.gz",
+      "bytes": 6505,
+      "sha256": "9af2d3926b5cef0a0e7fbf7259c77f9d4566c50ceb86232c87e068685de3660e",
+      "gzip_bytes": 3071,
+      "gzip_sha256": "0a9572901c474582b2b3ffb52249fbb331ef6878d133175e50818fded132f078"
+    },
+    {
+      "source": "portable/journal-handles/journal/session-000000000000000018f50d3980a9bcc4-000016d4-00.pnresource",
+      "file": "diagnostic.pnresource.gz",
+      "bytes": 1490,
+      "sha256": "152fe5ab4f24a8139502d9578d5ea6c4c09b6eaa499d05f36ddbf5b8989750c5",
+      "gzip_bytes": 851,
+      "gzip_sha256": "a4d440109ad9455a27ebf5939d2c8f17c513170c8b9e7e1839b3ef47ae022b3f"
+    },
+    {
+      "source": "portable/journal-handles/handle-probe.json",
+      "file": "handle-probe.json.gz",
+      "bytes": 9372,
+      "sha256": "06bbe328a191ce7a4bb8f08d230b1ffeb8c222b3adb53efa9c098771b426b341",
+      "gzip_bytes": 3113,
+      "gzip_sha256": "f87bc0ecc333249f9372105656cc7c781c88228ae30dc9ef069a0f539c1b88dd"
+    },
+    {
+      "source": "portable/journal-handles/handle-observations.jsonl",
+      "file": "handle-observations.jsonl.gz",
+      "bytes": 104187,
+      "sha256": "d81a4c5f05b960e5df1d9417053ab12af62cba2ffbc7a4c9c16a9656323a5739",
+      "gzip_bytes": 3521,
+      "gzip_sha256": "ce31ec28a1065990656819bc949835ad049fbea205a8617177f7c3b6c755cc3a"
+    },
+    {
+      "source": "resource-review/journal-handles-linux.json",
+      "file": "journal-handles-linux.json.gz",
+      "bytes": 106602,
+      "sha256": "f325d1cfdfe0d97fb7c3e42595331b61b4e091f2efa4be917b83709ee767f1a0",
+      "gzip_bytes": 3973,
+      "gzip_sha256": "da89aa9c56cff26034abf82205b087a2f122403650e71d72b3fd48e531f31f70"
+    },
+    {
+      "source": "resource-review/journal-smoke-exact-refusal.json",
+      "file": "journal-smoke-exact-refusal.json.gz",
+      "bytes": 197,
+      "sha256": "754b848b2b11044e51cf19126dcbeeac7b3f8f96eeb1bd79a45bed87ee9fcbc7",
+      "gzip_bytes": 168,
+      "gzip_sha256": "40e044ac1a62506fe98beefe04b498770fd9da7cff975b75559fcfe73ccaeaa1"
+    },
+    {
+      "source": "resource-review/journal-smoke-resource-lines.json",
+      "file": "journal-smoke-resource-lines.json.gz",
+      "bytes": 3122,
+      "sha256": "f8f3da30d771ad11a1e5562f232bbad8823dcf6690a7ea36bfc8bdda4d0c4708",
+      "gzip_bytes": 705,
+      "gzip_sha256": "a91d199bfd181394077e8f4bc3832875c4631a11242881492565a0aa84919f46"
+    },
+    {
+      "source": "resource-review/journal-handles-resource-lines.json",
+      "file": "journal-handles-resource-lines.json.gz",
+      "bytes": 3130,
+      "sha256": "d50eb657e95f07f89f121a4830eee3dfd06d31dfaa84e32888c4ec16099ee617",
+      "gzip_bytes": 710,
+      "gzip_sha256": "546c8e781156776375ab3c541d84770363e01f8f465450245d369296f47ab655"
+    },
+    {
+      "source": "native-portable-job161024172496.log",
+      "file": "native-portable-job161024172496.log.gz",
+      "bytes": 787541,
+      "sha256": "5ba7ff4cee15e888f99468bf7bc3d911d6a0cffabbd4d3f9dcfd871d1a8437bc",
+      "gzip_bytes": 98653,
+      "gzip_sha256": "a58b6988ce725a5c38fea28417dca332deea0d0b43cd3a099f7249e4eb7b5c2d"
+    },
+    {
+      "source": "portable-readback-job161028202810.log",
+      "file": "portable-readback-job161028202810.log.gz",
+      "bytes": 57449,
+      "sha256": "f86d3c05db42481ebfeeae3114b63a3e8e5198753608a31bf87162ee1ca4d479",
+      "gzip_bytes": 13176,
+      "gzip_sha256": "7be957bc2ebca62bf5f1d20eb7becd12e077df8cb110f9127b24e46cabfab75c"
+    }
+  ]
+}

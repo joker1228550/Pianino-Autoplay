@@ -18,7 +18,8 @@ import subprocess
 import time
 
 from accessibility_window import Client
-from accessibility_receipt import require
+from accessibility_receipt import require, tree
+from shortcut_confirmation_receipt import clear_confirmation
 from browser_window import Win32, MAIN_CLASS
 import recognition_window as native
 from help_receipt import (
@@ -219,6 +220,24 @@ class Proof:
             time.sleep(.05)
         raise ValueError("Help search did not publish an owned writable ValuePattern")
 
+    def wait_clear_confirmation(self):
+        deadline = time.monotonic() + 5
+        for attempt in range(1, SEARCH_READY_LIMIT + 1):
+            self.owned()
+            require(time.monotonic() < deadline, "Help clear confirmation readiness deadline")
+            response = self.client.call(f"clear_ready_{attempt}", "snapshot", allow_error=True)
+            if response.get("ok") is True:
+                nodes = tree(response["result"], self.process.pid)
+                try:
+                    clear_confirmation(nodes, 3, 73)
+                    return
+                except ValueError:
+                    pass
+            else:
+                require(response.get("error") == STALE_READ, "Unexpected Help confirmation readiness error")
+            time.sleep(.05)
+        raise ValueError("Help did not publish the exact clear confirmation")
+
     def open_help(self, label, search=False, existing=False):
         self.bind_main(label + "_main")
         if not existing: self.call(label + "_controls", "invoke", id="home.controls")
@@ -313,6 +332,8 @@ class Proof:
             self.keep("hidden", self.preference.read_bytes())
             self.close_help("hidden_close")
             self.call("make_dirty", "invoke", id="controls.empty")
+            self.wait_clear_confirmation()
+            self.call("confirm_make_dirty", "invoke", id="controls.empty.confirm")
             self.wait(lambda:self.metric(139) == 1, "unsaved key draft")
             self.open_help("dirty", existing=True)
             self.action("dirty_keys", 102); self.observe("dirty_draft")

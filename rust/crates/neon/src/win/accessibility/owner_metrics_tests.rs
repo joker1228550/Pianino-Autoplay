@@ -58,7 +58,9 @@ fn native_uia_owner_counters_do_not_dispatch_or_drain_and_are_ci_scoped() {
 
     // Opening the real HUD scene queues Structure. Then enqueue its actual
     // Cancel, whose dispatch would close the HUD. Metric reads must do neither.
-    app.placement.key(0x24, false);
+    assert!(desktop_settings::hud_command(
+        owner.0, &mut app, 0x50, false
+    ));
     publish(owner.0, initial_frame(owner.0, &app));
     assert!(app.placement.editing());
     assert!(ci_lifetime_metric(1010) > 0);

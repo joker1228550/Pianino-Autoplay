@@ -10,6 +10,7 @@ import re
 import struct
 
 from accessibility_receipt import parse_json, require, tree
+from shortcut_confirmation_receipt import clear_confirmation
 from browser_receipt import png_pixels
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -19,7 +20,7 @@ SUBDIR = "settings-search"
 SOURCE_FILES = (
     *("rust/crates/neon/src/" + name for name in (
         "main.rs", "lib.rs", "win.rs", "canvas.rs", "layer.rs", "shortcuts.rs",
-        "shortcut_bindings.rs", "canvas/shortcuts.rs", "win/shortcuts.rs",
+        "shortcut_bindings.rs", "shortcut_key.rs", "shortcuts/confirmation.rs", "canvas/shortcuts.rs", "win/shortcuts.rs",
         "accessibility.rs", "accessibility/text.rs", "notes/pad/accessibility.rs",
         "canvas/accessibility.rs", "win/accessibility.rs",
         "win/accessibility/ffi.rs", "win/accessibility/provider.rs",
@@ -37,6 +38,7 @@ SOURCE_FILES = (
     )),
     *("rust/baseline/tools/" + name for name in (
         "settings_search_window.py", "settings_search_receipt.py", "settings_search_tests.py",
+        "shortcut_confirmation_receipt.py", "test_shortcut_confirmation_receipt.py",
         "desktop_settings_window.py", "desktop_settings_receipt.py",
         "browser_window.py", "browser_receipt.py", "browser_lifecycle.py", "recognition_window.py",
         "accessibility_window.py", "accessibility_receipt.py", "accessibility_fixture.py",
@@ -105,7 +107,7 @@ STEPS = (
     "preparation_query", "preparation_open", "preparation_return",
     "timing_query", "timing_open", "timing_return",
     "multi_query", "multi_previous", "multi_next", "no_results", "no_results_enter", "search_closed",
-    "dirty_draft", "dirty_query", "dirty_refused", "dirty_undone",
+    "empty_confirmation", "dirty_draft", "dirty_query", "dirty_refused", "dirty_undone",
     "data_old_query", "data_old_selected", "data_old_open", "data_old_return",
     "data_query", "data_open", "data_return", "controls_closed", "ready_after",
 )
@@ -197,6 +199,7 @@ def transcript(root, report, pid, hwnd):
         ("query_multi_query", "set-value", "controls.find", "прежние параметры"),
         ("query_no_results", "set-value", "controls.find", "неттакой настройки"),
         ("empty_draft", "invoke", "controls.empty", ""),
+        ("confirm_empty_draft", "invoke", "controls.empty.confirm", ""),
         ("find_dirty_query", "invoke", "controls.find", ""),
         ("query_dirty_query", "set-value", "controls.find", "импорт октава"),
         ("open_dirty", "invoke", "controls.open-midi-import", ""),
@@ -300,6 +303,8 @@ def verify(path, exe, commit, *, allow_diagnostic=False):
                     "observation is not bound to its UIA snapshot")
             nodes = tree(replies[index]["result"], pid)
         observed[step] = (values, nodes, row)
+        if step == "empty_confirmation":
+            clear_confirmation(nodes, sum(key != 0 for key in BINDINGS), len(BINDINGS))
     for key in ("midi", "preparation", "timing", "data"):
         values, nodes, _ = observed[key + "_query"]
         require(all(values[str(k)] == v for k,v in {132:0, 133:1, 134:13, 135:1, 136:1, 137:DESTINATIONS[key]["setting"], 138:0, 139:0}.items()), "destination search counts differ")

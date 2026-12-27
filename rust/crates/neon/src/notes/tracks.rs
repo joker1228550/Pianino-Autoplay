@@ -322,7 +322,7 @@ impl Book {
     pub fn has_layer(&self, i: usize) -> bool {
         match i {
             0 => true,
-            1 | 2 => self.stream_stats[i - 1].notes > 0,
+            1 | 2 => self.root().sheet().is_some() && self.archive.summaries[i - 1].notes > 0,
             _ => false,
         }
     }

@@ -174,6 +174,8 @@ class SearchRehearsalControls(unittest.TestCase):
         changed = deepcopy(commands)
         next(r for r in changed if r["label"] == "take-query")["request"]["text"] = "педаль"
         with self.assertRaises(ValueError): command_contract(changed)
+        changed = [row for row in commands if row["label"] != "confirm-empty-bindings"]
+        with self.assertRaises(ValueError): command_contract(changed)
         for index in (5, 17, 23, 27):
             changed = deepcopy(rows); changed[index]["command"] = rows[index - 1]["command"]
             with self.subTest(index=index), self.assertRaises(ValueError): observation_order(changed, commands)

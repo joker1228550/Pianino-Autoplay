@@ -8,6 +8,19 @@ pub struct Area(pub C, pub i32, pub i32, pub i32, pub i32);
 impl Layout {
     pub fn shortcut_controls(&self, p: &Editor) -> Vec<Area> {
         let (w, h) = (self.w, self.h);
+        if p.confirming_empty() || p.swap.is_some() {
+            let (confirm, keep) = if p.confirming_empty() {
+                (C::ConfirmEmpty, C::KeepEmpty)
+            } else {
+                (C::Swap, C::Keep)
+            };
+            // The initial Empty button occupies a different slot. Repeating
+            // that click cannot also confirm the destructive draft change.
+            return vec![
+                Area(confirm, 32, h - 63, 248, 40),
+                Area(keep, w - 280, h - 63, 248, 40),
+            ];
+        }
         let mut v = Vec::new();
         // Reserve the full hint line above the footer even at 850 × 500.
         // The actions on the right keep their own seven-row spacing.
@@ -20,14 +33,6 @@ impl Layout {
             let y = 118 + row as i32 * step;
             v.push(Area(C::Bind(i), w - 337, y, 172, step - 6));
             v.push(Area(C::Clear(i), w - 156, y, 112, step - 6));
-        }
-        if p.swap.is_some() {
-            v.extend([
-                Area(C::Swap, 32, h - 63, 248, 40),
-                Area(C::Keep, 290, h - 63, 204, 40),
-                Area(C::Cancel, w - 338, h - 63, 131, 40),
-            ]);
-            return v;
         }
         if p.focus == C::Find {
             v.retain(|a| matches!(a.0, C::Group(_) | C::Bind(_)));
@@ -215,6 +220,10 @@ impl Layout {
 impl Canvas<'_> {
     pub(super) fn shortcuts(&mut self, app: &App, p: &Editor) {
         let (w, h) = (self.layout.w, self.layout.h);
+        if p.confirming_empty() || p.swap.is_some() {
+            self.shortcut_confirmation(p);
+            return;
+        }
         self.label((296, 32, 234), "Управление", 18, 700, WHITE, 0);
         self.label(
             (w - 320, 32, 160),
@@ -459,6 +468,8 @@ impl Canvas<'_> {
                     ink = 0xffacb9;
                     "Убрать все".into()
                 }
+                C::ConfirmEmpty => "Убрать из черновика".into(),
+                C::KeepEmpty => "Оставить назначения".into(),
                 C::Cancel => "Отмена".into(),
                 C::Swap => {
                     ink = BG;
@@ -579,6 +590,66 @@ impl Canvas<'_> {
             if p.notice.is_empty() { MUTED } else { 0xffb7a1 },
             0,
         );
+    }
+    fn shortcut_confirmation(&mut self, p: &Editor) {
+        let (w, h) = (self.layout.w, self.layout.h);
+        let empty = p.confirming_empty();
+        self.label(
+            (36, 88, w - 72),
+            if empty {
+                "Убрать все назначения?"
+            } else {
+                "Поменять назначения местами?"
+            },
+            20,
+            700,
+            WHITE,
+            0,
+        );
+        for (index, line) in p.confirmation_lines().iter().enumerate() {
+            self.label(
+                (36, 142 + index as i32 * 28, w - 72),
+                line,
+                14,
+                500,
+                MUTED,
+                0,
+            );
+        }
+        self.label(
+            (36, h - 88, w - 72),
+            "Tab — выбрать действие · Enter — подтвердить выбор · Esc — оставить прежнее",
+            13,
+            500,
+            MUTED,
+            0,
+        );
+        for Area(control, x, y, width, height) in self.layout.shortcut_controls(p) {
+            if p.focus == control || p.hover == Some(control) {
+                self.round(
+                    x - 2,
+                    y - 2,
+                    width + 4,
+                    height + 4,
+                    10,
+                    if p.focus == control { PURPLE } else { BORDER },
+                );
+            }
+            let confirm = matches!(control, C::ConfirmEmpty | C::Swap);
+            self.round(x, y, width, height, 9, if confirm { CYAN } else { SURFACE });
+            self.label(
+                (x, y + height / 2, width),
+                match control {
+                    C::ConfirmEmpty => "Убрать из черновика",
+                    C::Swap => "Поменять местами",
+                    _ => "Оставить назначения",
+                },
+                14,
+                700,
+                if confirm { BG } else { WHITE },
+                1,
+            );
+        }
     }
     pub(super) fn tools(&mut self, app: &App, cy: i32) {
         for (id, x, width, name) in self.layout.tools(app) {

@@ -618,9 +618,22 @@ mod tests {
         let other_journal = fs::read(other_journal_path).unwrap();
         assert_ne!(journal, other_journal);
         assert!(report(&sidecar, &[&other_journal]).is_err());
-        for index in [PREFIX, PREFIX + 8, PREFIX + 8 + HASH, PREFIX + 9 + HASH] {
+        // A real journal hash can already contain 0xff. Overwriting its
+        // first byte with that constant made this negative control a no-op
+        // for some otherwise valid sessions. Change bindings unconditionally;
+        // keep explicitly unknown values for the closed cause enums.
+        for (index, value) in [
+            (PREFIX, sidecar[PREFIX] ^ 1),
+            (PREFIX + 8, sidecar[PREFIX + 8] ^ 1),
+            (PREFIX + 8 + HASH, 255),
+            (PREFIX + 9 + HASH, 255),
+        ] {
             let mut changed = sidecar.clone();
-            changed[index] = 255;
+            assert_ne!(
+                changed[index], value,
+                "negative control must change its field"
+            );
+            changed[index] = value;
             let sum = sha256(&changed[PREFIX..PREFIX + BODY]);
             changed[PREFIX + BODY..].copy_from_slice(&sum);
             assert!(
@@ -629,7 +642,7 @@ mod tests {
             );
         }
         let mut damaged = journal.clone();
-        damaged[HEADER + HASH + V2_PAYLOAD + HASH + 17] = 255;
+        damaged[HEADER + HASH + V2_PAYLOAD + HASH + 17] ^= 1;
         assert!(report(&sidecar, &[&damaged]).is_err());
         let mut oversized = sidecar.clone();
         oversized.resize(LIMIT as usize + 1, 0);

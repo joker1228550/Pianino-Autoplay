@@ -100,6 +100,7 @@ class Proof(PersonalProof):
         self.invoke(self.label + "-preview" + suffix, "export.preview")
 
     def edit_first_note(self):
+        self.invoke("edited-midi-more-source", "workspace.more")
         self.invoke("edited-midi-source", "studio.source")
         self.state("edited-midi-source-ready", first_note)
         nodes = self.observe("edited-midi-select-first-before")

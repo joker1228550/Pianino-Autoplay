@@ -2,6 +2,7 @@
 import ast
 from copy import deepcopy
 from hashlib import sha256
+import io
 import json
 from pathlib import Path
 import struct
@@ -469,6 +470,33 @@ class ProducerRouteControl(unittest.TestCase):
             self.assertEqual(tuple(proof.recorded), reader.ACTIONS)
             self.assertEqual(tuple(proof.pictures), tuple(reader.CAPTURES))
             self.assertTrue(proof.evidence["execution_completed"])
+
+
+class CommandLineContract(unittest.TestCase):
+    def test_workflow_output_argument_and_stdout_retain_the_same_json_bytes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, commit = Path(directory), "a" * 40
+            destination = root / "independent-readback.json"
+            result = {"z": [1, 2], "passed": True, "source": "Проверенные байты"}
+            expected = (json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True,
+                                   allow_nan=False) + "\n").encode("utf-8")
+            for args in (["--output", str(destination)], []):
+                with patch("sys.argv", ["document_replace_receipt.py", str(root), commit, *args]), \
+                     patch.object(reader, "verify", return_value=result) as verify, \
+                     patch("sys.stdout", new_callable=io.StringIO) as stdout:
+                    reader.main()
+                verify.assert_called_once_with(root, commit)
+                self.assertEqual(stdout.getvalue().encode("utf-8"), b"" if args else expected)
+                self.assertEqual(destination.read_bytes(), expected)
+
+    def test_failed_independent_read_does_not_publish_a_success_report(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "independent-readback.json"
+            with patch("sys.argv", ["document_replace_receipt.py", directory, "a" * 40, "--output", str(target)]), \
+                 patch.object(reader, "verify", side_effect=ValueError("retained backup changed")), \
+                 self.assertRaisesRegex(ValueError, "retained backup changed"):
+                reader.main()
+            self.assertFalse(target.exists())
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 //! Build a replacement completely before publishing it. An existing Assist
 //! score remains attached to the played version until the next full start.
 use super::*;
-use crate::notes::{selection as sel, tracks as t};
+use crate::notes::{archive as archive_view, selection as sel, tracks as t};
 use pianino_midi::{Project, project_file};
 use pianino_preview::RATE;
 use std::sync::Arc;
@@ -630,8 +630,84 @@ fn listen(app: &mut App, k: usize) -> Result<(), String> {
     lifecycle::request(app, which, task)
 }
 
-fn stream(app: &mut App, k: usize) -> Result<(), String> {
+fn export_from_source(
+    hwnd: Handle,
+    app: &mut App,
+    format: crate::export_plan::Format,
+) -> Result<(), String> {
+    if !external_available(app) || app.workspace.export.is_some() {
+        return Err("Остановите прослушивание и дождитесь его завершения перед экспортом.".into());
+    }
+    // The existing D02 owner performs all preparation and publication off the
+    // UI thread. Keeping Book's view in place also makes Cancel return to E07.
+    workspace::export::open(app);
+    workspace::export::activate(hwnd, app, workspace::export::Control::Format(format));
+    Ok(())
+}
+
+pub(super) fn archive_enabled(app: &App, key: usize) -> bool {
+    available(app)
+        && app.book.archive.enabled(key, &app.book)
+        && (!matches!(
+            key,
+            archive_view::ORIGINAL
+                | archive_view::EDITED
+                | archive_view::PROJECT
+                | archive_view::SAVE_STREAM
+        ) || external_available(app))
+}
+
+fn stream(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
+    use crate::export_plan::Format;
+    use archive_view as a;
     use pianino_midi::legacy_stream::{self, Stream};
+    match k {
+        a::DOCUMENT | a::WORKSPACE => {
+            app.book.archive.select(k - a::DOCUMENT);
+            return Ok(());
+        }
+        a::PREVIOUS | 0x25 => {
+            app.book.archive.step(false);
+            return Ok(());
+        }
+        a::NEXT | 0x27 => {
+            app.book.archive.step(true);
+            return Ok(());
+        }
+        0x26 => {
+            app.book.archive.select(0);
+            return Ok(());
+        }
+        0x28 => {
+            app.book.archive.select(1);
+            return Ok(());
+        }
+        a::MATERIAL => {
+            app.book.archive.menu = !app.book.archive.menu;
+            app.book.archive.focus = if app.book.archive.menu {
+                a::PROJECT
+            } else {
+                a::MATERIAL
+            };
+            app.book.archive.changed();
+            return Ok(());
+        }
+        27 if app.book.archive.menu => {
+            app.book.archive.menu = false;
+            app.book.archive.focus = a::MATERIAL;
+            app.book.archive.changed();
+            return Ok(());
+        }
+        a::ORIGINAL => return export_from_source(hwnd, app, Format::OriginalMidi),
+        a::EDITED => return export_from_source(hwnd, app, Format::EditedMidi),
+        a::PROJECT => return export_from_source(hwnd, app, Format::Project),
+        _ => (),
+    }
+    let k = match k {
+        a::LISTEN => 0x41 + app.book.archive.selected,
+        a::SAVE_STREAM => sc::SAVE_A + app.book.archive.selected,
+        other => other,
+    };
     let which = match k {
         0x41 | sc::SAVE_A => Stream::MidiEvents,
         0x42 | sc::SAVE_B => Stream::SourceData,
@@ -653,6 +729,12 @@ fn stream(app: &mut App, k: usize) -> Result<(), String> {
         _ => return Ok(()),
     };
     if matches!(k, sc::SAVE_A | sc::SAVE_B) {
+        if app.book.archive.full_midi() && which == Stream::MidiEvents {
+            if app.book.backup.is_some() {
+                return Err("Исходный файл и выбранный поток различаются. Для текущей партии выберите рабочий MIDI с правками.".into());
+            }
+            return export_from_source(hwnd, app, Format::OriginalMidi);
+        }
         let path = app
             .book
             .stream_path(which)
@@ -672,10 +754,18 @@ fn stream(app: &mut App, k: usize) -> Result<(), String> {
         app,
         if which == Stream::MidiEvents { 3 } else { 4 },
         Box::new(move || {
-            let bytes = legacy_stream::encode(&project, which)?;
-            let project =
-                Project::new(&bytes).map_err(|_| "Не удалось прочитать MIDI для прослушивания")?;
-            audition::Prepared::project(&project, false, &bank, tone, keyboard_only, |_| Ok(None))
+            if project.sheet().is_none() && which == Stream::MidiEvents {
+                audition::Prepared::project(&project, true, &bank, tone, keyboard_only, |_| {
+                    Ok(None)
+                })
+            } else {
+                let bytes = legacy_stream::encode(&project, which)?;
+                let project = Project::new(&bytes)
+                    .map_err(|_| "Не удалось прочитать MIDI для прослушивания")?;
+                audition::Prepared::project(&project, false, &bank, tone, keyboard_only, |_| {
+                    Ok(None)
+                })
+            }
         }),
     )?;
     Ok(())
@@ -706,7 +796,7 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
         };
     }
     if b.streams {
-        if let Err(err) = stream(app, k) {
+        if let Err(err) = stream(hwnd, app, k) {
             app.book.export_note = Some(err);
             app.book.error = true;
         }
@@ -775,6 +865,8 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
     }
     if k == sc::STREAMS && b.draft.is_none() {
         b.streams = true;
+        b.archive.menu = false;
+        b.archive.changed();
         return Ok(());
     }
     if k == 27 {
@@ -803,8 +895,12 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
                 return Ok(());
             }
             sc::EXPORT => {
-                b.export_edits();
-                return Ok(());
+                return if b.project.sheet().is_none() {
+                    export_from_source(hwnd, app, crate::export_plan::Format::EditedMidi)
+                } else {
+                    b.export_edits();
+                    Ok(())
+                };
             }
             0x53 => return b.save().map_err(str::to_string),
             0x49 => return b.export().map_err(str::to_string),
@@ -861,7 +957,31 @@ fn apply(app: &mut App, k: usize) -> Result<(), &'static str> {
     Ok(())
 }
 pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
-    if !available(app) {
+    if !available(app) || app.workspace.export.is_some() {
+        return;
+    }
+    if app.book.streams && k == 9 {
+        let controls: Vec<_> = app_layout(hwnd, app)
+            .archive_keys(app)
+            .into_iter()
+            .filter(|&key| archive_enabled(app, key))
+            .collect();
+        if !controls.is_empty() {
+            let next = controls
+                .iter()
+                .position(|&key| key == app.book.archive.focus)
+                .map_or(0, |i| (i + 1) % controls.len());
+            app.book.archive.focus = controls[next];
+            invalidate(hwnd);
+        }
+        return;
+    }
+    let k = if app.book.streams && k == 13 {
+        app.book.archive.focus
+    } else {
+        k
+    };
+    if app.book.streams && !archive_enabled(app, k) {
         return;
     }
     if k == crate::notes::roll_edit::OPEN {
@@ -876,10 +996,14 @@ pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
     } else {
         k
     };
-    if !matches!(
-        k,
-        sc::PAUSE | sc::STOP | 0x41 | 0x42 | sel::HEAR | 9 | sel::FOCUS
-    ) {
+    let keeps_audition = app.book.streams
+        && matches!(k, archive_view::DOCUMENT..=archive_view::MATERIAL | archive_view::LISTEN | 0x25..=0x28);
+    if !(keeps_audition
+        || matches!(
+            k,
+            sc::PAUSE | sc::STOP | 0x41 | 0x42 | sel::HEAR | 9 | sel::FOCUS
+        ))
+    {
         // Editing or navigating a draft revokes its pending audio authority
         // even before a changed projection or revision is published.
         abandon_context(app);

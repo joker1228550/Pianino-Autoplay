@@ -1,0 +1,114 @@
+{
+  "schema": "pianino.e07.source-checks.v1",
+  "base_commit": "2114da083d994513e8225190976c0ca5cb6b4c18",
+  "source": [
+    {
+      "file": "rust/baseline/tools/c6_native_lifetimes.py",
+      "bytes": 34741,
+      "sha256": "aeacee772677b314da1fc1c626e67725cf3d87f26e61313dc0fa967e49bee895"
+    },
+    {
+      "file": "rust/baseline/tools/test_c6_native_lifetimes.py",
+      "bytes": 8366,
+      "sha256": "7e93b8035de2303cb9dc03e2e6f498ba4219f4f7221966d1a2722c888fe9d2ca"
+    },
+    {
+      "file": "rust/crates/midi/src/archive.rs",
+      "bytes": 3919,
+      "sha256": "c9ff831a830126212c218e270b353a62e77bdd9df22707826b81ff6ae07b691b"
+    },
+    {
+      "file": "rust/crates/midi/src/lib.rs",
+      "bytes": 17074,
+      "sha256": "2358cbed93284c1bbda72f364e39d8a43bdc616257d0ac978e385e8866543d6c"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/archive.rs",
+      "bytes": 7772,
+      "sha256": "3d48f13a919e42a9a43725a5558d2a999ef0a17b68adb4cd91b5ae85c5d8d8de"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/source.rs",
+      "bytes": 41863,
+      "sha256": "57ab086ff222ae61fc808bd357bded71c22db1957f5c44409a7347e6301b2807"
+    },
+    {
+      "file": "rust/crates/neon/src/notes.rs",
+      "bytes": 30301,
+      "sha256": "7da35427778f1f45bf5afcbdeddebb70a4d18432e06e152e541c85512b182511"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/archive.rs",
+      "bytes": 12449,
+      "sha256": "5214b00080877bfe7d8e7f0f4c49a50ec4bab3116e9f767a43a64af87c984a57"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/tracks.rs",
+      "bytes": 32290,
+      "sha256": "5c2b877feff99c06038da342dd48edd39d213e3bc6a5f653a1bf72e2541ae068"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility.rs",
+      "bytes": 59924,
+      "sha256": "5d7d9e5eeb602c3659c7de608ebead3deb1129124a055d4e0d44572ccb45fb7e"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/actions.rs",
+      "bytes": 61392,
+      "sha256": "38a1436c73015da6393e1b1164d36d568cb65d7c1df049ee11d2de9e1a7298e3"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "bytes": 102786,
+      "sha256": "75c6566170c84945c1f94d54f5c8e84c0e41ab865fa9417929effa7676a5a06f"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/source_archive_tests.rs",
+      "bytes": 9700,
+      "sha256": "722eb3dc87727f1f73fabe82e115d44740e4d5e83935dbf81a9d162d4f3b3c14"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source.rs",
+      "bytes": 38068,
+      "sha256": "412669fb308dddaf732a4e1607bca63e4bee3be3907b6fd9c7f98bb0236929bd"
+    }
+  ],
+  "logs": [
+    {
+      "file": "parser-linux.log.gz",
+      "original_bytes": 580,
+      "original_sha256": "d79820a3b8e51b4a2119de755332dca80cd29f49d3070cb09b2a0cde32b3cc2a",
+      "stored_bytes": 361,
+      "stored_sha256": "28f1a1470087678a8f358434f4fae3c4b602ac8d9130a264c0705ec3d9e6b81c"
+    },
+    {
+      "file": "archive-linux.log.gz",
+      "original_bytes": 13545,
+      "original_sha256": "23b9c86ab98232a5df537d402d079341547b3223d6c7b3f50ca1fd91a5a63000",
+      "stored_bytes": 1902,
+      "stored_sha256": "ef43bab4f072796ecdbe6a0ac791772c3cccac7361928bf5b2a0439ffb05d443"
+    },
+    {
+      "file": "inventory-python.log.gz",
+      "original_bytes": 103,
+      "original_sha256": "d696f1c26f2015b17a696a05a08857ceb721833bf50f2085fe7a7b172670ab76",
+      "stored_bytes": 54,
+      "stored_sha256": "e7149b59f4a038b116983cbd6986a228405108b0a1839c3fe38866b6af510227"
+    },
+    {
+      "file": "msvc-clippy.log.gz",
+      "original_bytes": 12987,
+      "original_sha256": "7fba545fe5d68386ebbab2d410b98fd6eaf27dc13d16117aadd2aaafd8a88dbb",
+      "stored_bytes": 1619,
+      "stored_sha256": "88a3f9e38c0b2166a8350412c49c9b574e5cc51fa96c4536829129fa9e41b31e"
+    }
+  ],
+  "parser_tests_passed": 3,
+  "book_tests_passed": 3,
+  "inventory_tests_passed": 5,
+  "msvc_test_clippy": "passed -D warnings",
+  "fmt": "passed",
+  "native_cases_registered": 3,
+  "native_cases_executed_here": false,
+  "full_e07_accepted": false
+}

@@ -2,13 +2,14 @@ name: Pianino native built-in Help
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207, 'verification/help-*']
+    branches: [implementation/neon-studio-20261207, 'implementation/autonomous-cycle-*', 'verification/help-*']
     paths:
       - .github/workflows/pianino-help-focused.yml
       - rust/crates/neon/src/help.rs
       - rust/crates/neon/src/help/**
       - rust/crates/neon/src/win/help.rs
       - rust/crates/neon/src/shortcuts.rs
+      - rust/crates/neon/src/shortcuts/**
       - rust/crates/neon/src/win/shortcuts.rs
       - rust/crates/neon/src/canvas/shortcuts.rs
       - rust/crates/neon/src/win/home.rs
@@ -16,6 +17,8 @@ on:
       - rust/crates/neon/src/main.rs
       - rust/crates/neon/src/win.rs
       - rust/baseline/tools/help_*.py
+      - rust/baseline/tools/shortcut_confirmation_receipt.py
+      - rust/baseline/tools/test_shortcut_confirmation_receipt.py
       - rust/baseline/tools/accessibility_client.cs
   workflow_dispatch:
 

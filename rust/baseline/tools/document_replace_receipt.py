@@ -403,8 +403,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("commit")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    print(json.dumps(verify(args.root, args.commit), ensure_ascii=False, indent=2))
+    result = verify(args.root, args.commit)
+    text = json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n"
+    if args.output: args.output.write_text(text, encoding="utf-8", newline="\n")
+    else: print(text, end="")
 
 
 if __name__ == "__main__":

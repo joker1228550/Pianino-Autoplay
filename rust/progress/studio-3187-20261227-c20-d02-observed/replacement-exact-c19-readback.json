@@ -1,0 +1,40 @@
+{
+  "schema": "pianino.d02-document-replace.native.v1",
+  "commit": "2114da083d994513e8225190976c0ca5cb6b4c18",
+  "tree": "ac162506fa734fb4df6cdf47e668e49e61c30070",
+  "passed": true,
+  "processes": 1,
+  "captures": 2,
+  "project": {
+    "schema": "PNPROJ01",
+    "source_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+    "notes": 9,
+    "edits": 0
+  },
+  "backup": {
+    "file": ".pianino-export-5616-1798357747170698300-1/previous.pianino",
+    "bytes": 128,
+    "sha256": "0afb017d17207d40db485219e1077cf3c24b5121314aa59f7a7f68625f47922f"
+  },
+  "existing_target_origin": "declared-local-fixture",
+  "preview_did_not_write": true,
+  "cancellation_before_confirmation_preserved_old_bytes": true,
+  "stale_confirmation_refused": true,
+  "explicit_confirmation_published": true,
+  "post_publication_close_preserved": true,
+  "original_and_library_preserved": true,
+  "late_cancel_race_verified": false,
+  "concurrent_writer_verified": false,
+  "picker_environment_fixture": true,
+  "synthetic_bank": true,
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "production_acceptance": false,
+  "full_tz_accepted": false,
+  "measured_user_skill": false,
+  "native_file_dialog_verified": false,
+  "network_inputs": false,
+  "model_weights": false,
+  "sampled_piano_quality": false
+}

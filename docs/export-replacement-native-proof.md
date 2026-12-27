@@ -63,7 +63,7 @@ python -B rust/baseline/tools/document_replace_window.py `
 ```
 
 ```bash
-python3 -B rust/baseline/tools/document_replace_receipt.py "$output" "$commit"
+python3 -B rust/baseline/tools/document_replace_receipt.py "$output" "$commit" --output "$receipt"
 python3 -B -m unittest discover -s rust/baseline/tools -p test_document_replace_receipt.py
 ```
 
@@ -72,6 +72,14 @@ reader and the actual producer route against hostile mutations; passing them
 does not establish that the Windows scenario ran. Actual acceptance additionally
 requires the retained Windows output and independent readback for the same
 commit and executable.
+
+The C19 retained application route completed. Its CI reader invocation failed
+because the script did not yet accept the workflow's `--output` argument. The
+exact C19 reader, rerun without that argument against the retained package,
+accepted the actual one-process replacement and its 128-byte previous-file
+backup. The original workflow failure remains recorded. C20 adds the missing
+optional argument, deterministic UTF-8/LF output and actual CLI controls; its
+Windows-to-Linux byte equality still requires the new workflow run.
 
 ## Explicit limits
 

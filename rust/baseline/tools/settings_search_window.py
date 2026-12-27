@@ -296,6 +296,9 @@ class Proof(NativeProof):
         self.press("search_escape",27)
         self.observe("search_closed",{120:1,133:0,139:0})
         self.invoke("empty_draft","controls.empty")
+        self.observe("empty_confirmation",{120:1,123:3,125:1,139:0},
+            lambda nodes:bool(nodes.get("controls.empty.confirm")))
+        self.invoke("confirm_empty_draft","controls.empty.confirm")
         self.observe("dirty_draft",{120:1,123:0,139:1})
         self.find("dirty_query","импорт октава",DESTINATIONS["midi"])
         self.invoke("open_dirty","controls.open-midi-import")

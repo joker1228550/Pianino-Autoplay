@@ -72,16 +72,18 @@ fn ticket(prefix: &str) -> Ticket {
     RUNTIME.with(|slot| {
         let runtime = slot.borrow();
         let runtime = runtime.as_ref().expect("STA provider attached");
-        let id = runtime
-            .frame
-            .scene
+        // Use the same Published scene as the provider. attach/publish move
+        // these nodes out of runtime.frame while retaining its commands.
+        let state = runtime.bridge.lock();
+        let node = state
+            .scene()
             .nodes
             .iter()
             .find(|node| node.id.starts_with(prefix))
-            .unwrap()
-            .id
-            .clone();
-        runtime.bridge.lock().ticket(&id).unwrap()
+            .unwrap_or_else(|| panic!("published replacement control missing: {prefix}"));
+        state
+            .ticket(&node.id)
+            .expect("live published replacement ticket")
     })
 }
 fn command(hwnd: Handle, app: &mut App, ticket: Ticket, operation: actions::Operation) -> i32 {

@@ -162,6 +162,7 @@ def action_plan():
             ("open-song", "invoke", "library.song.43")))
         if name == "edited-midi":
             actions.extend((name + "-" + label, op, identity) for label, op, identity in (
+                ("more-source", "invoke", "workspace.more"),
                 ("source", "invoke", "studio.source"), ("select-first", "select", "source.note.0.3"),
                 ("edit", "invoke", "source.action.edit"), ("velocity", "range", "source.field.velocity"),
                 ("apply", "invoke", "source.action.apply"), ("back", "invoke", "source.action.back")))

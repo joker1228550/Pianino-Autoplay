@@ -143,8 +143,9 @@ class Evidence:
         else:
             identity = {"home": "home.music", "studio": "workspace.more", "more": "studio.export"}[self.page]
             rows[identity] = make(identity)
-            if self.page == "studio":
+            if self.page == "more":
                 rows["studio.source"] = make("studio.source")
+            if self.page == "studio":
                 rows["studio.mode.semi"] = make("studio.mode.semi")
                 rows["studio.mode.semi"]["selected"] = True
         for i, row in enumerate(rows.values(), 1):
@@ -482,6 +483,15 @@ class CompleteRetainedByteControls(unittest.TestCase):
 
 
 class ProducerRouteControl(unittest.TestCase):
+    def test_compact_source_is_only_available_after_opening_more(self):
+        evidence = Evidence()
+        evidence.process, evidence.page = "edited-midi", "studio"
+        nodes = evidence.nodes()
+        self.assertIn("workspace.more", nodes)
+        self.assertNotIn("studio.source", nodes)
+        evidence.advance("edited-midi-more-source", "workspace.more")
+        reader.button(evidence.nodes(), "studio.source")
+
     @staticmethod
     def client_prefixes():
         source = (Path(__file__).parent / "accessibility_client.cs").read_text()

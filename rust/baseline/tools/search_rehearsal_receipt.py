@@ -15,6 +15,7 @@ from r2_personal_assist_receipt import (FLAGS as PERSONAL_FLAGS, ROOT, checked_b
     source_binding as personal_sources, source_tree, skill_bytes)
 from r2_personal_assist_inputs import (BANK_SHA256, CI_BANK_FIXTURE, CORRUPT_MIDI,
     fixture_bytes, variant_bytes)
+from shortcut_confirmation_receipt import clear_confirmation
 
 SCHEMA = "pianino.search-rehearsal.native.v2"
 PROCESS = "search-rehearsal"
@@ -46,19 +47,20 @@ FILES = ("focused-inputs.json", "original.mid", "variant.mid", "corrupt.mid", "s
     "library-before.pnlib", "library-after.pnlib")
 EXTRA_SOURCES = tuple("rust/baseline/tools/" + name for name in (
     "search_rehearsal_window.py", "search_rehearsal_receipt.py", "test_search_rehearsal_receipt.py",
+    "shortcut_confirmation_receipt.py", "test_shortcut_confirmation_receipt.py",
     "attempt_review_window.py", "accessibility_receipt.py", "appearance_receipt.py",
     "browser_receipt.py", "browser_window.py", "midi_output_receipt.py")) + tuple(
     "rust/crates/neon/src/" + name for name in (
-        "shortcuts.rs", "shortcut_bindings.rs", "canvas/shortcuts.rs", "canvas/rehearsal.rs",
+        "shortcuts.rs", "shortcuts/confirmation.rs", "shortcut_bindings.rs", "shortcut_key.rs", "canvas/shortcuts.rs", "canvas/rehearsal.rs",
         "canvas/accessibility.rs", "win/rehearsal.rs", "win/playback.rs", "accessibility.rs",
-        "win/accessibility.rs", "win/accessibility/provider.rs")) + (
+        "win/accessibility.rs", "win/accessibility/provider.rs", "win/accessibility/ffi.rs")) + (
     ".github/scripts/unified_r2_package.py",)
 
 STEPS = (
     "home-wide", "home-settings", "home-controls", "home-find", "home-pedal", "home-refused",
     "home-controls-returned", "home-settings-returned", PROCESS + "-home", PROCESS + "-library",
     PROCESS + "-studio", "cued", "exercise-unprepared", "exercise-returned",
-    "loaded-controls", "empty-draft", "dirty-find",
+    "loaded-controls", "empty-confirmation", "empty-draft", "dirty-find",
     "dirty-pedal", "dirty-refused", "empty-controls", "undo-restored", "pedal-find", "pedal-ready",
     "pedal-compact", "pedal-open", "pedal-returned", "take-ready", "take-selected", "take-open",
     "take-returned", "take-wide", "final-controls", "final-studio",
@@ -80,6 +82,7 @@ ACTIONS = (
     ("return-unprepared-fragment", "invoke", "learning.back"),
     ("loaded-open-controls", "invoke", "workspace.controls"),
     ("empty-bindings", "invoke", "controls.empty"),
+    ("confirm-empty-bindings", "invoke", "controls.empty.confirm"),
     ("dirty-find-action", "invoke", "controls.find"),
     ("dirty-pedal-query", "set-value", "controls.find"),
     ("dirty-refuse-open", "invoke", "controls.open-rehearsal"),
@@ -100,7 +103,7 @@ BOUNDARIES = dict(zip(STEPS, (
     "home-pedal-query", "home-refuse-open", "home-leave-find", "home-close-controls", "home-return",
     PROCESS + "-open-library", PROCESS + "-open-song", "cue-source",
     "open-unprepared-fragment", "return-unprepared-fragment",
-    "loaded-open-controls", "empty-bindings", "dirty-find-action", "dirty-pedal-query",
+    "loaded-open-controls", "empty-bindings", "confirm-empty-bindings", "dirty-find-action", "dirty-pedal-query",
     "dirty-refuse-open", "dirty-leave-find", "undo-empty", "pedal-find-action", "pedal-query",
     "pedal-query", "pedal-open-invoke", "pedal-back", "take-query", "take-query", "take-query",
     "take-back", "take-back", "final-leave-find", "final-close-controls",
@@ -117,7 +120,7 @@ SEARCHES = {
 OPEN_STEPS = ("pedal-open", "take-open")
 DIRTY_STEPS = ("empty-draft", "dirty-find", "dirty-pedal", "dirty-refused", "empty-controls")
 EDITOR_STEPS = ("home-controls", "home-find", "home-pedal", "home-refused", "home-controls-returned",
-    "loaded-controls", *DIRTY_STEPS, "undo-restored", "pedal-find", "pedal-ready", "pedal-compact",
+    "loaded-controls", "empty-confirmation", *DIRTY_STEPS, "undo-restored", "pedal-find", "pedal-ready", "pedal-compact",
     "pedal-returned", "take-ready", "take-selected", "take-returned", "take-wide", "final-controls")
 
 
@@ -433,6 +436,8 @@ def verify(root, commit):
                 and row["values"]["43"] == row["values"]["981"] == 0, "search started output/practice/game")
         stopped_rehearsal(row.get("rehearsal", {}), int(step in OPEN_STEPS))
         binding_state(row, original, opened=step in EDITOR_STEPS, dirty=step in DIRTY_STEPS)
+        if step == "empty-confirmation":
+            clear_confirmation(nodes, sum(key != 0 for key in original), len(original))
         if step in SEARCHES:
             query, cursor, available, reason = SEARCHES[step]
             search_surface(nodes, query, available, reason)
