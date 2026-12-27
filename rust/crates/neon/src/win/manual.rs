@@ -37,7 +37,10 @@ pub(super) fn enter(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
 /// Prepare a manual visit from the current source without adapting it for a
 /// game, changing its notes, opening an output device or starting playback.
 pub(super) fn enter_source(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
-    if !source::available(app) || app.book.is_home() || app.practice.is_some() {
+    if !source::available(app)
+        || app.book.is_home()
+        || app.practice.is_some() && !game::assist_available(app)
+    {
         return Err("Остановите исполнение и вернитесь к исходной партии.");
     }
     let song = app.book.project.song();
@@ -45,10 +48,26 @@ pub(super) fn enter_source(hwnd: Handle, app: &mut App) -> Result<(), &'static s
     let (mut player, duration) = game::make(app, song, 0)?;
     player.rehearse = app.player.rehearse;
     player.manual()?;
+    let chart = Chart::new(song);
+    // An Assist source can contain accompaniment outside the current manual
+    // keyboard. Prepare both the visit and its ordinary return player before
+    // closing the old training: a refused visit must retain its score, cue,
+    // review and journal exactly as they were.
+    let ordinary = app
+        .practice
+        .as_ref()
+        .map(|_| source::Take::leave_assist(app))
+        .transpose()?;
+    if let Some(ordinary) = ordinary {
+        if let Some(training) = &mut app.practice {
+            training.close_history();
+        }
+        ordinary.activate(app);
+    }
     app.manual = Some(Visit {
         guide,
         player: std::mem::replace(&mut app.player, player),
-        chart: std::mem::replace(&mut app.chart, Chart::new(song)),
+        chart: std::mem::replace(&mut app.chart, chart),
         duration: std::mem::replace(&mut app.duration, duration),
         back_to_game: false,
     });

@@ -5,6 +5,37 @@ use super::{Desk, Page, ReviewOutcome, Training};
 use std::ops::Range;
 
 impl Training {
+    pub(crate) fn selected_fragment_range(
+        project: &pianino_midi::Project,
+        ids: &[pianino_midi::NoteId],
+    ) -> Result<Option<Range<u64>>, &'static str> {
+        let mut range: Option<Range<u64>> = None;
+        let clock = &project.song().tempo_map;
+        for &id in ids {
+            let note = &project
+                .info(id)
+                .ok_or("Выделенная нота больше не принадлежит открытой композиции")?
+                .edited;
+            // Use the same rational tick clock as Desk and the original
+            // score. Truncate only once, without an intermediate whole-us
+            // value or an upward-rounded end beyond the final frame.
+            let first = clock
+                .tick_to_frame(note.start_tick, pianino_preview::RATE)
+                .ok_or("Выделенный участок слишком длинный")?;
+            let end = clock
+                .tick_to_frame(note.end_tick, pianino_preview::RATE)
+                .ok_or("Выделенный участок слишком длинный")?;
+            if end <= first {
+                return Err("Выделенная нота короче одного звукового кадра");
+            }
+            range = Some(match range {
+                Some(range) => range.start.min(first)..range.end.max(end),
+                None => first..end,
+            });
+        }
+        Ok(range)
+    }
+
     pub(crate) fn completed_review_available(&self) -> bool {
         // A bounded display hint. The command below independently compares
         // the complete immutable snapshot once; never rebuild the whole
@@ -91,6 +122,138 @@ impl Training {
 mod tests {
     use super::*;
     use crate::{model::Chart, runtime::Phase};
+
+    fn fractional_project() -> pianino_midi::Project {
+        // One held bass and two upper attacks. Nonintegral tick/frame times,
+        // a tempo change, and pedal release after the last key release.
+        let events = [
+            (0u32, vec![0xff, 0x51, 3, 0x07, 0xa1, 0x21]), // 500001 us/QN
+            (0, vec![0xb0, 64, 127]),
+            (0, vec![0x90, 48, 70]),
+            (1, vec![0x90, 60, 80]),
+            (499, vec![0x80, 60, 0]),
+            (0, vec![0xff, 0x51, 3, 0x06, 0x1a, 0x81]), // 400001 us/QN
+            (1, vec![0x90, 64, 80]),
+            (499, vec![0x80, 64, 0]),
+            (1, vec![0x80, 48, 0]),
+            (0, vec![0xb0, 64, 0]),
+            (0, vec![0xff, 0x2f, 0]),
+        ];
+        let mut body = Vec::new();
+        for (mut delta, event) in events {
+            let mut vlq = vec![(delta & 127) as u8];
+            while {
+                delta >>= 7;
+                delta != 0
+            } {
+                vlq.push((delta & 127) as u8 | 128);
+            }
+            body.extend(vlq.into_iter().rev());
+            body.extend(event);
+        }
+        let mut bytes = b"MThd\0\0\0\x06\0\0\0\x01\x03\xc0MTrk".to_vec();
+        bytes.extend((body.len() as u32).to_be_bytes());
+        bytes.extend(body);
+        pianino_midi::Project::new(&bytes).unwrap()
+    }
+
+    #[test]
+    fn final_selected_note_uses_rational_ticks_and_keeps_the_held_end() {
+        let project = fractional_project();
+        let original = project.bytes().to_vec();
+        let source = project.song().clone();
+        let ids = project.ids();
+        let expected = source
+            .tempo_map
+            .tick_to_frame(source.duration_ticks, pianino_preview::RATE)
+            .unwrap();
+        let old_end = source
+            .notes
+            .iter()
+            .map(|n| n.end_us)
+            .max()
+            .unwrap()
+            .checked_mul(u64::from(pianino_preview::RATE))
+            .unwrap()
+            .div_ceil(1_000_000);
+        assert!(
+            old_end > expected,
+            "fixture must reproduce the former terminal-frame overflow"
+        );
+        let range = Training::selected_fragment_range(&project, ids)
+            .unwrap()
+            .unwrap();
+        assert_eq!(range, 0..expected);
+        let chart = Chart::new(&source);
+        let mut training = Training::new(&source, &chart, expected, "medium", 100, true).unwrap();
+        assert!(
+            training
+                .open_learning_fragment(false, Some(0..old_end))
+                .is_err()
+        );
+        training.open_learning_fragment(false, Some(range)).unwrap();
+        assert_eq!(training.desk.as_ref().unwrap().range(), 0..expected);
+        assert_eq!(
+            source
+                .notes
+                .iter()
+                .max_by_key(|n| n.end_tick)
+                .unwrap()
+                .pitch,
+            48
+        );
+        assert_eq!(project.bytes(), original);
+        assert_eq!(project.song(), &source);
+        assert!(
+            source
+                .controls()
+                .iter()
+                .any(|event| matches!(event.message, pianino_midi::ControlMessage::Change(64, _)))
+        );
+        assert_eq!(training.song, source);
+        assert!(!training.active);
+    }
+
+    #[test]
+    fn selected_note_ids_keep_tempo_changes_and_refuse_stale_rows() {
+        let project = fractional_project();
+        let source = project.song().clone();
+        let last = *project.ids().last().unwrap();
+        let note = &project.info(last).unwrap().edited;
+        let range = Training::selected_fragment_range(&project, &[last])
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            range.start,
+            source
+                .tempo_map
+                .tick_to_frame(note.start_tick, pianino_preview::RATE)
+                .unwrap()
+        );
+        assert_eq!(
+            range.end,
+            source
+                .tempo_map
+                .tick_to_frame(note.end_tick, pianino_preview::RATE)
+                .unwrap()
+        );
+        assert!(range.start > 0);
+        assert_eq!(
+            Training::selected_fragment_range(&project, &[]).unwrap(),
+            None
+        );
+        assert!(
+            Training::selected_fragment_range(
+                &project,
+                &[pianino_midi::NoteId {
+                    track: u16::MAX,
+                    ordinal: u32::MAX
+                }]
+            )
+            .is_err()
+        );
+        assert_eq!(project.song(), &source);
+    }
 
     #[test]
     fn direct_fragment_entry_keeps_idle_player_score_source_and_explicit_range() {

@@ -603,6 +603,7 @@ $evidence = [ordered]@{
     captures = [Collections.Generic.List[object]]::new()
     practice = [Collections.Generic.List[object]]::new()
     home_pointer = [Collections.Generic.List[object]]::new()
+    keyboard_focus = [Collections.Generic.List[object]]::new()
     hud_capture = 'Submitted BGRA DIB before desktop composition, exported in --ci only'
     hud_alpha = [Collections.Generic.List[object]]::new()
     hud_captures = [Collections.Generic.List[object]]::new()
@@ -683,6 +684,20 @@ function Click-PianinoHomeAction([string]$Action) {
     }
     $window.ClickSync([int]$point.point[0],[int]$point.point[1])
     $evidence.home_pointer.Add([ordered]@{action=$Action;pid=$child.Id;hwnd=$handle;point=$point.point;receipt="$relative/home-action.json"})
+}
+
+function Tab-PianinoToPlay {
+    $relative = 'tab-focus/{0:d3}' -f ($evidence.keyboard_focus.Count + 1)
+    $target = Join-Path $OutputDir $relative
+    $handle = $window.WindowHandle.ToInt64()
+    $raw = & python -B (Join-Path $PSScriptRoot 'studio_tab_focus.py') --hwnd $handle --pid $child.Id --output $target
+    if ($LASTEXITCODE -ne 0) { throw 'Keyboard Tab navigation did not reach the owned Play action' }
+    $focus = ($raw -join "`n") | ConvertFrom-Json
+    if ($focus.hwnd -ne $handle -or $focus.pid -ne $child.Id -or $focus.target -cne 'studio.play' -or
+        $focus.focused -cne 'studio.play' -or $focus.tabs -lt 1 -or $focus.tabs -gt 32) {
+        throw 'Keyboard Tab receipt changed its owned destination'
+    }
+    $evidence.keyboard_focus.Add([ordered]@{pid=$child.Id;hwnd=$handle;target=$focus.target;tabs=$focus.tabs;receipt="$relative/tab-focus.json"})
 }
 
 function Test-PianinoHud([bool]$Visible, [string]$Action, [string]$FocusBefore) {
@@ -1352,7 +1367,9 @@ try {
     Wait-PianinoState Playing 'Click resume'
     $window.Click(485, $buttonY)
     Wait-PianinoState Stopped 'Click stop'
-    Send-PianinoKey 0x09
+    # The R2 mode/destination header precedes transport in the real Tab order.
+    # Observe each actual focus transition; Enter still performs the one Start.
+    Tab-PianinoToPlay
     Send-PianinoKey 0x0D
     Wait-PianinoState Playing 'Tab Enter play'
     Send-PianinoKey 0x09

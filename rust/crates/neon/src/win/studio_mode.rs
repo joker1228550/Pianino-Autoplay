@@ -135,12 +135,7 @@ pub fn command(hwnd: Handle, app: &mut App, action: Action) {
             }
         }
         Action::Mode(Mode::Manual) => {
-            if app.practice.is_some() {
-                game::toggle_assist(hwnd, app);
-            }
-            if app.practice.is_none()
-                && let Err(error) = manual::enter_source(hwnd, app)
-            {
+            if let Err(error) = manual::enter_source(hwnd, app) {
                 app.hud_error = Some(error.into());
             }
         }

@@ -5,6 +5,7 @@ on:
     paths:
       - 'rust/crates/neon/src/studio_navigation.rs'
       - 'rust/crates/neon/src/win/studio_mode.rs'
+      - 'rust/crates/neon/src/win/manual.rs'
       - 'rust/crates/neon/src/canvas/studio_navigation.rs'
       - 'rust/crates/neon/src/canvas/home.rs'
       - 'rust/crates/neon/src/win/home.rs'
@@ -13,6 +14,7 @@ on:
       - 'rust/baseline/tools/accessibility_window.py'
       - 'rust/baseline/tools/studio_owner_workflow_window.py'
       - 'rust/baseline/tools/r2_navigation_window.py'
+      - 'rust/baseline/tools/assist_manual_transition_window.py'
       - '.github/workflows/pianino-r2-navigation.yml'
   workflow_dispatch:
 permissions:
@@ -64,6 +66,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Exact assets unavailable' }
           python -B rust/baseline/tools/r2_navigation_window.py "$bin/pianino-neon.exe" "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/r2" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Native R2 navigation failed; preserve all observations' }
+      - name: Atomic Assist to Manual refusal and silent compatible visit
+        shell: pwsh
+        run: |
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $root = "$env:RUNNER_TEMP/r2-navigation"
+          python -B rust/baseline/tools/assist_manual_transition_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/assist-manual" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Native Assist to Manual transition failed; preserve all observations' }
       - name: Retain native frames and invocation receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -73,4 +82,5 @@ jobs:
           retention-days: 14
           path: |
             ${{ runner.temp }}/r2-navigation/proof/r2/**
+            ${{ runner.temp }}/r2-navigation/proof/assist-manual/**
             ${{ runner.temp }}/r2-navigation/proof/inputs.json

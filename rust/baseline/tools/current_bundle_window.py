@@ -23,6 +23,7 @@ from appearance_receipt import origin
 from browser_window import MAIN_CLASS, Win32
 from desktop_settings_window import Proof as NativeProof
 from draft_transfer_inputs import inventory as font_inventory
+from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 from current_bundle_receipt import (ROOT, SCHEMA, SUBDIR, FLAGS, METRICS, FRAMES, STEPS,
     PROFILE, delivery, contract, software_fixture, controlled_package_pins,
     resource_fixture, expected_resources, profile_files, expected_profile, inventory,
@@ -88,15 +89,19 @@ class Proof(NativeProof):
         self.wait(lambda: self.metric(857) != before, "import revision after " + label, 10)
         after = self.metric(857)
         require(after == before + 1 and self.metric(852) == 0, "unexpected selection transition")
-        for attempt in range(20):
-            response = self.call(f"{label}_barrier_{attempt}", "snapshot")
-            nodes = tree(response["result"], self.process.pid)
-            try:
-                selection_contract(nodes, source, destination)
-                break
-            except ValueError:
-                if attempt == 19: raise
-                time.sleep(.025)
+        for attempt in range(SNAPSHOT_ATTEMPTS):
+            self.owned()
+            response = self.call(f"{label}_barrier_snapshot_{attempt}", "snapshot", allow_error=True)
+            if snapshot_reply(response):
+                nodes = tree(response["result"], self.process.pid)
+                try:
+                    selection_contract(nodes, source, destination)
+                    break
+                except (ValueError, KeyError):
+                    if attempt == SNAPSHOT_ATTEMPTS - 1: raise
+            time.sleep(.025)
+        else:
+            raise ValueError("current bundle selection snapshot did not settle: " + label)
         require(self.metric(857) == after, "selection changed during UIA observation")
         self.evidence["selection_barriers"].append(dict(action=label, before=before,
             after=after, command=len(self.evidence["commands"])))
@@ -216,16 +221,23 @@ class Proof(NativeProof):
                     854: int(step == "copied"), 855: int(step == "collision")}
         self.wait(lambda: all(self.metric(key) == value for key,value in expected.items()),
                   "current bundle state " + step, 25, expected)
-        self.owned()
-        for attempt in range(20):
-            response = self.call(f"{step}_snapshot_{attempt}", "snapshot")
-            nodes = tree(response["result"], self.process.pid)
-            try:
-                state_contract(nodes, step, self.summary)
-                break
-            except ValueError:
-                if attempt == 19: raise
-                time.sleep(.025)
+        # The state metric and UIA enumeration are separate read operations.
+        # A posted product action can retire the enumerated provider before
+        # its properties are read. Preserve that exact failure and take only
+        # a bounded fresh snapshot; the preceding Invoke is never replayed.
+        for attempt in range(SNAPSHOT_ATTEMPTS):
+            self.owned()
+            response = self.call(f"{step}_snapshot_{attempt}", "snapshot", allow_error=True)
+            if snapshot_reply(response):
+                nodes = tree(response["result"], self.process.pid)
+                try:
+                    state_contract(nodes, step, self.summary)
+                    break
+                except (ValueError, KeyError):
+                    if attempt == SNAPSHOT_ATTEMPTS - 1: raise
+            time.sleep(.025)
+        else:
+            raise ValueError("current bundle state snapshot did not settle: " + step)
         values = {str(key): self.metric(key) for key in METRICS}
         require(values["0"] == values["43"] == values["70"] == 0, "current bundle opened music")
         row = dict(step=step, command=len(self.evidence["commands"]), pid=self.process.pid,

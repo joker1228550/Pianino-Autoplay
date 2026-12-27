@@ -12,6 +12,7 @@ on:
       - Release3187Package/rust_contract.py
       - Release3187Package/rust_candidate.py
       - rust/baseline/tools/current_bundle_*.py
+      - rust/baseline/tools/midi_output_receipt.py
       - rust/baseline/tools/music_profile_*.py
       - rust/baseline/tools/package_portable.py
       - rust/baseline/tools/accessibility_client.*
@@ -121,6 +122,8 @@ jobs:
           if ($deliveryCode -ne 0) { throw 'Current bundle actual Windows wrapper/inner companion tests failed' }
           python -B rust/baseline/tools/current_bundle_receipt.py --self-test
           if ($LASTEXITCODE -ne 0) { throw 'Current bundle protocol reader controls failed' }
+          python -B rust/baseline/tools/midi_output_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Current bundle bounded snapshot reader controls failed' }
           python -B rust/baseline/tools/current_bundle_window.py "$currentBinary/pianino-neon.exe" "$currentRoot/piano.bin" "$currentRoot/proof/window" $env:GITHUB_SHA 1> "$currentRoot/proof/logs/current.stdout.log" 2> "$currentRoot/proof/logs/current.stderr.log"
           $currentCode = $LASTEXITCODE
           "exit_code=$currentCode" | Set-Content -Encoding utf8 "$currentRoot/proof/logs/current.exit.txt"

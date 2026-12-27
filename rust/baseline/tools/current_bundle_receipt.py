@@ -20,6 +20,7 @@ from unittest.mock import patch
 from accessibility_receipt import parse_json, require, tree
 from appearance_receipt import ROOT, checked, digest, origin, sources as appearance_sources
 from browser_receipt import png_pixels
+from midi_output_receipt import snapshot_attempts, snapshot_reply
 
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / ".github/scripts"))
@@ -59,7 +60,8 @@ def sources():
              ".github/workflows/pianino-current-bundle-focused.yml", "rust/fixtures/neon-etude.mid",
              "rust/fixtures/t08-tail.autoplay", "Release3187Package/current_delivery.py",
              "Release3187Package/test_current_delivery.py", "Release3187Package/rust_candidate.py",
-             "Release3187Package/test_rust_candidate.py", "Release3187Package/rust_contract.py")
+             "Release3187Package/test_rust_candidate.py", "Release3187Package/rust_contract.py",
+             "rust/baseline/tools/midi_output_receipt.py")
     return tuple(dict.fromkeys((*appearance_sources(), *extra)))
 
 
@@ -275,13 +277,17 @@ def verify(path, exe, bank, commit):
         require(op in ("bind", "snapshot", "invoke", "keep", "retained", "quit")
                 and (op != "bind" or index == 1) and (op != "quit" or index == len(commands)), "current bundle bounded UIA operations")
         stale = label == "cancelled_action_is_stale"
-        require(replies[index].get("ok") is (not stale) and (not stale or
-                replies[index].get("error") == "System.Windows.Automation.ElementNotAvailableException"),
-                "current bundle actual stale approval refusal")
+        if op == "snapshot":
+            if snapshot_reply(replies[index]):
+                snapshots[index] = tree(replies[index]["result"], owner["pid"])
+        else:
+            require(replies[index].get("ok") is (not stale) and (not stale or
+                    replies[index].get("error") == "System.Windows.Automation.ElementNotAvailableException"),
+                    "current bundle actual stale approval refusal")
         if op == "invoke": actions.append((label, request.get("id")))
-        if op == "snapshot": snapshots[index] = tree(replies[index]["result"], owner["pid"])
         if op == "keep": require(label == "retain_copy_action" and request == dict(op="keep", id="import.proceed", key="copy-action"), "current bundle retained action")
         if op == "retained": require(stale and request == dict(op="retained", key="copy-action"), "current bundle stale action identity")
+    transient_snapshots = snapshot_attempts(commands, replies[1:])
     require(actions == list(ACTIONS) and labels.get("retain_copy_action", 0) < labels.get("cancel_preview", 0)
             < labels.get("cancelled_action_is_stale", 0) < labels.get("choose_historical", 0),
             "current bundle ordered explicit product actions")
@@ -352,6 +358,7 @@ def verify(path, exe, bank, commit):
         require(len(Counter(zip(rgb[0::3], rgb[1::3], rgb[2::3]))) >= 8, "current bundle blank frame")
     return dict(schema="pianino.current-bundle.readback.v1", passed=True, commit=commit, native=True,
                 tracks=1, frames=len(frames), commands=len(commands), source_files=len(sources()),
+                transient_snapshots=transient_snapshots,
                 source_preserved=True, active_profile_preserved=True, copy_after_preview_only=True,
                 collision_preserved=True, controlled_package_fixture=True, portable_accepted=False,
                 full_release_accepted=False, musical_acceptance=False)

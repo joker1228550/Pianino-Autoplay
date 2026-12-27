@@ -26,6 +26,16 @@ class Proof(OwnerProof):
     def review(self, key):
         return self.ui.message(self.hwnd, 0x816a, key)
 
+    def failure_state(self):
+        state = super().failure_state()
+        if self.process is not None and self.process.poll() is None and self.hwnd:
+            try:
+                state["learning"] = {str(key): self.metric(key) for key in (0, 12, 43, 316, 740, 741, 981)}
+                state["review"] = {str(key): self.review(key) for key in range(13)}
+            except Exception as error:
+                state["learning_readback_error"] = f"{type(error).__name__}: {error}"
+        return state
+
     def quiet(self, step, *, source=None):
         require(self.metric(740) in (0, 4, 5), "navigation started the real transport: " + step)
         require(self.metric(43) == 0 and self.sound(141) in (-1, 0),
@@ -88,13 +98,13 @@ class Proof(OwnerProof):
 
         self.learning("direct saved list from ordinary source")
         self.invoke("learning.step.4", "open saved list without Assist Start")
-        rows = self.until("empty saved list", lambda n: "review.current" in n
+        rows = self.until("empty saved list", lambda n: "review.back" in n and "review.empty" in n
                           and self.review(0) == 1 and self.review(1) == 0)
         require("review.item.0" not in rows and not rows["review.open"]["enabled"],
                 "new profile invented a saved performance")
         self.quiet("empty saved list is silent")
         self.capture("empty-saved-list.png")
-        self.invoke("review.current", "return from saved list to setup")
+        self.invoke("review.back", "return from saved list to setup")
         self.until("source fragment setup", lambda n: "lesson.command.13" in n and self.review(0) == 0)
         self.back_to_source("cancel saved-list preparation", saved_source)
 
@@ -181,6 +191,11 @@ def main():
     except BaseException:
         proof.evidence["failure"] = traceback.format_exc()
         proof.evidence["failure_state"] = proof.failure_state()
+        if proof.process is not None and proof.process.poll() is None and proof.hwnd:
+            try:
+                proof.capture("failure.png")
+            except Exception as error:
+                proof.evidence["failure_capture_error"] = f"{type(error).__name__}: {error}"
         raise
     finally:
         if proof.process is not None and proof.process.poll() is None:

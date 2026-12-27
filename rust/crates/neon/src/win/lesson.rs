@@ -190,26 +190,32 @@ pub(super) fn open_entry(hwnd: Handle, app: &mut App, entry: Entry) {
                 .ok_or("Завершённого разбора пока нет. Откройте сохранённые разборы")?
                 .open_completed_review(app.player.rehearse);
         }
-        prepare_learning(app)?;
-        calibrate::snapshot(app);
-        let selected = app.book.selection.as_ref().and_then(|selection| {
-            selection.bounds.and_then(|(first, end)| {
-                let rate = u64::from(pianino_preview::RATE);
-                Some(
-                    first.checked_mul(rate)? / 1_000_000
-                        ..end.checked_mul(rate)?.div_ceil(1_000_000),
-                )
-            })
-        });
-        let training = app.practice.as_mut().ok_or("Нет подготовленной партии")?;
-        training.open_learning_fragment(
-            app.player.rehearse,
+        let selected =
             if matches!(entry, Entry::Fragment) {
-                selected
+                if let Some(selection) = &app.book.selection {
+                    // Rows are the current marks. selected_ids is the editing
+                    // cache filled when applying them, so it can still be stale.
+                    let ids =
+                        selection
+                            .rows
+                            .iter()
+                            .map(|&row| {
+                                app.book.project.ids().get(row).copied().ok_or(
+                                    "Выделенная нота больше не принадлежит открытой композиции",
+                                )
+                            })
+                            .collect::<Result<Vec<_>, _>>()?;
+                    Training::selected_fragment_range(&app.book.project, &ids)?
+                } else {
+                    None
+                }
             } else {
                 None
-            },
-        )?;
+            };
+        prepare_learning(app)?;
+        calibrate::snapshot(app);
+        let training = app.practice.as_mut().ok_or("Нет подготовленной партии")?;
+        training.open_learning_fragment(app.player.rehearse, selected)?;
         if matches!(entry, Entry::Saved) {
             training.reviews.list();
         }
