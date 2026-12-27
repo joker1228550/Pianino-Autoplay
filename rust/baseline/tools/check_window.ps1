@@ -2295,6 +2295,7 @@ try {
     $rehearsalStart = $clock.ElapsedMilliseconds
     $songPath = Join-Path $profileRoot 'neon-etude.mid'
     $takePath = [IO.Path]::ChangeExtension($songPath, 'take.mid')
+    $info.Environment['PIANINO_REHEARSAL_TAKE_INPUT'] = $takePath
     [IO.File]::Copy($Midi, $songPath)
     $info.ArgumentList.Clear()
     foreach ($item in @('--ci','--extended-keys',$Bank,$songPath)) { $info.ArgumentList.Add($item) }

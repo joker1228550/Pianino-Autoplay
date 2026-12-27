@@ -73,8 +73,9 @@ function Wait-LegacyMetric([int]$Metric,[int]$Expected) {
 }
 
 function Open-LegacyPane {
-    # These are real logical hit rectangles at the fixed 96-DPI client.
-    $window.ClickSync(512,175)
+    # Studio actions reflow with R2 navigation and applied text scaling.
+    # Read the owned My Music button before sending ordinary pointer input.
+    Click-PianinoStudioNav 3
     Wait-LegacyMetric 190 1
     $window.ClickSync(782,130)
     Wait-LegacyMetric 261 1

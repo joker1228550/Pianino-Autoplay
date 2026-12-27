@@ -281,7 +281,7 @@ function Test-CatalogVirtualDownloadIsolated {
         Wait-PianinoState Ready 'Catalog queue isolated startup'
         Set-PianinoClientSize 880 520
         $window.SimulateFocus($true)
-        $window.ClickSync(512,175)
+        Click-PianinoStudioNav 3
         Wait-VirtualDownloadStudio 'VP queue opens private My Music' 190 1
         $window.ClickSync(435,94)
         Wait-VirtualDownloadStudio 'VP queue opens collection picker' 240 1

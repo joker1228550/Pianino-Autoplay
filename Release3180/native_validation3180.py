@@ -19,6 +19,7 @@ import zipfile
 from prepare_overlay3180 import inventory, require, safe_name, sha, tree_hash, write_new
 from usability_coverage3180 import verify_usability_coverage
 from pinned_source_cache import PinnedSourceCache
+from runtime_cache_lock3180 import install as install_runtime_cache_lock
 
 HERE = Path(__file__).resolve().parent
 CONFIG = json.loads((HERE / 'inputs3180.json').read_text())
@@ -79,6 +80,7 @@ def modules(root):
     sys.path.insert(0, str(root / 'CandidateA/Release3170'))
     import release_common3170 as common
     import windows_runtime3170 as native
+    install_runtime_cache_lock(common)
     return common, native
 
 
@@ -264,7 +266,7 @@ def run_gate(root, name, flags, minimum, *, gui=False, required_pngs=()):
     host = native.environment_host(root / 'Evidence/Windows/environment.json')
     runtime = root / 'Runtime'
     expected = read(root / 'Evidence/Build/runtime-identity.json')['files']
-    common.runtime_inventory(runtime, expected)
+    runtime_markers_before = common.runtime_inventory(runtime, expected)
     gate = root / 'Evidence/Gates' / name
     artifacts = gate / 'artifacts'
     artifacts.mkdir(parents=True)
@@ -315,7 +317,7 @@ def run_gate(root, name, flags, minimum, *, gui=False, required_pngs=()):
         images[path.name] = sha(path)
     images_complete = all(name in images for name in required_pngs)
     stable = inventory(root / 'CandidateA') == read(root / 'Evidence/source-identity.json')['source_files_sha256']
-    common.runtime_inventory(runtime, expected)
+    runtime_markers_after = common.runtime_inventory(runtime, expected)
     require(native.environment_host(root / 'Evidence/Windows/environment.json') == host, 'Native desktop or Framework changed during tests')
     if corpus:
         require(common.inventory(Path(corpus['directory'])) == corpus['files_sha256'], 'Test corpus changed')
@@ -331,6 +333,8 @@ def run_gate(root, name, flags, minimum, *, gui=False, required_pngs=()):
     identity = {'schema': 'pianino-native-gate3180-v1', 'name': name, 'passed': passed, 'native_windows': True,
                 'process': process, 'checks': checks, 'failures': failures, 'minimum_checks': minimum,
                 'failure_lines': failure_lines, 'source_unchanged': stable, 'runtime_unchanged': True,
+                'empty_runtime_cache_markers_before': runtime_markers_before,
+                'empty_runtime_cache_markers_after': runtime_markers_after,
                 'gui': gui, 'screenshots_sha256': images, 'required_screenshots_complete': images_complete,
                 'runtime_identity_sha256': sha(root / 'Evidence/Build/runtime-identity.json'),
                 'required_scenario_coverage': coverage, 'coverage_report_sha256': coverage_report_sha}

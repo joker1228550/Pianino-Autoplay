@@ -1,0 +1,140 @@
+{
+  "schema": "pianino.portable-r2-navigation-repair.v1",
+  "date": "2026-12-28",
+  "base_commit": "bedab416ed970d6d6dacfe72b2afe9a087a811c6",
+  "observed_native_failure": {
+    "run_id": 52163185817,
+    "job_id": 161300683760,
+    "step": 24,
+    "state": "failure",
+    "reason": "VP queue opens private My Music: Studio metric 190 expected 1, observed 0",
+    "source": "GitHub job log fetched through connector",
+    "excerpt": "m0-52163185817-excerpt.log",
+    "excerpt_sha256": "a1bb48a7571806c7bcf84f200fd6f34c7b581eb6fab7a1459c832056c58b9281",
+    "artifact_id": 17996594726,
+    "artifact_archive_sha256_from_log": "92723cc6b4ab8569c5c9fbcc2652e7252715f26ba78a03d0eb954c4bc91b3e68",
+    "artifact_downloaded_in_this_check": false
+  },
+  "repair": {
+    "scope": "proof input routes only",
+    "observed_button_target": "studio.music",
+    "read_only_UIA_then_actual_mouse": true,
+    "file_count": 11,
+    "files": {
+      "rust/baseline/tools/catalog_virtual_download_window.ps1": {
+        "before_sha256": "e6d74fdf8b694dfb4227151d96b2263852d5890077264f48c5d253812516a6cb",
+        "after_sha256": "61f31900a4a88a33eabe8966fb315f6a76c10ae2403f4431badc026f6311bdc2",
+        "replaced_calls": 1,
+        "new_route": "Click-PianinoStudioNav 3"
+      },
+      "rust/baseline/tools/catalog_download_window.ps1": {
+        "before_sha256": "c02f650cefd9bd250f2f43a240528c0932d3bef70704d4458f2f27d4cfbe131d",
+        "after_sha256": "e14efbe496870a9d5f0aec3bd428b4cd3756baad525fa5dfd63201a7b4ddc32b",
+        "replaced_calls": 1,
+        "new_route": "Click-PianinoStudioNav 3"
+      },
+      "rust/baseline/tools/catalog_material_window.ps1": {
+        "before_sha256": "22d4d15bd27f23da411c9a6b0a4a1d582078c9311c8b0d51985ca8c41dfea01e",
+        "after_sha256": "182d819f1078ced5ab8d38b0a39ea8e28ab54f92a42c86026eabccdc7ec4a952",
+        "replaced_calls": 1,
+        "new_route": "Click-PianinoStudioNav 3"
+      },
+      "rust/baseline/tools/catalog_virtual_window.ps1": {
+        "before_sha256": "2557d954ddf713af724d2b7ae7a87a5df313614d944b4c3a2829ed66014dbffd",
+        "after_sha256": "93ec679058e74dbf7654e1ed8b5ef19adfb8c87c98378142377c7e4185ecb91e",
+        "replaced_calls": 1,
+        "new_route": "Click-PianinoStudioNav 3"
+      },
+      "rust/baseline/tools/library_clipboard.ps1": {
+        "before_sha256": "29fe7a67caa60e2496367234f01525844369246523fc907e670427c7fa32cd39",
+        "after_sha256": "e8c963cb55d197ca5c8c19df56a30ac92dd6a10b671bfc2157132b318e00c9db",
+        "replaced_calls": 1,
+        "new_route": "Click-PianinoStudioNav 3"
+      },
+      "rust/baseline/tools/library_choice.ps1": {
+        "before_sha256": "9fca509beff80b7b8b645c3768cae395ac7a2947547c8b97ed0a1b25e080b02d",
+        "after_sha256": "43beec4c4af9f84336b2321164b8d4e14a6cc7881d800fa120fcacefaced2eb6",
+        "replaced_calls": 1,
+        "new_route": "Click-PianinoStudioNav 3"
+      },
+      "rust/baseline/tools/library_online.ps1": {
+        "before_sha256": "3a4bab2db384c602e848984cd82206f82f9707ca62b42370df1faa6a3559513f",
+        "after_sha256": "79d2d6ae3feb97dee794485f4bae66505c2df723f58d45d3da34f23182bcf043",
+        "replaced_calls": 1,
+        "new_route": "Click-PianinoStudioNav 3"
+      },
+      "rust/baseline/tools/library_scale.ps1": {
+        "before_sha256": "1049c68fae3f585f3d704a4d84a59e02962f70f6afd1a31c644fe187668f55cf",
+        "after_sha256": "d0bf4ec22a874411819c5fbf0e476ee2bbe608961c58576bd3c00ca53c424807",
+        "replaced_calls": 1,
+        "new_route": "Click-PianinoStudioNav 3"
+      },
+      "rust/baseline/tools/library_drop.ps1": {
+        "before_sha256": "e141ba4aa819e7d573adec80408cdb5d99945fdbd79a6b557e8c301745e9c05c",
+        "after_sha256": "f449c8bbe57ea911232403a745eadf4cd8a1426af2f42f5a905cb033136cd4d7",
+        "replaced_calls": 1,
+        "new_route": "Click-PianinoStudioNav 3"
+      },
+      "rust/baseline/tools/library_covers.ps1": {
+        "before_sha256": "20d31957c4de7b063764e4cd708250621b0cd28010d89b562c464cc1c3f841fd",
+        "after_sha256": "1d644b978bfb0e43a22c853a45f90938aafee28d3e5c727276a35bb1497116e5",
+        "replaced_calls": 1,
+        "new_route": "Click-PianinoStudioNav 3"
+      },
+      "rust/baseline/tools/legacy_recovery_window.ps1": {
+        "before_sha256": "ecc97c8f1c5b42da191a4a381611ec5eb8323f4dd3549db9764ebf112b42c2e0",
+        "after_sha256": "316f386cce14ab8a22fda7609d61a9bc04e1c0a143e38559ac37a9eb288fd208",
+        "replaced_calls": 1,
+        "new_route": "Click-PianinoStudioNav 3"
+      }
+    }
+  },
+  "local_checks": {
+    "runtime_inventory_compatibility": {
+      "passed": 11,
+      "failed": 0,
+      "pinned_source_sha256": "2ec87b63bb2fd69b9e9860b2ac96df9144fc5095c6ed8abc732ed3b15023cdf9"
+    },
+    "studio_action_point": {
+      "passed": 8,
+      "failed": 0
+    },
+    "source_only_prepare": {
+      "passed": 10,
+      "failed": 0
+    },
+    "pinned_source_cache": {
+      "passed": 6,
+      "failed": 0
+    },
+    "catalog_virtual_download_reader": {
+      "status": "pass",
+      "checks": 218,
+      "rejected_mutations": 91,
+      "synthetic_validator_only": true
+    },
+    "catalog_download_reader": {
+      "status": "pass",
+      "checks": 184,
+      "rejected_mutations": 63,
+      "synthetic_validator_only": true
+    },
+    "catalog_virtual_reader": {
+      "status": "pass",
+      "checks": 101,
+      "rejected_mutations": 42,
+      "synthetic_validator_only": true
+    },
+    "catalog_material_reader": {
+      "status": "pass",
+      "checks": 119,
+      "rejected_mutations": 36,
+      "synthetic_validator_only": true
+    },
+    "git_diff_check": "pass"
+  },
+  "native_retest": "not_run",
+  "packaged_portable": "not_produced",
+  "full_tz_accepted": false,
+  "physical_acceptance": false
+}

@@ -64,6 +64,13 @@ jobs:
           python Release3180/native_validation3180.py prepare --root $root --overlay Release3180/Overlay
           if ($LASTEXITCODE -ne 0) { throw 'Exact source/overlay preparation failed.' }
 
+      - name: Check the pinned runtime inventory and scoped empty update lease contract
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3180'
+          python -B Release3180/test_runtime_cache_lock3180.py --common (Join-Path $root 'CandidateA/Release3170/release_common3170.py')
+          if ($LASTEXITCODE -ne 0) { throw 'Exact runtime/cache preservation contract failed.' }
+
       - name: Prove the native Windows desktop
         id: desktop
         shell: powershell
