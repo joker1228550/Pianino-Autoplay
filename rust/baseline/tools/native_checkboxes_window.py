@@ -46,7 +46,7 @@ class Proof(TimingProof):
             midi_sha256=sha256(self.midi.read_bytes()).hexdigest(),
             physical_input=False, physical_sound=False, physical_game=False,
             narrator_manual=False, os_high_contrast_changed=False, monitor_dpi_changed=False,
-            passed=False, clean_exits=0, processes=[], process_exits=[], source_files=[],
+            passed=False, clean_exits=0, processes=[], process_exits=[], pointers=[], source_files=[],
             commands=[], observations=[], keyboard=[], captures=[], control_captures=[], render_scales=[])
         main = json.loads((parent / "window-check.json").read_bytes())
         require(all(main.get(key) == self.evidence[key] for key in

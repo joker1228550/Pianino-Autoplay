@@ -54,9 +54,12 @@ POINTER_POINTS = {"shortcuts": [497, 106], "midi-import": [415, 357]}
 
 def owned_pointer_contract(rows, processes, sequence, points):
     """Shared MIDI/timing owner contract; each reader supplies its exact route."""
-    require(isinstance(processes, list) and len(processes) == 3
+    launches = tuple(dict.fromkeys(launch for launch, _ in sequence))
+    require(launches and launches == tuple(range(1, len(launches) + 1)),
+            "settings pointer route has invalid launches")
+    require(isinstance(processes, list) and len(processes) == len(launches)
             and all(type(pid) is int and pid > 0 for pid in processes)
-            and len(set(processes)) == 3, "settings pointer processes differ")
+            and len(set(processes)) == len(launches), "settings pointer processes differ")
     require(isinstance(rows, list) and len(rows) == len(sequence),
             "settings pointer sequence incomplete or repeated")
     owners = {}

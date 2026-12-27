@@ -50,6 +50,7 @@ on:
       - "rust/fixtures/attempt-review-short.pnreview"
       - "rust/baseline/tools/acapella_transfer*"
       - "rust/baseline/tools/native_checkboxes*"
+      - "rust/baseline/tools/test_native_checkboxes_receipt.py"
       - "rust/baseline/tools/playback_repeat*"
       - "rust/baseline/tools/legacy_timing*"
       - "rust/baseline/tools/catalog_transfer*"
@@ -161,6 +162,9 @@ jobs:
       - name: Check keyboard timing pointer dispatch receipt before building
         shell: pwsh
         run: python -B -m unittest discover -s rust/baseline/tools -p test_keyboard_timing_settings_receipt.py -v
+      - name: Check inherited checkbox dispatch and one-process receipt before building
+        shell: pwsh
+        run: python -B -m unittest discover -s rust/baseline/tools -p test_native_checkboxes_receipt.py -v
       - name: Parse native Windows verification scripts before building
         shell: pwsh
         run: |

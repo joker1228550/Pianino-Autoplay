@@ -11,6 +11,7 @@ import re
 
 from browser_receipt import png_pixels, require
 from keyboard_timing_settings_receipt import SOURCE_FILES as TIMING_SOURCES
+from midi_import_settings_receipt import owned_pointer_contract
 from accessibility_receipt import parse_json
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -30,7 +31,19 @@ SOURCE_FILES = tuple(dict.fromkeys((*TIMING_SOURCES,
     "rust/baseline/tools/accessibility_receipt.py",
     "rust/baseline/tools/native_checkboxes_window.py",
     "rust/baseline/tools/native_checkboxes_receipt.py",
+    "rust/baseline/tools/test_native_checkboxes_receipt.py",
 )))
+POINTER_SEQUENCE = (
+    (1, "shortcuts"), (1, "keyboard-timing"),
+    (1, "keyboard-timing"), (1, "keyboard-timing"),
+)
+POINTER_POINTS = {"shortcuts": [497, 106], "keyboard-timing": [415, 401]}
+
+
+def pointer_contract(rows, processes):
+    return owned_pointer_contract(rows, processes, POINTER_SEQUENCE, POINTER_POINTS)
+
+
 EXPECTED = (
     ("initial", True, 1, "1001"),
     ("uia_off", True, 0, "1001"),
@@ -144,6 +157,7 @@ def verify(path, exe, commit):
     processes = report.get("processes", [])
     require(len(processes) == 1 and type(processes[0]) is int and processes[0] > 0
             and report.get("process_exits") == [dict(pid=processes[0], code=0)], "checkbox process differs")
+    pointers = pointer_contract(report.get("pointers"), processes)
     sources = report.get("source_files", [])
     require([row.get("file") for row in sources] == list(SOURCE_FILES), "checkbox source closure differs")
     for row in sources:
@@ -262,7 +276,7 @@ def verify(path, exe, commit):
         control_panel_matches=len(CONTROL_FRAMES), distinct_control_states=len(CONTROL_FRAMES),
         control_capture_source="owned_panel_rgb_region",
         font_scale_frames=len(SCALES) * len(STATES), source_files=len(SOURCE_FILES),
-        clean_exits=1, receipt_sha256=sha256(receipt.read_bytes()).hexdigest())
+        pointers=pointers, clean_exits=1, receipt_sha256=sha256(receipt.read_bytes()).hexdigest())
 
 
 if __name__ == "__main__":
