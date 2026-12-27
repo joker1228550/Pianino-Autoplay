@@ -6,8 +6,8 @@ pub use pianino_assist::{Grade, Level, Match, Results, Score};
 use pianino_midi::Song;
 pub use session::{
     MAX_REVIEW_EVENTS, MAX_REVIEW_FRAMES, MAX_REVIEW_NOTES, MAX_REVIEW_PREROLL_FRAMES,
-    MAX_REVIEW_WINDOWS, PreparedGameFixed, Problem, ReviewEvent, ReviewMode, ReviewOutcome,
-    ReviewPhrase, ReviewPlan, ReviewSnapshot, ReviewTarget, ReviewWindow, Session,
+    MAX_REVIEW_WINDOWS, PreparedGameAdaptive, PreparedGameFixed, Problem, ReviewEvent, ReviewMode,
+    ReviewOutcome, ReviewPhrase, ReviewPlan, ReviewSnapshot, ReviewTarget, ReviewWindow, Session,
 };
 
 pub struct Practice {
@@ -229,7 +229,12 @@ impl Source {
         if self.duration_us.saturating_mul(100) > 14_400_000_000 * u64::from(speed) {
             return Err("Тренировка на этой скорости превышает четыре часа");
         }
-        let plan = if let Some(skill) = &self.virtual_skill {
+        let baseline = pianino_assist::fixed::Skill::default();
+        let physical = self
+            .virtual_skill
+            .as_ref()
+            .or_else(|| self.virtual_baseline.then_some(&baseline));
+        let plan = if let Some(skill) = physical {
             LocalPlan::prepare_with_virtual_skill(
                 &self.attacks,
                 skill,

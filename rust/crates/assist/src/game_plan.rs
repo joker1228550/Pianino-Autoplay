@@ -9,6 +9,8 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
+mod adaptive_source;
+
 pub const MAX_FIXED_NOTES: usize = 250_000;
 pub const MAX_ADAPTIVE_NOTES: usize = 100_000;
 const MAX_US: u64 = 4 * 3600 * 1_000_000;

@@ -18,7 +18,7 @@ pub use archive::{
     ReviewTarget, ReviewWindow,
 };
 pub(super) use exercise::Fragment;
-pub use game::PreparedGameFixed;
+pub use game::{PreparedGameAdaptive, PreparedGameFixed};
 use review::Journal;
 pub use review::{Problem, ReviewEvent};
 

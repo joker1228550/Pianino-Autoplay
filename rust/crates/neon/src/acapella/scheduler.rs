@@ -8,7 +8,11 @@ use pianino_assist::majestic::{KeyDeadline, Layout, Profile, Review, Timing};
 use pianino_preview::RATE;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+mod game_adaptive;
 mod game_assist;
+
+#[cfg(test)]
+mod future_tests;
 
 fn check(stop: &AtomicBool) -> Result<(), &'static str> {
     if stop.load(Ordering::Acquire) {
@@ -354,6 +358,41 @@ impl Driver {
 
     pub fn timeline(&self) -> Timeline {
         self.plan.timeline
+    }
+
+    /// Replace only an uncommitted future suffix of an already checked plan.
+    /// The caller owns source/assignment authority and supplies its inclusive
+    /// commit frontier. The consumed cursor can only extend that frontier.
+    /// Physical ACK history, current holds, counters and failure state are
+    /// retained; no event is emitted and a refusal changes nothing.
+    pub(crate) fn replace_future(
+        &mut self,
+        replacement: KeyPlan,
+        frozen_through: u64,
+    ) -> Result<(), &'static str> {
+        if self.failed || self.paused || self.restore_notes != 0 {
+            return Err("Замена будущей партии требует активного исполнения без восстановления.");
+        }
+        if replacement.timeline != self.plan.timeline || replacement.timing != self.plan.timing {
+            return Err("Замена будущей партии изменила шкалу или физические интервалы.");
+        }
+        let frontier = frozen_through.max(self.last_frame);
+        let previous_prefix = self
+            .plan
+            .events
+            .partition_point(|edge| edge.frame <= frontier);
+        let replacement_prefix = replacement
+            .events
+            .partition_point(|edge| edge.frame <= frontier);
+        let retained = previous_prefix.max(self.next);
+        if previous_prefix != replacement_prefix
+            || replacement.events.get(..retained) != Some(&self.plan.events[..retained])
+            || replacement.held_before(self.next) != self.plan.held_before(self.next)
+        {
+            return Err("Замена будущей партии изменила уже принятую часть.");
+        }
+        self.plan = replacement;
+        Ok(())
     }
 
     pub fn stats(&self) -> TimingStats {

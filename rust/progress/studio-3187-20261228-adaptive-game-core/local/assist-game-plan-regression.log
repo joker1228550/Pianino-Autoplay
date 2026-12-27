@@ -1,0 +1,27 @@
+   Compiling pianino-assist v3.18.7 (/workspace/scratch/8c32c71d3e54/Pianino-Autoplay/rust/crates/assist)
+    Finished `test` profile [unoptimized] target(s) in 2.47s
+     Running unittests src/lib.rs (target/debug/deps/pianino_assist-fcb234fba3faa68b)
+
+running 19 tests
+test game_plan::tests::an_accepted_local_piano_assignment_is_not_a_keyboard_admission ... ok
+test game_plan::tests::adaptive_rejects_global_alias_across_phrases_and_never_uses_piano_support_as_mapping ... ok
+test game_plan::tests::every_cross_owner_shift_combination_is_checked_without_changing_notes ... ok
+test game_plan::tests::an_unused_higher_variant_can_refuse_an_otherwise_valid_selected_plan ... ok
+test game_plan::tests::exact_reservation_boundaries_and_fractional_offsets_never_round_early ... ok
+test game_plan::tests::adaptive_checks_every_level_in_every_phrase_before_exposing_any_edges ... ok
+test game_plan::tests::exact_virtual_assignment_keeps_owners_ids_times_and_baseline_identity ... ok
+test game_plan::tests::exact_virtual_assignment_refuses_stale_layout_bad_mask_short_hold_and_cancel ... ok
+test game_plan::tests::exact_virtual_assignment_measured_offset_and_profile_are_not_quantized ... ok
+test game_plan::tests::generic_physical_mapping_cannot_override_the_human_fingering_contract ... ok
+test game_plan::tests::fixed_production_adapter_retains_signed_preroll_and_unmeasured_provenance ... ok
+test game_plan::tests::invalid_source_offsets_owners_duration_and_reserved_scans_are_refused ... ok
+test game_plan::tests::exact_virtual_assignment_validates_capacity_without_substituting_an_easier_mask ... ok
+test game_plan::tests::legacy_same_key_shift_short_hold_and_unmapped_refusals_have_no_schedule ... ok
+test game_plan::tests::signed_lead_exact_hold_and_legacy_virtual_key_tie_order_are_retained ... ok
+test game_plan::tests::original_legacy_fixture_keeps_program_edges_and_exact_merged_shift ... ok
+test game_plan::tests::single_owner_phrase_is_legal_but_a_whole_or_variant_chain_needs_both ... ok
+test game_plan::tests::measured_adapters_preserve_source_tempo_skill_and_physical_mapping ... ok
+test game_plan::tests::caps_and_cancellation_are_admission_failures_without_partial_plans ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 0.00s
+

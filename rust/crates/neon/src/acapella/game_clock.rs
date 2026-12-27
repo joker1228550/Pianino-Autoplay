@@ -29,6 +29,8 @@ const NANOS_PER_SECOND: i128 = 1_000_000_000;
 /// Inbox may return its one pending edge followed by a complete queue.
 const MAX_BATCH: usize = QUEUE_CAPACITY + 1;
 
+mod adaptive;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {
     InvalidPlan,

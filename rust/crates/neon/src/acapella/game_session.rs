@@ -17,6 +17,8 @@ use pianino_midi::Song;
 use pianino_preview::practice::{PreparedGameFixed, ReviewOutcome, ReviewSnapshot, Session};
 use std::sync::Arc;
 
+pub(crate) mod adaptive;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Context {
     document: u64,

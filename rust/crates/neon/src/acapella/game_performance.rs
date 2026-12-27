@@ -32,6 +32,7 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
+pub mod adaptive;
 pub mod payload;
 
 #[cfg(windows)]

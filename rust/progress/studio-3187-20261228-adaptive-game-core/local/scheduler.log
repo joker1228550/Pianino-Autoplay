@@ -1,0 +1,42 @@
+Direct rerun of the latest shared lib-test artifact after getter removal.
+target/debug/deps/pianino_neon-b858df452105eaa6 acapella::scheduler:: --test-threads=1
+
+running 35 tests
+test acapella::scheduler::future_tests::consumed_cursor_extends_the_callers_frontier_and_cannot_admit_a_past_edge ... ok
+test acapella::scheduler::future_tests::frozen_frontier_refuses_deletion_insertion_retiming_and_exact_boundary_edits_atomically ... ok
+test acapella::scheduler::future_tests::future_replacement_preserves_held_key_ack_minima_and_never_replays_the_prefix ... ok
+test acapella::scheduler::future_tests::paused_pending_restore_and_failed_owners_cannot_replace_the_schedule ... ok
+test acapella::scheduler::future_tests::replaced_future_retains_its_own_sparse_seek_masks_for_shifted_sustains ... ok
+test acapella::scheduler::future_tests::replacement_keeps_the_previous_release_and_burst_ack_clocks ... ok
+test acapella::scheduler::future_tests::replacement_refuses_changed_source_lead_end_tail_vocal_or_physical_timing ... ok
+test acapella::scheduler::game_adaptive::tests::all_twenty_five_combinations_keep_exact_variants_full_source_end_and_one_clock ... ok
+test acapella::scheduler::game_adaptive::tests::union_shift_tail_rounds_after_origin_once_and_survives_future_replacement ... ok
+test acapella::scheduler::game_adaptive::tests::wrong_phrase_count_above_ceiling_and_cancel_refuse_without_mutating_preparation ... ok
+test acapella::scheduler::game_assist::tests::checked_game_plan_sends_only_its_program_edges_on_one_explicit_clock ... ok
+test acapella::scheduler::game_assist::tests::explicit_source_lead_keeps_notes_only_duration_bounds ... ok
+test acapella::scheduler::game_assist::tests::final_shift_release_drains_after_the_unchanged_source_end ... ok
+test acapella::scheduler::game_assist::tests::fixed_session_bridge_uses_original_mask_clock_and_full_end_marker ... ok
+test acapella::scheduler::game_assist::tests::missing_lead_and_cancelled_preparation_leave_the_checked_source_intact ... ok
+test acapella::scheduler::game_assist::tests::seek_into_a_human_note_restores_no_human_or_expired_program_key ... ok
+test acapella::scheduler::tests::blocked_sustain_at_final_audio_frame_is_terminal_not_a_stuck_session ... ok
+test acapella::scheduler::tests::final_source_frame_forbids_attack_even_inside_the_lateness_allowance ... ok
+test acapella::scheduler::tests::implicit_shift_restore_ack_rechecks_the_next_unplayed_note ... ok
+test acapella::scheduler::tests::invalid_schedule_or_clock_regression_is_rejected ... ok
+test acapella::scheduler::tests::late_poll_and_backend_failure_are_terminal_without_catch_up ... ok
+test acapella::scheduler::tests::midi_only_deadlines_keep_absolute_notes_without_vocal_frames ... ok
+test acapella::scheduler::tests::minimum_real_hold_is_preserved_even_when_audio_cursor_jumps ... ok
+test acapella::scheduler::tests::pause_skips_old_releases_and_restores_only_shift_for_next_note ... ok
+test acapella::scheduler::tests::restored_modifier_counts_against_the_absolute_poll_edge_budget ... ok
+test acapella::scheduler::tests::restored_shift_ack_rechecks_the_source_before_its_sustained_note ... ok
+test acapella::scheduler::tests::seek_boundary_does_not_restore_an_expired_note_or_duplicate_a_new_attack ... ok
+test acapella::scheduler::tests::seek_preserves_real_key_gaps_and_late_restore_is_terminal ... ok
+test acapella::scheduler::tests::seek_restores_only_sustains_after_resume_with_modifier_lead ... ok
+test acapella::scheduler::tests::signed_offset_and_calibration_extend_timeline_without_cutting_tracks ... ok
+test acapella::scheduler::tests::sparse_seek_index_does_not_admit_invalid_codes_or_transitions ... ok
+test acapella::scheduler::tests::sparse_seek_masks_match_every_prefix_of_dense_plan ... ok
+test acapella::scheduler::tests::stats_count_only_accepted_plan_edges_and_keep_rejected_lag ... ok
+test acapella::scheduler::tests::thirty_minute_exact_clock_emits_all_edges_and_drains_both_track_tails ... ok
+test acapella::scheduler::tests::unplaced_plan_preserves_every_offset_and_refuses_cancelled_placement ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 693 filtered out; finished in 0.11s
+

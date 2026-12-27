@@ -1,0 +1,13 @@
+   Compiling pianino-midi v3.18.7 (/workspace/scratch/8c32c71d3e54/Pianino-Autoplay/rust/crates/midi)
+   Compiling pianino-assist v3.18.7 (/workspace/scratch/8c32c71d3e54/Pianino-Autoplay/rust/crates/assist)
+   Compiling pianino-preview v3.18.7 (/workspace/scratch/8c32c71d3e54/Pianino-Autoplay/rust/crates/preview)
+    Finished `test` profile [unoptimized] target(s) in 8.25s
+     Running unittests src/lib.rs (target/debug/deps/pianino_preview-71b91a96dd0aa8f8)
+
+running 3 tests
+test practice::session::game::adaptive::tests::adaptive_signed_opening_is_separate_from_fixed_admission_and_keeps_actual_attack ... ok
+test practice::session::game::adaptive::tests::adaptive_game_rejects_changed_source_used_take_and_oversized_horizon ... ok
+test practice::session::game::adaptive::tests::adaptive_game_preparation_preserves_all_five_masks_and_exact_frames_without_starting ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 110 filtered out; finished in 0.01s
+

@@ -2356,5 +2356,58 @@
     "reason": "No shortcuts mouse start expected Playing observed Ready",
     "prepared_fix": "Existing owned Studio button bounds for Play/Pause/Stop",
     "full_portable_obtained": false
+  },
+  "current_published_commit": "b71dedc4e57b6bcfa6901bf6fd43f0a5fa19e9a8",
+  "t34_actual": {
+    "run": 52188803394,
+    "source_commit": "bf45b1e8afcf35fa983cab4a2076a993bd904e2f",
+    "structural_readback": "both complete and verified independently",
+    "strict_screen": "failure",
+    "short": {
+      "cycles": 50,
+      "elapsed_ms": 15563,
+      "private_growth": 0.00871980862720889,
+      "handles": [
+        263,
+        275
+      ],
+      "user_objects": [
+        14,
+        15
+      ]
+    },
+    "steady": {
+      "cycles": 1000,
+      "elapsed_ms": 299125,
+      "private_growth": 0.07591319793034211,
+      "handles": [
+        262,
+        274
+      ],
+      "user_objects": [
+        14,
+        15
+      ]
+    },
+    "root_cause_proven": false,
+    "thresholds_changed": false,
+    "full_t34_accepted": false,
+    "evidence": "studio-3187-20261228-autonomous-c27/t34-actual"
+  },
+  "adaptive_core": {
+    "base_commit": "b71dedc4e57b6bcfa6901bf6fd43f0a5fa19e9a8",
+    "implementation": "all-five exact preflight, capture-owned scorer, atomic future-only Driver replacement, Shift8ms protection, union terminal bound",
+    "linux_workspace": {
+      "passed": 3131,
+      "failed": 0,
+      "ignored": 83,
+      "suites": 51,
+      "toolchain": "1.88.0"
+    },
+    "windows_clippy": "all targets MSVC -D warnings exit0",
+    "ordinary_adaptive_vertical": "next implementation block",
+    "native_acceptance": false,
+    "realtime_maximum_bound_measured": false,
+    "report": "studio-3187-20261228-adaptive-game-core/README.md"
   }
 }

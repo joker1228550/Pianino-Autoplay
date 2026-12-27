@@ -1,0 +1,221 @@
+{
+  "schema": "pianino-adaptive-core-local-evidence-v1",
+  "date": "2026-12-28",
+  "base_bundle": "bf45b1e8afcf35fa983cab4a2076a993bd904e2f",
+  "head_at_source_freeze": "b71dedc4e57b6bcfa6901bf6fd43f0a5fa19e9a8",
+  "scope": "child-owned adaptive coordinator core; ordinary adaptive wire/UI/archive remain next layer",
+  "environment": {
+    "cwd": "rust",
+    "toolchain": "1.88.0",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0"
+  },
+  "reproduction_commands": [
+    {
+      "log": "preview.log",
+      "command": "cargo +1.88.0 test --frozen -p pianino-preview --lib practice::session::game::adaptive -- --test-threads=1",
+      "passed": 3
+    },
+    {
+      "log": "core.log",
+      "command": "cargo +1.88.0 test --frozen -p pianino-neon --lib acapella::game_performance::tests::adaptive -- --test-threads=1",
+      "passed": 6
+    },
+    {
+      "log": "neon-game-regression.log",
+      "command": "cargo +1.88.0 test --frozen -p pianino-neon --lib game_ -- --test-threads=1",
+      "passed": 152
+    },
+    {
+      "log": "preview-session-regression.log",
+      "command": "cargo +1.88.0 test --frozen -p pianino-preview --lib practice::session:: -- --test-threads=1",
+      "passed": 54
+    },
+    {
+      "log": "assist-game-plan-regression.log",
+      "command": "cargo +1.88.0 test --frozen -p pianino-assist --lib game_plan -- --test-threads=1",
+      "passed": 19
+    },
+    {
+      "log": "scheduler.log",
+      "command": "cargo +1.88.0 test --frozen -p pianino-neon --lib acapella::scheduler:: -- --test-threads=1",
+      "passed": 35,
+      "final_recheck": "target/debug/deps/pianino_neon-b858df452105eaa6 acapella::scheduler:: --test-threads=1"
+    },
+    {
+      "log": "windows-clippy.log",
+      "command": "cargo +1.88.0 clippy --frozen -p pianino-neon --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+      "exit_code": 0,
+      "native_execution": false
+    }
+  ],
+  "sources": [
+    {
+      "path": "rust/crates/assist/src/game_plan.rs",
+      "bytes": 29633,
+      "sha256": "11241094d8dd408e9aa70b87ead9370234ae8ef22a9a6f5c312ae4f8b94c8cdb"
+    },
+    {
+      "path": "rust/crates/assist/src/game_plan/adaptive_source.rs",
+      "bytes": 5425,
+      "sha256": "6a7faad4400db1ba213b63d88c9b6aeeae57885cd4703c5fe9a02819b6383ef6"
+    },
+    {
+      "path": "rust/crates/preview/src/practice.rs",
+      "bytes": 12199,
+      "sha256": "b79c4d5c4fdd2c19c232fba503e429636c30efa8b76e951feb2de0bf242ee133"
+    },
+    {
+      "path": "rust/crates/preview/src/practice/session.rs",
+      "bytes": 24335,
+      "sha256": "2751549e96a9768b3e9d5bf3c9600f9dfff6f076ddc20b3da8d4b87b4a573e56"
+    },
+    {
+      "path": "rust/crates/preview/src/practice/session/game.rs",
+      "bytes": 9311,
+      "sha256": "98284362959a979c281797aceca753a75664421b9028b3c318e27843613620d4"
+    },
+    {
+      "path": "rust/crates/preview/src/practice/session/game/adaptive.rs",
+      "bytes": 11653,
+      "sha256": "c681f681cb5c6edbaf6e024c1cbdb22da73c505a4787a904b759714792c6b544"
+    },
+    {
+      "path": "rust/crates/preview/src/practice/session/game/adaptive/tests.rs",
+      "bytes": 5193,
+      "sha256": "0f5994c19dd9400c20233ec9a4878d7d5686e5a550225e9048a406ac48cc1e06"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/game_clock.rs",
+      "bytes": 14786,
+      "sha256": "aa642e331599638968627dbf37a4758338fb75e97d6ecea37499a57141657e99"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/game_clock/adaptive.rs",
+      "bytes": 3030,
+      "sha256": "62a47727ccda20003c4415c2a556f302f2ccc61e765fbe140f0b8b62bf5dcc6a"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/game_session.rs",
+      "bytes": 12465,
+      "sha256": "d97fc35a6c0c8dbb577ffcb5ee5e5805e23b5aafcfef338c5be3a67d6032af3d"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/game_session/adaptive.rs",
+      "bytes": 6678,
+      "sha256": "3711d11dc87f16e3d6577655e5b7de471ae9d0ff41bae2367b1fbe68641f4458"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/game_performance.rs",
+      "bytes": 16706,
+      "sha256": "d0cbed35aad245a11c673d89e1e7b1b194bdff2433ccec2c90f385b8b992cbcc"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/game_performance/adaptive.rs",
+      "bytes": 22504,
+      "sha256": "058ac739e5f5a87fd753d36f83daf2d52454934616067a74460bcbe2b0667c05"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/game_performance/adaptive/native.rs",
+      "bytes": 4784,
+      "sha256": "a3fe99fd44e27a16867f83d98d7ce2862e16c55a107981821677e9e79f362083"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/game_performance/tests.rs",
+      "bytes": 15201,
+      "sha256": "0445c56a4317ecb8690f001d549f0d78e10657f368947f41f29f77dbf5f4f38c"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/game_performance/tests/adaptive.rs",
+      "bytes": 12802,
+      "sha256": "80dc12406e37b12bb22f64d2e9158731d7ac63b16cae6c88aeb855e35d5046ac"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/scheduler.rs",
+      "bytes": 49638,
+      "sha256": "a5cfdd35a7e61cc606b168ab467616cf3aea927a528e1ba4a85bec731bcb2f6d"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/scheduler/future_tests.rs",
+      "bytes": 13179,
+      "sha256": "0c3cbc9c931b0ce28c91763bd62264657f4fa97ee99f32c5abe9877e02528f68"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/scheduler/game_adaptive.rs",
+      "bytes": 4089,
+      "sha256": "f00e8bc74f52363561dea568a60449108a2b8f052bb1ee04dfd7aca9b04caa89"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/scheduler/game_adaptive/tests.rs",
+      "bytes": 8152,
+      "sha256": "f047598a53b35366d13c93aa9c39ff2116b19d8bfa1582fb427299fb8aeb3437"
+    }
+  ],
+  "logs": [
+    {
+      "path": "rust/progress/studio-3187-20261228-adaptive-game-core/local/assist-game-plan-regression.log",
+      "bytes": 2289,
+      "sha256": "2af054b7915930cd6ec9e682875831f71529ead348a8af5ecc904e4ea9092400"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261228-adaptive-game-core/local/core.log",
+      "bytes": 13997,
+      "sha256": "81ef2d9b6147f9c309f2613b100297935471bf842955ca104fc98a42c001390a"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261228-adaptive-game-core/local/initial/adaptive-core-final.log",
+      "bytes": 15330,
+      "sha256": "1647c7cc5ac5ff7783990958d8cbd8332d06debce0f51adbb62904f1a5794a42"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261228-adaptive-game-core/local/initial/adaptive-core.log",
+      "bytes": 16155,
+      "sha256": "55382d8f314e9ecf2c793c7989139ba79cb5522f11e4b196d0e3910796777e45"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261228-adaptive-game-core/local/initial/adaptive-windows-clippy-final.log",
+      "bytes": 13765,
+      "sha256": "b42ac8f63496a86ad88e12cb92d9671d6adc801ae1152620d5d6f98fbc9a5003"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261228-adaptive-game-core/local/initial/adaptive-windows-clippy.log",
+      "bytes": 14526,
+      "sha256": "bf7a7b434f7cdfee67b13ce29ceac8c1032b5afffcfb6da52c23d9c3e33c6d55"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261228-adaptive-game-core/local/neon-game-regression.log",
+      "bytes": 31699,
+      "sha256": "7bc9d6e6c166c718e27668970c41d051176f5951b8404fcfdfe408a7bb6b8b4e"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261228-adaptive-game-core/local/preview-session-regression.log",
+      "bytes": 6502,
+      "sha256": "62a4c566a2b1dcb3b18025b7154e3e9cccaf16815dad22efd27938f52a8c03ad"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261228-adaptive-game-core/local/preview.log",
+      "bytes": 976,
+      "sha256": "5265e1f0c3da7449e0a6860c7f11238b03d525a21cc6bf6a6ea8df50b7db0495"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261228-adaptive-game-core/local/scheduler.log",
+      "bytes": 4168,
+      "sha256": "2dd1203f52c66c0034370f71b74e7f529a27e8f70cc002ea9c4d48885b91ed7f"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261228-adaptive-game-core/local/windows-clippy.log",
+      "bytes": 12984,
+      "sha256": "941943b775435609046af3b05ceac3bf1173e952770f28f00611d5363448b82e"
+    }
+  ],
+  "open_limits": [
+    "No ordinary adaptive wire/UI/native end-to-end acceptance",
+    "No versioned adaptive archive; legacy codec refusal remains intentional",
+    "Interrupted journal clears on legacy cancel until snapshot-before-cancel bridge",
+    "Full selected-event vector/index rebuilt O(N) on adaptation; no realtime bound measurement",
+    "Physical target and long-run acceptance remain open"
+  ],
+  "full_workspace": "Integrator-owned, not claimed by this focused manifest"
+}

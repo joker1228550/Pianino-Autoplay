@@ -7,3 +7,5 @@ rust/progress/studio-3187-20261228-library-focus/*.log -text -whitespace
 rust/progress/studio-3187-20261228-library-focus/*.jsonl -text -whitespace
 rust/progress/studio-3187-20261228-library-focus/check-first-repair.json -text -whitespace
 rust/progress/studio-3187-20261228-t34-search-repair/*.jsonl -text -whitespace
+rust/progress/studio-3187-20261228-adaptive-game-core/local/** -text -whitespace
+rust/progress/studio-3187-20261228-autonomous-c27/adaptive-core/*.log -text -whitespace

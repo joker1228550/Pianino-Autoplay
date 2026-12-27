@@ -22,6 +22,8 @@ use std::{
 
 const GENERATION: u64 = 91;
 
+mod adaptive;
+
 #[derive(Default)]
 struct Control {
     now: Cell<u64>,

@@ -1,0 +1,151 @@
+{
+  "schema": "pianino.c27.compact-readback.v1",
+  "run": 52189288477,
+  "commit": "b71dedc4e57b6bcfa6901bf6fd43f0a5fa19e9a8",
+  "artifact_id": 18006814219,
+  "archive_bytes": 479573,
+  "archive_sha256": "3ad6226c762d8427ef0d156a4f8f3bfa8e1fd3fdbec82d9dae6cbd47a1412650",
+  "native_passed": true,
+  "independent_transcript_validation": [
+    {
+      "part": "main",
+      "commands": 33,
+      "raw_sha256": "7e5ad7fb4dfe086e4341dc6706658264eb76ed2be6195cd817cc0639d2c2b3c5"
+    },
+    {
+      "part": "seek_pointer",
+      "commands": 3,
+      "raw_sha256": "ac9bf8b6362ebe7f9b72c01c25e48954643ca695c0055323ea9752a25d75e349"
+    },
+    {
+      "part": "compact_uia",
+      "commands": 31,
+      "raw_sha256": "8c73a3ea4fbe51727f973ae0e931d2a365ee59da6294e21d51b23249fe8ca696"
+    },
+    {
+      "part": "compact_filtered_switch",
+      "commands": 6,
+      "raw_sha256": "e5a93b90372ed1f7a01fbf7cf0c4db9b450123be7b94001cbdc7e529cec0ee23"
+    },
+    {
+      "part": "compact_library_handoff",
+      "commands": 20,
+      "raw_sha256": "04bdd3f9af848d4b8d253997d16cf26030708a3971a0d5f750a498949365600f"
+    },
+    {
+      "part": "library_entry_focus",
+      "commands": 8,
+      "raw_sha256": "7c5daa77d0570f73664b91ff721319c6d9e8c6233b4fb35828571437b57cd7f8"
+    }
+  ],
+  "expected_negative_controls": [
+    [
+      "compact_uia",
+      "bad search"
+    ],
+    [
+      "compact_uia",
+      "hidden transport"
+    ],
+    [
+      "compact_uia",
+      "retired search"
+    ],
+    [
+      "main",
+      "old page cannot invoke"
+    ]
+  ],
+  "actual_home_focus": {
+    "home_focus_restored": true,
+    "keyboard_reentry": true,
+    "loaded_song": 1,
+    "stale_home_focus_restored": false,
+    "playback_started": false,
+    "index_sha256": "bbda3aea23bf76fcd63fdd167f5858b060ab32ddfa375bfb0149925c339fa701"
+  },
+  "actual_compact_handoff": {
+    "step": "independent full and compact searches",
+    "compact_query": "B",
+    "compact_selected": 2,
+    "full_query": "f7303d0c833acea5df95f1bd82bc9ffc703f02599839ff6eb305e9bd451c1dae.mid",
+    "full_selected": 1,
+    "compact_focus_restored": true,
+    "retained_document": 2,
+    "index_sha256": "bbda3aea23bf76fcd63fdd167f5858b060ab32ddfa375bfb0149925c339fa701"
+  },
+  "captures_verified": 8,
+  "visual_review": [
+    "library-home-return.png: My Music focused on empty Home, readable complete controls",
+    "compact-library-handoff.png: exact filename filter, one result and selected row, complete return controls"
+  ],
+  "scope": "Native application with owned test assets; physical audio/game/input not accepted",
+  "raw": [
+    {
+      "path": "library-home-return.png",
+      "bytes": 38022,
+      "sha256": "fc6f23ec276df6f01f0637d68c1bcb1f173ac64d83671a5e7b0d0e00ce357e1f",
+      "retained": "library-home-return.png.gz"
+    },
+    {
+      "path": "library-home-source.png",
+      "bytes": 56923,
+      "sha256": "f80861f6ff9ad567f176aea8a6b68461d3eff050a85eba7866007c116bc8c978",
+      "retained": "library-home-source.png.gz"
+    },
+    {
+      "path": "compact-library-handoff.png",
+      "bytes": 41695,
+      "sha256": "160ce0d55bd23ba77e8156668930748b438a4ffcbf7466bbf26fe192ea1d8338",
+      "retained": "compact-library-handoff.png.gz"
+    },
+    {
+      "path": "accessibility-client-transcript.jsonl",
+      "bytes": 102515,
+      "sha256": "7e5ad7fb4dfe086e4341dc6706658264eb76ed2be6195cd817cc0639d2c2b3c5",
+      "retained": "accessibility-client-transcript.jsonl.gz"
+    },
+    {
+      "path": "compact-filtered-switch.png",
+      "bytes": 55939,
+      "sha256": "7623194f432c8471599c9ab88e4fc662539928d912a9b78064c9be26193be048",
+      "retained": "compact-filtered-switch.png.gz"
+    },
+    {
+      "path": "check.json",
+      "bytes": 85143,
+      "sha256": "2ab3e2fc9f4e1e2425799ae700b95732a7d14828bb3fff05e827be84d4052300",
+      "retained": "check.json.gz"
+    },
+    {
+      "path": "compact-library-handoff/accessibility-client-transcript.jsonl",
+      "bytes": 4738,
+      "sha256": "04bdd3f9af848d4b8d253997d16cf26030708a3971a0d5f750a498949365600f",
+      "retained": "compact-library-handoff__accessibility-client-transcript.jsonl.gz"
+    },
+    {
+      "path": "compact-filtered-switch/accessibility-client-transcript.jsonl",
+      "bytes": 775,
+      "sha256": "e5a93b90372ed1f7a01fbf7cf0c4db9b450123be7b94001cbdc7e529cec0ee23",
+      "retained": "compact-filtered-switch__accessibility-client-transcript.jsonl.gz"
+    },
+    {
+      "path": "library-entry-focus/accessibility-client-transcript.jsonl",
+      "bytes": 1729,
+      "sha256": "7c5daa77d0570f73664b91ff721319c6d9e8c6233b4fb35828571437b57cd7f8",
+      "retained": "library-entry-focus__accessibility-client-transcript.jsonl.gz"
+    },
+    {
+      "path": "seek-pointer/accessibility-client-transcript.jsonl",
+      "bytes": 20704,
+      "sha256": "ac9bf8b6362ebe7f9b72c01c25e48954643ca695c0055323ea9752a25d75e349",
+      "retained": "seek-pointer__accessibility-client-transcript.jsonl.gz"
+    },
+    {
+      "path": "compact-uia/accessibility-client-transcript.jsonl",
+      "bytes": 5469,
+      "sha256": "8c73a3ea4fbe51727f973ae0e931d2a365ee59da6294e21d51b23249fe8ca696",
+      "retained": "compact-uia__accessibility-client-transcript.jsonl.gz"
+    }
+  ]
+}

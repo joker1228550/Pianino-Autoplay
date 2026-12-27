@@ -1,0 +1,569 @@
+warning: `#[must_use]` has no effect when applied to a provided trait method
+ --> vendor/tinyvec/src/array/const_generic_impl.rs:8:3
+  |
+8 |   #[must_use]
+  |   ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_attributes)]` on by default
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/array/const_generic_impl.rs:14:3
+   |
+14 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:158:3
+    |
+158 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:166:3
+    |
+166 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:175:3
+    |
+175 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:183:3
+    |
+183 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1308:3
+     |
+1308 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1316:3
+     |
+1316 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1324:3
+     |
+1324 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1332:3
+     |
+1332 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1349:3
+     |
+1349 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1410:3
+     |
+1410 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1447:3
+     |
+1447 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1527:3
+     |
+1527 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1537:3
+     |
+1537 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1547:3
+     |
+1547 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1558:3
+     |
+1558 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1570:3
+     |
+1570 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1580:3
+     |
+1580 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1591:3
+     |
+1591 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1602:3
+     |
+1602 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:23:3
+   |
+23 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:32:3
+   |
+32 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:40:3
+   |
+40 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:52:3
+   |
+52 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:63:3
+   |
+63 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:755:3
+    |
+755 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:763:3
+    |
+763 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:771:3
+    |
+771 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:779:3
+    |
+779 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:798:3
+    |
+798 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:809:3
+    |
+809 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:821:3
+    |
+821 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:831:3
+    |
+831 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:842:3
+    |
+842 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:133:3
+    |
+133 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:162:3
+    |
+162 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:170:3
+    |
+170 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1225:3
+     |
+1225 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1233:3
+     |
+1233 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1241:3
+     |
+1241 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1249:3
+     |
+1249 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1284:3
+     |
+1284 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1303:3
+     |
+1303 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1319:3
+     |
+1319 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1327:3
+     |
+1327 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1414:3
+     |
+1414 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1427:3
+     |
+1427 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1437:3
+     |
+1437 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1448:3
+     |
+1448 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1460:3
+     |
+1460 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1470:3
+     |
+1470 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1481:3
+     |
+1481 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1492:3
+     |
+1492 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `tinyvec` (lib) generated 54 warnings
+warning: unexpected `cfg` condition name: `cargo_c`
+ --> vendor/lewton/src/lib.rs:9:17
+  |
+9 | #![cfg_attr(not(cargo_c), forbid(unsafe_code))]
+  |                 ^^^^^^^
+  |
+  = help: expected names are: `docsrs`, `feature`, and `test` and 31 more
+  = help: consider using a Cargo feature instead
+  = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+           [lints.rust]
+           unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+  = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+  = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+  = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:111:7
+    |
+111 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:114:7
+    |
+114 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: elided lifetime has a name
+   --> vendor/lewton/src/bitpacking.rs:364:31
+    |
+361 | impl <'a> BitpackCursor <'a> {
+    |       -- lifetime `'a` declared here
+...
+364 |     pub fn new(arr : &'a[u8]) -> BitpackCursor {
+    |                                  ^^^^^^^^^^^^^ this elided lifetime gets resolved as `'a`
+    |
+    = note: `#[warn(elided_named_lifetimes)]` on by default
+
+warning: field `codebook_entries` is never read
+   --> vendor/lewton/src/header.rs:363:6
+    |
+361 | pub(crate) struct Codebook {
+    |                   -------- field in this struct
+362 |     pub codebook_dimensions :u16,
+363 |     pub codebook_entries :u32,
+    |         ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+warning: field `mapping_submaps` is never read
+   --> vendor/lewton/src/header.rs:382:6
+    |
+381 | pub(crate) struct Mapping {
+    |                   ------- field in this struct
+382 |     pub mapping_submaps :u8,
+    |         ^^^^^^^^^^^^^^^
+
+warning: fields `floor0_rate` and `floor0_bark_map_size` are never read
+   --> vendor/lewton/src/header.rs:402:6
+    |
+400 | pub(crate) struct FloorTypeZero {
+    |                   ------------- fields in this struct
+401 |     pub floor0_order :u8,
+402 |     pub floor0_rate :u16,
+    |         ^^^^^^^^^^^
+403 |     pub floor0_bark_map_size :u16,
+    |         ^^^^^^^^^^^^^^^^^^^^
+
+warning: `lewton` (lib) generated 7 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/deps/pianino_neon-b858df452105eaa6)
+
+running 152 tests
+test acapella::game_clock::tests::complete_rest_tail_is_preserved_independently_of_last_human_attack ... ok
+test acapella::game_clock::tests::bad_batch_never_exposes_a_valid_prefix_or_changes_the_cursor ... ok
+test acapella::game_clock::tests::absolute_clock_overflow_refuses_and_a_late_watermark_never_advances_past_terminal ... ok
+test acapella::game_clock::tests::equality_at_terminal_watermark_is_not_input_completeness ... ok
+test acapella::game_clock::tests::captured_negative_attack_reaches_signed_session_without_adding_lead_or_clamping_time ... ok
+test acapella::game_clock::tests::last_short_human_note_remains_open_after_musical_eof_and_scores_at_inclusive_boundary ... ok
+test acapella::chord_hint::tests::game_hint_uses_only_human_keys_and_never_invents_accepted_notes_or_a_clock ... ok
+test acapella::game_clock::tests::negative_pre_source_positions_keep_their_sign_and_never_advance_frame_zero ... ok
+test acapella::game_clock::tests::pending_plus_queue_capacity_is_bounded_without_rejecting_a_valid_inbox_batch ... ok
+test acapella::game_collision::tests::command_clock_mapping_and_modifier_release_guards_preserve_the_same_scope ... ok
+test acapella::game_collision::tests::callback_inside_native_send_revokes_acceptance_while_retaining_possible_ownership ... ok
+test acapella::game_clock::tests::shift_and_release_sequences_are_validated_but_only_note_attacks_are_exposed ... ok
+test acapella::game_clock::tests::readiness_and_transport_wait_share_the_signed_session_limit_without_clamping ... ok
+test acapella::game_clock::tests::source_duration_and_negative_shift_lead_are_checked_without_retiming ... ok
+test acapella::game_clock::tests::readiness_does_not_confuse_hook_origin_with_transport_start_or_drop_input ... ok
+test acapella::game_clock::tests::program_shift_tail_uses_the_actual_joint_scheduler_rounding ... ok
+test acapella::game_collision::tests::global_shift_collides_in_both_directions_and_same_shift_is_not_shared ... ok
+test acapella::game_collision::tests::exact_tickets_reject_stale_epochs_duplicates_and_overlapping_operations ... ok
+test acapella::game_collision::tests::confirmed_zero_delivery_is_distinct_from_unknown_and_never_revives_the_epoch ... ok
+test acapella::game_collision::tests::published_reservation_catches_a_callback_before_send_without_fabricating_up ... ok
+test acapella::game_collision::tests::stop_allows_only_known_cleanup_and_lost_capture_or_focus_keeps_the_obligation ... ok
+test acapella::game_collision::tests::unrelated_white_holds_are_allowed_but_same_key_and_either_shift_are_not ... ok
+test acapella::game_collision::tests::unknown_partial_and_panicking_sends_retain_holds_until_an_exact_release_ack ... ok
+test acapella::game_clock::tests::extreme_and_fractional_offsets_leave_at_least_one_frame_after_the_actual_session_window ... ok
+test acapella::game_performance::payload::tests::bounded_reader_consumes_one_payload_and_refuses_truncation_or_oversized_admission ... ok
+test acapella::game_performance::payload::tests::capture_rejects_adaptive_used_or_cancelled_takes_before_a_replacement_can_be_admitted ... ok
+test acapella::game_performance::payload::tests::payload_keeps_applied_project_edits_controls_unisons_and_percussion_projection ... ok
+test acapella::game_performance::payload::tests::payload_preserves_measured_profile_without_inventing_calibration_or_replanning ... ok
+test acapella::game_performance::payload::tests::historical_binding_survives_a_new_attempt_but_changes_with_real_conditions ... ok
+test acapella::game_performance::tests::accompaniment_cannot_score_itself_or_replay_a_missed_human_note ... ok
+test acapella::game_performance::payload::tests::decoded_payload_rejects_changed_source_mapping_ownership_and_settings_even_with_a_new_digest ... ok
+test acapella::game_performance::tests::cancelled_take_retains_negative_review_before_session_cancellation ... ok
+test acapella::game_performance::tests::adaptive::adaptive_bad_capture_batch_rejects_its_entire_prefix_before_score_or_output ... ok
+test acapella::game_performance::payload::tests::payload_binds_document_timing_display_and_source_without_mutating_the_retained_take ... ok
+test acapella::game_performance::tests::document_change_stops_before_any_further_output ... ok
+test acapella::game_performance::tests::late_accepted_edge_keeps_its_output_obligation_and_never_sends_a_catchup_burst ... ok
+test acapella::game_performance::tests::explicit_future_start_scores_negative_input_without_dispatching_early ... ok
+test acapella::game_performance::tests::failed_clean_commit_keeps_completed_music_separate_from_accepted_history ... ok
+test acapella::game_performance::tests::lost_native_capture_never_claims_a_clean_release_of_unknown_keys ... ok
+test acapella::game_performance::tests::lost_delivery_ack_is_not_a_success_and_cleanup_uses_the_same_real_ledger ... ok
+test acapella::game_performance::tests::preparation_freezes_only_program_events_and_preserves_the_original_on_refusal ... ok
+test acapella::game_performance::payload::tests::payload_restores_exact_fixed_assignment_clock_and_pending_timing_at_every_speed ... ok
+test acapella::game_performance::tests::adaptive::adaptive_capture_loss_during_program_hold_preserves_uncertain_cleanup ... ok
+test acapella::game_performance::tests::scoring_grace_after_the_last_human_attack_blocks_premature_normal_close ... ok
+test acapella::game_performance_live::tests::only_a_current_visible_start_ticket_can_leave_the_prepared_phase ... ok
+test acapella::game_performance_live::tests::coalesced_ui_heartbeats_cannot_be_replayed_queued_or_forwarded_after_stall ... ok
+test acapella::game_performance_live::tests::preparation_and_cancellation_do_not_accept_preferences_but_arm_survives_a_fast_close ... ok
+test acapella::game_performance_live::tests::source_or_measured_setting_changes_stop_the_old_owner_without_new_authority ... ok
+test acapella::game_performance_live::tests::unknown_exit_never_becomes_completed_or_clean_and_stop_preserves_the_first_failure ... ok
+test acapella::game_performance::tests::source_and_dispatch_clock_reversal_is_terminal_and_does_not_retry ... ok
+test acapella::game_performance_live::guide::tests::only_the_existing_human_mask_reaches_the_guide ... ok
+test acapella::game_session::tests::a_bad_batch_never_scores_its_prefix_and_permanently_interrupts_the_owner ... ok
+test acapella::game_performance::tests::shifted_program_uses_frozen_edges_and_releases_shift_before_completion ... ok
+test acapella::game_performance::tests::adaptive::adaptive_clean_stop_keeps_actual_partial_score_and_refuses_unversioned_archive ... ok
+test acapella::game_session::tests::empty_cancel_is_not_an_archive_or_cleanup_error ... ok
+test acapella::game_session::tests::clean_receipt_cannot_complete_early_or_turn_explicit_cancellation_into_success ... ok
+test acapella::game_session::tests::cancellation_saves_negative_history_before_clearing_the_live_journal ... ok
+test acapella::game_session::tests::admission_refusal_returns_original_session_without_scoring_or_cancelling_it ... ok
+test acapella::input::game_accepted::tests::a_guard_refusal_is_writer_not_called_and_never_releases_a_human_hold ... ok
+test acapella::game_session::tests::final_document_revalidation_preserves_the_original_source_and_refuses_completion ... ok
+test acapella::game_session::tests::exact_confirmed_fractional_timing_replaces_pending_preference_only_after_admission ... ok
+test acapella::game_session::tests::document_change_or_input_loss_preserves_only_the_resolved_partial_take ... ok
+test acapella::game_session::tests::natural_completion_requires_strict_capture_frontier_and_matching_clean_output ... ok
+test acapella::input::game_accepted::tests::a_panicking_writer_is_an_ambiguous_attempt_with_retained_cleanup ... ok
+test acapella::input::game_accepted::tests::accepted_down_then_callback_revocation_never_becomes_an_empty_clean_ledger ... ok
+test acapella::input::game_accepted::tests::accepted_cleanup_up_can_clear_ownership_without_reviving_a_revoked_epoch ... ok
+test acapella::input::game_accepted::tests::bounded_cleanup_can_release_an_unrelated_note_without_releasing_a_human_hold ... ok
+test acapella::input::game_accepted::tests::human_held_note_blocks_both_its_release_and_the_program_shift_release ... ok
+test acapella::input::game_accepted::tests::local_stop_with_empty_mask_prevents_down_before_observer_stop_arrives ... ok
+test acapella::input::game_accepted::tests::lost_capture_keeps_possible_down_and_never_calls_blind_cleanup ... ok
+test acapella::input::game_accepted::tests::rejected_unknown_and_partial_down_receipts_preserve_distinct_delivery_facts ... ok
+test acapella::input::game_accepted::tests::stale_epochs_neither_stop_the_current_owner_nor_acknowledge_its_keys ... ok
+test acapella::input::game_accepted::tests::rejected_unknown_or_partial_note_up_retains_shift_until_exact_release ... ok
+test acapella::input::game_accepted::tests::validity_revocation_inside_accepted_down_is_terminal_before_error_latch ... ok
+test acapella::input::game_final::tests::a_retained_program_mask_cannot_claim_or_attempt_durable_clean ... ok
+test acapella::input::game_final::tests::failed_storage_commit_preserves_the_separate_program_clean_fact ... ok
+test acapella::input::game_supervisor::owner::tests::a_changed_capture_epoch_cannot_release_or_clean_the_old_owner ... ok
+test acapella::input::game_final::tests::terminal_identity_binds_the_child_generation_and_observer_epoch ... ok
+test acapella::input::game_supervisor::owner::tests::a_confirmed_guarded_up_can_resolve_ambiguous_down_without_changing_its_receipt ... ok
+test acapella::input::game_supervisor::owner::tests::actual_accepted_up_and_storage_failure_remain_separate_without_a_repeated_up ... ok
+test acapella::input::game_supervisor::owner::tests::cleanup_lifetime_is_capped_even_when_the_parent_deadline_is_unbounded ... ok
+test acapella::input::game_supervisor::owner::tests::capture_revoked_after_pre_stop_health_cannot_publish_normal_completion ... ok
+test acapella::input::game_supervisor::owner::tests::cleanup_releases_notes_before_shift_and_only_then_commits_clean ... ok
+test acapella::input::game_supervisor::owner::tests::human_release_is_observed_by_the_same_capture_before_cleanup_can_continue ... ok
+test acapella::input::game_supervisor::owner::tests::lost_capture_retains_the_active_lease_and_never_invokes_the_up_writer ... ok
+test acapella::input::game_supervisor::owner::tests::no_hot_path_commit_then_source_stop_guarded_up_and_one_terminal_commit ... ok
+test acapella::input::game_supervisor::owner::tests::normal_completion_requires_a_healthy_target_and_no_prior_terminal_command ... ok
+test acapella::input::game_supervisor::owner::tests::stale_requests_do_not_poison_the_current_child_or_consume_its_sequence ... ok
+test acapella::input::game_supervisor::owner::tests::unknown_up_keeps_the_possible_mask_and_does_not_write_clean_at_timeout ... ok
+test acapella::game_session::tests::foreign_unclean_faulted_or_uncommitted_output_never_awards_a_completed_take ... ok
+test acapella::game_performance::tests::adaptive::changed_capture_callback_cannot_emit_the_old_mutable_suffix_before_outer_commit ... ok
+test acapella::input::game_supervisor::performance::tests::game_final_allocation_is_bounded_before_reading_or_allocating_a_review ... ok
+test acapella::input::game_supervisor::performance::tests::a_transport_failure_still_retains_exact_final_cleanup_but_child_exit_proves_nothing ... ok
+test acapella::input::game_supervisor::performance::tests::cleanup_after_arm_without_armed_publication_remains_available_as_interruption_only ... ok
+test acapella::input::game_supervisor::performance::tests::bounded_performance_frames_round_trip_and_reject_old_edge_transport ... ok
+test acapella::input::game_supervisor::performance::tests::musical_progress_cannot_rewind_repeat_or_score_more_than_the_human_part ... ok
+test acapella::game_performance::tests::adaptive::physical_lead_margin_keeps_the_near_phrase_and_changes_a_later_safe_phrase ... ok
+test acapella::input::game_supervisor::performance::tests::terminal_results_bind_the_same_child_document_and_frozen_source ... ok
+test acapella::input::game_supervisor::tests::a_process_exit_alone_never_creates_ready_receipt_or_clean_final ... ok
+test acapella::input::game_supervisor::tests::arming_failure_preserves_its_own_cleanup_and_storage_diagnostic_after_exit ... ok
+test acapella::input::game_supervisor::tests::capture_decoder_rejects_alt_reserved_pitch_and_out_of_scope_codes ... ok
+test acapella::input::game_supervisor::tests::capture_preserves_shift_up_and_equal_timestamp_sequence ... ok
+test acapella::input::game_supervisor::tests::capture_queue_plus_pending_limit_is_exact_and_memory_bounded ... ok
+test acapella::input::game_supervisor::performance::tests::natural_completion_carries_actual_score_and_cannot_claim_a_local_journal_or_ranking ... ok
+test acapella::input::game_supervisor::tests::capture_wrong_identity_gaps_replay_and_regressing_time_commit_nothing ... ok
+test acapella::input::game_supervisor::tests::clean_terminal_cannot_acknowledge_exact_pending_up_or_revive_channel ... ok
+test acapella::input::game_supervisor::tests::envelope_rejects_downgrade_reserved_fields_and_oversize_before_body_read ... ok
+test acapella::input::game_supervisor::tests::exact_mapping_rejects_aliases_unknown_codes_and_empty_scope ... ok
+test acapella::input::game_supervisor::tests::failure_diagnostics_are_utf8_bounded_and_cannot_invent_clean_storage ... ok
+test acapella::input::game_supervisor::tests::prepared_arm_is_single_use_and_bound_to_exact_target_mapping_generation ... ok
+test acapella::input::game_supervisor::tests::terminal_requires_exact_capture_frontier_and_consistent_durable_facts ... ok
+test acapella::input::game_supervisor::performance::tests::game_review_publication_keeps_partial_details_and_never_writes_local_records ... ok
+test acapella::input::game_supervisor::tests::terminal_storage_diagnostic_keeps_program_clean_and_refuses_malformed_suffix ... ok
+test acapella::input::game_supervisor::tests::typed_accepted_with_revoked_boundary_and_late_ack_keeps_actual_delivery ... ok
+test acapella::input::game_supervisor::performance::tests::source_binding_and_explicit_arm_control_each_observation_phase ... ok
+test acapella::input::game_supervisor::performance::tests::cancellation_focus_fault_and_failed_storage_keep_distinct_terminal_facts ... ok
+test acapella::input::game_wire::tests::all_ambiguous_delivery_variants_roundtrip_with_retained_possible_ownership ... ok
+test acapella::input::game_wire::tests::accepted_but_revoked_down_keeps_all_delivery_and_ownership_facts_on_wire ... ok
+test acapella::input::game_wire::tests::an_expired_request_never_calls_writer_and_cannot_revive_after_a_new_deadline ... ok
+test acapella::input::game_wire::tests::duplicate_or_skipped_sequence_stops_without_replaying_the_program_edge ... ok
+test acapella::input::game_wire::tests::late_actual_accepted_delivery_is_terminal_without_becoming_not_sent ... ok
+test acapella::input::game_wire::tests::lost_ack_and_global_clean_state_never_fabricate_an_exact_pending_up_receipt ... ok
+test acapella::input::game_wire::tests::pending_binds_every_request_field_and_accepts_each_receipt_only_once ... ok
+test acapella::input::game_wire::tests::request_frames_are_fixed_bounded_and_never_downgrade_to_p09 ... ok
+test acapella::input::game_wire::tests::retained_cleanup_is_a_global_state_without_edge_delivery_authority ... ok
+test acapella::input::game_wire::tests::reversed_clock_after_dispatch_retains_fact_and_independent_deadline_bounds_cleanup ... ok
+test acapella::input::game_wire::tests::stale_identity_is_rejected_before_clock_sequence_and_stop_mutations ... ok
+test acapella::input::game_wire::tests::strict_reply_reader_rejects_reserved_enums_masks_and_inconsistent_timing ... ok
+test acapella::input::game_supervisor::performance::tests::child_musical_frames_preserve_preroll_and_cannot_rewind_disappear_or_skip_completion ... ok
+test acapella::input::game_supervisor::performance::tests::actual_game_detail_rejects_changed_source_plan_score_and_outcome ... ok
+test acapella::input::game_wire::worker_tests::process_fixture ... ok
+test acapella::manual_only::tests::existing_game_overlay_hint_has_every_key_and_keeps_partial_credit_on_pause ... ok
+test acapella::profile::tests::local_monitor_persists_without_cable_and_never_enables_game_route ... ok
+test acapella::scheduler::game_adaptive::tests::all_twenty_five_combinations_keep_exact_variants_full_source_end_and_one_clock ... ok
+test acapella::scheduler::game_adaptive::tests::union_shift_tail_rounds_after_origin_once_and_survives_future_replacement ... ok
+test acapella::scheduler::game_adaptive::tests::wrong_phrase_count_above_ceiling_and_cancel_refuse_without_mutating_preparation ... ok
+test acapella::scheduler::game_assist::tests::checked_game_plan_sends_only_its_program_edges_on_one_explicit_clock ... ok
+test acapella::scheduler::game_assist::tests::explicit_source_lead_keeps_notes_only_duration_bounds ... ok
+test acapella::scheduler::game_assist::tests::final_shift_release_drains_after_the_unchanged_source_end ... ok
+test acapella::scheduler::game_assist::tests::fixed_session_bridge_uses_original_mask_clock_and_full_end_marker ... ok
+test acapella::scheduler::game_assist::tests::missing_lead_and_cancelled_preparation_leave_the_checked_source_intact ... ok
+test acapella::scheduler::game_assist::tests::seek_into_a_human_note_restores_no_human_or_expired_program_key ... ok
+test keys::preparation_tests::game_copy_from_midi_and_recognition_does_not_slow_a_playable_score ... ok
+test review_archive::tests::game_detail_has_an_explicit_version_and_cannot_be_relabelled_as_local ... ok
+test acapella::game_performance::tests::adaptive::actual_capture_adapts_future_program_and_human_ownership_together_without_replaying_prefix ... ok
+test acapella::input::game_wire::worker_tests::child_parent_assertion_failure_still_runs_independent_finally_cleanup ... ok
+test acapella::input::game_wire::worker_tests::child_unknown_delivery_requires_an_exact_guarded_cleanup ... ok
+test acapella::input::game_wire::worker_tests::child_lost_ack_cleans_while_the_launcher_remains_alive ... ok
+test acapella::input::game_wire::worker_tests::child_preserves_accepted_revoked_delivery_and_guarded_cleanup ... ok
+test acapella::input::game_wire::worker_tests::child_local_stop_and_stale_epoch_cannot_restart_current_output ... ok
+test acapella::input::game_wire::worker_tests::child_parent_death_releases_only_known_unblocked_possible_output ... ok
+test acapella::input::game_wire::worker_tests::child_lifetime_is_bounded_independently_of_parent_request_deadline ... ok
+
+test result: ok. 152 passed; 0 failed; 0 ignored; 0 measured; 576 filtered out; finished in 3.08s
+
