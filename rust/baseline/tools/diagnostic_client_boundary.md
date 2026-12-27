@@ -77,8 +77,13 @@ selects this experiment with `client_boundary=true` on the exact committed
 C12 collector ref. Its default `false` preserves the existing PSS metadata
 short + steady jobs. `true` runs only this fifty-cycle boundary diagnostic,
 reusing the retained `3749` inputs, with a separate boundary artifact and
-independent reader. This implementation has portable controls only; the new
-boundary scenario has **not yet run on Windows**.
+independent reader. The first Windows execution was run `52034964001`.
+Its original resource screen remains failed. The first independent reader
+incorrectly rejected samples completed within one coarse monotonic clock tick;
+the unchanged native records are retained in `fixtures/c13-client-boundary`.
+The reader now permits equal start/end ticks while retaining every ordering,
+quiet-delay, byte and maximum-duration bound. The original failed run is not
+relabeled. A new native execution is required for the corrected controller.
 
 Use Windows, the exact retained Portable, the original clean checkout at
 `3749a5b3`, and a separate committed collector checkout. Prepare a fresh existing

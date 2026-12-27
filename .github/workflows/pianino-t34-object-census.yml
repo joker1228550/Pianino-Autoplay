@@ -15,6 +15,9 @@ on:
       - .github/workflows/pianino-t34-object-census.yml
       - rust/baseline/tools/diagnostic_object_census*
       - rust/baseline/tools/test_diagnostic_object_census.py
+      - rust/baseline/tools/diagnostic_client_boundary*
+      - rust/baseline/tools/test_diagnostic_client_boundary.py
+      - rust/baseline/tools/fixtures/c13-client-boundary/**
 
 permissions:
   contents: read
