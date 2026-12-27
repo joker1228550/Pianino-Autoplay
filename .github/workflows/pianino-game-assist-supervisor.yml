@@ -16,6 +16,7 @@ on:
       - 'rust/rust-toolchain.toml'
       - 'rust/.cargo/config.toml'
       - '.github/scripts/game_assist_supervisor.py'
+      - '.github/scripts/game_performance.py'
       - '.github/workflows/pianino-game-assist-supervisor.yml'
   workflow_dispatch:
 permissions:
@@ -59,6 +60,14 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: python -B .github/scripts/game_assist_supervisor.py --output "$RUNNER_TEMP/game-assist-supervisor" --commit "$GITHUB_SHA"
+      - name: Verify the exact fixed Game Assist coordinator on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: python3 -B .github/scripts/game_performance.py --output "$RUNNER_TEMP/game-assist-supervisor/coordinator" --commit "$GITHUB_SHA"
+      - name: Execute fixed Game Assist normal, cancelled and focus-loss takes on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: python -B .github/scripts/game_performance.py --output "$RUNNER_TEMP/game-assist-supervisor/coordinator" --commit "$GITHUB_SHA" --native
       - name: Retain exact source, raw typed receipts and native observations
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
