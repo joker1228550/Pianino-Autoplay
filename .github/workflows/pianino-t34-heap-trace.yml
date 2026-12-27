@@ -1,0 +1,152 @@
+name: Pianino bounded owned heap allocation stacks
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - implementation/autonomous-cycle-20261227-c24-heap
+    paths:
+      - .github/workflows/pianino-t34-heap-trace.yml
+      - rust/baseline/tools/diagnostic_heap_*
+      - rust/baseline/tools/test_diagnostic_heap_trace.py
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Allocation lifetime, ownership, scope and refusal controls
+        run: python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_heap_trace.py -v
+
+  owned-heap:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 12
+    env:
+      SOURCE_SHA: e94f64946b3ea17d4744516c16e278d1edbf7620
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: collector
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: workload
+          ref: e94f64946b3ea17d4744516c16e278d1edbf7620
+          persist-credentials: false
+      - name: Pin completed C22 strict failure and its exact retained artifact
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const {data: run} = await github.rest.actions.getWorkflowRun({
+              ...context.repo, run_id: 52090916774});
+            const {data: artifact} = await github.rest.actions.getArtifact({
+              ...context.repo, artifact_id: 17969390430});
+            if (run.head_sha !== process.env.SOURCE_SHA || run.status !== 'completed' ||
+                run.conclusion !== 'failure' || run.run_attempt !== 1 ||
+                run.path !== '.github/workflows/pianino-t34-authority-strict.yml' ||
+                artifact.name !== 'authority-strict-short-52090916774-1' || artifact.expired ||
+                artifact.size_in_bytes !== 95393398 ||
+                artifact.digest !== 'sha256:786cb39fa9780896a3099a32f00e505375bbc02da3153dab6e544b0474721e90' ||
+                artifact.workflow_run.head_sha !== process.env.SOURCE_SHA ||
+                artifact.workflow_run.id !== 52090916774) {
+              throw new Error('Exact retained C22 authority refused');
+            }
+            const folder = path.join(process.env.RUNNER_TEMP, 'pianino-heap-proof');
+            fs.mkdirSync(folder);
+            fs.writeFileSync(path.join(folder, 'authority.json'), JSON.stringify({
+              run: run.id, commit: run.head_sha, conclusion: run.conclusion,
+              artifact: artifact.id, bytes: artifact.size_in_bytes, digest: artifact.digest,
+              original_failure_preserved: true, full_t34: false}, null, 2));
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52090916774
+          artifact-ids: 17969390430
+          path: ${{ runner.temp }}/pianino-heap-retained/proof
+          merge-multiple: true
+      - name: Verify original Portable without rebuilding or changing Studio
+        working-directory: workload
+        shell: pwsh
+        run: |
+          $retained = Join-Path $env:RUNNER_TEMP 'pianino-heap-retained'
+          $output = Join-Path $env:RUNNER_TEMP 'pianino-heap-proof'
+          python -B .github/scripts/c9_retained_inputs.py verify --commit $env:SOURCE_SHA `
+            --portable "$retained/proof/portable" --output $retained --report "$output/retained-inputs.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Exact retained Portable refused' }
+          python -B rust/baseline/tools/diagnostic_cycle_receipt.py `
+            "$retained/proof/window/diagnostic-export" $env:SOURCE_SHA "$retained/proof/bin/pianino-neon.exe" --diagnose
+          if ($LASTEXITCODE -ne 0) { throw 'Original C22 observations refused' }
+      - name: Compile only standalone Rust calibration and ETL reader
+        working-directory: collector
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:RUNNER_TEMP 'pianino-heap-proof'
+          rustc --version --verbose | Out-File -Encoding utf8 "$output/rustc-version.txt"
+          rustc --edition=2024 -Dwarnings -C opt-level=1 -C debuginfo=1 -C force-frame-pointers=yes `
+            rust/baseline/tools/diagnostic_heap_helper.rs -o "$output/diagnostic-heap-helper.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Standalone Rust helper build failed' }
+      - name: Require real helper attribution before the original fifty-cycle route
+        working-directory: collector
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          $retained = Join-Path $env:RUNNER_TEMP 'pianino-heap-retained/proof'
+          $output = Join-Path $env:RUNNER_TEMP 'pianino-heap-proof'
+          $workload = Join-Path $env:GITHUB_WORKSPACE 'workload'
+          python -B rust/baseline/tools/diagnostic_heap_trace.py `
+            "$retained/bin/pianino-neon.exe" "$retained/bin/piano.bin" $output `
+            "$output/diagnostic-heap-helper.exe" $env:GITHUB_SHA $workload `
+            "$retained/window/diagnostic-export/cycles.json" --observe-owned-heap
+          if ($LASTEXITCODE -ne 0) { throw 'Owned heap observation refused; original failure unchanged' }
+      - name: Independently replay exact sources, original commands and allocation lifetimes
+        working-directory: collector
+        shell: pwsh
+        run: |
+          $retained = Join-Path $env:RUNNER_TEMP 'pianino-heap-retained/proof'
+          $output = Join-Path $env:RUNNER_TEMP 'pianino-heap-proof/diagnostic-export'
+          python -B rust/baseline/tools/diagnostic_heap_receipt.py $output `
+            (Get-Location).Path "$env:GITHUB_WORKSPACE/workload" "$retained/bin/pianino-neon.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Independent heap replay refused' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: owned-heap-summary-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/pianino-heap-proof/authority.json
+            ${{ runner.temp }}/pianino-heap-proof/retained-inputs.json
+            ${{ runner.temp }}/pianino-heap-proof/rustc-version.txt
+            ${{ runner.temp }}/pianino-heap-proof/heap-preflight-refusal.json
+            ${{ runner.temp }}/pianino-heap-proof/diagnostic-export/heap-summary.json
+            ${{ runner.temp }}/pianino-heap-proof/diagnostic-export/heap-trace.json
+            ${{ runner.temp }}/pianino-heap-proof/diagnostic-export/outstanding-stacks.json
+            ${{ runner.temp }}/pianino-heap-proof/diagnostic-export/xperf-inventory.json
+            ${{ runner.temp }}/pianino-heap-proof/diagnostic-export/heap-commands.jsonl
+            ${{ runner.temp }}/pianino-heap-proof/diagnostic-export/helper-transcript.jsonl
+            ${{ runner.temp }}/pianino-heap-proof/diagnostic-export/*.stderr
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: owned-heap-raw-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pianino-heap-proof/**
+          retention-days: 14
+          if-no-files-found: error
