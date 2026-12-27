@@ -270,6 +270,7 @@ pub(super) fn source_available(app: &App) -> bool {
         && !app.placement.editing()
         && !app.calibration.active()
         && !app.calibration.busy()
+        && !source::busy(app)
         && !app.game.open
         && !app.sound.open
         && app.midi.step == 0

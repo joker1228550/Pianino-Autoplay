@@ -337,7 +337,7 @@ impl Panel {
         let (expected, frame) = APP.with(|slot| -> Result<_, String> {
             let mut slot = slot.try_borrow_mut().map_err(|_| STALE)?;
             let app = slot.as_mut().ok_or(STALE)?;
-            if !source::available(app) || app.audition.is_some() {
+            if !source::available(app) || app.audition_busy() {
                 return Err(STALE.into());
             }
             let editor = app
@@ -825,7 +825,7 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
         return Ok(());
     }
     if !source::available(app)
-        || app.audition.is_some()
+        || app.audition_busy()
         || unsafe { IsWindow(owner) == 0 || IsWindowEnabled(owner) == 0 }
     {
         return Err("Сначала остановите прослушивание и закройте другое окно настроек.".into());

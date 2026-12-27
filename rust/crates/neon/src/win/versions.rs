@@ -383,7 +383,7 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
             || !supported(app)
             || app.history.panel.is_some()
             || app.state.busy()
-            || app.audition.is_some()
+            || app.audition_busy()
             || app
                 .book
                 .text
@@ -590,7 +590,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     if !source::available(app)
         || app.practice.is_some()
         || app.pressed.is_some()
-        || app.audition.is_some()
+        || app.audition_busy()
         || app.player.read().0.busy()
         || app.history.panel.is_some()
         || app

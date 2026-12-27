@@ -564,6 +564,41 @@ impl Book {
     }
     // Only fields touched on this card propagate to the other original
     // voices. Their independent overrides, release and identity survive.
+    /// Capture sparse explicit edits without rebuilding the score projection.
+    pub(crate) fn draft_changes(&self) -> Result<Vec<(NoteId, Edit)>, &'static str> {
+        let e = self.draft.ok_or("Сначала откройте правку")?;
+        let old = self.project.edit(self.id());
+        let mut changes = vec![(self.id(), e)];
+        if self.group {
+            for &id in self.links().iter().filter(|&&id| id != self.id()) {
+                let mut v = self.project.edit(id);
+                if e.strength != old.strength || e.grid != old.grid {
+                    v.strength = e.strength;
+                    v.grid = e.grid
+                }
+                if e.velocity != old.velocity {
+                    v.velocity = e.velocity
+                }
+                if e.length != old.length {
+                    v.length = e.length
+                }
+                if e.offset != old.offset {
+                    v.offset = e.offset
+                }
+                if e.transpose != old.transpose {
+                    v.transpose = e.transpose
+                }
+                if e.excluded != old.excluded {
+                    v.excluded = e.excluded
+                }
+                if e.free != old.free {
+                    v.free = e.free
+                }
+                changes.push((id, v));
+            }
+        }
+        Ok(changes)
+    }
     pub fn candidate(&self, k: usize) -> Result<Project, &'static str> {
         if k == 13
             && let Some(op) = &self.batch
@@ -582,38 +617,7 @@ impl Book {
                 next.reset()?;
             }
             13 => {
-                let e = self.draft.ok_or("Сначала откройте правку")?;
-                let old = self.project.edit(self.id());
-                let mut changes = vec![(self.id(), e)];
-                if self.group {
-                    for &id in self.links().iter().filter(|&&id| id != self.id()) {
-                        let mut v = self.project.edit(id);
-                        if e.strength != old.strength || e.grid != old.grid {
-                            v.strength = e.strength;
-                            v.grid = e.grid
-                        }
-                        if e.velocity != old.velocity {
-                            v.velocity = e.velocity
-                        }
-                        if e.length != old.length {
-                            v.length = e.length
-                        }
-                        if e.offset != old.offset {
-                            v.offset = e.offset
-                        }
-                        if e.transpose != old.transpose {
-                            v.transpose = e.transpose
-                        }
-                        if e.excluded != old.excluded {
-                            v.excluded = e.excluded
-                        }
-                        if e.free != old.free {
-                            v.free = e.free
-                        }
-                        changes.push((id, v));
-                    }
-                }
-                next.set(&changes)?;
+                next.set(&self.draft_changes()?)?;
             }
             _ => {}
         }

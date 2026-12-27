@@ -1,7 +1,7 @@
 use super::*;
 use pianino_midi::Edit;
 
-fn bank() -> Bank {
+pub(super) fn bank() -> Bank {
     let mut bytes = b"PNPIANO1".to_vec();
     bytes.extend(44_100_i32.to_le_bytes());
     bytes.extend(66_i32.to_le_bytes());
@@ -21,7 +21,7 @@ fn bank() -> Bank {
     }
     Bank::decode(&bytes).unwrap()
 }
-fn project(body: &[u8]) -> Project {
+pub(super) fn project(body: &[u8]) -> Project {
     let mut bytes = b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk".to_vec();
     bytes.extend(((body.len() + 4) as u32).to_be_bytes());
     bytes.extend(body);

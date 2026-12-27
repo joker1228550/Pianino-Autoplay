@@ -52,7 +52,7 @@ impl Index {
 }
 
 #[derive(Clone)]
-struct SourceView {
+pub(crate) struct SourceView {
     cursor: usize,
     viewport: Option<(usize, usize, usize)>,
     draft: Option<Edit>,
@@ -71,7 +71,7 @@ struct SourceView {
     export_note: Option<String>,
 }
 impl SourceView {
-    fn new(b: &Book) -> Self {
+    pub(crate) fn new(b: &Book) -> Self {
         Self {
             cursor: b.cursor,
             viewport: b.viewport,
@@ -91,7 +91,7 @@ impl SourceView {
             export_note: b.export_note.clone(),
         }
     }
-    fn restore(&self, b: &mut Book) {
+    pub(crate) fn restore(&self, b: &mut Book) {
         b.cursor = self.cursor;
         b.viewport = self.viewport;
         b.draft = self.draft;

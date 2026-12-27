@@ -1,0 +1,286 @@
+{
+  "schema": "pianino.c16.local-validation.v1",
+  "base_commit": "77235558c3d8df33aa13608c951003724e255857",
+  "tested_local_commit": "8bf1cb2b6236b7d4aaa3d4d0dba355ee1c184fc5",
+  "tested_local_tree": "5abdd8c4417564222cbee35075f92a2dca1746ce",
+  "rust_version": "1.88.0",
+  "offline": true,
+  "linux": {
+    "workspace_debug": {
+      "passed": 3501,
+      "failed": 0,
+      "ignored": 86,
+      "groups": 54
+    },
+    "strict_workspace_all_targets_clippy": true
+  },
+  "windows": {
+    "target": "x86_64-pc-windows-msvc",
+    "strict_workspace_all_targets_clippy": true,
+    "native_execution": false
+  },
+  "format_passed": true,
+  "python_controls": {
+    "command_navigation": 10,
+    "native_registry": 5,
+    "catalog_binding": 13,
+    "existing_search": 11,
+    "total": 39
+  },
+  "native_registered_cases": 103,
+  "changed_rust_files": [
+    {
+      "file": "rust/crates/neon/src/canvas/archive.rs",
+      "sha256": "8eaf473540a489eac89cbc4993b13c80052360334dc29fe9d002d016c5b96119"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/shortcuts.rs",
+      "sha256": "3421a1a9e40eb827faa2d480ff3ab241bfd426b8975d3388d7f26831a7810c4f"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/source.rs",
+      "sha256": "cdbcf5254640dd92ed4144827c3e5f5556a7748459806b8a2ba92abb7b56f1b9"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/source/selection.rs",
+      "sha256": "a0db0a1aea6fc036ac54b384b591e02222d35126ce71015b0aa908e29db1df3b"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/source/tracks.rs",
+      "sha256": "f7ce54493c40eb3f3c0803d4f3697cc31dea6e77e5801b5f3ee7aa821ae5c4b2"
+    },
+    {
+      "file": "rust/crates/neon/src/diagnostics_faults.rs",
+      "sha256": "b173b5416e573e86e509bd89fecccd12534695afc7e803e3e876e855a2c1c4c8"
+    },
+    {
+      "file": "rust/crates/neon/src/notes.rs",
+      "sha256": "146e83dc1c7ed2f55c9fb8407e21e4b47ea7e17657f2f225f5b13fc569c27e31"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/roll_edit.rs",
+      "sha256": "0a0b9c2598701751b78e93ce9c6943d10a18049cda72bb2c4a6bb9ff2534c92d"
+    },
+    {
+      "file": "rust/crates/neon/src/shortcuts.rs",
+      "sha256": "6ce869fd1c3eb664601723f356a49101faff6439bbbb53681d6ff7594cd2d1af"
+    },
+    {
+      "file": "rust/crates/neon/src/shortcuts/destinations.rs",
+      "sha256": "53819a5e647a705adec47e1b32513c1835f85538e524db0eee3956be1dcab468"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "sha256": "ea8114c6a3e23b1f384fd523d1e42715c3ae2432a154db0e19d94f04650805d6"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility.rs",
+      "sha256": "e75194b540d53602519b130c06e0e3c9fb241deb0d9ba052a32344aa08a99dc0"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/actions.rs",
+      "sha256": "3321b490e51631bafa9be19887186c8b07196f629e17e68b27a075e5a759083c"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/catalog.rs",
+      "sha256": "5fbec63515a1fa18a9808da7a09132160e7b629e0152430c48de4612037c3088"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "sha256": "45544aff019b7187e159c89c37d6de7892003f53d977bcca9ea0a5fc9901410a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/selection_tracks.rs",
+      "sha256": "bf2a3d565d05661412a2c71c8160e10a1103eee6f92cdb991f9c5555adf0c217"
+    },
+    {
+      "file": "rust/crates/neon/src/win/assist_settings.rs",
+      "sha256": "98d142fc00552f0704db98f493bd23e5db747fd5e996980499db2b50c7b0a649"
+    },
+    {
+      "file": "rust/crates/neon/src/win/calibrate.rs",
+      "sha256": "29cbee4ef6df6322793cee1f5a8196a0bc8e6cffbb9efd23dcd7249df023a9e4"
+    },
+    {
+      "file": "rust/crates/neon/src/win/calibrate/lifetime_tests.rs",
+      "sha256": "df03ccb225aa85c428f9e9e3872614a6576e59e6f8fb69229213489ae6e15fd7"
+    },
+    {
+      "file": "rust/crates/neon/src/win/catalog.rs",
+      "sha256": "37775b985ee7fae6f48f08b568aa44dff7068e2651e054877e38315b8e60b8cc"
+    },
+    {
+      "file": "rust/crates/neon/src/win/catalog/downloads.rs",
+      "sha256": "01bb9d8787539335b98a09f1e9ae6a4108b74fec3d1b038c28abd62c40aefe50"
+    },
+    {
+      "file": "rust/crates/neon/src/win/catalog/material.rs",
+      "sha256": "c675183f9ce3a1364886d27e431185952f25fc5635da5714bca934ec4ef7993e"
+    },
+    {
+      "file": "rust/crates/neon/src/win/catalog/transfer.rs",
+      "sha256": "6ddd04d18ea3fe019cfd8614d4a7d0d52e0cff97c2e04719d5851def852ffbf0"
+    },
+    {
+      "file": "rust/crates/neon/src/win/game.rs",
+      "sha256": "b1e8b2d9cb546ffdf4c4df2d226bbd7813e165c1f78fd0ad4d596be6077126cb"
+    },
+    {
+      "file": "rust/crates/neon/src/win/game/assist_setup.rs",
+      "sha256": "1b31b0e1882439fb3d4174744493eb535083aa00fa936b528540314b771f3457"
+    },
+    {
+      "file": "rust/crates/neon/src/win/legacy_timing.rs",
+      "sha256": "eb5d7231ac90cbe0bb117ae31d1fb5d4a3f3aa675cb98e772c948af4f16bb365"
+    },
+    {
+      "file": "rust/crates/neon/src/win/lesson.rs",
+      "sha256": "cc98deb96c56c0f5aa1c95f26d0c349ff79705b84a253e7d71a090e317588c45"
+    },
+    {
+      "file": "rust/crates/neon/src/win/manual.rs",
+      "sha256": "00ae576ae16a3c7b67c0b1e65ebd97df5f0b9687cef2002d8b4b397c8257c522"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music.rs",
+      "sha256": "8896937f6d713a6c5df29efbc23bdf00be40ff639086720cc1f9fa8a42d3ef45"
+    },
+    {
+      "file": "rust/crates/neon/src/win/notice_bridge.rs",
+      "sha256": "6d5b6c26370912eeea6064ae7683a00b4b719cbf0b79c0856bfb04e9113629ae"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playback.rs",
+      "sha256": "eb55b27b63f3ef2c966b539260bf8dbaf8ffdb29c1b17d395a870ea5090888e0"
+    },
+    {
+      "file": "rust/crates/neon/src/win/recognition.rs",
+      "sha256": "7bb6dbdbbf5bfa6fe5da52eb3b15ba167e08e3a23a06d668f8249806a1cf81ee"
+    },
+    {
+      "file": "rust/crates/neon/src/win/rehearsal.rs",
+      "sha256": "96b73214015f3a515595400804717cc5a857771a1d059eaceeda91027a7ca898"
+    },
+    {
+      "file": "rust/crates/neon/src/win/shortcuts.rs",
+      "sha256": "392cc048d5d975b8f96501dd8261e5d51d85106152522329443053c3b853fecd"
+    },
+    {
+      "file": "rust/crates/neon/src/win/shortcuts/navigation.rs",
+      "sha256": "f42dde08c75dcf5a860f694e1a78954cdf22fde710c5e4262c0af9370894cead"
+    },
+    {
+      "file": "rust/crates/neon/src/win/shortcuts/navigation/tests.rs",
+      "sha256": "79ec1bdc34400e8d7b1bb1f6dc73d49c5763a368eb41d74d5e8c299b04a76eb7"
+    },
+    {
+      "file": "rust/crates/neon/src/win/sound.rs",
+      "sha256": "b63d91dd31efb1681ee9ebce77fcb8c1301bee5cba3ec8da3df81488bf3e6fb5"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source.rs",
+      "sha256": "c8a8085d07c365d0ef18ab64ab9a60db9227bc9e193cd2a2f3f3924f4252b84d"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source/audition.rs",
+      "sha256": "6ee9676c141c01f796bd840de0204e22e41731c6cc220081cc107788195c57ff"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source/audition/owner.rs",
+      "sha256": "52042e800ced6736dfa57a1721765ff2d0504b4086a7b37b949b0680b1d0a2fb"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source/audition/owner_tests.rs",
+      "sha256": "0705b8a58bcdaa5beca603d4d4136ec9c0a3504d3892ebc3251ec32282090604"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source/audition/tests.rs",
+      "sha256": "4b484db5782f8bb41b393dac705d6b2fd01720561feeb19cb6bc7592e3104d2c"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source/lifecycle.rs",
+      "sha256": "2c4736139aabb1df016af4ccd1bb8f1e25b4eccade96d070e86cdb34b131064a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source/lifecycle_tests.rs",
+      "sha256": "553aa854ddbd03f0bf844bbdcdafc2c2bb60e2e20102c5f66d7139123fdc91e7"
+    },
+    {
+      "file": "rust/crates/neon/src/win/versions.rs",
+      "sha256": "73cc9445e6aa035ff46a62facb2ae3a9e695ce3045fa0fc6d0fe5b873896ca6b"
+    },
+    {
+      "file": "rust/crates/neon/src/win/workspace.rs",
+      "sha256": "d86d49b4727c810b9e3903f6a75614e14b3119bfd423d82341735bb5742b96ca"
+    },
+    {
+      "file": "rust/crates/neon/src/win/workspace/learning.rs",
+      "sha256": "5624cc140547beeb614c21728bb8e71ea65dfd655db88af79b9f2f5447509c82"
+    },
+    {
+      "file": "rust/crates/neon/src/win/writing.rs",
+      "sha256": "216828a6bfe34dd934434a48c50f45aaf03cd405ce82a68e2ab1e4ce3c7785d7"
+    }
+  ],
+  "logs": [
+    {
+      "file": "catalog-binding-controls.log.gz",
+      "original_bytes": 112,
+      "original_sha256": "8d2813cc56ffaea75fea108c4ebeb5a52956787dca2a4ef74fd19f6a282a7444",
+      "bytes": 55,
+      "sha256": "941b3bb508e1eb77609d9df05cdbd69f30449dfd67daa7b95e5f4577d5a5fe53"
+    },
+    {
+      "file": "existing-search-controls.log.gz",
+      "original_bytes": 110,
+      "original_sha256": "b046982b725e23fa19cde6fab38193e2a10b6daf021565bce6d57f9ce69981cb",
+      "bytes": 55,
+      "sha256": "4a2346a8fba5df2b360920f569586f4513f2982d6327b6c2bf4a0bb04c2bec38"
+    },
+    {
+      "file": "format.log.gz",
+      "original_bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    {
+      "file": "inventory-controls.log.gz",
+      "original_bytes": 103,
+      "original_sha256": "b0dd04239029a366af42e7a16c28cfbd2a9f7d5319e0614ad07a350ecb2ef585",
+      "bytes": 54,
+      "sha256": "e876b550a3434b7d40426bd2a65e3e61d376f2a9458829b97439464984a595de"
+    },
+    {
+      "file": "linux-clippy.log.gz",
+      "original_bytes": 13897,
+      "original_sha256": "0a00114ee19533f1dd4c32f5e81757eddef19368341f836880c051bc810d4bc6",
+      "bytes": 1749,
+      "sha256": "bd3aebb922b4d78f2731246daa67737f2eb4b6a277ab56c792e98450d0933f22"
+    },
+    {
+      "file": "linux-workspace.log.gz",
+      "original_bytes": 391457,
+      "original_sha256": "e45b337c45565e5312ca44129a48b97f79f35d48d08460a5d7059b020be99e42",
+      "bytes": 91880,
+      "sha256": "0724760544ecd3812facfef0993f1736fb81c92125be54b3a37c317f0c3c0ffa"
+    },
+    {
+      "file": "msvc-clippy.log.gz",
+      "original_bytes": 13504,
+      "original_sha256": "e4bae4831eea6eb4a00c87ce1fafa7cb306200028745f7950d2e62fabff7d80e",
+      "bytes": 1683,
+      "sha256": "e3d6a7c117f9f16f2d04a1770cbd38a0cb3b776dacab1680ecfe5b6b33ddbf5b"
+    },
+    {
+      "file": "navigation-controls.log.gz",
+      "original_bytes": 109,
+      "original_sha256": "38eeff1237d74275801617a271eced659e08b1cad8069897d18e659ae40641d8",
+      "bytes": 55,
+      "sha256": "341da8c235a013a4dcb015e50f808bcf2cf418f44583579dd04417cd4f2463e3"
+    }
+  ],
+  "full_tz_accepted": false,
+  "physical_input": false,
+  "physical_sound": false
+}

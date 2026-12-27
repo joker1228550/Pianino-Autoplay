@@ -626,7 +626,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
 
 pub(super) fn open_for_text(hwnd: Handle, app: &mut App) -> Result<(), String> {
     if !source::available(app)
-        || app.audition.is_some()
+        || app.audition_busy()
         || app.player.read().0.busy()
         || !app
             .book

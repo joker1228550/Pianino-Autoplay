@@ -861,7 +861,7 @@ pub(super) fn activate(hwnd: Handle, app: &mut App, hit: Hit) {
             let bank = app.bank.clone();
             let tone = app.sound.applied;
             let volume = app.player.volume();
-            let busy = app.player.read().0.busy() || app.calibration.busy();
+            let busy = app.player.read().0.busy() || app.calibration.busy() || source::busy(app);
             let state = &mut app.catalog.as_mut().unwrap().material;
             if let Err(error) = state.listen(bank, tone, volume, ci, busy) {
                 state.message(error, true);

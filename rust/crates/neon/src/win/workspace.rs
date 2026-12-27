@@ -634,6 +634,7 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
                     }
                 }
             }
+            shortcuts::navigation::depart(app);
         }
         Action::Mode(m) => {
             app.workspace.navigation_return = false;

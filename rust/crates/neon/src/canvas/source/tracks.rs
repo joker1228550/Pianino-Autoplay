@@ -296,7 +296,8 @@ impl Layout {
 fn unavailable(app: &App, r: &t::Rack, k: usize) -> bool {
     match k {
         t::SOURCE..=t::LAST_SOURCE => !app.book.has_layer(k - t::SOURCE),
-        sc::PAUSE | sc::STOP => app.audition.is_none(),
+        sc::PAUSE => app.audition.is_none(),
+        sc::STOP => !app.audition_busy(),
         t::ERASE | t::LOAD => r.plan.slots[r.slot].is_none(),
         t::PREV_PRESET | t::NEXT_PRESET => {
             t::workspace(&app.book).is_none_or(|ws| ws.track_presets.is_empty())

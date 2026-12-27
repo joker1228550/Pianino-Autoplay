@@ -150,9 +150,8 @@ impl Layout {
         }
         for item in &mut out {
             if app
-                .audition
-                .as_ref()
-                .is_some_and(|(i, _)| usize::from(*i) + 0x40 == item.0)
+                .audition_kind()
+                .is_some_and(|i| usize::from(i) + 0x40 == item.0)
             {
                 item.0 = sc::STOP;
                 item.4 = "Стоп";
@@ -515,7 +514,7 @@ impl Canvas<'_> {
         let tracks = !draft && b.has_tracks();
         let title = if b.batch.is_some() {
             "Групповая правка".into()
-        } else if draft && w < 1000 && app.audition.is_some() {
+        } else if draft && w < 1000 && app.audition_busy() {
             "Правка ноты".into()
         } else if draft {
             format!("Правка ноты   ·   {}", b.track_label(b.cursor))
@@ -542,7 +541,7 @@ impl Canvas<'_> {
                 y,
                 if tracks {
                     self.layout.tracks_left() - 126
-                } else if app.audition.is_some() || (!draft && b.root().sheet().is_some()) {
+                } else if app.audition_busy() || (!draft && b.root().sheet().is_some()) {
                     w - 627
                 } else {
                     w - 473
@@ -559,7 +558,13 @@ impl Canvas<'_> {
         } else {
             self.source_detail(app)
         }
-        let status = if let Some(msg) = &b.export_note {
+        let status = if app.audition_waiting() && !b.error {
+            if app.audition_kind().is_some() {
+                "Подготавливаем прослушивание… Стоп отменяет запрос.".into()
+            } else {
+                "Завершаем прослушивание…".into()
+            }
+        } else if let Some(msg) = &b.export_note {
             msg.clone()
         } else if let Some((which, player)) = &app.audition {
             format!(

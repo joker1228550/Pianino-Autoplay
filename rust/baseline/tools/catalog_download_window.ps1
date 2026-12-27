@@ -266,7 +266,9 @@ function Test-CatalogDownloadIsolated {
         Wait-PianinoState Ready 'Catalog queue isolated startup'
         Set-PianinoClientSize 880 520
         $window.SimulateFocus($true)
-        $window.ClickSync(512,175)
+        # R2 compact Studio shares this visible toolbar rectangle with UIA:
+        # Compositions occupies y=186..218 at the owned 880x520 size.
+        $window.ClickSync(512,202)
         Wait-DownloadStudio 'Queue opens private My Music' 190 1
         $window.ClickSync(435,94)
         Wait-DownloadStudio 'Queue opens collection picker' 240 1

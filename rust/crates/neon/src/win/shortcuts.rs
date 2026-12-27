@@ -1,5 +1,6 @@
 use super::*;
 use crate::shortcuts::{self as sc, ACTIONS, Control as C, Editor};
+pub(crate) mod navigation;
 
 pub(super) fn scope(app: &App) -> sc::Scope {
     if app.game.acapella.is_some() {
@@ -34,9 +35,13 @@ pub(super) fn scope(app: &App) -> sc::Scope {
 }
 
 pub(super) fn editor(hwnd: Handle, app: &mut App) {
-    if app.state.busy() || app.pressed.is_some() || scope(app) != sc::STUDIO {
+    if app.state.busy()
+        || app.pressed.is_some()
+        || (scope(app) != sc::STUDIO && !workspace::learning_visible(app))
+    {
         return;
     }
+    navigation::remember(app);
     let mut p = Editor::new(app.keys);
     p.notice = app.binding_error.clone().unwrap_or_default();
     app.preferences = Some(p);
@@ -56,6 +61,21 @@ pub(super) fn search(hwnd: Handle, app: &mut App) {
     if let Some(panel) = app.preferences.as_mut() {
         panel.find();
         invalidate(hwnd);
+    }
+}
+
+/// Native settings close outside the owner's message route. Restore a
+/// retained search only after those callbacks have fully released APP.
+pub(super) fn drain(hwnd: Handle) {
+    let frame = APP.with(|slot| {
+        let Ok(mut owner) = slot.try_borrow_mut() else {
+            return None;
+        };
+        let app = owner.as_mut()?;
+        navigation::poll(hwnd, app).then(|| accessibility::capture_after_mutation(hwnd, app))
+    });
+    if let Some(frame) = frame {
+        accessibility::publish(hwnd, frame);
     }
 }
 
@@ -129,28 +149,45 @@ pub(super) fn modal_stop(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: i
 }
 
 fn close(hwnd: Handle, app: &mut App) {
-    app.preferences = None;
-    app.focus = None;
-    app.hover = None;
+    navigation::close(app);
     sync_layer(hwnd, app);
     invalidate(hwnd);
 }
 pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
+    if let C::OpenDestination(destination) = c {
+        navigation::open(hwnd, app, destination);
+        return;
+    }
+    if c == C::CloseSearch {
+        close(hwnd, app);
+        return;
+    }
+    if c == C::ClearSearch {
+        if let Some(editor) = app.preferences.as_mut() {
+            editor.clear_search();
+        }
+        invalidate(hwnd);
+        return;
+    }
     if c == C::OpenRehearsal {
         // Preserve Find, its exact query/cursor and the entire draft while
         // the existing MIDI page owns input. Failed admission keeps it here.
         rehearsal::open_from_search(hwnd, app);
         return;
     }
+    let audition_busy = source::busy(app);
     let Some(p) = app.preferences.as_mut() else {
         return;
     };
     if p.focus == C::Find && c == C::Cancel {
-        p.select(p.group);
+        p.leave_search();
         invalidate(hwnd);
         return;
     }
-    if !matches!(c, C::Swap | C::Keep) {
+    let setting_from_search = p.focus == C::Find
+        && p.selected_setting()
+            .is_some_and(|setting| setting.control == c);
+    if !matches!(c, C::Swap | C::Keep) && !setting_from_search {
         p.focus = c;
         p.cancel_capture();
     }
@@ -234,12 +271,7 @@ pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
         C::OpenDiagnostics => {
             if p.draft != app.keys {
                 p.notice = "Сначала сохраните или отмените изменения клавиш".into();
-            } else if app.player.read().0.busy()
-                || app
-                    .audition
-                    .as_ref()
-                    .is_some_and(|(_, player)| player.read().0.busy())
-            {
+            } else if app.player.read().0.busy() || audition_busy {
                 p.notice = "Сначала остановите прослушивание".into();
             } else if let Err(error) = diagnostic_export::open(hwnd, app.ci) {
                 p.notice = error;
@@ -270,12 +302,7 @@ pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
         C::OpenPlayback => {
             if p.draft != app.keys {
                 p.notice = "Сначала сохраните или отмените изменения клавиш".into();
-            } else if app.player.read().0.busy()
-                || app
-                    .audition
-                    .as_ref()
-                    .is_some_and(|(_, player)| player.read().0.busy())
-            {
+            } else if app.player.read().0.busy() || audition_busy {
                 p.notice = "Сначала остановите прослушивание".into();
             } else if let Err(error) = playback_settings::open(hwnd, app.ci) {
                 p.notice = error;
@@ -288,7 +315,9 @@ pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
                 p.notice = error;
             }
         }
-        C::OpenRehearsal => unreachable!("handled before shortcut-editor mutations"),
+        C::OpenRehearsal | C::OpenDestination(_) | C::ClearSearch | C::CloseSearch => {
+            unreachable!("handled before shortcut-editor mutations")
+        }
     }
     invalidate(hwnd);
 }
@@ -386,6 +415,8 @@ fn panel_key(
     {
         if p.draft != app.keys {
             p.notice = "Сначала сохраните или отмените изменения клавиш".into();
+        } else if p.focus == C::Find {
+            navigation::open(hwnd, app, sc::Destination::MidiCatalog);
         } else {
             close(hwnd, app);
             catalog::open(hwnd, app);
@@ -394,9 +425,11 @@ fn panel_key(
     }
     if p.focus == C::Find {
         match wp {
-            27 => p.select(p.group),
+            27 => p.leave_search(),
             13 => {
-                if p.rehearsal_match().is_some() {
+                if let Some(destination) = p.selected_destination() {
+                    select(hwnd, app, C::OpenDestination(destination));
+                } else if p.rehearsal_match().is_some() {
                     select(hwnd, app, C::OpenRehearsal);
                 } else if let Some(item) = p.selected_setting() {
                     let target = item.control;
@@ -661,7 +694,10 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
     }
     let k = wp as u16 | if ctrl { sc::CTRL } else { 0 };
     let resolved = app.keys.resolve(view, k);
-    if !shift && !repeat && sc::main_search(&app.keys, view, k) {
+    let learning_search = workspace::learning_visible(app)
+        && resolved.is_none()
+        && sc::main_search(&app.keys, sc::STUDIO, k);
+    if !shift && !repeat && (sc::main_search(&app.keys, view, k) || learning_search) {
         search(hwnd, app);
         return Some(0);
     }
@@ -832,13 +868,13 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                 if app_layout(hwnd, app).quick_count(app) > 0 {
                     slots.push(music::quick::FOCUS);
                 }
-                if navigation::visible(app) {
+                if super::navigation::visible(app) {
                     slots.extend(
-                        navigation::controls(app, &app_layout(hwnd, app))
+                        super::navigation::controls(app, &app_layout(hwnd, app))
                             .iter()
                             .enumerate()
-                            .filter(|(_, (action, _))| navigation::enabled(app, *action))
-                            .map(|(i, _)| navigation::FOCUS_BASE + i),
+                            .filter(|(_, (action, _))| super::navigation::enabled(app, *action))
+                            .map(|(i, _)| super::navigation::FOCUS_BASE + i),
                     );
                 }
                 let focused = app.focus.or_else(|| {

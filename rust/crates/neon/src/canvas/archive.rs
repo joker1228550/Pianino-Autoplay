@@ -25,6 +25,9 @@ impl Layout {
             ));
             buttons.push(Control(sc::STOP, self.w - 185, self.h - 50, 149, "Стоп"));
         }
+        if app.audition.is_none() && app.audition_busy() {
+            buttons.push(Control(sc::STOP, self.w - 185, self.h - 50, 149, "Стоп"));
+        }
         for (i, which) in SOURCES.into_iter().enumerate() {
             if legacy_stream::count(app.book.root(), which) == 0 {
                 continue;

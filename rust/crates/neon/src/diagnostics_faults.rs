@@ -30,6 +30,8 @@ pub(crate) enum Operation {
     CatalogPreparation = 14,
     CatalogWrite = 15,
     CatalogAudition = 16,
+    SourcePreparation = 17,
+    SourceAudition = 18,
 }
 
 impl Operation {
@@ -51,6 +53,8 @@ impl Operation {
             14 => Self::CatalogPreparation,
             15 => Self::CatalogWrite,
             16 => Self::CatalogAudition,
+            17 => Self::SourcePreparation,
+            18 => Self::SourceAudition,
             _ => return None,
         })
     }
@@ -73,6 +77,8 @@ impl Operation {
             Self::CatalogPreparation => "catalog-preparation",
             Self::CatalogWrite => "catalog-save",
             Self::CatalogAudition => "catalog-audition",
+            Self::SourcePreparation => "source-audition-preparation",
+            Self::SourceAudition => "source-audition-output",
         }
     }
 
@@ -94,6 +100,8 @@ impl Operation {
             Self::CatalogPreparation => "Подготовка выбранной композиции каталога",
             Self::CatalogWrite => "Сохранение композиции из каталога",
             Self::CatalogAudition => "Прослушивание каталога",
+            Self::SourcePreparation => "Подготовка прослушивания источника",
+            Self::SourceAudition => "Прослушивание источника",
         }
     }
 }
@@ -213,13 +221,13 @@ impl Fault {
             Operation::CatalogSearch => {
                 matches!(self.reason, Reason::ReadOrDecode | Reason::WorkerPanic)
             }
-            Operation::CatalogPreparation => {
+            Operation::CatalogPreparation | Operation::SourcePreparation => {
                 matches!(self.reason, Reason::Preparation | Reason::WorkerPanic)
             }
             Operation::CatalogWrite => {
                 matches!(self.reason, Reason::Publication | Reason::WorkerPanic)
             }
-            Operation::CatalogAudition => {
+            Operation::CatalogAudition | Operation::SourceAudition => {
                 matches!(self.reason, Reason::OutputStream | Reason::WorkerPanic)
             }
             _ => matches!(
@@ -267,6 +275,9 @@ impl Fault {
             }
             (Operation::CatalogAudition, Reason::OutputStream) => {
                 "Не удалось воспроизвести или завершить прослушивание композиции каталога."
+            }
+            (Operation::SourceAudition, Reason::OutputStream) => {
+                "Не удалось воспроизвести или завершить прослушивание источника."
             }
             _ => self.reason.explanation(),
         };
@@ -872,6 +883,10 @@ mod tests {
             (Operation::CatalogWrite, Reason::WorkerPanic),
             (Operation::CatalogAudition, Reason::OutputStream),
             (Operation::CatalogAudition, Reason::WorkerPanic),
+            (Operation::SourcePreparation, Reason::Preparation),
+            (Operation::SourcePreparation, Reason::WorkerPanic),
+            (Operation::SourceAudition, Reason::OutputStream),
+            (Operation::SourceAudition, Reason::WorkerPanic),
         ] {
             let root = Fixture::new();
             let fault = Fault { operation, reason };
@@ -920,6 +935,14 @@ mod tests {
             ),
             (
                 Operation::CatalogAudition,
+                &[Reason::OutputStream, Reason::WorkerPanic][..],
+            ),
+            (
+                Operation::SourcePreparation,
+                &[Reason::Preparation, Reason::WorkerPanic][..],
+            ),
+            (
+                Operation::SourceAudition,
                 &[Reason::OutputStream, Reason::WorkerPanic][..],
             ),
         ] {

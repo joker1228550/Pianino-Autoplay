@@ -6,7 +6,9 @@ use pianino_midi::{Project, project_file};
 use pianino_preview::RATE;
 use std::sync::Arc;
 mod audition;
+mod lifecycle;
 use audition::range as batch_range;
+pub(crate) use lifecycle::State as AuditionState;
 
 #[cfg(test)]
 mod preparation_tests;
@@ -462,158 +464,168 @@ fn idle_source(app: &App) -> bool {
 pub(super) fn available(app: &App) -> bool {
     idle_source(app) && app.practice.as_ref().is_none_or(|t| t.desk.is_none())
 }
+/// Other output owners cannot reuse source editing's permissive Stop route.
+pub(super) fn external_available(app: &App) -> bool {
+    available(app) && !busy(app)
+}
+pub(super) fn blocks_transport(app: &App, key: usize, phase: Phase) -> bool {
+    busy(app) && (key == 0 || key == 1 && matches!(phase, Phase::Paused | Phase::CountPaused))
+}
 
 /// Assessment may retain the current R2 selection view and request a
 /// handoff from calibration. The caller must wait for that output's join
 /// before opening the assessment; every other source constraint remains.
 pub(super) fn eligible_for_assessment(app: &App) -> bool {
-    idle_context(app)
+    !busy(app)
+        && idle_context(app)
         && (app.practice.as_ref().is_none_or(|t| t.desk.is_none())
             || workspace::assessment_inline_selection(app))
 }
-pub(super) fn stop(app: &mut App) {
-    if let Some((_, mut player)) = app.audition.take() {
-        player.action(2)
+pub(super) fn busy(app: &App) -> bool {
+    app.audition.is_some() || app.source_audition.waiting()
+}
+pub(super) fn metric(app: &App, key: usize) -> isize {
+    match key {
+        750 => isize::from(busy(app)),
+        751 => isize::from(app.source_audition.waiting()),
+        752 => app.source_audition.starts() as isize,
+        753 => app.source_audition.owner.generation() as isize,
+        _ => -1,
     }
 }
-/// Private source audition uses the full arrangement outside training. It
-/// never inherits an external MIDI target or opens an endpoint during setup.
-pub(super) fn audition(
-    app: &App,
-    song: &pianino_midi::Song,
-    from: u64,
-) -> Result<(Player, u64), String> {
-    let (song, duration) =
-        audition::prepare(song, &app.bank, app.sound.applied, app.practice.is_some())?;
-    let start = song
-        .tempo_map
-        .tick_to_frame(from, RATE)
-        .ok_or("Слишком длинный фрагмент")?;
-    if start >= duration {
-        return Err("Выберите более раннюю позицию".into());
-    }
-    let mut player = Player::new(song.into_owned(), app.bank.clone(), app.ci, duration, None)?;
-    player.set_sound(app.sound.applied, 1., start, duration);
-    player.set_volume(app.player.volume());
-    Ok((player, duration))
+pub(super) fn stop(app: &mut App) {
+    lifecycle::stop(app);
+}
+pub(super) fn abandon_context(app: &mut App) {
+    lifecycle::abandon_context(app);
+}
+pub(super) fn watch(hwnd: Handle, app: &mut App) -> bool {
+    lifecycle::watch(hwnd, app, true)
+}
+pub(super) fn poll_completed(hwnd: Handle, app: &mut App) -> bool {
+    lifecycle::watch(hwnd, app, false)
+}
+pub(super) fn drain_on_shutdown(app: &mut App) {
+    lifecycle::drain(app);
+}
+
+pub(super) fn audition_project(app: &mut App, project: Project, which: u8) -> Result<(), String> {
+    let bank = app.bank.clone();
+    let tone = app.sound.applied;
+    let keyboard_only = app.practice.is_some();
+    lifecycle::request(
+        app,
+        which,
+        Box::new(move || {
+            audition::Prepared::project(&project, false, &bank, tone, keyboard_only, |_| Ok(None))
+        }),
+    )
 }
 
 fn listen(app: &mut App, k: usize) -> Result<(), String> {
     let b = &app.book;
-    if let Some(r) = &b.rack {
-        let p = if k == t::A {
-            r.base.clone()
-        } else {
-            r.draft()?
-        };
-        let (mut player, duration) = audition(app, p.song(), 0)?;
-        let end = r.until.unwrap_or(duration).min(duration);
-        if r.anchor >= end {
-            return Err("Выберите более раннее начало фрагмента".into());
-        }
-        player.audition(r.anchor..end)?;
-        playback::configure(app.ci, &mut player)?;
-        player.action(0);
-        app.audition = Some((if k == t::A { 1 } else { 2 }, player));
-        return Ok(());
-    }
-    if k == sel::HEAR {
-        let s = b.selection.as_ref().ok_or("Выделите ноты")?;
-        if s.rows.is_empty() {
+    let bank = app.bank.clone();
+    let tone = app.sound.applied;
+    let keyboard_only = app.practice.is_some();
+    let which = if k == 0x41 { 1 } else { 2 };
+    let task: audition::owner::Task = if let Some(r) = &b.rack {
+        let mut project = r.base.clone();
+        let plan = (k != t::A).then(|| r.plan.clone());
+        let (anchor, until) = (r.anchor, r.until);
+        Box::new(move || {
+            if let Some(plan) = plan {
+                project.set_mix(plan)?;
+            }
+            audition::Prepared::project(&project, false, &bank, tone, keyboard_only, |duration| {
+                let end = until.unwrap_or(duration).min(duration);
+                if anchor >= end {
+                    return Err("Выберите более раннее начало фрагмента".into());
+                }
+                Ok(Some(anchor..end))
+            })
+        })
+    } else if k == sel::HEAR {
+        let selection = b.selection.as_ref().ok_or("Выделите ноты")?;
+        if selection.rows.is_empty() {
             return Err("Для прослушивания отметьте хотя бы одну ноту".into());
         }
-        let ids = s
+        let ids = selection
             .rows
             .iter()
             .map(|&i| b.project.ids()[i])
             .collect::<Vec<_>>();
-        let (mut player, duration) = audition(app, b.project.song(), 0)?;
-        // Listen to the passage in context. Unchecked notes between the
-        // first and last sounding attacks are not edited or silenced.
-        player.audition(batch_range(
-            &b.project,
-            &b.project,
-            &ids,
-            duration,
-            app.practice.is_some(),
-        )?)?;
-        playback::configure(app.ci, &mut player)?;
-        player.action(0);
-        app.audition = Some((5, player));
-        return Ok(());
-    }
-    let batch = b.batch.is_some();
-    let p = if batch || (k == 0x42 && b.draft.is_some()) {
-        b.candidate(13)?
+        let project = b.project.clone();
+        return lifecycle::request(
+            app,
+            5,
+            Box::new(move || {
+                audition::Prepared::project(
+                    &project,
+                    false,
+                    &bank,
+                    tone,
+                    keyboard_only,
+                    |duration| {
+                        batch_range(&project, &project, &ids, duration, keyboard_only)
+                            .map(Some)
+                            .map_err(str::to_owned)
+                    },
+                )
+            }),
+        );
+    } else if let Some(operation) = b.batch.clone() {
+        let before = b.project.clone();
+        let ids = b.selected_ids().to_vec();
+        Box::new(move || {
+            let after = operation.apply(&before, &ids)?;
+            let chosen = if k == 0x41 { &before } else { &after };
+            audition::Prepared::project(chosen, false, &bank, tone, keyboard_only, |duration| {
+                batch_range(&before, &after, &ids, duration, keyboard_only)
+                    .map(Some)
+                    .map_err(str::to_owned)
+            })
+        })
     } else {
-        b.project.clone()
-    };
-    let song = match k {
-        0x41 if batch => b.project.song(),
-        0x41 => p.original(),
-        _ => p.song(),
-    };
-    let (mut player, duration) = audition(app, song, 0)?;
-    let range = if batch {
-        batch_range(
-            &b.project,
-            &p,
-            b.selected_ids(),
-            duration,
-            app.practice.is_some(),
-        )?
-    } else {
+        let mut project = b.project.clone();
+        let changes = if k == 0x42 && b.draft.is_some() {
+            Some(b.draft_changes()?)
+        } else {
+            None
+        };
         let original = b.original().start_tick;
         let edited = b.edit().position(original)?;
-        let end = song
-            .tempo_map
-            .tick_to_frame(original.max(edited), RATE)
-            .ok_or("Слишком длинный фрагмент")?
-            .saturating_add(3 * u64::from(RATE))
-            .min(duration);
-        b.audition_start()?..end
+        let start = b.audition_start()?;
+        Box::new(move || {
+            if let Some(changes) = changes {
+                project.set(&changes)?;
+            }
+            let source = if k == 0x41 {
+                project.original()
+            } else {
+                project.song()
+            };
+            let end = source
+                .tempo_map
+                .tick_to_frame(original.max(edited), RATE)
+                .ok_or("Слишком длинный фрагмент")?
+                .saturating_add(3 * u64::from(RATE));
+            audition::Prepared::project(
+                &project,
+                k == 0x41,
+                &bank,
+                tone,
+                keyboard_only,
+                |duration| {
+                    let end = end.min(duration);
+                    if start >= end {
+                        return Err("Выберите более раннюю позицию".into());
+                    }
+                    Ok(Some(start..end))
+                },
+            )
+        })
     };
-    // This is a fixed passage audition, not an assigned training session.
-    player.audition(range)?;
-    player.set_volume(app.player.volume());
-    playback::configure(app.ci, &mut player)?;
-    player.action(0);
-    app.audition = Some((if k == 0x41 { 1 } else { 2 }, player));
-    Ok(())
-}
-pub(super) fn watch(hwnd: Handle, app: &mut App) -> bool {
-    let Some((_, player)) = &app.audition else {
-        return false;
-    };
-    let phase = player.read().0;
-    if app.book.stream_phase != phase as usize {
-        app.book.stream_phase = phase as usize;
-        invalidate(hwnd);
-    }
-    if phase.busy() {
-        return true;
-    }
-    if let Some(t) = &mut app.book.text {
-        t.playing = false;
-        t.status = if phase == Phase::Error {
-            "Вывод звука прерван"
-        } else {
-            "Прослушивание завершено"
-        }
-        .into();
-    }
-    if phase == Phase::Error {
-        app.book.export_note = Some(
-            player
-                .error()
-                .unwrap_or("Прослушивание прервано. Проверьте устройство Windows.")
-                .to_string(),
-        );
-        app.book.error = true;
-    }
-    stop(app);
-    invalidate(hwnd);
-    false
+    lifecycle::request(app, which, task)
 }
 
 fn stream(app: &mut App, k: usize) -> Result<(), String> {
@@ -650,14 +662,20 @@ fn stream(app: &mut App, k: usize) -> Result<(), String> {
         ));
         return Ok(());
     }
-    let bytes = legacy_stream::encode(app.book.root(), which)?;
-    let project =
-        Project::new(&bytes).map_err(|_| "Не удалось прочитать MIDI для прослушивания")?;
-    let (mut player, _) = audition(app, project.song(), 0)?;
-    playback::configure(app.ci, &mut player)?;
-    stop(app);
-    player.action(0);
-    app.audition = Some((if which == Stream::MidiEvents { 3 } else { 4 }, player));
+    let project = app.book.root().clone();
+    let bank = app.bank.clone();
+    let tone = app.sound.applied;
+    let keyboard_only = app.practice.is_some();
+    lifecycle::request(
+        app,
+        if which == Stream::MidiEvents { 3 } else { 4 },
+        Box::new(move || {
+            let bytes = legacy_stream::encode(&project, which)?;
+            let project =
+                Project::new(&bytes).map_err(|_| "Не удалось прочитать MIDI для прослушивания")?;
+            audition::Prepared::project(&project, false, &bank, tone, keyboard_only, |_| Ok(None))
+        }),
+    )?;
     Ok(())
 }
 
@@ -845,6 +863,7 @@ pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
         return;
     }
     if k == crate::notes::roll_edit::OPEN {
+        abandon_context(app);
         piano_edit::open(hwnd, app);
         return;
     }
@@ -855,6 +874,14 @@ pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
     } else {
         k
     };
+    if !matches!(
+        k,
+        sc::PAUSE | sc::STOP | 0x41 | 0x42 | sel::HEAR | 9 | sel::FOCUS
+    ) {
+        // Editing or navigating a draft revokes its pending audio authority
+        // even before a changed projection or revision is published.
+        abandon_context(app);
+    }
     if !app.book.streams {
         if k == sc::PAUSE {
             if let Some((_, player)) = &mut app.audition {

@@ -564,7 +564,7 @@ fn begin(hwnd: Handle, app: &mut App) {
         app.hud_error = Some(CLOSING.into());
         return;
     }
-    if !source::available(app) || app.book.open || app.pressed.is_some() {
+    if !source::external_available(app) || app.book.open || app.pressed.is_some() {
         return;
     }
     let prev = std::mem::take(&mut app.calibration);
@@ -909,7 +909,7 @@ pub(super) fn moved(hwnd: Handle, app: &mut App) {
 mod calibration_route_tests;
 
 #[cfg(test)]
-mod lifetime_tests;
+pub(in crate::win) mod lifetime_tests;
 
 #[cfg(test)]
 mod tests {

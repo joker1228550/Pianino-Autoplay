@@ -31,7 +31,19 @@ impl Layout {
         }
         if p.focus == C::Find {
             v.retain(|a| matches!(a.0, C::Group(_) | C::Bind(_)));
-            if let Some(row) = p.rehearsal_match() {
+            if let Some(destination) = p.selected_destination() {
+                v.retain(|a| matches!(a.0, C::Group(_)));
+                v.push(Area(
+                    C::OpenDestination(destination),
+                    275,
+                    174,
+                    (w - 319).min(440),
+                    40,
+                ));
+                if let Some(row) = p.selected_binding() {
+                    v.push(Area(C::Bind(row), w - 337, 326, 172, 40));
+                }
+            } else if let Some(row) = p.rehearsal_match() {
                 // A discovered command has one explicit navigation action.
                 // Keep assigning its shortcut separate from opening its page.
                 v.retain(|a| matches!(a.0, C::Group(_)));
@@ -44,7 +56,9 @@ impl Layout {
                 v.retain(|a| matches!(a.0, C::Group(_)));
             }
             v.push(Area(C::Find, w - 400, 73, 354, 34));
-            v.push(Area(C::Cancel, w - 222, h - 63, 190, 40));
+            v.push(Area(C::ClearSearch, 275, h - 63, 174, 40));
+            v.push(Area(C::Cancel, 459, h - 63, 153, 40));
+            v.push(Area(C::CloseSearch, w - 222, h - 63, 190, 40));
             return v;
         }
         if p.group == sc::DATA_GROUP {
@@ -239,6 +253,28 @@ impl Canvas<'_> {
         } else if searching && p.match_count() == 0 {
             self.label((275, 150, w - 320), "Ничего не найдено", 16, 600, MUTED, 0);
         }
+        if searching && let Some(destination) = p.selected_destination() {
+            let info = destination.info();
+            self.label((275, 140, w - 319), info.title, 16, 700, CYAN, 0);
+            self.label((275, 239, w - 319), info.path, 13, 400, MUTED, 0);
+            self.label(
+                (275, 266, w - 319),
+                crate::win::shortcuts::navigation::requirement(app, destination)
+                    .unwrap_or(info.description),
+                13,
+                400,
+                MUTED,
+                0,
+            );
+            self.label(
+                (275, 294, w - 319),
+                &crate::win::shortcuts::navigation::context(app),
+                13,
+                400,
+                MUTED,
+                0,
+            );
+        }
         if searching && let Some(item) = p.selected_setting() {
             self.label((275, 140, w - 319), "Настройка", 16, 700, CYAN, 0);
             self.label((275, 245, w - 319), item.description, 13, 400, MUTED, 0);
@@ -294,7 +330,7 @@ impl Canvas<'_> {
                     let key = sc::name(p.draft.0[i]);
                     self.label(
                         (275, y + bh / 2, w - 622),
-                        if p.rehearsal_match() == Some(i) {
+                        if p.rehearsal_match() == Some(i) || p.selected_destination().is_some() {
                             "Назначение клавиши"
                         } else {
                             ACTIONS[i].name
@@ -336,7 +372,7 @@ impl Canvas<'_> {
                     };
                     "Убрать".into()
                 }
-                C::Cancel if searching => "Закрыть поиск".into(),
+                C::Cancel if searching => "К назначениям".into(),
                 C::Undo => {
                     if !p.can_undo() {
                         ink = MUTED;
@@ -350,7 +386,7 @@ impl Canvas<'_> {
                     let tail: String = p.query.chars().skip(skip).collect();
                     format!("{tail}│     {pos}/{count}")
                 }
-                C::Find => "Команды и настройки · Ctrl+K".into(),
+                C::Find => sc::search_hint(&app.keys).into(),
                 C::OpenData => {
                     ink = CYAN;
                     fill = 0x15303d;
@@ -397,6 +433,17 @@ impl Canvas<'_> {
                     fill = 0x15303d;
                     "Проверка звучания…".into()
                 }
+                C::OpenDestination(destination) => {
+                    if crate::win::shortcuts::navigation::requirement(app, destination).is_none() {
+                        ink = CYAN;
+                        fill = 0x15303d;
+                    } else {
+                        ink = MUTED;
+                    }
+                    format!("Открыть: {}", destination.info().title)
+                }
+                C::ClearSearch => "Очистить запрос".into(),
+                C::CloseSearch => "Закрыть поиск".into(),
                 C::OpenRehearsal => {
                     if crate::win::rehearsal::search_requirement(app).is_none() {
                         ink = CYAN;
@@ -429,6 +476,7 @@ impl Canvas<'_> {
                 && i > 0
                 && ACTIONS[i - 1].group == p.group
                 && p.rehearsal_match().is_none()
+                && p.selected_destination().is_none()
             {
                 self.bar(275, y - 4, w - 626, 1, 0x191c32);
             }
@@ -567,6 +615,71 @@ mod tests {
     use super::*;
 
     #[test]
+    fn screen_search_primary_secondary_and_return_controls_do_not_overlap() {
+        for (w, h, dpi) in [
+            (850, 500, 96),
+            (880, 520, 120),
+            (1366, 768, 144),
+            (1920, 1080, 192),
+        ] {
+            let mut layout = Layout::new(w, h, dpi);
+            layout.workspace = true;
+            layout.offset = if layout.w >= 1160 && layout.h >= 680 {
+                184
+            } else {
+                0
+            };
+            layout.w -= layout.offset;
+            let mut editor = Editor::new(sc::Bindings::extended());
+            editor.find();
+            for destination in sc::DESTINATIONS {
+                assert!(editor.replace_query(destination.title));
+                for _ in 0..editor.match_count() {
+                    if editor.selected_destination() == Some(destination.destination) {
+                        break;
+                    }
+                    editor.cycle(false);
+                }
+                assert_eq!(editor.selected_destination(), Some(destination.destination));
+                let areas = layout.shortcut_controls(&editor);
+                assert_eq!(
+                    areas
+                        .iter()
+                        .filter(|area| matches!(area.0, C::OpenDestination(_)))
+                        .count(),
+                    1
+                );
+                for control in [C::ClearSearch, C::CloseSearch, C::Cancel] {
+                    assert_eq!(areas.iter().filter(|area| area.0 == control).count(), 1);
+                }
+                for (i, &Area(control, x, y, width, height)) in areas.iter().enumerate() {
+                    assert!(x >= 0 && y >= 64 && width > 0 && height >= 24);
+                    assert!(x + width <= layout.w && y + height <= layout.h);
+                    assert_eq!(
+                        layout.shortcut_hit(
+                            &editor,
+                            layout.xpx(x + width / 2),
+                            layout.px(y + height / 2)
+                        ),
+                        Some(control)
+                    );
+                    for &Area(_, left, top, other_width, other_height) in &areas[i + 1..] {
+                        assert!(
+                            x + width <= left
+                                || left + other_width <= x
+                                || y + height <= top
+                                || top + other_height <= y
+                        );
+                    }
+                    for (top, bottom) in [(128, 152), (229, 249), (256, 276), (284, 304)] {
+                        assert!(x + width <= 275 || y + height <= top || y >= bottom);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn rehearsal_search_keeps_open_binding_and_explanation_disjoint_at_every_size() {
         for (w, h, dpi) in [
             (850, 500, 96),
@@ -700,7 +813,12 @@ mod tests {
                 let areas = layout.shortcut_controls(&panel);
                 assert_eq!(areas.iter().filter(|a| a.0 == target).count(), 1);
                 for (i, &Area(c, x, y, width, height)) in areas.iter().enumerate() {
-                    assert!(matches!(c, C::Group(_) | C::Find | C::Cancel) || c == target);
+                    assert!(
+                        matches!(
+                            c,
+                            C::Group(_) | C::Find | C::Cancel | C::ClearSearch | C::CloseSearch
+                        ) || c == target
+                    );
                     assert!(x >= 0 && y >= 0 && x + width <= layout.w && y + height <= layout.h);
                     assert_eq!(
                         layout.shortcut_hit(
@@ -722,12 +840,10 @@ mod tests {
                 }
                 panel.input('ж');
                 assert_eq!(panel.match_count(), 0);
-                assert!(
-                    layout
-                        .shortcut_controls(&panel)
-                        .iter()
-                        .all(|a| matches!(a.0, C::Group(_) | C::Find | C::Cancel))
-                );
+                assert!(layout.shortcut_controls(&panel).iter().all(|a| matches!(
+                    a.0,
+                    C::Group(_) | C::Find | C::Cancel | C::ClearSearch | C::CloseSearch
+                )));
             }
         }
     }

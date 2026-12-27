@@ -4,6 +4,38 @@ use pianino_midi::{NoteId, Project, Song};
 use pianino_preview::{Preview, RATE, Tone, bank::Bank};
 use std::{borrow::Cow, ops::Range};
 
+#[path = "audition/owner.rs"]
+pub(crate) mod owner;
+
+pub(crate) struct Prepared {
+    pub song: Song,
+    pub duration: u64,
+    pub range: Option<Range<u64>>,
+}
+
+impl Prepared {
+    pub(crate) fn project(
+        project: &Project,
+        original: bool,
+        bank: &Bank,
+        tone: Tone,
+        keyboard_only: bool,
+        passage: impl FnOnce(u64) -> Result<Option<Range<u64>>, String>,
+    ) -> Result<Self, String> {
+        let source = if original {
+            project.original()
+        } else {
+            project.song()
+        };
+        let (song, duration) = prepare(source, bank, tone, keyboard_only)?;
+        Ok(Self {
+            song: song.into_owned(),
+            duration,
+            range: passage(duration)?,
+        })
+    }
+}
+
 pub(super) fn prepare<'a>(
     song: &'a Song,
     bank: &Bank,

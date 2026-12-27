@@ -44,7 +44,7 @@ impl<'a> Source<'a> {
 /// before native Start. A cached Review is published only by explicit Apply;
 /// physical input and the shared output owner are acquired separately.
 pub(crate) fn source(app: &App) -> Result<Source<'_>, &'static str> {
-    if !assist_settings::source_available(app) || app.audition.is_some() {
+    if !assist_settings::source_available(app) || app.audition_busy() {
         return Err(
             "Остановите исполнение и сохраните источник перед подготовкой игрового Assist.",
         );

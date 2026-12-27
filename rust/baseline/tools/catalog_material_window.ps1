@@ -161,7 +161,9 @@ function Test-CatalogMaterialIsolated {
         Set-PianinoClientSize 880 520
         $window.SimulateFocus($true)
         # Create actual existing collections through the same UI as a user.
-        $window.ClickSync(512,175)
+        # R2 compact Studio: the visible Compositions button is in the
+        # score toolbar (y=186..218 at this explicitly owned 880x520 size).
+        $window.ClickSync(512,202)
         Wait-MaterialStudio 'Material opens private My Music' 190 1
         $window.ClickSync(435,94)
         Wait-MaterialStudio 'Material opens collection picker' 240 1

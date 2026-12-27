@@ -18,10 +18,7 @@ pub(super) struct Observer {
 
 pub(super) fn performing(app: &App) -> bool {
     app.player.read().0.busy()
-        || app
-            .audition
-            .as_ref()
-            .is_some_and(|(_, p)| p.read().0.busy())
+        || source::busy(app)
         || app.music.as_ref().is_some_and(|p| p.deck.phase.busy())
         || app.game.phase.busy()
         || app.sound.phase.busy()
@@ -208,9 +205,8 @@ pub(super) fn stop(hwnd: Handle, app: &mut App) {
     if app.music.is_some() {
         playlist::stop_from_notifications(hwnd, app);
     }
-    if let Some((_, audition)) = &mut app.audition {
-        audition.action(2);
-    }
+    source::stop(app);
+    refresh(hwnd, app);
     if app.player.read().0.busy() {
         super::action(hwnd, app, 2);
     }

@@ -316,7 +316,7 @@ fn build(app: &mut App) -> Result<(), &'static str> {
     Ok(())
 }
 pub(crate) fn entry_available(app: &App) -> bool {
-    source::available(app)
+    source::external_available(app)
         && app.practice.is_none()
         && app.manual.is_none()
         && !app.state.busy()
@@ -341,13 +341,13 @@ pub(crate) fn setup_available(app: &App) -> bool {
             && !app.placement.editing()
             && app.pending.is_none()
             && app.pressed.is_none()
-            && app.audition.is_none()
+            && !app.audition_busy()
             && !app.calibration.active()
             && !app.game.open
 }
 
 pub(crate) fn assist_available(app: &App) -> bool {
-    source::available(app)
+    source::external_available(app)
         && !app.book.is_home()
         && !app.book.open
         && !app.book.dirty()
@@ -497,7 +497,7 @@ pub(in crate::win) fn open_direct(hwnd: Handle, app: &mut App) -> Result<(), &'s
 }
 
 pub(super) fn open(hwnd: Handle, app: &mut App) {
-    if !source::available(app)
+    if !source::external_available(app)
         || app.practice.is_some()
         || app.book.open
         || app.pressed.is_some()

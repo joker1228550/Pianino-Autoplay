@@ -1,0 +1,520 @@
+{
+  "schema": "pianino.c15.retained-ci-audit.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "source_commit": "77235558c3d8df33aa13608c951003724e255857",
+  "source_tree": "c13eaad972d7f436eed3f92ea481e277a77d1073",
+  "exact_c15_checkout_unmodified": true,
+  "main_run": {
+    "id": 52056628101,
+    "attempt": 1,
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52056628101",
+    "status": "completed",
+    "conclusion": "failure",
+    "completed_at_utc": "2026-12-27T04:43:50Z",
+    "total_jobs": 32,
+    "success_jobs": 28,
+    "failure_jobs": 4
+  },
+  "focused_models": {
+    "id": 52056628125,
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52056628125",
+    "conclusion": "success",
+    "success_jobs": 2
+  },
+  "job_results": [
+    {
+      "id": 160959840088,
+      "name": "workspace-tests (windows-2022)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160959840308,
+      "name": "lint (ubuntu-24.04)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160959840319,
+      "name": "workspace-tests (ubuntu-24.04)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160959840330,
+      "name": "native-build",
+      "conclusion": "success"
+    },
+    {
+      "id": 160959840402,
+      "name": "lint (windows-2022)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160959841173,
+      "name": "native-lifetimes",
+      "conclusion": "failure"
+    },
+    {
+      "id": 160960762731,
+      "name": "native-local",
+      "conclusion": "failure"
+    },
+    {
+      "id": 160960762822,
+      "name": "native-portable",
+      "conclusion": "success"
+    },
+    {
+      "id": 160961939485,
+      "name": "lifetime-readback",
+      "conclusion": "failure"
+    },
+    {
+      "id": 160962791295,
+      "name": "catalog-readback",
+      "conclusion": "failure"
+    },
+    {
+      "id": 160962791423,
+      "name": "local-readback (personal-assist, r2_personal_assist_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791437,
+      "name": "local-readback (legacy-accessibility, legacy_accessibility_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791439,
+      "name": "local-readback (library-context, library_context_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791445,
+      "name": "local-readback (cover-details, cover_details_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791448,
+      "name": "local-readback (vocal-library, vocal_library_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791451,
+      "name": "local-readback (versions-resume, versions_resume_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791457,
+      "name": "local-readback (duplicate-groups, duplicate_groups_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791476,
+      "name": "local-readback (hud-preferences, hud_preferences_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791477,
+      "name": "local-readback (motion, motion_accessibility_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791478,
+      "name": "local-readback (learning-hands, learning_hands_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791481,
+      "name": "local-readback (search-rehearsal, search_rehearsal_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791482,
+      "name": "local-readback (settings, r2_settings_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791490,
+      "name": "local-readback (metadata-details, metadata_details_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791494,
+      "name": "local-readback (learning-review, learning_review_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791515,
+      "name": "local-readback (vocal-draft-exit, vocal_draft_exit_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791518,
+      "name": "local-readback (score-parts, score_parts_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791525,
+      "name": "local-readback (transfer-operation, transfer_operation_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791539,
+      "name": "local-readback (notifications, notifications_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791553,
+      "name": "local-readback (score-fragment, score_fragment_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791567,
+      "name": "local-readback (playlist, playlist_accessibility_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160962791583,
+      "name": "local-readback (import, r2_import_receipt.py)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160964591227,
+      "name": "portable-readback",
+      "conclusion": "success"
+    }
+  ],
+  "failures": [
+    {
+      "jobs": [
+        "native-lifetimes",
+        "lifetime-readback"
+      ],
+      "cause": "One calibration test constructs an invalid one-part lesson before installing the held worker. Training::new rejects it; dependent strict readback correctly refuses the incomplete test suite.",
+      "failed_case": {
+        "name": "win::calibrate::lifetime_tests::hidden_calibration_blocks_app_starts_and_resume_but_keeps_pause_and_stop",
+        "ignored_selected": true,
+        "file": "case-56.log",
+        "seconds": 0.016,
+        "exit_code": 101,
+        "pid": 6572,
+        "bytes": 841,
+        "sha256": "4bf01fe5b9e67fbe6760b1a7b963655381f4edfe13013940eede54c8953b2aee",
+        "passed": false,
+        "error": "native test process failed: win::calibrate::lifetime_tests::hidden_calibration_blocks_app_starts_and_resume_but_keeps_pause_and_stop"
+      },
+      "location": "rust/crates/neon/src/win/calibrate/lifetime_tests.rs:522",
+      "error": "Нет двух доступных партий. Откройте обычный предпросмотр или выберите другую сложность.",
+      "native_cases": 86,
+      "native_cases_passed": 85,
+      "stack_overflow_observed": false,
+      "evidence": [
+        "lifetimes/c8/case-56.log",
+        "lifetimes/c8/readback.json",
+        "native-lifetimes.log"
+      ]
+    },
+    {
+      "jobs": [
+        "native-local",
+        "catalog-readback"
+      ],
+      "cause": "Both catalog controllers first click the obsolete Library coordinate (512,175). Metric 190 remains 0 instead of 1 before any catalog operation; strict binding/readback correctly refuses generic failure receipts.",
+      "material_error": "Catalog material Material opens private My Music. Studio metric 190 expected 1, observed 0.",
+      "download_error": "Catalog download Queue opens private My Music. Studio metric 190 expected 1, observed 0.",
+      "download_completed_checks": 0,
+      "material_or_download_acceptance": false,
+      "prefetch_independently_passed": true,
+      "evidence": [
+        "local/catalog-material/window-check.json",
+        "local/catalog-download/window-check.json",
+        "local/catalog-download/catalog-download-failure.json",
+        "native-local.log",
+        "prefetch-detached-audit.json"
+      ]
+    }
+  ],
+  "portable": {
+    "path": "portable/Pianino_Studio_3.18.7_R2_Portable.zip",
+    "bytes": 31022151,
+    "sha256": "3fb2d50909c0c85ff881329feb1cf3d5c5fcdd050741a150eb8deca3e8880ddd",
+    "studio_exe_sha256": "89d11907bb1f62333ceb1f0837f936b82ce1185d8a325290f32e1a1cf76e8cea",
+    "source_commit": "77235558c3d8df33aa13608c951003724e255857",
+    "native_job_success": true,
+    "ci_linux_readback_success": true
+  },
+  "ordinary_journal": {
+    "passed": true,
+    "cycles": 12,
+    "elapsed_ms": 60016,
+    "pid": 6232,
+    "hwnd": 197060,
+    "raw_cycle_handles": [
+      266,
+      267,
+      267,
+      267,
+      267,
+      267,
+      267,
+      267,
+      267,
+      267,
+      267,
+      267
+    ],
+    "resources": {
+      "warmup_cycles": 3,
+      "baseline": {
+        "private_bytes": 52736000,
+        "working_set_bytes": 72675328,
+        "handles": 267,
+        "gdi": 78,
+        "user_objects": 15
+      },
+      "final": {
+        "private_bytes": 52674560,
+        "working_set_bytes": 72646656,
+        "handles": 267,
+        "gdi": 78,
+        "user_objects": 15
+      },
+      "private_growth": -0.0011650485436893205,
+      "private_growth_within_10_percent": true,
+      "handle_medians_not_increased": true,
+      "measured_process_cpu_seconds": 0.125
+    },
+    "clean_exits": 1,
+    "cleanup_errors": [],
+    "journal": {
+      "records": 62,
+      "segments": 1,
+      "start_sequence": 4,
+      "stop_sequence": 60,
+      "elapsed_ms": 61635,
+      "first_file": "session-000000000000000018f5024030bd849c-00001858-00.pndiag"
+    },
+    "resource_samples": 14
+  },
+  "independent_handle_diagnostic": {
+    "passed": true,
+    "cycles": 12,
+    "elapsed_ms": 60015,
+    "pid": 736,
+    "hwnd": 393362,
+    "raw_cycle_handles": [
+      273,
+      266,
+      266,
+      267,
+      267,
+      267,
+      266,
+      267,
+      267,
+      267,
+      267,
+      266
+    ],
+    "resources": {
+      "warmup_cycles": 3,
+      "baseline": {
+        "private_bytes": 52613120,
+        "working_set_bytes": 72572928,
+        "handles": 267,
+        "gdi": 78,
+        "user_objects": 15
+      },
+      "final": {
+        "private_bytes": 52547584,
+        "working_set_bytes": 72536064,
+        "handles": 267,
+        "gdi": 78,
+        "user_objects": 15
+      },
+      "private_growth": -0.0012456208641494744,
+      "private_growth_within_10_percent": true,
+      "handle_medians_not_increased": true,
+      "measured_process_cpu_seconds": 0.140625
+    },
+    "clean_exits": 1,
+    "cleanup_errors": [],
+    "journal": {
+      "records": 66,
+      "segments": 1,
+      "start_sequence": 4,
+      "stop_sequence": 64,
+      "elapsed_ms": 61625,
+      "first_file": "session-000000000000000018f50284cc84db70-000002e0-00.pndiag"
+    },
+    "resource_samples": 14,
+    "measurement_complete": true,
+    "measurement_verified": true,
+    "original_failure": null,
+    "observer_pid": 3608,
+    "borrowed_workload_process_handle": true,
+    "available_histograms": 84,
+    "observations": 84,
+    "stable_count_brackets": 59,
+    "unresolved_observations": 25,
+    "stable_brackets_by_phase": {
+      "before-start": 12,
+      "paused": 12,
+      "resumed": 12,
+      "stopped": 12,
+      "playing": 11
+    },
+    "known_type_indices": {
+      "Process": 7,
+      "Thread": 8,
+      "Semaphore": 21,
+      "Event": 18,
+      "Timer": 22,
+      "Mutant": 19,
+      "Section": 44,
+      "IoCompletion": 37,
+      "Job": 6,
+      "File": 39
+    },
+    "first_histogram_by_calibrated_or_unknown_type": {
+      "type_3": 2,
+      "Thread": 10,
+      "type_11": 1,
+      "Event": 55,
+      "Mutant": 8,
+      "Semaphore": 16,
+      "Timer": 4,
+      "type_23": 6,
+      "type_26": 2,
+      "type_27": 1,
+      "type_32": 3,
+      "IoCompletion": 7,
+      "type_38": 15,
+      "File": 15,
+      "Section": 6,
+      "type_46": 12,
+      "type_48": 11,
+      "type_51": 93
+    },
+    "histogram_changes_from_first": [
+      {
+        "cycle": 1,
+        "phase": "hud-open",
+        "delta_from_first_histogram": {
+          "Timer": -1
+        },
+        "stable_count_bracket": false
+      },
+      {
+        "cycle": 1,
+        "phase": "hud-cancelled",
+        "delta_from_first_histogram": {
+          "Timer": -1
+        },
+        "stable_count_bracket": false
+      },
+      {
+        "cycle": 4,
+        "phase": "hud-cancelled",
+        "delta_from_first_histogram": {
+          "Timer": -1
+        },
+        "stable_count_bracket": false
+      },
+      {
+        "cycle": 6,
+        "phase": "hud-open",
+        "delta_from_first_histogram": {
+          "type_5": 1
+        },
+        "stable_count_bracket": false
+      },
+      {
+        "cycle": 9,
+        "phase": "hud-open",
+        "delta_from_first_histogram": {
+          "type_5": 1
+        },
+        "stable_count_bracket": false
+      },
+      {
+        "cycle": 12,
+        "phase": "hud-open",
+        "delta_from_first_histogram": {
+          "type_46": 1
+        },
+        "stable_count_bracket": false
+      }
+    ],
+    "all_stable_histograms_identical": true,
+    "interpretation": "No sustained type growth is resolved in this one independent 60-second run. Six histogram changes have unstable count brackets; HUD transients cannot be assigned to an object identity or used to establish a leak root cause.",
+    "scope": {
+      "diagnostic_only": true,
+      "original_workload_actions_changed": false,
+      "thresholds_changed": false,
+      "target_handles_duplicated": false,
+      "target_handles_closed": false,
+      "raw_handle_values_retained": false,
+      "root_cause_proven": false,
+      "full_T24_accepted": false,
+      "full_T34_accepted": false,
+      "production_acceptance": false
+    },
+    "ordinary_resource_screen_replaced": false
+  },
+  "detached_comparisons": {
+    "portable/journal-smoke/readback-native.json": {
+      "native_equals_local_detached_bytes": true,
+      "native_equals_ci_linux_bytes": true,
+      "local": "journal-smoke-local-readback.json",
+      "ci_linux": "portable-readback/journal-smoke-linux.json"
+    },
+    "portable/journal-handles/handle-readback-native.json": {
+      "native_equals_local_detached_bytes": true,
+      "native_equals_ci_linux_bytes": true,
+      "local": "journal-handles-local-readback.json",
+      "ci_linux": "portable-readback/journal-handles-linux.json"
+    }
+  },
+  "assist": {
+    "producer_job_success": true,
+    "exit": {
+      "code": 0,
+      "elapsed_ms": 14734
+    },
+    "invocation_present": true,
+    "assist_and_midi_native_receipts_present": true,
+    "evidence_directory": "portable/assist-probe"
+  },
+  "catalog_prefetch": {
+    "catalog_download_passed": false,
+    "catalog_material_passed": false,
+    "commit": "77235558c3d8df33aa13608c951003724e255857",
+    "exact_retained_inputs_verified": true,
+    "prefetch": {
+      "client_rasters": 3,
+      "file": "prefetch/check.json",
+      "fixture_pages": 3,
+      "live_network_verified": false,
+      "observations": 11,
+      "physical_audio_verified": false,
+      "private_preview_verified": false,
+      "production_acceptance": false,
+      "scoped_protocol_verified": true,
+      "sha256": "591776ba70df46e8edf421cd7dab2de9d2723622b271ba9d007948b64eafb0ca"
+    },
+    "prefetch_only": true,
+    "schema": "pianino.c15-prefetch-detached-audit.v1",
+    "tree": "c13eaad972d7f436eed3f92ea481e277a77d1073"
+  },
+  "limitations": {
+    "full_T24_accepted": false,
+    "full_T34_accepted": false,
+    "continuous_21000_seconds": false,
+    "c14_leak_root_cause_proven": false,
+    "production_acceptance": false,
+    "c16_native_acceptance": false,
+    "physical_audio": false,
+    "physical_game": false
+  },
+  "raw_evidence_manifest": "c15-raw-manifest.json"
+}

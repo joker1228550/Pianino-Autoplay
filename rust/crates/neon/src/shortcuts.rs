@@ -3,6 +3,9 @@
 #[cfg(test)]
 use crate::notes::writing;
 pub use crate::shortcut_bindings::*;
+#[path = "shortcuts/destinations.rs"]
+mod destinations;
+pub use destinations::{DESTINATIONS, Destination};
 pub const VISIBLE_GROUPS: usize = 10;
 use std::{
     fs,
@@ -89,6 +92,9 @@ pub enum Control {
     OpenAudioDiagnostics,
     OpenHelp,
     OpenRehearsal,
+    OpenDestination(Destination),
+    ClearSearch,
+    CloseSearch,
 }
 
 pub const REHEARSAL_TITLE: &str = "Открыть MIDI-репетицию";
@@ -189,6 +195,13 @@ pub const SETTING_DESTINATIONS: &[SettingDestination] = &[
 pub fn main_search(bindings: &Bindings, scope: Scope, key: u16) -> bool {
     scope == STUDIO && key == (CTRL | 0x4b) && bindings.resolve(scope, key).is_none()
 }
+pub fn search_hint(bindings: &Bindings) -> &'static str {
+    if main_search(bindings, STUDIO, CTRL | 0x4b) {
+        "Команды и настройки · Ctrl+K"
+    } else {
+        "Команды и настройки"
+    }
+}
 pub struct Editor {
     pub draft: Bindings,
     pub group: usize,
@@ -201,6 +214,8 @@ pub struct Editor {
     pub query: String,
     pub matches: Vec<usize>,
     setting_matches: Vec<usize>,
+    destination_matches: Vec<usize>,
+    search_origin: Option<(usize, Control)>,
     pub cursor: usize,
 }
 impl Editor {
@@ -217,6 +232,8 @@ impl Editor {
             query: String::new(),
             matches: Vec::new(),
             setting_matches: Vec::new(),
+            destination_matches: Vec::new(),
+            search_origin: None,
             cursor: 0,
         }
     }
@@ -239,6 +256,9 @@ impl Editor {
         }
     }
     pub fn find(&mut self) {
+        if self.focus != Control::Find {
+            self.search_origin = Some((self.group, self.focus));
+        }
         // Returning from a named settings result must not jump through
         // unrelated performance controls before the user enters a query.
         // Preserve the current visible section on that return only; the
@@ -314,6 +334,7 @@ impl Editor {
             }
         }
         self.setting_matches.clear();
+        self.destination_matches.clear();
         // Keep the established empty-query command catalog and its order.
         // Named settings join nonempty queries; their rows are never bindings.
         if !query.trim().is_empty() {
@@ -333,6 +354,16 @@ impl Editor {
                     self.setting_matches.push(i);
                 }
             }
+            for (i, item) in DESTINATIONS.iter().enumerate() {
+                let text = fold(&format!("{} {} {}", item.title, item.path, item.aliases));
+                if query.split_whitespace().all(|word| text.contains(word))
+                    && !self.matches.iter().any(|&index| {
+                        destinations::binding_destination(index) == Some(item.destination)
+                    })
+                {
+                    self.destination_matches.push(i);
+                }
+            }
         }
         self.cursor = 0;
         self.reveal();
@@ -341,7 +372,39 @@ impl Editor {
         self.setting_matches.len()
     }
     pub fn match_count(&self) -> usize {
-        self.matches.len() + self.setting_matches.len()
+        self.matches.len() + self.setting_matches.len() + self.destination_matches.len()
+    }
+    #[cfg(test)]
+    pub fn destination_match_count(&self) -> usize {
+        self.destination_matches.len()
+    }
+    pub fn selected_destination(&self) -> Option<Destination> {
+        self.matches
+            .get(self.cursor)
+            .and_then(|&index| destinations::binding_destination(index))
+            .or_else(|| {
+                self.cursor
+                    .checked_sub(self.matches.len() + self.setting_matches.len())
+                    .and_then(|index| self.destination_matches.get(index))
+                    .map(|&index| DESTINATIONS[index].destination)
+            })
+    }
+    pub fn selected_binding(&self) -> Option<usize> {
+        self.matches.get(self.cursor).copied()
+    }
+    pub fn clear_search(&mut self) {
+        self.focus = Control::Find;
+        self.query.clear();
+        self.filter();
+    }
+    pub fn leave_search(&mut self) {
+        self.cancel_capture();
+        if let Some((group, focus)) = self.search_origin.take() {
+            self.group = group;
+            self.focus = focus;
+        } else {
+            self.select(self.group);
+        }
     }
     pub fn selected_setting(&self) -> Option<&'static SettingDestination> {
         self.cursor
@@ -556,7 +619,11 @@ mod tests {
             settings_query(&mut editor, query);
             assert_eq!(editor.matches, [], "{query}");
             assert_eq!(editor.setting_match_count(), 1, "{query}");
-            assert_eq!(editor.match_count(), 1, "{query}");
+            // These approved screen synonyms now also have a quiet K01
+            // destination; the established settings result stays first.
+            let extra = usize::from(matches!(query, "повтор фрагмент" | "помощь"));
+            assert_eq!(editor.destination_match_count(), extra, "{query}");
+            assert_eq!(editor.match_count(), 1 + extra, "{query}");
             assert_eq!(editor.selected_setting().unwrap().control, expected);
             assert_eq!(editor.selected_setting().unwrap().diagnostic_id(), identity);
             assert_eq!(editor.group, DATA_GROUP);

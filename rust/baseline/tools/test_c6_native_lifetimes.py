@@ -54,7 +54,10 @@ class NativeResultTests(unittest.TestCase):
                 ("win/calibrate", "lifetime_tests", "win/calibrate/lifetime_tests.rs"),
                 ("win/catalog", "lifetime_tests", "win/catalog/lifetime_tests.rs"),
                 ("win/catalog/material", "lifetime_tests", "win/catalog/material_lifetime_tests.rs"),
-                ("runtime", "shutdown_tests", "runtime/shutdown_tests.rs")):
+                ("runtime", "shutdown_tests", "runtime/shutdown_tests.rs"),
+                ("win/source/audition/owner", "tests", "win/source/audition/owner_tests.rs"),
+                ("win/source/lifecycle", "tests", "win/source/lifecycle_tests.rs"),
+                ("win/shortcuts/navigation", "tests", "win/shortcuts/navigation/tests.rs")):
             prefix = module.replace("/", "::") + "::" + tests + "::"
             source = ROOT / "rust/crates/neon/src" / filename
             selected = [(name, ignored) for name, ignored in CASES if name.startswith(prefix)]

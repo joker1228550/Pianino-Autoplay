@@ -272,7 +272,8 @@ impl Builder<'_> {
             node.enabled = match key {
                 s::APPLY | s::HEAR | s::STORE => !panel.rows.is_empty(),
                 s::LOAD | s::ERASE => book.project.bookmarks().count(panel.slot) != 0,
-                sc::PAUSE | sc::STOP => self.app.audition.is_some(),
+                sc::PAUSE => self.app.audition.is_some(),
+                sc::STOP => source::busy(self.app),
                 s::PREV_PAGE => scroll.first > 0,
                 s::NEXT_PAGE => scroll.first + scroll.visible < scroll.total,
                 _ => true,
@@ -302,7 +303,7 @@ impl Builder<'_> {
             );
             self.add(slot, None);
         }
-        self.status(book.message.map(str::to_owned).unwrap_or_else(|| {
+        self.status(book.export_note.clone().or_else(|| book.message.map(str::to_owned)).unwrap_or_else(|| {
             format!(
                 "Текущая нота {} из {}. В группе {}. Правка открывается только явным действием.",
                 book.cursor + 1,
@@ -506,14 +507,13 @@ impl Builder<'_> {
             .into();
             self.add(node, None);
         }
-        self.status(
-            book.message
-                .unwrap_or(if rack.dirty() || rack.layer != book.layers.active {
-                    "Черновик дорожек. Примените или отмените изменения."
-                } else {
-                    "Текущий вариант. Изменения применяются только явным действием."
-                }),
-        );
+        self.status(book.export_note.as_deref().or(book.message).unwrap_or(
+            if rack.dirty() || rack.layer != book.layers.active {
+                "Черновик дорожек. Примените или отмените изменения."
+            } else {
+                "Текущий вариант. Изменения применяются только явным действием."
+            },
+        ));
     }
 }
 

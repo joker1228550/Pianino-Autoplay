@@ -37,7 +37,7 @@ pub(crate) mod playlist;
 mod preparation_settings;
 mod recognition;
 pub(crate) mod rehearsal;
-mod shortcuts;
+pub(crate) mod shortcuts;
 pub(crate) mod sound;
 mod source;
 mod update_owner;
@@ -219,6 +219,7 @@ pub struct App {
     bank: std::sync::Arc<Bank>,
     pending: Option<source::Take>,
     pub audition: Option<(u8, Player)>,
+    pub source_audition: source::AuditionState,
     pub practice: Option<Training>,
     pub(crate) assist_preferences: crate::assist_preferences::State,
     saved_review_visit: Option<lesson::ReturnView>,
@@ -240,6 +241,7 @@ pub struct App {
     pub title: String,
     pub keys: sc::Bindings,
     pub preferences: Option<sc::Editor>,
+    pub(crate) command_search: shortcuts::navigation::Owner,
     pub(crate) desktop: desktop_settings::State,
     pub appearance: crate::appearance_settings::State,
     pub piano_edit: Option<piano_edit::Panel>,
@@ -530,6 +532,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             bank,
             pending: None,
             audition: None,
+            source_audition: source::AuditionState::default(),
             player,
             practice,
             hud_error: desktop
@@ -557,6 +560,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             title,
             keys,
             preferences: None,
+            command_search: shortcuts::navigation::Owner::default(),
             desktop,
             appearance: crate::appearance_settings::State::new(),
             piano_edit: None,
@@ -748,6 +752,7 @@ fn finish_app_diagnostics(hwnd: Handle, app: &mut App, kind: crate::diagnostics:
     rehearsal::drain_on_shutdown(app);
     calibrate::drain_on_shutdown(app);
     catalog::drain_on_shutdown(app);
+    source::drain_on_shutdown(app);
     let snapshot = diagnostic_snapshot(hwnd, app);
     if let Some(logger) = app.diagnostic.take() {
         let _ = logger.finish(kind, snapshot);
@@ -762,6 +767,17 @@ fn invalidate(hwnd: Handle) {
 }
 
 impl App {
+    pub(crate) fn audition_busy(&self) -> bool {
+        source::busy(self)
+    }
+    pub(crate) fn audition_kind(&self) -> Option<u8> {
+        self.source_audition
+            .which()
+            .or_else(|| self.audition.as_ref().map(|(which, _)| *which))
+    }
+    pub(crate) fn audition_waiting(&self) -> bool {
+        self.source_audition.waiting()
+    }
     pub fn staged(&self) -> bool {
         self.pending.is_some()
     }
@@ -784,6 +800,7 @@ fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
             .is_some_and(|panel| panel.blocks_update())
         || sound::busy(app)
         || rehearsal::busy(app)
+        || source::busy(app)
         || app.import.as_ref().is_some_and(|panel| panel.busy())
         || recognition::busy(owner)
         || model_manager::busy()
@@ -1050,7 +1067,8 @@ fn refresh_view(hwnd: Handle, app: &mut App, input_changed: bool) {
         invalidate(hwnd);
     }
     // A second pause command may arrive before the UI sees the first reply.
-    let poll = app.player.needs_poll(state) || source::watch(hwnd, app) || history_pending;
+    let source_poll = source::watch(hwnd, app);
+    let poll = app.player.needs_poll(state) || source_poll || history_pending;
     if poll != app.polling {
         // SAFETY: one timer per window, dispatched on the owner thread.
         unsafe {
@@ -1109,6 +1127,16 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
 }
 
 fn action(hwnd: Handle, app: &mut App, k: usize) {
+    if k == 2 {
+        source::stop(app);
+    }
+    if source::busy(app)
+        && (k == 0 || k == 1 && matches!(app.player.read().0, Phase::Paused | Phase::CountPaused))
+    {
+        app.hud_error = Some("Дождитесь завершения прослушивания источника перед запуском.".into());
+        invalidate(hwnd);
+        return;
+    }
     // A hidden, cancelled calibration still owns its endpoint. Consult the
     // actual player phase before any pending take, setup, or output starts;
     // Stop and an ordinary pause remain available during this drain.
@@ -1269,6 +1297,16 @@ fn app_layout(hwnd: Handle, app: &App) -> canvas::Layout {
     client_layout(hwnd).with_app(app)
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    source::poll_completed(hwnd, app);
+    if app.ci && msg == 0x8152 && (750..=753).contains(&wp) {
+        return Some(source::metric(app, wp));
+    }
+    if msg == 0x10 && source::busy(app) {
+        if update_owner::closing() {
+            return Some(0);
+        }
+        source::stop(app);
+    }
     if calibrate::poll_completed(hwnd, app) {
         invalidate(hwnd);
     }
@@ -2333,6 +2371,10 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
             close_routed = true;
         }
         let reply = route(hwnd, msg, wp, lp, app);
+        // Reap before dispatch, but admit a prepared audition only after
+        // this message has applied Stop, focus loss, editing or close intent.
+        source::watch(hwnd, app);
+        shortcuts::navigation::poll(hwnd, app);
         if !was_modal
             && matches!(
                 msg,
@@ -2610,6 +2652,7 @@ pub fn launch() -> Result<(), String> {
             modal_owner::drain();
             updates::drain();
             assist_settings::drain();
+            shortcuts::drain(hwnd);
             diagnostic_export::drain();
             audio_diagnostics::drain();
             recognition::drain();

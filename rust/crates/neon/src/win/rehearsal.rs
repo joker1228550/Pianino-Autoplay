@@ -596,7 +596,10 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         invalidate(hwnd);
         return;
     }
-    if !source::available(app) || app.book.open || app.calibration.active() || app.pressed.is_some()
+    if !source::external_available(app)
+        || app.book.open
+        || app.calibration.active()
+        || app.pressed.is_some()
     {
         return;
     }
@@ -622,16 +625,10 @@ pub(crate) fn search_requirement(app: &App) -> Option<&'static str> {
     if app.book.is_home() {
         return Some("Сначала откройте композицию в Студии");
     }
-    if app.state.busy()
-        || app.player.read().0.busy()
-        || app
-            .audition
-            .as_ref()
-            .is_some_and(|(_, player)| player.read().0.busy())
-    {
+    if app.state.busy() || app.player.read().0.busy() || source::busy(app) {
         return Some("Сначала остановите текущее исполнение");
     }
-    if !source::available(app)
+    if !source::external_available(app)
         || app.book.open
         || app.calibration.active()
         || app.pressed.is_some()

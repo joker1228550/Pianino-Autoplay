@@ -88,7 +88,7 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
         versions::open(hwnd, app);
         return Ok(());
     }
-    let playing = app.audition.is_some();
+    let playing = source::busy(app);
     if !matches!(k, COPY | FIND | PREV | NEXT) {
         stop(app)
     }
@@ -190,14 +190,8 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
                 return Ok(());
             };
             if k == PLAY {
-                let (mut player, _) = source::audition(app, project.song(), 0)?;
-                playback::configure(app.ci, &mut player)?;
                 unchanged(app, expected)?;
-                player.action(0);
-                app.audition = Some((6, player));
-                let e = app.book.text.as_mut().unwrap();
-                e.playing = true;
-                e.status = "Звучит текстовый черновик".into();
+                source::audition_project(app, project, 6)?;
             } else if e.independent() {
                 let Some(path) = document::destination(hwnd, app.ci, e, false)? else {
                     return Ok(());

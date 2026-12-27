@@ -37,7 +37,7 @@ impl Drop for Owner {
     }
 }
 
-fn fixture_app() -> App {
+pub(in crate::win) fn fixture_app() -> App {
     // One isolated test note and a two-sample bank initialize the real App.
     // The idle player fixture has no scheduler or physical output thread.
     let path = PathBuf::from("calibration-admission.mid");
@@ -83,6 +83,7 @@ fn fixture_app() -> App {
         bank: Arc::new(Bank::decode(&bytes).unwrap()),
         pending: None,
         audition: None,
+        source_audition: source::AuditionState::default(),
         practice: None,
         assist_preferences: crate::assist_preferences::State::new(true),
         saved_review_visit: None,
@@ -104,6 +105,7 @@ fn fixture_app() -> App {
         title: "Calibration admission".into(),
         keys: sc::Bindings::default(),
         preferences: None,
+        command_search: shortcuts::navigation::Owner::default(),
         desktop,
         appearance: crate::appearance_settings::State::new(),
         piano_edit: None,
@@ -509,6 +511,30 @@ fn shutdown_join_captures_late_fault_once_and_keeps_saved_calibration() {
 fn hidden_calibration_blocks_app_starts_and_resume_but_keeps_pause_and_stop() {
     let owner = Owner::new();
     let mut app = fixture_app();
+    // Learning requires both a human part and accompaniment. The general
+    // one-note App fixture cannot satisfy that ordinary admission rule.
+    // Four basic two-note attacks use the same setup as portable Training
+    // regressions; keep the actual preparation and all blocking assertions.
+    let mut track = Vec::new();
+    for _ in 0..4 {
+        track.extend([
+            100, 144, 48, 70, 0, 144, 60, 85, 20, 128, 48, 0, 0, 128, 60, 0,
+        ]);
+    }
+    track.extend([0, 255, 47, 0]);
+    let mut bytes = b"MThd\0\0\0\x06\0\0\0\x01\0\x64MTrk".to_vec();
+    bytes.extend((track.len() as u32).to_be_bytes());
+    bytes.extend(track);
+    app.book =
+        crate::notes::Book::read(&PathBuf::from("calibration-learning.mid"), &bytes).unwrap();
+    app.chart = Chart::new(app.book.project.song());
+    app.duration = app
+        .book
+        .project
+        .song()
+        .tempo_map
+        .tick_to_frame(app.book.project.song().duration_ticks, RATE)
+        .unwrap();
     assert!(source::available(&app));
     assert!(assist_settings::source_available(&app));
     let mut training = Training::new(
@@ -520,6 +546,8 @@ fn hidden_calibration_blocks_app_starts_and_resume_but_keeps_pause_and_stop() {
         true,
     )
     .unwrap();
+    assert!(training.session.assigned().iter().any(|&human| human));
+    assert!(training.session.assigned().iter().any(|&human| !human));
     training.desk = Some(crate::desk::Desk::new(
         &training.song,
         &training.session,

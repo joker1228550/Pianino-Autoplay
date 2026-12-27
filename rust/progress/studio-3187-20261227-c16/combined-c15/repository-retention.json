@@ -1,0 +1,14 @@
+{
+  "schema": "pianino.c15.repository-retention.v1",
+  "file": "retained-raw.zip",
+  "bytes": 435079,
+  "sha256": "5b9bfdf7df204b1ac95f19eebdf07164ed19358f41735531ea00a7d036e90070",
+  "retained_files": 80,
+  "original_selected_manifest": "c15-raw-manifest.json",
+  "omitted_binary": {
+    "path": "portable/Pianino_Studio_3.18.7_R2_Portable.zip",
+    "bytes": 31022151,
+    "sha256": "3fb2d50909c0c85ff881329feb1cf3d5c5fcdd050741a150eb8deca3e8880ddd"
+  },
+  "note": "Original selected bytes verified against the unmodified manifest. Product ZIP remains in the authenticated artifact and shared retained directory; all other selected raw evidence is retained in this repository archive."
+}

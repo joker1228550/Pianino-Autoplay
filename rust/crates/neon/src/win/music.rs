@@ -458,7 +458,7 @@ pub(super) fn directory(ci: bool) -> Option<PathBuf> {
     }
 }
 pub(super) fn open(hwnd: Handle, app: &mut App) {
-    if !source::available(app)
+    if !source::external_available(app)
         || app.book.open
         || app.practice.is_some()
         || app.music.is_some()

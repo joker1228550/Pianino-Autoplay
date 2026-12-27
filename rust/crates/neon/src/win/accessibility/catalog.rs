@@ -203,7 +203,7 @@ impl Builder<'_> {
                     .as_ref()
                     .is_some_and(|e| e.is_legacy() && !e.composing && !e.dragging)
                     && source::available(self.app)
-                    && self.app.audition.is_none()
+                    && !self.app.audition_busy()
                     && !self.app.player.read().0.busy();
                 node.help = "Предварительный просмотр замены или добавления карточки в открытый старый текст. Перенос создаёт одну отменяемую правку черновика.".into();
             }

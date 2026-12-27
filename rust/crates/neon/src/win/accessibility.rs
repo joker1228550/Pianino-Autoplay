@@ -264,6 +264,36 @@ struct Runtime {
     cursor_events: CursorEvents,
 }
 thread_local! {static RUNTIME:RefCell<Option<Runtime>>=const{RefCell::new(None)};}
+thread_local! {static RETURN_FOCUS:RefCell<Option<FocusBookmark>>=const{RefCell::new(None)};}
+
+/// A hidden screen can rematerialize providers with new serials. Retain its
+/// semantic identity, never a stale provider ticket or a raw COM object.
+#[derive(Clone)]
+pub(super) struct FocusBookmark {
+    id: String,
+    identity: String,
+}
+
+pub(super) fn bookmark_focus() -> Option<FocusBookmark> {
+    RUNTIME.with(|slot| {
+        let owner = slot.try_borrow().ok()?;
+        let runtime = owner.as_ref()?;
+        let state = runtime.bridge.lock();
+        let node = runtime
+            .focus
+            .as_ref()
+            .and_then(|ticket| state.resolve(ticket))
+            .or_else(|| state.scene().focus().and_then(|id| state.scene().node(id)))?;
+        (node.focusable && node.enabled && !node.offscreen).then(|| FocusBookmark {
+            id: node.id.clone(),
+            identity: node.identity.clone(),
+        })
+    })
+}
+
+pub(super) fn restore_focus(bookmark: Option<FocusBookmark>) {
+    RETURN_FOCUS.with(|slot| *slot.borrow_mut() = bookmark);
+}
 /// A skipped paint/hover/CI read has no new semantic data to publish.
 pub struct Frame {
     scene: Option<scene::Frame>,
@@ -325,7 +355,19 @@ fn poll_stamp(hwnd: Handle, app: &App) -> PollStamp {
         audition: app
             .audition
             .as_ref()
-            .map(|(which, player)| (*which, player.read().0 as u8)),
+            .map(|(which, player)| (*which, player.read().0 as u8))
+            .or_else(|| {
+                app.audition_busy().then(|| {
+                    (
+                        app.audition_kind().unwrap_or(0),
+                        if app.audition_kind().is_some() {
+                            Phase::Opening as u8
+                        } else {
+                            Phase::Stopping as u8
+                        },
+                    )
+                })
+            }),
         source_message: app.book.message,
         source_error: app.book.error,
         source_export_note: app.book.export_note.clone(),
@@ -442,6 +484,24 @@ pub fn publish(hwnd: Handle, frame: Frame) {
         if !state.live {
             return;
         }
+        let returning = RETURN_FOCUS
+            .with(|slot| slot.borrow_mut().take())
+            .and_then(|target| {
+                let valid = frame.scene.node(&target.id).is_some_and(|node| {
+                    node.identity == target.identity
+                        && node.focusable
+                        && node.enabled
+                        && !node.offscreen
+                });
+                if valid {
+                    for node in &mut frame.scene.nodes {
+                        node.focused = node.id == target.id;
+                    }
+                    Some(target.id)
+                } else {
+                    None
+                }
+            });
         let previous_serial = state.serial_ceiling();
         let Some(old) = state.replace_scene(std::mem::take(&mut frame.scene)) else {
             r.pending.clear();
@@ -453,6 +513,9 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             r.frame = frame;
             return;
         };
+        if let Some(id) = returning {
+            r.focus = state.ticket(&id);
+        }
         let next = state.scene();
         let structural = old.context != next.context
             || old.nodes.len() != next.nodes.len()
@@ -884,6 +947,7 @@ pub(super) fn focused_workspace_action() -> Option<workspace::Action> {
 }
 
 pub(super) fn product_focus() {
+    RETURN_FOCUS.with(|slot| slot.borrow_mut().take());
     RUNTIME.with(|slot| {
         if let Some(runtime) = slot.borrow_mut().as_mut() {
             runtime.focus = None;

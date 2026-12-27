@@ -52,6 +52,8 @@ SOURCE_FILES = (
     "rust/crates/neon/src/win/catalog.rs",
     "rust/crates/neon/src/win/catalog/worker.rs",
     "rust/crates/neon/src/win/catalog/material.rs",
+    "rust/crates/neon/src/canvas/workspace.rs",
+    "rust/crates/neon/src/win/workspace.rs",
     MIDI_SOURCE,
 )
 KEYS = (1, 2, 3, 4, 5, 6, 10, 16, 18, 20, 39, 88, 89, 90, 91, 92, 93, 94, 95, 96)

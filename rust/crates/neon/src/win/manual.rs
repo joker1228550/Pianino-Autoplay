@@ -155,7 +155,7 @@ pub(super) fn enter(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
 /// Explicit R2 manual mode for the unchanged current local composition.
 /// Preparation creates a stopped player; it never sends notes or game input.
 pub(super) fn enter_local(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
-    if !source::available(app)
+    if !source::external_available(app)
         || app.book.is_home()
         || app.book.dirty()
         || app.player.read().0.busy()

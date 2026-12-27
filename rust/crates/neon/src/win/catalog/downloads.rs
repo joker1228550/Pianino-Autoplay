@@ -93,10 +93,7 @@ pub(super) fn attach(hwnd: Handle, app: &mut App) {
 
 fn blocked(app: &App) -> bool {
     app.player.read().0.busy()
-        || app
-            .audition
-            .as_ref()
-            .is_some_and(|(_, p)| p.read().0.busy())
+        || app.audition_busy()
         || app.catalog.as_ref().is_some_and(|panel| {
             panel.material.loading()
                 || panel.material.writing()

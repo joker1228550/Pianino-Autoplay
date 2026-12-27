@@ -214,7 +214,12 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
         command,
         Command::CompactEdit { .. }
             | Command::Assessment(_)
-            | Command::Shortcut(sc::Control::OpenRehearsal)
+            | Command::Shortcut(
+                sc::Control::OpenRehearsal
+                    | sc::Control::OpenDestination(_)
+                    | sc::Control::ClearSearch
+                    | sc::Control::CloseSearch
+            )
             | Command::RehearsalBack { .. }
     ) && app.history.panel.is_none()
         && app.music.is_none()
@@ -930,6 +935,12 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             for _ in 0..value.abs_diff(old) {
                 app.book.adjust(key);
             }
+        }
+        (Command::Shortcut(sc::Control::OpenDestination(destination)), Operation::Invoke) => {
+            if shortcuts::navigation::requirement(app, *destination).is_some() {
+                return ffi::NOT_ENABLED;
+            }
+            shortcuts::select(hwnd, app, sc::Control::OpenDestination(*destination));
         }
         (Command::Shortcut(sc::Control::OpenRehearsal), Operation::Invoke) => {
             if rehearsal::search_requirement(app).is_some() {

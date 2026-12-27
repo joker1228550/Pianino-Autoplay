@@ -783,7 +783,7 @@ pub(super) fn review_allows_sound(training: Option<&Training>) -> bool {
 
 pub(super) fn open(hwnd: Handle, app: &mut App) {
     if app.sound.ensure_idle().is_err()
-        || !source::available(app)
+        || !source::external_available(app)
         || app.book.open
         || app.pressed.is_some()
         || app.calibration.active()

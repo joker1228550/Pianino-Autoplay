@@ -257,7 +257,7 @@ fn live_source(app: &App, source: &material::TransferSource) -> bool {
 }
 fn available(app: &App) -> bool {
     source::available(app)
-        && app.audition.is_none()
+        && !app.audition_busy()
         && !app.player.read().0.busy()
         && app
             .book

@@ -1,0 +1,21 @@
+{
+  "catalog_download_passed": false,
+  "catalog_material_passed": false,
+  "commit": "77235558c3d8df33aa13608c951003724e255857",
+  "exact_retained_inputs_verified": true,
+  "prefetch": {
+    "client_rasters": 3,
+    "file": "prefetch/check.json",
+    "fixture_pages": 3,
+    "live_network_verified": false,
+    "observations": 11,
+    "physical_audio_verified": false,
+    "private_preview_verified": false,
+    "production_acceptance": false,
+    "scoped_protocol_verified": true,
+    "sha256": "591776ba70df46e8edf421cd7dab2de9d2723622b271ba9d007948b64eafb0ca"
+  },
+  "prefetch_only": true,
+  "schema": "pianino.c15-prefetch-detached-audit.v1",
+  "tree": "c13eaad972d7f436eed3f92ea481e277a77d1073"
+}

@@ -43,7 +43,7 @@ pub(crate) const SEEK_FOCUS: usize = 13;
 
 pub(crate) fn seek_visible(app: &App) -> bool {
     super::music::quick::visible(app)
-        && app.audition.is_none()
+        && !app.audition_busy()
         && !app.loading.active()
         && !app.staged()
         && app.duration > 0

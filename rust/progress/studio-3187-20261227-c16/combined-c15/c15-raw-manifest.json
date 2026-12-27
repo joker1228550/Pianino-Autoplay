@@ -1,0 +1,483 @@
+{
+  "schema": "pianino.c15.retained-raw-manifest.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "source_commit": "77235558c3d8df33aa13608c951003724e255857",
+  "source_tree": "c13eaad972d7f436eed3f92ea481e277a77d1073",
+  "run_id": 52056628101,
+  "run_attempt": 1,
+  "retained_directory": "/workspace/scratch/17e830aa53d1/c15-ci-audit",
+  "description": "Original connected-repository artifact ZIPs are byte-verified against both GitHub API digest and upload log. Selected extracted raw evidence and detached reports are indexed below; the complete ZIPs retain all other members. Logs are retained GitHub connector text, UTF-8 encoded locally.",
+  "archives": [
+    {
+      "path": "pianino-c15-portable.zip",
+      "bytes": 102590982,
+      "sha256": "f1fe0a6e47ade437e9d2ed2936e849b4a7b991e4a4d7b9c50809210a0ac023ae",
+      "artifact_id": 17954743899,
+      "artifact_name": "pianino-c9-portable-77235558c3d8df33aa13608c951003724e255857-52056628101-1",
+      "producer_run_id": 52056628101,
+      "producer_run_attempt": 1,
+      "repository": "joker1228550/Pianino-Autoplay",
+      "api_digest_verified": true,
+      "ci_upload_digest_verified": true,
+      "expired_at_observation": false,
+      "expires_at_utc": "2027-01-10T04:41:01Z",
+      "extracted_directory": "portable",
+      "artifact_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52056628101/artifacts/17954743899"
+    },
+    {
+      "path": "pianino-c15-lifetimes.zip",
+      "bytes": 30529946,
+      "sha256": "759def4b7203a305f7151e48a324b14688b6a51eacc9b25acb225ef3e58e1d81",
+      "artifact_id": 17955256302,
+      "artifact_name": "pianino-c9-lifetimes-77235558c3d8df33aa13608c951003724e255857-52056628101-1",
+      "producer_run_id": 52056628101,
+      "producer_run_attempt": 1,
+      "repository": "joker1228550/Pianino-Autoplay",
+      "api_digest_verified": true,
+      "ci_upload_digest_verified": true,
+      "expired_at_observation": false,
+      "expires_at_utc": "2027-01-10T04:32:47Z",
+      "extracted_directory": "lifetimes",
+      "artifact_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52056628101/artifacts/17955256302"
+    },
+    {
+      "path": "pianino-c15-local.zip",
+      "bytes": 15734502,
+      "sha256": "9473ca36dded837cec68b968c0684ed26020760022347fa5746090eb3edae20b",
+      "artifact_id": 17955210900,
+      "artifact_name": "pianino-c9-local-77235558c3d8df33aa13608c951003724e255857-52056628101-1",
+      "producer_run_id": 52056628101,
+      "producer_run_attempt": 1,
+      "repository": "joker1228550/Pianino-Autoplay",
+      "api_digest_verified": true,
+      "ci_upload_digest_verified": true,
+      "expired_at_observation": false,
+      "expires_at_utc": "2027-01-10T04:35:26Z",
+      "extracted_directory": "local",
+      "artifact_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52056628101/artifacts/17955210900"
+    },
+    {
+      "path": "pianino-c15-portable-readback.zip",
+      "bytes": 6306,
+      "sha256": "09b62bf6093f767c0fa32cc08d82dc7d0ab3b1638e1a939c4ba3a12bc4c29a4c",
+      "artifact_id": 17955710844,
+      "artifact_name": "pianino-c9-portable-readback-52056628101-1",
+      "producer_run_id": 52056628101,
+      "producer_run_attempt": 1,
+      "repository": "joker1228550/Pianino-Autoplay",
+      "api_digest_verified": true,
+      "ci_upload_digest_verified": true,
+      "expired_at_observation": false,
+      "expires_at_utc": "2027-01-10T04:41:45Z",
+      "extracted_directory": "portable-readback",
+      "artifact_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52056628101/artifacts/17955710844"
+    }
+  ],
+  "selected_files": [
+    {
+      "path": "c15-artifacts-api.json",
+      "bytes": 20977,
+      "sha256": "e0bec86187a8a6b078277c6c6be49c7fef4b29aaff637ac80e1a98ba3e5def90"
+    },
+    {
+      "path": "c15-audit-summary.json",
+      "bytes": 15058,
+      "sha256": "29b98099a5236ea2692a205f1bb729fa792202f9179320026b5f47e16729b26c"
+    },
+    {
+      "path": "c15-main-jobs.json",
+      "bytes": 98006,
+      "sha256": "6b240fbcf13ee4395a10b15610b3e3995247b85e524dd77ac2beac2133484c9c"
+    },
+    {
+      "path": "c15-main-run.json",
+      "bytes": 13449,
+      "sha256": "4cb381a28418f549f26d6f9cc16a80b9b0fc85d41642748517d3568dc5b0aee1"
+    },
+    {
+      "path": "c15-models-jobs.json",
+      "bytes": 5382,
+      "sha256": "62e6d63e41cbf227f98507491d796c23aa42ee02df90c218c934a2f298c61e44"
+    },
+    {
+      "path": "c15-models-run.json",
+      "bytes": 13430,
+      "sha256": "afc37e72d1f26d06eb6469a5c56dc68953b419cd2b68f8819f92f4a73e6c6a8e"
+    },
+    {
+      "path": "journal-handles-local-readback.json",
+      "bytes": 13109,
+      "sha256": "4fe5033fa8722bbed15ef78993175fc84b6e6ac8d6bc1ec18e3c309f3d0c1ea5"
+    },
+    {
+      "path": "journal-smoke-local-readback.json",
+      "bytes": 1817,
+      "sha256": "091ca8d2c4d17b8051b747cb7270954162ee4a4bbc22fd114b93e65b4b47609f"
+    },
+    {
+      "path": "lifetimes/c8/case-56.log",
+      "bytes": 841,
+      "sha256": "4bf01fe5b9e67fbe6760b1a7b963655381f4edfe13013940eede54c8953b2aee"
+    },
+    {
+      "path": "lifetimes/c8/readback.json",
+      "bytes": 345021,
+      "sha256": "2d31300581f6d2f6fd7f86e7b19d18b36e97ea8c90f6cfa34008d2c691314546"
+    },
+    {
+      "path": "local/catalog-download/catalog-download-failure.json",
+      "bytes": 1489,
+      "sha256": "fbe7c19c2d18508d1c6fb934b347552ead29337a5f448f4e6a0ebc270cdb5e5a"
+    },
+    {
+      "path": "local/catalog-download/window-check.json",
+      "bytes": 5840,
+      "sha256": "2267ff19915fe2fa918181e73bd65e2d70644d478cb81604fa52699ad9375be5"
+    },
+    {
+      "path": "local/catalog-inputs.json",
+      "bytes": 5345,
+      "sha256": "aad725382fbd2fa92deb1878e50af2e7d1b17f02255e55e40979a8a704815756"
+    },
+    {
+      "path": "local/catalog-material/window-check.json",
+      "bytes": 3581,
+      "sha256": "bc1d589b03eb6ef69d5ad70e20acdc60de18e94f58e43c4475fa5e4226ee75e9"
+    },
+    {
+      "path": "local/inputs.json",
+      "bytes": 1942,
+      "sha256": "db4bbd926e78eec387ed8ceba094faa554a806f211896638e772bdf3eac5c570"
+    },
+    {
+      "path": "local/prefetch/check.json",
+      "bytes": 6326,
+      "sha256": "591776ba70df46e8edf421cd7dab2de9d2723622b271ba9d007948b64eafb0ca"
+    },
+    {
+      "path": "native-lifetimes.log",
+      "bytes": 33632,
+      "sha256": "ebf749b7f182cd108b636e3f17fc2c8cee47e53c1763c8004ced03937bb08990"
+    },
+    {
+      "path": "native-local.log",
+      "bytes": 116794,
+      "sha256": "03546e3b7f2205e2f06fc67004b1a4e62423614054720b0d67839405c20119ac"
+    },
+    {
+      "path": "native-portable.log",
+      "bytes": 773326,
+      "sha256": "066194f0e23acec72e32343284174e339355b13e08b975fbb7b4e1f8c17cdb69"
+    },
+    {
+      "path": "portable/Pianino_Studio_3.18.7_R2_Portable.zip",
+      "bytes": 31022151,
+      "sha256": "3fb2d50909c0c85ff881329feb1cf3d5c5fcdd050741a150eb8deca3e8880ddd"
+    },
+    {
+      "path": "portable/assist-probe/exit.json",
+      "bytes": 39,
+      "sha256": "8773b7b6a52dffe03af1848c2a164459e818fcd9ba2f2270c68cd27bbd75016d"
+    },
+    {
+      "path": "portable/assist-probe/invocation.json",
+      "bytes": 310,
+      "sha256": "82ec4aba738dbdaf248839b8d2386b0df4357c0c3b91d1185f034847bbe5e181"
+    },
+    {
+      "path": "portable/assist-probe/native/adaptive-pause-complete/active-session.p09",
+      "bytes": 9,
+      "sha256": "1036ff311f628036f4854968d30ce5b7fbca7b85f48b3329a4569e1e558f4c35"
+    },
+    {
+      "path": "portable/assist-probe/native/assist-native.json",
+      "bytes": 15108,
+      "sha256": "c0ab1925757d58c64b07f9c2509541f0703709352c2dd8ca313865feab8b2831"
+    },
+    {
+      "path": "portable/assist-probe/native/drop-owned-key/active-session.p09",
+      "bytes": 9,
+      "sha256": "1036ff311f628036f4854968d30ce5b7fbca7b85f48b3329a4569e1e558f4c35"
+    },
+    {
+      "path": "portable/assist-probe/native/fixed-complete/active-session.p09",
+      "bytes": 9,
+      "sha256": "1036ff311f628036f4854968d30ce5b7fbca7b85f48b3329a4569e1e558f4c35"
+    },
+    {
+      "path": "portable/assist-probe/native/focus-loss/active-session.p09",
+      "bytes": 9,
+      "sha256": "1036ff311f628036f4854968d30ce5b7fbca7b85f48b3329a4569e1e558f4c35"
+    },
+    {
+      "path": "portable/assist-probe/native/midi/drop-owned-key/active-session.p09",
+      "bytes": 9,
+      "sha256": "1036ff311f628036f4854968d30ce5b7fbca7b85f48b3329a4569e1e558f4c35"
+    },
+    {
+      "path": "portable/assist-probe/native/midi/focus-loss/active-session.p09",
+      "bytes": 9,
+      "sha256": "1036ff311f628036f4854968d30ce5b7fbca7b85f48b3329a4569e1e558f4c35"
+    },
+    {
+      "path": "portable/assist-probe/native/midi/pause-seek-complete/active-session.p09",
+      "bytes": 9,
+      "sha256": "1036ff311f628036f4854968d30ce5b7fbca7b85f48b3329a4569e1e558f4c35"
+    },
+    {
+      "path": "portable/assist-probe/native/midi/stop-before-start/active-session.p09",
+      "bytes": 9,
+      "sha256": "1036ff311f628036f4854968d30ce5b7fbca7b85f48b3329a4569e1e558f4c35"
+    },
+    {
+      "path": "portable/assist-probe/native/midi/stop-owned-key/active-session.p09",
+      "bytes": 9,
+      "sha256": "1036ff311f628036f4854968d30ce5b7fbca7b85f48b3329a4569e1e558f4c35"
+    },
+    {
+      "path": "portable/assist-probe/native/midi-native.json",
+      "bytes": 10004,
+      "sha256": "7104ba0c746e431cd48a6d048e32fa1fb41add069ee36815d6b00a548f49aaf1"
+    },
+    {
+      "path": "portable/assist-probe/native/stop-owned-key/active-session.p09",
+      "bytes": 9,
+      "sha256": "1036ff311f628036f4854968d30ce5b7fbca7b85f48b3329a4569e1e558f4c35"
+    },
+    {
+      "path": "portable/assist-probe/stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "portable/assist-probe/stdout.log",
+      "bytes": 176,
+      "sha256": "cd8693f28b17506da4b7c14fcb20a5f09c6897ac6530c4674eb6ef4d79f1724b"
+    },
+    {
+      "path": "portable/journal-handles/accessibility-client-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "portable/journal-handles/accessibility-client-transcript.jsonl",
+      "bytes": 145758,
+      "sha256": "c149a0ef29a4c4ce25544b01ce77eb4d964f22a8615f2b31ade74f134c7e2682"
+    },
+    {
+      "path": "portable/journal-handles/fixture.mid",
+      "bytes": 140,
+      "sha256": "3a14d5abc136001179d13a233920f6c2e47de050563a942b4ba6829f77dc1b29"
+    },
+    {
+      "path": "portable/journal-handles/handle-observations.jsonl",
+      "bytes": 51907,
+      "sha256": "9a0bbdce512bb6b1999407591f9a6d9475c6a5447a6a2b4423f21fa115c379f4"
+    },
+    {
+      "path": "portable/journal-handles/handle-probe.json",
+      "bytes": 7673,
+      "sha256": "dc3b46479e7843db5131ee7ad2e911ac189e3c2fb63e705ea834d6aae6956ed7"
+    },
+    {
+      "path": "portable/journal-handles/handle-readback-native.json",
+      "bytes": 13109,
+      "sha256": "4fe5033fa8722bbed15ef78993175fc84b6e6ac8d6bc1ec18e3c309f3d0c1ea5"
+    },
+    {
+      "path": "portable/journal-handles/journal/session-000000000000000018f50284cc84db70-000002e0-00.pndiag",
+      "bytes": 6409,
+      "sha256": "a2f010f274f0807d037e3340945e2c04a94e2aebcb96fb6d6a3f2c1b1d9578d4"
+    },
+    {
+      "path": "portable/journal-handles/journal/session-000000000000000018f50284cc84db70-000002e0-00.pnresource",
+      "bytes": 1490,
+      "sha256": "591a71aadaa34f915978c26385c77882a0aa9c769af82fc0e9e4e6f10b5b1c32"
+    },
+    {
+      "path": "portable/journal-handles/journal-check.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "portable/journal-handles/journal-check.stdout",
+      "bytes": 80,
+      "sha256": "900e949f632988a81a2c3445f6824e093f3d4b939ce1d1de02ca7f91a2399607"
+    },
+    {
+      "path": "portable/journal-handles/journal-export/diagnostics.manifest",
+      "bytes": 141,
+      "sha256": "4d6b4abd1c651f407f7d81d3a8e4a9e50cbcba822e41811a66d4e60dd88a34d0"
+    },
+    {
+      "path": "portable/journal-handles/journal-export/diagnostics.zip",
+      "bytes": 21032,
+      "sha256": "fe6558ede28a269fd8b2cb65b6cda794abd551028c811c9ac3ab46472d2f2b37"
+    },
+    {
+      "path": "portable/journal-handles/journal-export.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "portable/journal-handles/journal-export.stdout",
+      "bytes": 163,
+      "sha256": "9f84796a32ca310ed8a98aa129f2abb60dcde64b5121d7c6b4974dbe4c7c605a"
+    },
+    {
+      "path": "portable/journal-handles/journal-plan.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "portable/journal-handles/journal-plan.stdout",
+      "bytes": 397,
+      "sha256": "80568c4ede0cc2213ff889b0f818ad637e472fce7f25f6630cdfe80bf15de8fe"
+    },
+    {
+      "path": "portable/journal-handles/samples.jsonl",
+      "bytes": 2952,
+      "sha256": "1806cde4f88b4e275fdef1dd8f98d8fcec84210487b52041dd500f26dca5fa8b"
+    },
+    {
+      "path": "portable/journal-handles/soak-final.png",
+      "bytes": 40701,
+      "sha256": "55e4a9c8ce4c7a72900f659af02310459258a04f02c2b26fe7d8f0be3d315f09"
+    },
+    {
+      "path": "portable/journal-handles/workload-result.json",
+      "bytes": 32422,
+      "sha256": "5b3380df85430c4dde9ef2c8b5a5467abf6fdb310e1510af9c8645ef15df4c42"
+    },
+    {
+      "path": "portable/journal-smoke/accessibility-client-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "portable/journal-smoke/accessibility-client-transcript.jsonl",
+      "bytes": 145881,
+      "sha256": "3d378a619f38bb7fc2d186b33ecd8cebb49612486832223639e7165029e1b9d0"
+    },
+    {
+      "path": "portable/journal-smoke/fixture.mid",
+      "bytes": 140,
+      "sha256": "3a14d5abc136001179d13a233920f6c2e47de050563a942b4ba6829f77dc1b29"
+    },
+    {
+      "path": "portable/journal-smoke/journal/session-000000000000000018f5024030bd849c-00001858-00.pndiag",
+      "bytes": 6025,
+      "sha256": "37c7dc646a826d09f43786ba9caf4aeec66807153f0bd861db888ec40243a3c9"
+    },
+    {
+      "path": "portable/journal-smoke/journal/session-000000000000000018f5024030bd849c-00001858-00.pnresource",
+      "bytes": 1490,
+      "sha256": "6a311942b6210c3393d4c40d3f4ac31d0b68b6090452f792b9bcdfeaad47bc34"
+    },
+    {
+      "path": "portable/journal-smoke/journal-check.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "portable/journal-smoke/journal-check.stdout",
+      "bytes": 80,
+      "sha256": "900e949f632988a81a2c3445f6824e093f3d4b939ce1d1de02ca7f91a2399607"
+    },
+    {
+      "path": "portable/journal-smoke/journal-export/diagnostics.manifest",
+      "bytes": 141,
+      "sha256": "334b154cae8e9e4517448d2555da93b5143838baff074ab14c746660bdd54679"
+    },
+    {
+      "path": "portable/journal-smoke/journal-export/diagnostics.zip",
+      "bytes": 20077,
+      "sha256": "ce4e8892387e2046aa8c49c63d5049e6caf3c338c20cb8d29a554e1ae4364081"
+    },
+    {
+      "path": "portable/journal-smoke/journal-export.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "portable/journal-smoke/journal-export.stdout",
+      "bytes": 163,
+      "sha256": "bfccc8d20d09c95a066e2e5f41839f6d3102b215d388e2435761a7fc311a6f0a"
+    },
+    {
+      "path": "portable/journal-smoke/journal-plan.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "portable/journal-smoke/journal-plan.stdout",
+      "bytes": 397,
+      "sha256": "eddcf25d772a41a53879f301c7636c497e679569f50c14aba3c69660fced21e4"
+    },
+    {
+      "path": "portable/journal-smoke/readback-native.json",
+      "bytes": 1817,
+      "sha256": "091ca8d2c4d17b8051b747cb7270954162ee4a4bbc22fd114b93e65b4b47609f"
+    },
+    {
+      "path": "portable/journal-smoke/result.json",
+      "bytes": 32438,
+      "sha256": "23f594dc9bfdeb7c9d4a28883ee327e55a81872f2875eb271f0417a8b25de067"
+    },
+    {
+      "path": "portable/journal-smoke/samples.jsonl",
+      "bytes": 2967,
+      "sha256": "c8b96107ec403c1901a82d3be326f0766ab2c6d2b524c28238dbca494b1bd5f4"
+    },
+    {
+      "path": "portable/journal-smoke/soak-final.png",
+      "bytes": 40701,
+      "sha256": "55e4a9c8ce4c7a72900f659af02310459258a04f02c2b26fe7d8f0be3d315f09"
+    },
+    {
+      "path": "portable-readback/current-inputs-linux.json",
+      "bytes": 681,
+      "sha256": "ae673aa43a866023e9a82016037fe00afc435bd5b480daa488f4b110fd4fe2c8"
+    },
+    {
+      "path": "portable-readback/current-linux.json",
+      "bytes": 470,
+      "sha256": "e1a9812550ea9c387b2c9d1119053c83d23a332ea38dac9e08ed4a7a88a953af"
+    },
+    {
+      "path": "portable-readback/journal-handles-linux.json",
+      "bytes": 13109,
+      "sha256": "4fe5033fa8722bbed15ef78993175fc84b6e6ac8d6bc1ec18e3c309f3d0c1ea5"
+    },
+    {
+      "path": "portable-readback/journal-smoke-linux.json",
+      "bytes": 1817,
+      "sha256": "091ca8d2c4d17b8051b747cb7270954162ee4a4bbc22fd114b93e65b4b47609f"
+    },
+    {
+      "path": "portable-readback/migration-linux.json",
+      "bytes": 456,
+      "sha256": "444d7fdc8b4a59ca26d6fc0420996c53f0896d4d167f6dc82a69c6624b88d41e"
+    },
+    {
+      "path": "portable-readback/music-linux.json",
+      "bytes": 409,
+      "sha256": "bf54b6920d10fc16e20089e3d5c1c9f84e858b71f5dd04b44c6cc3d5f0eacb8c"
+    },
+    {
+      "path": "portable-readback/result-linux.json",
+      "bytes": 5717,
+      "sha256": "ff684b99ea0996137517e0bb38091ae132e78dc29677b7c2ffc310b9c1d040d4"
+    },
+    {
+      "path": "portable-readback.log",
+      "bytes": 57872,
+      "sha256": "fb0662cf4dc9bb34e7f32d3830697371d43f27a7d79b970760fc18c741154963"
+    },
+    {
+      "path": "prefetch-detached-audit.json",
+      "bytes": 703,
+      "sha256": "cc6e1a35489ad7f6e016ca155390a726ed18cd9defd0466c61dd4e4134632c24"
+    }
+  ]
+}

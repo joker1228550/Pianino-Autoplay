@@ -450,6 +450,11 @@ pub(super) fn companion() -> Result<PathBuf> {
 }
 
 pub(super) fn open(hwnd: Handle, app: &mut App) {
+    if source::busy(app) {
+        app.hud_error = Some("Дождитесь завершения прослушивания источника.".into());
+        invalidate(hwnd);
+        return;
+    }
     let result = (|| {
         drain();
         if RETIRED.get().is_some() || DRAINING.get() || OPENING.get() || LAYOUT_ACTIVE.get() {

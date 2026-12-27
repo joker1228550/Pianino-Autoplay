@@ -499,8 +499,9 @@ impl Canvas<'_> {
         let primary = k == APPLY;
         let focused = s.action() == k;
         let confirming = s.confirm == k;
-        let playing = k == HEAR && app.audition.is_some();
-        let idle = matches!(k, sc::PAUSE | sc::STOP) && app.audition.is_none();
+        let playing = k == HEAR && app.audition_busy();
+        let idle =
+            (k == sc::PAUSE && app.audition.is_none()) || (k == sc::STOP && !app.audition_busy());
         let over = app.hover == Some(k + 4);
         let half = self.layout.source_button_half(y, width);
         if focused || over || confirming || playing {

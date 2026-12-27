@@ -1720,6 +1720,12 @@ impl Builder<'_> {
                         sc::name(p.draft.0[i])
                     ),
                 ),
+                C::OpenDestination(destination) => (
+                    "controls.search.open".into(),
+                    format!("Открыть: {}", destination.info().title),
+                ),
+                C::ClearSearch => ("controls.search.clear".into(), "Очистить запрос".into()),
+                C::CloseSearch => ("controls.search.close".into(), "Закрыть поиск".into()),
                 C::Clear(i) => (
                     format!("controls.clear.{i}"),
                     format!("Убрать клавишу: {}", sc::ACTIONS[i].name),
@@ -1755,6 +1761,13 @@ impl Builder<'_> {
             if key == C::Undo {
                 n.enabled = p.can_undo();
             }
+            if let C::OpenDestination(destination) = key {
+                let requirement = shortcuts::navigation::requirement(self.app, destination);
+                let info = destination.info();
+                n.identity = format!("{}:{}:{}", info.id, p.cursor, p.query);
+                n.enabled = requirement.is_none();
+                n.help = format!("{}. {}", info.path, requirement.unwrap_or(info.description));
+            }
             if key == C::OpenRehearsal {
                 let requirement = rehearsal::search_requirement(self.app);
                 n.enabled = requirement.is_none();
@@ -1772,6 +1785,37 @@ impl Builder<'_> {
             } else {
                 self.add(n, Some(Command::Shortcut(key)));
             }
+        }
+        if p.focus == C::Find
+            && let Some(destination) = p.selected_destination()
+        {
+            let info = destination.info();
+            let requirement = shortcuts::navigation::requirement(self.app, destination);
+            let bounds = self
+                .layout
+                .accessible_shortcut_controls(p)
+                .into_iter()
+                .find(|(key, _)| matches!(key, C::OpenDestination(_)))
+                .map(|(_, mut bounds)| {
+                    bounds.y += bounds.height + 8.;
+                    bounds.height *= 2.5;
+                    bounds
+                })
+                .unwrap_or_default();
+            let mut result = Node::new(
+                "controls.search.result",
+                format!(
+                    "{} · {} · {} · {}",
+                    info.title,
+                    info.path,
+                    shortcuts::navigation::context(self.app),
+                    requirement.unwrap_or(info.description)
+                ),
+                Role::Text,
+                bounds,
+            );
+            result.identity = format!("{}:{}:{}", info.id, p.cursor, p.query);
+            self.add(result, None);
         }
         if p.group == 0 && p.listening.is_none() && p.swap.is_none() && p.focus != C::Find {
             for (key, bounds, name) in self.layout.accessible_quick(self.app) {
