@@ -125,13 +125,21 @@ impl Ladder {
             r.expected(),
             speed
         );
-        self.message = progress.clone();
+        let fact = session.message();
+        self.message = fact.map_or_else(
+            || progress.clone(),
+            |fact| format!("{progress}    ·    {fact}"),
+        );
         if repeated {
-            if speed > 50 {
-                self.message =
-                    format!("{progress}    ·    Ошибка повторилась. Попробуйте медленнее")
-            } else {
-                self.message = format!("{progress}    ·    Попробуйте более короткий отрезок")
+            // A remaining miss can coexist with a real 6/8 -> 7/8 gain.
+            // Keep that confirmed fact, while still stopping this ladder.
+            if fact.is_none() || r.hits() == 0 {
+                if speed > 50 {
+                    self.message =
+                        format!("{progress}    ·    Ошибка повторилась. Попробуйте медленнее")
+                } else {
+                    self.message = format!("{progress}    ·    Попробуйте более короткий отрезок")
+                }
             }
             return;
         }
@@ -148,7 +156,9 @@ impl Ladder {
                 self.next = Some(speed)
             }
         } else if clean {
-            self.message = format!("{progress}    ·    Без пропусков и лишних нот");
+            if fact.is_none() {
+                self.message = format!("{progress}    ·    Без пропусков и лишних нот");
+            }
             self.streak = 0;
         }
     }

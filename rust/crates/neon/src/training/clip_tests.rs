@@ -30,6 +30,180 @@ fn local_clip(virtual_keys: bool) -> (Training, Chart, Player, u64) {
     (training, chart, player, duration)
 }
 
+fn feedback_clip() -> (Training, Chart, Player, u64) {
+    let mut training = tests::fixture();
+    let mut desk = Desk::new(&training.song, &training.session, false, false);
+    desk.adjust(isize::MAX, true);
+    training.desk = Some(desk);
+    let mut chart = Chart::new(&training.song);
+    let mut player = crate::runtime::training_player_fixture(
+        training.length,
+        training.session.assigned().to_vec(),
+    );
+    let duration = training.start_clip(&mut chart, &mut player).unwrap();
+    (training, chart, player, duration)
+}
+
+fn finish_clip_inputs(
+    training: &mut Training,
+    chart: &mut Chart,
+    player: &mut Player,
+    duration: u64,
+    hits: usize,
+) {
+    let notes = chart
+        .notes
+        .iter()
+        .filter(|note| note.voice == 0 && note.start < note.end)
+        .take(hits)
+        .map(|note| (note.pitch, note.start))
+        .collect::<Vec<_>>();
+    assert_eq!(notes.len(), hits);
+    for (pitch, frame) in notes {
+        // The player fixture intentionally has no scheduled output worker.
+        // Send real scoring edges at chart positions; production sync owns
+        // natural completion, the result label and asynchronous history.
+        training.session.advance(frame, frame + 2048).unwrap();
+        training.press(player, pitch, frame).unwrap();
+    }
+    training
+        .sync(player, chart, Phase::Finished, duration)
+        .unwrap();
+    assert_eq!(
+        u64::from(training.session.score().results.perfect),
+        hits as u64
+    );
+    assert_eq!(
+        training.session.score().results.expected(),
+        training.session.total() as u64
+    );
+    assert_eq!(training.session.events().len(), training.session.total());
+    assert!(!training.active);
+    training
+        .review_candidate
+        .as_ref()
+        .unwrap()
+        .validate()
+        .unwrap();
+}
+
+#[test]
+fn completed_clip_fact_reaches_the_existing_result_and_saved_history_without_ranking() {
+    use crate::session::attempts::{
+        Journal,
+        catalog::{Catalog, Section},
+    };
+    use std::sync::atomic::AtomicBool;
+
+    let root = std::env::temp_dir().join(format!(
+        "pianino-clip-feedback-{}-{}",
+        std::process::id(),
+        crate::session::attempts::clock()
+    ));
+    let (mut training, mut chart, mut player, _) = feedback_clip();
+    training.journal = Some(Journal::open(root.clone(), || {}).unwrap());
+    let total = training.session.total();
+    assert_eq!(total, 4);
+    let original = training
+        .desk
+        .as_ref()
+        .unwrap()
+        .backup
+        .as_ref()
+        .unwrap()
+        .score();
+    let mask = training.session.assigned().to_vec();
+    let mut full_score = None;
+    for (speed, hits, fact) in [
+        (70, 2, None),
+        (70, 3, Some("На одну ноту больше. Уже 3 из 4")),
+        (70, 4, Some("На одну ноту больше. Уже 4 из 4")),
+        (85, 4, Some("Те же 4 из 4 уже на скорости 85%")),
+    ] {
+        training.desk.as_mut().unwrap().speed = speed;
+        let duration = training.start_clip(&mut chart, &mut player).unwrap();
+        finish_clip_inputs(&mut training, &mut chart, &mut player, duration, hits);
+        assert_eq!(training.session.assigned(), mask);
+        assert_eq!(training.session.message(), fact);
+        if let Some(fact) = fact {
+            let shown = training.status(
+                &chart,
+                keys::Mapping::Studio,
+                Phase::Finished,
+                duration,
+                false,
+            );
+            assert!(
+                shown.contains(fact),
+                "completed fact must survive the ladder's result label: {shown}"
+            );
+        }
+        assert!(training.desk.as_ref().unwrap().ladder.next.is_none());
+        if hits == total {
+            if let Some(previous) = full_score {
+                assert_eq!(training.session.score(), previous);
+            }
+            full_score = Some(training.session.score());
+        }
+    }
+    // Stop records only the new partial take, never the preceding success.
+    let _ = training.start_clip(&mut chart, &mut player).unwrap();
+    let first = *chart
+        .notes
+        .iter()
+        .find(|note| note.voice == 0 && note.start < note.end)
+        .unwrap();
+    training
+        .session
+        .advance(first.start, first.start + 2048)
+        .unwrap();
+    training
+        .press(&mut player, first.pitch, first.start)
+        .unwrap();
+    training.cancel(&mut player);
+    assert_eq!(training.session.message(), None);
+    training.leave_clip(&mut chart, &mut player).unwrap();
+    assert_eq!(training.session.score(), original);
+    training.journal.take().unwrap().close();
+
+    let saved = Catalog::read(&root, &AtomicBool::new(false)).unwrap();
+    assert_eq!(saved.count(Section::Attempts), 5);
+    assert_eq!(saved.count(Section::Records), 0);
+    let stopped = saved.selection(Section::Attempts, 0).unwrap().information;
+    assert!(stopped.contains("Прервано"));
+    assert!(!stopped.contains("Те же") && !stopped.contains("На одну ноту"));
+    let faster = saved.selection(Section::Attempts, 1).unwrap().information;
+    assert!(faster.contains("Итог: Те же 4 из 4 уже на скорости 85%"));
+    let gain = saved.selection(Section::Attempts, 3).unwrap().information;
+    assert!(gain.contains("Итог: На одну ноту больше. Уже 3 из 4"));
+    assert!(!root.join("Records").exists());
+    assert!(
+        !root.join("AttemptReviews").exists(),
+        "detailed events still require explicit Save"
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn quiet_clip_keeps_real_counts_without_announcing_a_hidden_improvement() {
+    let (mut training, mut chart, mut player, duration) = feedback_clip();
+    finish_clip_inputs(&mut training, &mut chart, &mut player, duration, 2);
+    training.hints = false;
+    training.session.set_hints(false);
+    let duration = training.start_clip(&mut chart, &mut player).unwrap();
+    finish_clip_inputs(&mut training, &mut chart, &mut player, duration, 3);
+    assert_eq!(training.session.message(), None);
+    let shown = training.status(
+        &chart,
+        keys::Mapping::Studio,
+        Phase::Finished,
+        duration,
+        false,
+    );
+    assert!(shown.contains("3 из 4"));
+    assert!(!shown.contains("На одну ноту больше"));
+}
+
 fn refusal_preserves_take(virtual_keys: bool) {
     let (mut training, mut chart, mut player, _) = local_clip(virtual_keys);
     training

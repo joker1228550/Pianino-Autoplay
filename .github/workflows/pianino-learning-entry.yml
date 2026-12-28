@@ -1,13 +1,17 @@
 name: Pianino direct Learning entry and nested source return
 on:
   push:
-    branches: ['implementation/neon-studio-20261207', 'verification/learning-entry-*', 'verification/dot-c29-integrated-20261228', 'verification/c31-learning-choice-20261228']
+    branches: ['implementation/neon-studio-20261207', 'verification/learning-entry-*', 'verification/dot-c29-integrated-20261228', 'verification/c31-learning-choice-20261228', 'verification/c32-fragment-feedback-20261228']
     paths:
       - 'rust/crates/neon/src/win/lesson.rs'
       - 'rust/crates/neon/src/win/lesson/**'
       - 'rust/crates/neon/src/win/assist_settings.rs'
       - 'rust/crates/neon/src/canvas/lesson.rs'
       - 'rust/crates/neon/src/win/accessibility/lesson.rs'
+      - 'rust/crates/neon/src/win/accessibility/scene.rs'
+      - 'rust/crates/neon/src/desk.rs'
+      - 'rust/crates/preview/src/practice/session.rs'
+      - 'rust/crates/preview/src/practice/session/**'
       - 'rust/crates/neon/src/notes/selection*'
       - 'rust/crates/neon/src/notes/selection/**'
       - 'rust/crates/neon/src/canvas/source/selection.rs'
@@ -26,6 +30,9 @@ on:
       - 'rust/crates/neon/src/training/**'
       - 'rust/baseline/tools/learning_entry_window.py'
       - 'rust/baseline/tools/learning_selection_window.py'
+      - 'rust/baseline/tools/fragment_feedback_window.py'
+      - 'rust/baseline/tools/fragment_feedback_receipt.py'
+      - 'rust/baseline/tools/test_fragment_feedback_receipt.py'
       - 'rust/baseline/tools/practice_history_window.py'
       - 'rust/baseline/tools/browser_window.py'
       - 'rust/baseline/tools/desktop_settings_window.py'
@@ -86,6 +93,8 @@ jobs:
         run: |
           python -B -m unittest discover -s rust/baseline/tools -p test_native_message_transport.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Native diagnostic transport controls failed' }
+          python -B -m unittest discover -s rust/baseline/tools -p test_fragment_feedback_receipt.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Fragment feedback independent-reader controls failed' }
       - name: Recover pinned application source without a playlist or corpus
         shell: pwsh
         run: |
@@ -111,6 +120,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Temporary Learning playback ownership regression failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon training::clip_tests::
           if ($LASTEXITCODE -ne 0) { throw 'Local retry and saved review regression failed' }
+          cargo test --frozen --release -p pianino-preview fragment_feedback_tests::
+          if ($LASTEXITCODE -ne 0) { throw 'Comparable fragment feedback regression failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon desk::tests::
+          if ($LASTEXITCODE -ne 0) { throw 'Exercise ladder regression failed' }
           cargo build --frozen --release --bin pianino-neon --bin pianino-profile
           if ($LASTEXITCODE -ne 0) { throw 'Exact native build failed' }
       - name: Verify ordinary Learning entries and nested source restoration
@@ -131,6 +144,15 @@ jobs:
           $root = "$env:RUNNER_TEMP/learning-entry"
           python -B rust/baseline/tools/practice_history_window.py "$bin/pianino-neon.exe" "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/practice-history" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'History and progress native route failed; preserve all observations' }
+      - name: Verify real fragment input, result facts and retained history
+        shell: pwsh
+        run: |
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $root = "$env:RUNNER_TEMP/learning-entry"
+          python -B rust/baseline/tools/fragment_feedback_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/fragment-feedback" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Fragment feedback native route failed; preserve all observations' }
+          python -B rust/baseline/tools/fragment_feedback_receipt.py "$root/proof/fragment-feedback"
+          if ($LASTEXITCODE -ne 0) { throw 'Independent actual fragment feedback readback failed' }
       - name: Retain actual frames and original invocation receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -141,6 +163,7 @@ jobs:
           path: |
             ${{ runner.temp }}/learning-entry/proof/learning/**
             ${{ runner.temp }}/learning-entry/proof/practice-history/**
+            ${{ runner.temp }}/learning-entry/proof/fragment-feedback/**
             ${{ runner.temp }}/learning-entry/proof/inputs.json
             ${{ runner.temp }}/learning-entry/Evidence/input-scope.json
             ${{ runner.temp }}/learning-entry/Evidence/source-identity.json

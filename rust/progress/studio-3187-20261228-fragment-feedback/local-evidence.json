@@ -1,0 +1,121 @@
+{
+  "schema": "pianino.fragment-feedback.local-evidence.v1",
+  "base_commit": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+  "candidate_source_state": "uncommitted isolated worktree at validation",
+  "probe_sha256": "217c11a0397b820d7c6d7919faa5d7440b5c936d86be269a8dfefa116ab3f8d7",
+  "before_assert_exit": 101,
+  "after_assert_exit": 0,
+  "validation": [
+    {
+      "name": "fmt",
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "results": []
+    },
+    {
+      "name": "preview-after",
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "pianino-preview"
+      ],
+      "exit_code": 0,
+      "results": [
+        "test result: ok. 116 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.52s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "name": "training-after",
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-neon",
+        "training::"
+      ],
+      "exit_code": 0,
+      "results": [
+        "test result: ok. 85 passed; 0 failed; 0 ignored; 0 measured; 890 filtered out; finished in 0.10s"
+      ]
+    },
+    {
+      "name": "desk-after",
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-neon",
+        "desk::"
+      ],
+      "exit_code": 0,
+      "results": [
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 972 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "name": "msvc-after",
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "clippy",
+        "--locked",
+        "--offline",
+        "-p",
+        "pianino-preview",
+        "-p",
+        "pianino-neon",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--no-deps",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "results": []
+    }
+  ],
+  "rust_source_count": 918,
+  "source_unchanged": true,
+  "python_controls": {
+    "tests": 6,
+    "negative_mutations": 27,
+    "exit_code": 0
+  },
+  "ast_files": 3,
+  "workflow_yaml": "PASS",
+  "diff_check": "PASS",
+  "native_windows_execution": "pending",
+  "physical_input": false,
+  "physical_sound": false,
+  "production_acceptance": false,
+  "artifact": {
+    "file": "local-evidence.zip",
+    "bytes": 62096,
+    "sha256": "d55370bf8158a29844db59a860a8b91f66ea64ca1739240284259f53ba309396",
+    "members": 16,
+    "crc_and_member_hashes_verified": true,
+    "application_binaries_included": false
+  }
+}
