@@ -1,0 +1,1110 @@
+{
+  "artifacts": [
+    {
+      "artifact_id": 18051232528,
+      "bytes": 1864,
+      "file": "t34-owned-windows-readback-short-52296315634-1.zip",
+      "published_sha256_matches": true,
+      "published_size_matches": true,
+      "sha256": "d9161e5635afc13d81deb68be718619136ee87088773a29b86102415f71fc7d9",
+      "zip_crc_passed": true
+    },
+    {
+      "artifact_id": 18050717705,
+      "bytes": 1905,
+      "file": "t34-owned-windows-readback-steady-52296315634-1.zip",
+      "published_sha256_matches": true,
+      "published_size_matches": true,
+      "sha256": "2e296318c6285cb4ae2ac5051dad9e6081a3ce92416525d92607f10c6163ca7a",
+      "zip_crc_passed": true
+    },
+    {
+      "artifact_id": 18050533933,
+      "bytes": 6574514,
+      "file": "t34-owned-windows-steady-52296315634-1.zip",
+      "published_sha256_matches": true,
+      "published_size_matches": true,
+      "sha256": "f96fbbbe5a97d140e1f3a1552868b6123196db2a40743a5013dc1faa1e9adecb",
+      "zip_crc_passed": true
+    },
+    {
+      "artifact_id": 18049858417,
+      "bytes": 5824879,
+      "file": "t34-owned-windows-short-52296315634-1.zip",
+      "published_sha256_matches": true,
+      "published_size_matches": true,
+      "sha256": "de6e9544ede11fbe4db42996b0095df353010fa5438e0be613552cb92a42c680",
+      "zip_crc_passed": true
+    },
+    {
+      "artifact_id": 18055339412,
+      "bytes": 274125,
+      "file": "t34-owned-user-52309729640-native.zip",
+      "published_sha256_matches": true,
+      "published_size_matches": true,
+      "sha256": "4e4fe865a802a7de229b132a0e4f08ade09aac8f7c95dc87bf851aeeb92da371",
+      "zip_crc_passed": true
+    },
+    {
+      "artifact_id": 18055673336,
+      "bytes": 505,
+      "file": "t34-owned-user-52309729640-readback.zip",
+      "published_sha256_matches": true,
+      "published_size_matches": true,
+      "sha256": "84d8bcd6a4994a4bb2f8cd27829ef1415245a7f07d1d4d3c9b529200bf973300",
+      "zip_crc_passed": true
+    }
+  ],
+  "c28": {
+    "commit": "47fd68f1ad75e512aee2a7c7acfc02b4cec8e724",
+    "run_id": 52296315634,
+    "series": {
+      "short": {
+        "all_thread_metadata_available": false,
+        "client_transitions_not_strict_medians": {
+          "after_exit": {
+            "cpu_100ns": 21093750,
+            "gdi": 50,
+            "handle_types": {
+              "by_type": {
+                "11": 1,
+                "18": 55,
+                "19": 7,
+                "21": 16,
+                "22": 4,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "3": 2,
+                "32": 4,
+                "37": 8,
+                "38": 17,
+                "39": 13,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93,
+                "8": 11
+              },
+              "count": 271,
+              "status": "observed"
+            },
+            "handles": 271,
+            "private_bytes": 53403648,
+            "providers": {
+              "created": 849,
+              "disconnect_failed": 0,
+              "disconnected": 836,
+              "dropped": 836,
+              "last_error": 0,
+              "registry": 13,
+              "retired": 0
+            },
+            "user_objects": 15,
+            "working_set_bytes": 72433664
+          },
+          "after_final_exit": {
+            "cpu_100ns": 40312500,
+            "gdi": 50,
+            "handle_types": {
+              "by_type": {
+                "11": 1,
+                "18": 55,
+                "19": 7,
+                "21": 16,
+                "22": 4,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "3": 2,
+                "32": 4,
+                "37": 8,
+                "38": 17,
+                "39": 13,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93,
+                "8": 11
+              },
+              "count": 271,
+              "status": "observed"
+            },
+            "handles": 271,
+            "private_bytes": 53481472,
+            "providers": {
+              "created": 1674,
+              "disconnect_failed": 0,
+              "disconnected": 1661,
+              "dropped": 1661,
+              "last_error": 0,
+              "registry": 13,
+              "retired": 0
+            },
+            "user_objects": 15,
+            "working_set_bytes": 72544256
+          },
+          "after_new_client": {
+            "cpu_100ns": 21093750,
+            "gdi": 50,
+            "handle_types": {
+              "by_type": {
+                "11": 1,
+                "18": 55,
+                "19": 7,
+                "21": 16,
+                "22": 4,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "3": 2,
+                "32": 4,
+                "37": 8,
+                "38": 17,
+                "39": 13,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93,
+                "8": 11
+              },
+              "count": 271,
+              "status": "observed"
+            },
+            "handles": 271,
+            "private_bytes": 53403648,
+            "providers": {
+              "created": 849,
+              "disconnect_failed": 0,
+              "disconnected": 836,
+              "dropped": 836,
+              "last_error": 0,
+              "registry": 13,
+              "retired": 0
+            },
+            "user_objects": 14,
+            "working_set_bytes": 72433664
+          },
+          "before_exit": {
+            "cpu_100ns": 21093750,
+            "gdi": 50,
+            "handle_types": {
+              "by_type": {
+                "11": 1,
+                "18": 54,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "3": 2,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93,
+                "8": 10
+              },
+              "count": 264,
+              "status": "observed"
+            },
+            "handles": 264,
+            "private_bytes": 53231616,
+            "providers": {
+              "created": 849,
+              "disconnect_failed": 0,
+              "disconnected": 836,
+              "dropped": 836,
+              "last_error": 0,
+              "registry": 13,
+              "retired": 0
+            },
+            "user_objects": 14,
+            "working_set_bytes": 72290304
+          },
+          "before_final_exit": {
+            "cpu_100ns": 40312500,
+            "gdi": 50,
+            "handle_types": {
+              "by_type": {
+                "11": 1,
+                "18": 57,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "3": 2,
+                "32": 4,
+                "37": 8,
+                "38": 17,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93,
+                "8": 11
+              },
+              "count": 275,
+              "status": "observed"
+            },
+            "handles": 275,
+            "private_bytes": 53481472,
+            "providers": {
+              "created": 1674,
+              "disconnect_failed": 0,
+              "disconnected": 1661,
+              "dropped": 1661,
+              "last_error": 0,
+              "registry": 13,
+              "retired": 0
+            },
+            "user_objects": 15,
+            "working_set_bytes": 72544256
+          }
+        },
+        "exe_sha256": "97df8af16bb0c226937bb7a06b67330cdb26c4213905a9352a49287163587881",
+        "gui_thread_state_metadata_available": false,
+        "initial_technical_sample_not_strict_baseline": {
+          "cpu_100ns": 4531250,
+          "gdi": 52,
+          "handle_types": {
+            "by_type": {
+              "11": 1,
+              "18": 53,
+              "19": 8,
+              "21": 16,
+              "22": 4,
+              "23": 6,
+              "26": 2,
+              "27": 1,
+              "3": 2,
+              "32": 3,
+              "37": 6,
+              "38": 15,
+              "39": 13,
+              "44": 6,
+              "46": 12,
+              "48": 11,
+              "51": 93,
+              "8": 10
+            },
+            "count": 262,
+            "status": "observed"
+          },
+          "handles": 262,
+          "private_bytes": 53030912,
+          "providers": {
+            "created": 57,
+            "disconnect_failed": 0,
+            "disconnected": 44,
+            "dropped": 44,
+            "last_error": 0,
+            "registry": 13,
+            "retired": 0
+          },
+          "user_objects": 48,
+          "working_set_bytes": 73814016
+        },
+        "pid": 3816,
+        "raw": {
+          "cycles.json": {
+            "bytes": 344366,
+            "file": "cycles.json",
+            "sha256": "be4c87950fd1e0ecb94d737dfca4d3f53cb99897a897e9f2fe6d7c3dcd37297f"
+          },
+          "window-events.jsonl": {
+            "bytes": 185143,
+            "file": "window-events.jsonl",
+            "sha256": "3d18bd41b3b5ce73419fec6f346fe0ac97e91c33f8f258c60627df930183f99d"
+          },
+          "window-samples.jsonl": {
+            "bytes": 93282,
+            "file": "window-samples.jsonl",
+            "sha256": "63bfcfb9d32d5247efa0ca8d06a1fb8449b5129acbcc64d02b01e8c6030223eb"
+          }
+        },
+        "readback": {
+          "bytes": 10197,
+          "file": "short-existing-readback.json",
+          "sha256": "ef1f2fbc720a2cf7b7a37ce56c59caf2176899dc96fab51d6a64cca32c2ded7a"
+        },
+        "readback_matches_published_json": true,
+        "sampled_window_tids": [
+          4012
+        ],
+        "selected_transitions": [
+          {
+            "after": {
+              "end_us": 7594000,
+              "index": 25,
+              "ordinal": 28,
+              "phase": "after_exit",
+              "start_us": 7594000
+            },
+            "before": {
+              "end_us": 7563000,
+              "index": 25,
+              "ordinal": 27,
+              "phase": "before_exit",
+              "start_us": 7563000
+            },
+            "delta": {
+              "gdi": 0,
+              "handles": 7,
+              "user_objects": 1
+            },
+            "numeric_handle_type_delta": {
+              "18": 1,
+              "19": -1,
+              "23": 2,
+              "32": 1,
+              "37": 2,
+              "38": 2,
+              "39": -1,
+              "8": 1
+            },
+            "provider_delta": {
+              "created": 0,
+              "disconnect_failed": 0,
+              "disconnected": 0,
+              "dropped": 0,
+              "last_error": 0,
+              "registry": 0,
+              "retired": 0
+            },
+            "same_window_records": true,
+            "type_names_qualified_in_this_old_run": false,
+            "window_events_between_sample_starts": 0
+          },
+          {
+            "after": {
+              "end_us": 7953000,
+              "index": 25,
+              "ordinal": 29,
+              "phase": "after_new_client",
+              "start_us": 7953000
+            },
+            "before": {
+              "end_us": 7594000,
+              "index": 25,
+              "ordinal": 28,
+              "phase": "after_exit",
+              "start_us": 7594000
+            },
+            "delta": {
+              "gdi": 0,
+              "handles": 0,
+              "user_objects": -1
+            },
+            "numeric_handle_type_delta": {},
+            "provider_delta": {
+              "created": 0,
+              "disconnect_failed": 0,
+              "disconnected": 0,
+              "dropped": 0,
+              "last_error": 0,
+              "registry": 0,
+              "retired": 0
+            },
+            "same_window_records": true,
+            "type_names_qualified_in_this_old_run": false,
+            "window_events_between_sample_starts": 0
+          },
+          {
+            "after": {
+              "end_us": 8344000,
+              "index": 26,
+              "ordinal": 30,
+              "phase": "cycle",
+              "start_us": 8344000
+            },
+            "before": {
+              "end_us": 7953000,
+              "index": 25,
+              "ordinal": 29,
+              "phase": "after_new_client",
+              "start_us": 7953000
+            },
+            "delta": {
+              "gdi": 0,
+              "handles": 4,
+              "user_objects": 1
+            },
+            "numeric_handle_type_delta": {
+              "18": 2,
+              "19": 1,
+              "39": 1
+            },
+            "provider_delta": {
+              "created": 33,
+              "disconnect_failed": 0,
+              "disconnected": 33,
+              "dropped": 33,
+              "last_error": 0,
+              "registry": 0,
+              "retired": 0
+            },
+            "same_window_records": true,
+            "type_names_qualified_in_this_old_run": false,
+            "window_events_between_sample_starts": 31
+          },
+          {
+            "after": {
+              "end_us": 15672000,
+              "index": 50,
+              "ordinal": 56,
+              "phase": "after_final_exit",
+              "start_us": 15672000
+            },
+            "before": {
+              "end_us": 15641000,
+              "index": 50,
+              "ordinal": 55,
+              "phase": "before_final_exit",
+              "start_us": 15641000
+            },
+            "delta": {
+              "gdi": 0,
+              "handles": -4,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "18": -2,
+              "19": -1,
+              "39": -1
+            },
+            "provider_delta": {
+              "created": 0,
+              "disconnect_failed": 0,
+              "disconnected": 0,
+              "dropped": 0,
+              "last_error": 0,
+              "registry": 0,
+              "retired": 0
+            },
+            "same_window_records": true,
+            "type_names_qualified_in_this_old_run": false,
+            "window_events_between_sample_starts": 4
+          }
+        ],
+        "start_pc_metadata_available": false,
+        "strict_result": {
+          "passed": false,
+          "resources": {
+            "baseline": {
+              "gdi": 50,
+              "handles": 263,
+              "private_bytes": 53030912,
+              "user_objects": 14,
+              "working_set_bytes": 72081408
+            },
+            "final": {
+              "gdi": 50,
+              "handles": 275,
+              "private_bytes": 53477376,
+              "user_objects": 15,
+              "working_set_bytes": 72540160
+            },
+            "handle_medians_not_increased": false,
+            "measured_process_cpu_seconds": 3.546875,
+            "private_growth": 0.008418938750289642,
+            "private_growth_within_10_percent": true,
+            "warmup_cycles": 3
+          }
+        },
+        "window_event_tids": [
+          4012
+        ],
+        "window_events": 1526,
+        "window_sample_count": 56
+      },
+      "steady": {
+        "all_thread_metadata_available": false,
+        "client_transitions_not_strict_medians": {
+          "after_final_exit": {
+            "cpu_100ns": 802968750,
+            "gdi": 50,
+            "handle_types": {
+              "by_type": {
+                "11": 1,
+                "18": 59,
+                "19": 7,
+                "21": 16,
+                "22": 4,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "3": 2,
+                "32": 4,
+                "37": 8,
+                "38": 17,
+                "39": 13,
+                "44": 6,
+                "46": 12,
+                "48": 10,
+                "51": 93,
+                "8": 11
+              },
+              "count": 274,
+              "status": "observed"
+            },
+            "handles": 274,
+            "private_bytes": 55259136,
+            "providers": {
+              "created": 33024,
+              "disconnect_failed": 0,
+              "disconnected": 33011,
+              "dropped": 33011,
+              "last_error": 0,
+              "registry": 13,
+              "retired": 0
+            },
+            "user_objects": 15,
+            "working_set_bytes": 20213760
+          },
+          "before_final_exit": {
+            "cpu_100ns": 802812500,
+            "gdi": 50,
+            "handle_types": {
+              "by_type": {
+                "11": 1,
+                "18": 59,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "3": 2,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 10,
+                "51": 93,
+                "8": 10
+              },
+              "count": 268,
+              "status": "observed"
+            },
+            "handles": 268,
+            "private_bytes": 56717312,
+            "providers": {
+              "created": 33024,
+              "disconnect_failed": 0,
+              "disconnected": 33011,
+              "dropped": 33011,
+              "last_error": 0,
+              "registry": 13,
+              "retired": 0
+            },
+            "user_objects": 14,
+            "working_set_bytes": 21786624
+          }
+        },
+        "exe_sha256": "97df8af16bb0c226937bb7a06b67330cdb26c4213905a9352a49287163587881",
+        "gui_thread_state_metadata_available": false,
+        "initial_technical_sample_not_strict_baseline": {
+          "cpu_100ns": 5468750,
+          "gdi": 52,
+          "handle_types": {
+            "by_type": {
+              "11": 1,
+              "18": 53,
+              "19": 8,
+              "21": 16,
+              "22": 4,
+              "23": 6,
+              "26": 2,
+              "27": 1,
+              "3": 2,
+              "32": 3,
+              "37": 6,
+              "38": 15,
+              "39": 13,
+              "44": 6,
+              "46": 12,
+              "48": 11,
+              "51": 93,
+              "8": 10
+            },
+            "count": 262,
+            "status": "observed"
+          },
+          "handles": 262,
+          "private_bytes": 52985856,
+          "providers": {
+            "created": 57,
+            "disconnect_failed": 0,
+            "disconnected": 44,
+            "dropped": 44,
+            "last_error": 0,
+            "registry": 13,
+            "retired": 0
+          },
+          "user_objects": 48,
+          "working_set_bytes": 73781248
+        },
+        "pid": 6096,
+        "raw": {
+          "cycles.json": {
+            "bytes": 3342987,
+            "file": "cycles.json",
+            "sha256": "95303122c094a1a589fcf4d8460395944d2dca9c41172262efec6def079cfc36"
+          },
+          "window-events.jsonl": {
+            "bytes": 3895405,
+            "file": "window-events.jsonl",
+            "sha256": "21e3240043b4105c7f793a06804269f33863607c4833980c1da65ee5c8f726a5"
+          },
+          "window-samples.jsonl": {
+            "bytes": 1611797,
+            "file": "window-samples.jsonl",
+            "sha256": "5bdb93fd18132b79db23b4ab1e3f4c67de431c33f5f349888ac31c6bc8d8bc14"
+          }
+        },
+        "readback": {
+          "bytes": 9529,
+          "file": "steady-existing-readback.json",
+          "sha256": "946544d95e330da120dad0e645663f823b7465f14ec015f2d838d2013ee46649"
+        },
+        "readback_matches_published_json": true,
+        "sampled_window_tids": [
+          2284
+        ],
+        "selected_transitions": [
+          {
+            "after": {
+              "end_us": 7829000,
+              "index": 25,
+              "ordinal": 26,
+              "phase": "cycle",
+              "start_us": 7829000
+            },
+            "before": {
+              "end_us": 7516000,
+              "index": 24,
+              "ordinal": 25,
+              "phase": "cycle",
+              "start_us": 7516000
+            },
+            "delta": {
+              "gdi": 0,
+              "handles": 7,
+              "user_objects": 1
+            },
+            "numeric_handle_type_delta": {
+              "18": 4,
+              "22": 1,
+              "37": 1,
+              "8": 1
+            },
+            "provider_delta": {
+              "created": 33,
+              "disconnect_failed": 0,
+              "disconnected": 33,
+              "dropped": 33,
+              "last_error": 0,
+              "registry": 0,
+              "retired": 0
+            },
+            "same_window_records": true,
+            "type_names_qualified_in_this_old_run": false,
+            "window_events_between_sample_starts": 31
+          },
+          {
+            "after": {
+              "end_us": 62235000,
+              "index": 199,
+              "ordinal": 200,
+              "phase": "cycle",
+              "start_us": 62235000
+            },
+            "before": {
+              "end_us": 61938000,
+              "index": 198,
+              "ordinal": 199,
+              "phase": "cycle",
+              "start_us": 61938000
+            },
+            "delta": {
+              "gdi": 0,
+              "handles": 2,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "18": 1,
+              "8": 1
+            },
+            "provider_delta": {
+              "created": 33,
+              "disconnect_failed": 0,
+              "disconnected": 33,
+              "dropped": 33,
+              "last_error": 0,
+              "registry": 0,
+              "retired": 0
+            },
+            "same_window_records": true,
+            "type_names_qualified_in_this_old_run": false,
+            "window_events_between_sample_starts": 31
+          },
+          {
+            "after": {
+              "end_us": 67266000,
+              "index": 215,
+              "ordinal": 216,
+              "phase": "cycle",
+              "start_us": 67266000
+            },
+            "before": {
+              "end_us": 66954000,
+              "index": 214,
+              "ordinal": 215,
+              "phase": "cycle",
+              "start_us": 66954000
+            },
+            "delta": {
+              "gdi": 0,
+              "handles": -6,
+              "user_objects": -1
+            },
+            "numeric_handle_type_delta": {
+              "18": -3,
+              "22": -1,
+              "37": -1,
+              "8": -1
+            },
+            "provider_delta": {
+              "created": 33,
+              "disconnect_failed": 0,
+              "disconnected": 33,
+              "dropped": 33,
+              "last_error": 0,
+              "registry": 0,
+              "retired": 0
+            },
+            "same_window_records": true,
+            "type_names_qualified_in_this_old_run": false,
+            "window_events_between_sample_starts": 31
+          },
+          {
+            "after": {
+              "end_us": 84157000,
+              "index": 269,
+              "ordinal": 270,
+              "phase": "cycle",
+              "start_us": 84157000
+            },
+            "before": {
+              "end_us": 83844000,
+              "index": 268,
+              "ordinal": 269,
+              "phase": "cycle",
+              "start_us": 83844000
+            },
+            "delta": {
+              "gdi": 0,
+              "handles": 2,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "18": 1,
+              "8": 1
+            },
+            "provider_delta": {
+              "created": 33,
+              "disconnect_failed": 0,
+              "disconnected": 33,
+              "dropped": 33,
+              "last_error": 0,
+              "registry": 0,
+              "retired": 0
+            },
+            "same_window_records": true,
+            "type_names_qualified_in_this_old_run": false,
+            "window_events_between_sample_starts": 31
+          },
+          {
+            "after": {
+              "end_us": 118172000,
+              "index": 378,
+              "ordinal": 379,
+              "phase": "cycle",
+              "start_us": 118172000
+            },
+            "before": {
+              "end_us": 117860000,
+              "index": 377,
+              "ordinal": 378,
+              "phase": "cycle",
+              "start_us": 117860000
+            },
+            "delta": {
+              "gdi": 0,
+              "handles": 6,
+              "user_objects": 1
+            },
+            "numeric_handle_type_delta": {
+              "18": 3,
+              "22": 1,
+              "37": 1,
+              "8": 1
+            },
+            "provider_delta": {
+              "created": 33,
+              "disconnect_failed": 0,
+              "disconnected": 33,
+              "dropped": 33,
+              "last_error": 0,
+              "registry": 0,
+              "retired": 0
+            },
+            "same_window_records": true,
+            "type_names_qualified_in_this_old_run": false,
+            "window_events_between_sample_starts": 31
+          },
+          {
+            "after": {
+              "end_us": 128204000,
+              "index": 410,
+              "ordinal": 411,
+              "phase": "cycle",
+              "start_us": 128204000
+            },
+            "before": {
+              "end_us": 127891000,
+              "index": 409,
+              "ordinal": 410,
+              "phase": "cycle",
+              "start_us": 127891000
+            },
+            "delta": {
+              "gdi": 0,
+              "handles": -2,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "18": -1,
+              "8": -1
+            },
+            "provider_delta": {
+              "created": 33,
+              "disconnect_failed": 0,
+              "disconnected": 33,
+              "dropped": 33,
+              "last_error": 0,
+              "registry": 0,
+              "retired": 0
+            },
+            "same_window_records": true,
+            "type_names_qualified_in_this_old_run": false,
+            "window_events_between_sample_starts": 31
+          },
+          {
+            "after": {
+              "end_us": 262188000,
+              "index": 838,
+              "ordinal": 839,
+              "phase": "cycle",
+              "start_us": 262188000
+            },
+            "before": {
+              "end_us": 261875000,
+              "index": 837,
+              "ordinal": 838,
+              "phase": "cycle",
+              "start_us": 261875000
+            },
+            "delta": {
+              "gdi": 0,
+              "handles": -2,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "18": -1,
+              "8": -1
+            },
+            "provider_delta": {
+              "created": 33,
+              "disconnect_failed": 0,
+              "disconnected": 33,
+              "dropped": 33,
+              "last_error": 0,
+              "registry": 0,
+              "retired": 0
+            },
+            "same_window_records": true,
+            "type_names_qualified_in_this_old_run": false,
+            "window_events_between_sample_starts": 31
+          },
+          {
+            "after": {
+              "end_us": 311375000,
+              "index": 995,
+              "ordinal": 996,
+              "phase": "cycle",
+              "start_us": 311375000
+            },
+            "before": {
+              "end_us": 311063000,
+              "index": 994,
+              "ordinal": 995,
+              "phase": "cycle",
+              "start_us": 311063000
+            },
+            "delta": {
+              "gdi": 0,
+              "handles": -6,
+              "user_objects": -1
+            },
+            "numeric_handle_type_delta": {
+              "18": -3,
+              "22": -1,
+              "37": -1,
+              "8": -1
+            },
+            "provider_delta": {
+              "created": 33,
+              "disconnect_failed": 0,
+              "disconnected": 33,
+              "dropped": 33,
+              "last_error": 0,
+              "registry": 0,
+              "retired": 0
+            },
+            "same_window_records": true,
+            "type_names_qualified_in_this_old_run": false,
+            "window_events_between_sample_starts": 31
+          },
+          {
+            "after": {
+              "end_us": 313000000,
+              "index": 1000,
+              "ordinal": 1003,
+              "phase": "after_final_exit",
+              "start_us": 313000000
+            },
+            "before": {
+              "end_us": 312938000,
+              "index": 1000,
+              "ordinal": 1002,
+              "phase": "before_final_exit",
+              "start_us": 312938000
+            },
+            "delta": {
+              "gdi": 0,
+              "handles": 6,
+              "user_objects": 1
+            },
+            "numeric_handle_type_delta": {
+              "19": -1,
+              "23": 2,
+              "32": 1,
+              "37": 2,
+              "38": 2,
+              "39": -1,
+              "8": 1
+            },
+            "provider_delta": {
+              "created": 0,
+              "disconnect_failed": 0,
+              "disconnected": 0,
+              "dropped": 0,
+              "last_error": 0,
+              "registry": 0,
+              "retired": 0
+            },
+            "same_window_records": true,
+            "type_names_qualified_in_this_old_run": false,
+            "window_events_between_sample_starts": 0
+          }
+        ],
+        "start_pc_metadata_available": false,
+        "strict_result": {
+          "passed": false,
+          "resources": {
+            "baseline": {
+              "gdi": 50,
+              "handles": 263,
+              "private_bytes": 53014528,
+              "user_objects": 14,
+              "working_set_bytes": 72097792
+            },
+            "final": {
+              "gdi": 50,
+              "handles": 268,
+              "private_bytes": 56717312,
+              "user_objects": 14,
+              "working_set_bytes": 21753856
+            },
+            "handle_medians_not_increased": false,
+            "measured_process_cpu_seconds": 79.734375,
+            "private_growth": 0.06984470370084216,
+            "private_growth_within_10_percent": true,
+            "warmup_cycles": 3
+          }
+        },
+        "window_event_tids": [
+          2284
+        ],
+        "window_events": 30976,
+        "window_sample_count": 1003
+      }
+    }
+  },
+  "c29": {
+    "commit": "036005d7263c97deeee3e95e9c37dfca805ebd2e",
+    "done": {
+      "done": true,
+      "operations": 12,
+      "owners_joined": 2,
+      "user_after_join": 1,
+      "user_before_join": 3
+    },
+    "fixture_transcript": {
+      "bytes": 2769,
+      "file": "fixture.jsonl",
+      "sha256": "253febeb9e9074375bcd26c3b31835fdd7e18188ad14e8bf6eb6ac219114f1c8"
+    },
+    "kernel_type8_name_established_for_c28": false,
+    "operation_count": 12,
+    "qualified_scope": "serial CreateMenu/DestroyMenu/CreateAcceleratorTableW/DestroyAcceleratorTable calls in the owned fixture",
+    "ready": {
+      "apis": {
+        "CreateAcceleratorTableW": 140724539311408,
+        "CreateMenu": 140724539305728,
+        "DestroyAcceleratorTable": 140724539271760,
+        "DestroyMenu": 140724539311552
+      },
+      "created_filetime": 134429398563295434,
+      "image_base": 140701684531200,
+      "main_tid": 1492,
+      "owner_tids": [
+        6948,
+        5012
+      ],
+      "pid": 5756,
+      "ready": true,
+      "schema": "pianino.owned-user-fixture.v1",
+      "user_baseline": 3
+    },
+    "run_id": 52309729640,
+    "studio_causality_proven": false,
+    "studio_executed": false
+  },
+  "physical_acceptance": false,
+  "review_date": "2026-12-28",
+  "root_cause_proven": false,
+  "schema": "pianino.c31.existing-t34-evidence.v1",
+  "strict_t34_accepted": false,
+  "timezone": "Europe/Moscow"
+}
