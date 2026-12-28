@@ -197,6 +197,50 @@ def child_contract(child, label, parent, target, executable, previous=()):
             "live actual independently retained child identity/exit")
 
 
+def activation_contract(row, target, before_foreground, before_at_ns, start_at_ns=None):
+    require(isinstance(row, dict) and row.get("api") == "SendInput mouse down/up"
+            and type(row.get("hwnd")) is int and row["hwnd"] == target["hwnd"]
+            and type(row.get("pid")) is int and row["pid"] == target["pid"]
+            and row.get("class") == f"Pianino.Proof.GameReceiver.{target['pid']}"
+            and row.get("cursor_api") == "SetCursorPos/ClientToScreen/WindowFromPoint"
+            and row.get("cursor_hwnd") == target["hwnd"] and row.get("cursor_pid") == target["pid"]
+            and row.get("placement_api") == "SetWindowPos" and row.get("placement_flags") == 0x53
+            and row.get("raise_succeeded") is True and row.get("normal_z_order_restored") is True,
+            "live activation must use the real cursor inside the explicitly owned receiver")
+    rect, point, screen = (row.get(key) for key in ("client_rect", "point", "screen_point"))
+    require(isinstance(rect, list) and len(rect) == 4 and all(type(value) is int for value in rect)
+            and rect[:2] == [0, 0] and rect[2] >= 400 and rect[3] >= 300
+            and point == [rect[2] // 2, rect[3] // 2]
+            and isinstance(screen, list) and len(screen) == 2 and all(type(value) is int for value in screen),
+            "live activation left the owned receiver client point")
+    require(row.get("input_size") == 40 and row.get("input_types") == [0, 0]
+            and row.get("mouse_flags") == [2, 4] and row.get("inserted") == 2
+            and row.get("left_button_down_before") is False and "partial_release" not in row,
+            "live activation requires one complete mouse pair and no keyboard input")
+    require(type(before_foreground) is int and before_foreground > 0 and before_foreground != target["hwnd"]
+            and row.get("foreground_before") == row.get("foreground_after_raise")
+            == row.get("foreground_before_input") == before_foreground
+            and row.get("foreground_after") == target["hwnd"]
+            and type(before_at_ns) is int and before_at_ns > 0
+            and type(row.get("at_ns")) is int and row["at_ns"] > before_at_ns
+            and type(row.get("observed_at_ns")) is int and row["observed_at_ns"] > row["at_ns"]
+            and row.get("program_edges") == 0 and row.get("other_edges") == 0 and row.get("lease_clean") is True,
+            "live receiver activation changed the no-output-before-Start boundary")
+    received = row.get("received")
+    require(isinstance(received, list) and len(received) == 2,
+            "live receiver did not observe the actual activation mouse pair")
+    previous = row["at_ns"]
+    for event, message in zip(received, (0x201, 0x202)):
+        require(event.get("hwnd") == target["hwnd"] and event.get("foreground") == target["hwnd"]
+                and event.get("message") == message and event.get("point") == point
+                and type(event.get("at_ns")) is int and previous < event["at_ns"] <= row["observed_at_ns"],
+                "live activation mouse delivery escaped the owned receiver or changed order")
+        previous = event["at_ns"]
+    if start_at_ns is not None:
+        require(type(start_at_ns) is int and start_at_ns > row["observed_at_ns"],
+                "live Start preceded the actual owned receiver activation")
+
+
 def transport_contract(clicks, label, parent, target):
     require(isinstance(clicks, list) and [c.get("command") for c in clicks] ==
             (["start", "stop"] if label == CASES[2] else ["start"]), "live explicit ordinary transport")
@@ -313,6 +357,7 @@ def verify(root):
     require(type(target.get("pid")) is int and target["pid"] > 0 and target["pid"] != report["process"]["pid"]
             and type(target.get("hwnd")) is int and target["hwnd"] > 0
             and target.get("label") == f"alt:V Pianino owned live proof · PID {target['pid']}"
+            and target.get("class") == f"Pianino.Proof.GameReceiver.{target['pid']}"
             and target.get("physical_game") is False, "live receiver is not an explicitly owned target")
     snapshots, actions = transcript(root, report)
     for label, ident in (("open-library", "home.music"), ("open-source", "library.song.43"),
@@ -353,6 +398,8 @@ def verify(root):
         helpers.add(child["pid"])
         clicks = case.get("clicks", [])
         transport_contract(clicks, label, report["process"], target)
+        activation_contract(case.get("activation"), target, case["before_start_foreground"],
+                            case.get("before_start_at_ns"), clicks[0]["at_ns"])
         receiver_contract(parse_json(checked(root, case["received"])), target, label)
         require(parse_json(checked(root, case["other_received"])) == []
                 and checked(root, case["lease"]) == b"PNP09S01C", "live cleanup or unrelated receiver output")

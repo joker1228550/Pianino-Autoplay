@@ -27,7 +27,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-const POLL_MS: u32 = 2;
+mod poll_wait;
+mod timing;
+
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
 
 enum Incoming {
@@ -201,6 +203,18 @@ pub(super) fn run_stdio() -> i32 {
         written,
         next: 0,
     };
+    // Own the short polling wake before readiness or ARM can be accepted.
+    let poll_wait = match poll_wait::PollWait::new() {
+        Ok(value) => value,
+        Err(message) => {
+            let _ = outbox.terminal(Message::Rejected(Rejected {
+                binding,
+                message,
+                lease_clean: None,
+            }));
+            return 72;
+        }
+    };
     // Finish all bounded guidance allocation before publishing readiness.
     // A refusal here has never accepted ARM or owned an output lease.
     let mut guide = match Guide::prepare(payload.fixed_plan()) {
@@ -217,12 +231,13 @@ pub(super) fn run_stdio() -> i32 {
     if outbox.send(Message::Prepared(binding.clone())).is_err() {
         return 72;
     }
-    let controls = Controls {
+    let mut controls = Controls {
         parent,
         cancel,
         progress,
         signal,
         incoming,
+        poll_wait,
     };
     loop {
         if controls.parent.wait(0) != TIMEOUT
@@ -268,9 +283,9 @@ pub(super) fn run_stdio() -> i32 {
         }
     };
     if outbox.send(Message::Armed(binding.clone())).is_err() {
-        return finish(native, &binding, 1, Cause::OutputClosed, &mut outbox);
+        return finish(native, &binding, 1, Cause::OutputClosed, &mut outbox).0;
     }
-    run(native, &binding, &controls, &mut outbox, &mut guide)
+    run(native, &binding, &mut controls, &mut outbox, &mut guide)
 }
 
 struct Controls {
@@ -279,12 +294,13 @@ struct Controls {
     progress: Handle,
     signal: Arc<Handle>,
     incoming: Receiver<Incoming>,
+    poll_wait: poll_wait::PollWait,
 }
 
 fn run(
     mut native: Native,
     binding: &Binding,
-    controls: &Controls,
+    controls: &mut Controls,
     outbox: &mut Outbox,
     guide: &mut Guide,
 ) -> i32 {
@@ -292,6 +308,7 @@ fn run(
     let mut sequence = 0u64;
     let mut next_progress = Instant::now();
     let mut pulse_waited = false;
+    let mut timing = timing::Timing::new(controls.poll_wait.mode());
     let cause = loop {
         if controls.parent.wait(0) != TIMEOUT {
             break Cause::ParentExited;
@@ -326,12 +343,16 @@ fn run(
             Err(mpsc::TryRecvError::Empty) => {}
         }
         let context = native.context();
-        match native.poll(context) {
+        let poll_started = timing.begin_poll();
+        let polled = native.poll(context);
+        timing.end_poll(poll_started, native.clock_observation());
+        match polled {
             Ok(true) => break Cause::Completed,
             Err(_) => break Cause::Coordinator,
             Ok(false) => {}
         }
         if now >= next_progress {
+            let progress_started = Instant::now();
             let Some(next) = sequence.checked_add(1) else {
                 break Cause::Protocol;
             };
@@ -344,22 +365,24 @@ fn run(
             }
             sequence = next;
             next_progress = now + PROGRESS_INTERVAL;
+            timing.progressed(progress_started);
         }
-        let result = os::wait(
-            &[
-                &controls.parent,
-                &controls.cancel,
-                &controls.progress,
-                &controls.signal,
-            ],
-            POLL_MS,
-        );
-        if result == u32::MAX {
+        let wait_started = Instant::now();
+        let result = controls.poll_wait.wait([
+            &controls.parent,
+            &controls.cancel,
+            &controls.progress,
+            &controls.signal,
+        ]);
+        timing.waited(wait_started, &result);
+        let Ok(result) = result else {
             break Cause::Protocol;
-        }
+        };
         pulse_waited = result == 2;
     };
-    finish(native, binding, sequence.saturating_add(1), cause, outbox)
+    let (result, final_cause) = finish(native, binding, sequence.saturating_add(1), cause, outbox);
+    timing.report(final_cause);
+    result
 }
 
 fn finish(
@@ -368,7 +391,7 @@ fn finish(
     sequence: u64,
     cause: Cause,
     outbox: &mut Outbox,
-) -> i32 {
+) -> (i32, Cause) {
     let context = native.context();
     let reason = match cause {
         Cause::Completed => EndReason::Normal,
@@ -385,18 +408,18 @@ fn finish(
     };
     let result = match Finished::from_closed(binding, sequence, cause, &closed) {
         Ok(value) => value,
-        Err(_) => return 73,
+        Err(_) => return (73, cause),
     };
     let complete = result.outcome() == pianino_preview::practice::ReviewOutcome::Completed;
     let clean = result.program_clean() && result.lease_clean();
     if !outbox.terminal(Message::Finished(result)) {
-        return 73;
+        return (73, cause);
     }
     if complete {
-        0
+        (0, cause)
     } else if clean {
-        72
+        (72, cause)
     } else {
-        73
+        (73, cause)
     }
 }

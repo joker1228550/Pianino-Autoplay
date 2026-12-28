@@ -1,0 +1,6 @@
+.echo PN_USER_b75edc2e1176e2f569d268d804d3bbf1_BEGIN 2
+.expr /s masm
+bc *
+ba0 e1 user32!CreateMenu ".printf \"PN_USER_b75edc2e1176e2f569d268d804d3bbf1_ENTRY 1 CreateMenu %x %x %p %p %p %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp);"
+bl
+.echo PN_USER_b75edc2e1176e2f569d268d804d3bbf1_END 2

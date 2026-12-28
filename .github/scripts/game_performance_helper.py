@@ -23,6 +23,7 @@ from attempt_review_receipt import SELF_FIXTURE, decode_detail, decode_plan, enc
 PREFIX = "acapella::input::game_supervisor::performance::"
 NATIVE = PREFIX + "native_tests::native_performance_helper_preserves_results_and_cleans_up_independently"
 LAUNCHER = PREFIX + "native_tests::native_launcher_fixture"
+TIMER = PREFIX + "worker::poll_wait::tests::native_poll_wait_keeps_control_priority_and_owned_handles"
 CORE = {PREFIX + "tests::" + name for name in (
     "bounded_performance_frames_round_trip_and_reject_old_edge_transport",
     "source_binding_and_explicit_arm_control_each_observation_phase",
@@ -591,6 +592,142 @@ def check_tests(text, expected):
                        text, re.M) == [(str(len(expected)), "0", "0", "0")], "incomplete test execution")
 
 
+TIMING_FIELDS = (
+    "version wait_mode cause observed elapsed_ns polls max_poll_gap_ns max_poll_call_ns max_poll_work_ns "
+    "waits poll_wakes max_wait_ns wait_failed progress max_progress_ns start_at_ns "
+    "last_watermark_ns last_clock_ns next_event_frame max_due_lag_frames max_frontier_step_ns "
+    "max_capture_age_ns observations max_observe_ns max_capture_drain_ns max_score_ns max_emit_ns "
+    "max_plan_work_ns last_plan_work_ns replacements"
+).split()
+
+
+def child_timing(text):
+    """Read diagnostics only; no timing observation grants scheduler authority."""
+    prefix = "GAME_ASSIST_CHILD_TIMING "
+    require(text.count(prefix) == 1 and text.strip().startswith(prefix)
+            and len(text.splitlines()) == 1 and len(text) <= 4096, "missing/duplicated child timing")
+    pairs = [part.split("=", 1) for part in text.strip()[len(prefix):].split()]
+    require(all(len(pair) == 2 for pair in pairs), "invalid child timing field")
+    require([key for key, _ in pairs] == TIMING_FIELDS, "changed child timing field order/scope")
+    fields = dict(pairs)
+    require(fields["version"] == "1" and fields["cause"] in CAUSES[1:]
+            and fields["wait_mode"] in ("high_resolution", "legacy_timeout")
+            and fields["observed"] == "true" and fields["wait_failed"] == "false",
+            "child timing lacks an observed live poll or successful wait")
+    textual = {"wait_mode", "cause", "observed", "wait_failed", "next_event_frame"}
+    for key in fields.keys() - textual:
+        value = fields[key]
+        require(re.fullmatch(r"0|[1-9][0-9]{0,19}", value) and int(value) <= (1 << 64) - 1,
+                "unbounded child timing count")
+        fields[key] = int(value)
+    require(re.fullmatch(r"None|Some\((0|[1-9][0-9]{0,19})\)", fields["next_event_frame"]),
+            "invalid next musical event observation")
+    if fields["next_event_frame"] != "None":
+        require(int(fields["next_event_frame"][5:-1]) <= (1 << 64) - 1, "unbounded next event")
+    require(fields["polls"] > 0 and fields["waits"] in (fields["polls"]-1, fields["polls"])
+            and 0 < fields["poll_wakes"] <= fields["waits"]
+            and 0 < fields["progress"] <= fields["polls"]
+            and fields["observations"] >= fields["polls"], "incoherent child poll/wake counts")
+    require(fields["max_poll_call_ns"] >= fields["max_poll_work_ns"] > 0
+            and fields["max_plan_work_ns"] >= fields["last_plan_work_ns"]
+            and fields["max_observe_ns"] >= max(fields["max_capture_drain_ns"], fields["max_score_ns"])
+            and fields["max_wait_ns"] > 0 and fields["max_progress_ns"] > 0
+            and fields["last_clock_ns"] >= fields["last_watermark_ns"] >= fields["start_at_ns"] > 0,
+            "incoherent child work/frontier observations")
+    require(all(fields[key] <= fields["elapsed_ns"] for key in (
+        "max_poll_gap_ns", "max_poll_call_ns", "max_poll_work_ns", "max_wait_ns", "max_progress_ns",
+        "max_observe_ns", "max_capture_drain_ns", "max_score_ns", "max_emit_ns",
+        "max_plan_work_ns", "last_plan_work_ns")), "work duration exceeds whole child run")
+    fields["observed"], fields["wait_failed"] = True, False
+    return fields
+
+
+def native_child_timing(text, returned):
+    timing = child_timing(text)
+    require(timing["wait_mode"] == "high_resolution", "current Windows native gate requires actual high-resolution waits")
+    require(timing["cause"] == returned["cause"] and timing["progress"]+1 == returned["sequence"]
+            and timing["max_due_lag_frames"] == returned["max_due_lag_frames"],
+            "child timing differs from its actual final observation")
+    return timing
+
+
+def timer_observation(text):
+    check_tests(text, {TIMER})
+    pattern = (r"GAME_ASSIST_POLL_WAIT high_resolution=true interval_ms=2 tick_ns=(\d+) "
+               r"cancel_ns=(\d+) parent_ns=(\d+) control_indices=1,2,3,0 "
+               r"handles_before=(\d+) handles_after=(\d+) create_drop=128 inherited=false "
+               r"legacy_timeout_ns=(\d+) legacy_control_indices=1,2,3,0 fallback_error=87 "
+               r"other_creation_errors_refused=true old_windows_acceptance=false")
+    rows = re.findall(pattern, text)
+    require(len(rows) == 1 and text.count("GAME_ASSIST_POLL_WAIT") == 1, "missing/duplicated native timer receipt")
+    tick, cancel, parent, before, after, legacy = map(int, rows[0])
+    require(0 < tick < 1_000_000_000 and 0 <= cancel < 1_000_000_000 and 0 <= parent < 1_000_000_000
+            and 0 < legacy < 1_000_000_000 and before == after and before > 0,
+            "native timer responsiveness or handle ownership failed")
+    return dict(high_resolution=True, interval_ms=2, tick_ns=tick, cancel_ns=cancel, parent_ns=parent,
+                control_indices=[1, 2, 3, 0], handles_before=before, handles_after=after,
+                create_drop=128, inherited=False, legacy_timeout_ns=legacy,
+                legacy_control_indices=[1, 2, 3, 0], fallback_error=87,
+                other_creation_errors_refused=True, old_windows_acceptance=False)
+
+
+def timing_reader_self_test():
+    values = dict(zip(TIMING_FIELDS, (
+        "1 high_resolution Completed true 1000 10 200 40 30 9 8 100 false 2 8 1000 2000 2010 "
+        "None 2 300 10 20 10 3 4 5 3 2 1"
+    ).split()))
+    require(len(values) == len(TIMING_FIELDS), "child timing reader fixture")
+    def encoded(fields):
+        return "GAME_ASSIST_CHILD_TIMING " + " ".join(key+"="+value for key, value in fields.items()) + "\n"
+    sample = encoded(values)
+    require(child_timing(sample)["poll_wakes"] == 8, "positive child timing fixture")
+    final = dict(cause="Completed", sequence=3, max_due_lag_frames=2)
+    require(native_child_timing(sample, final)["wait_mode"] == "high_resolution", "current native wait mode")
+    marker = ("GAME_ASSIST_POLL_WAIT high_resolution=true interval_ms=2 tick_ns=2000000 "
+              "cancel_ns=1000 parent_ns=1200 control_indices=1,2,3,0 "
+              "handles_before=20 handles_after=20 create_drop=128 inherited=false legacy_timeout_ns=15000000 "
+              "legacy_control_indices=1,2,3,0 fallback_error=87 other_creation_errors_refused=true old_windows_acceptance=false\n")
+    def native(text):
+        return (f"running 1 test\ntest {TIMER} ... ok\n" + text
+                + "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured;\n")
+    require(timer_observation(native(marker))["create_drop"] == 128, "positive native timer fixture")
+    rejected = 0
+    def refuse(reader, text):
+        nonlocal rejected
+        try:
+            reader(text)
+        except ValueError:
+            rejected += 1
+        else:
+            raise AssertionError("invalid helper timing accepted")
+    for raw in ("", sample+sample, sample+"extra\n", sample.replace(" version=1", " version=1 version=1"),
+                sample.replace(" replacements=1", ""), sample.replace(" polls=10", " polls=010")):
+        refuse(child_timing, raw)
+    for key, bad in (("version", "2"), ("wait_mode", "unknown"), ("cause", "Unobserved"), ("observed", "false"),
+        ("wait_failed", "true"), ("polls", "0"), ("waits", "8"), ("poll_wakes", "0"),
+        ("poll_wakes", "10"), ("progress", "11"), ("observations", "9"),
+        ("max_poll_work_ns", "41"), ("max_plan_work_ns", "1"), ("max_wait_ns", "0"),
+        ("last_clock_ns", "1999"), ("last_watermark_ns", "999"), ("start_at_ns", "0"),
+        ("max_observe_ns", "1001"), ("max_capture_drain_ns", "11"), ("max_score_ns", "11"),
+        ("max_emit_ns", "1001"), ("elapsed_ns", "18446744073709551616"),
+        ("max_progress_ns", "nan"), ("next_event_frame", "Some(-1)"),
+        ("next_event_frame", "Some(18446744073709551616)")):
+        refuse(child_timing, encoded(dict(values, **{key: bad})))
+    for key, bad in (("wait_mode", "legacy_timeout"), ("cause", "Coordinator"),
+                     ("progress", "3"), ("max_due_lag_frames", "3")):
+        refuse(lambda raw: native_child_timing(raw, final), encoded(dict(values, **{key: bad})))
+    for raw in ("", marker+marker, marker.replace("high_resolution=true", "high_resolution=false"),
+        marker.replace("interval_ms=2", "interval_ms=40"), marker.replace("tick_ns=2000000", "tick_ns=0"),
+        marker.replace("parent_ns=1200", "parent_ns=1000000000"),
+        marker.replace("control_indices=1,2,3,0", "control_indices=1,2,3,4"),
+        marker.replace("handles_after=20", "handles_after=21"), marker.replace("inherited=false", "inherited=true"),
+        marker.replace("legacy_control_indices=1,2,3,0", "legacy_control_indices=1,2,3,4"),
+        marker.replace("fallback_error=87", "fallback_error=5"),
+        marker.replace("old_windows_acceptance=false", "old_windows_acceptance=true")):
+        refuse(timer_observation, native(raw))
+    return dict(passed=True, negatives_rejected=rejected, timing_is_not_deadline_authority=True)
+
+
 def native_cases(base):
     require(sorted(path.name for path in base.iterdir()) == sorted(CASES), "native cases changed")
     results = {}
@@ -645,9 +782,11 @@ def native_cases(base):
             require(not edges and not marker.exists() and not (folder / "result.bin").exists()
                     and not (folder / "progress.bin").exists() and not (folder / "Practice").exists()
                     and exit_code == 72, "pre-arm refusal started output, progress, journal or lease")
+            require(not (folder / "child-timing.log").read_text(), "pre-arm refusal entered the live polling loop")
             results[name] = common
             continue
         returned = raw_final((folder / "result.bin").read_bytes(), binding)
+        timing = native_child_timing((folder / "child-timing.log").read_text(), returned)
         require(returned["cue_kind"] == 0, "native terminal unexpectedly carries live guidance")
         require(type(row["source_duration_frames"]) is int and row["source_duration_frames"] == binding["source_duration_frames"],
                 "original end marker changed")
@@ -735,7 +874,7 @@ def native_cases(base):
                     "final cleanup was not confirmed before fixture teardown")
         results[name] = dict(common, raw_result=returned, receiver_held_before_fixture_teardown=held,
                              child_progress_positions=positions, child_progress_observations=observations,
-                             actual_child_cues=cues)
+                             actual_child_cues=cues, child_timing=timing)
     return results
 
 
@@ -753,7 +892,7 @@ def incomplete_native_facts(base):
                 row["returned_final"] = raw_final(returned.read_bytes())
             except (ValueError, UnicodeError, struct.error) as error:
                 row["invalid_final"] = str(error)
-        for filename in ("helper-exit.txt", "received.txt", "other-received.txt", "launcher.stderr.log"):
+        for filename in ("helper-exit.txt", "received.txt", "other-received.txt", "launcher.stderr.log", "child-timing.log"):
             path = folder / filename
             if path.is_file():
                 row[filename] = path.read_text(encoding="utf-8", errors="replace")[-8192:]
@@ -1160,6 +1299,7 @@ def self_test():
     historical = historical_v3_self_test()
     return dict(protocol="G9F4", current_candidate=True, passed=True, valid_journals=journals,
                 valid_cue_positions=len(cue_controls), negatives_rejected=len(rejected),
+                child_timing=timing_reader_self_test(),
                 exact_source_and_variants=contract_self_test(),
                 historical_v3=dict(scope="historical-only; never current-candidate admission", **historical))
 
@@ -1221,6 +1361,9 @@ def main():
         evidence["core_tests"] = sorted(CORE)
         if args.native:
             require(os.name == "nt", "native performance helper requires Windows")
+            timer = run([*base, TIMER, "--", "--ignored", "--exact", "--nocapture", "--test-threads=1"],
+                        "timer.log", {TIMER})
+            evidence["timer_observation"] = timer_observation(timer)
             run([cargo, "build", "--frozen", "-p", "pianino-neon", "--bin", "pianino-neon"], "build.log")
             target = Path(os.environ.get("CARGO_TARGET_DIR", "target"))
             if not target.is_absolute():

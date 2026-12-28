@@ -181,11 +181,9 @@ impl Writes {
         !self.failure_pending()
     }
 
-    fn drain(&mut self) {
+    fn close_writer(&mut self) -> Option<Writer> {
         self.close_requested = false;
-        let Some(writer) = self.writer.take() else {
-            return;
-        };
+        let writer = self.writer.take()?;
         {
             let mut state = writer
                 .shared
@@ -195,6 +193,13 @@ impl Writes {
             state.closing = true;
         }
         writer.shared.changed.notify_one();
+        Some(writer)
+    }
+
+    fn drain(&mut self) {
+        let Some(writer) = self.close_writer() else {
+            return;
+        };
         // Only explicit final application cleanup calls this, after the
         // window callback/pump has unwound. Accepted writes are not cancelled
         // or removed from the queue. No UI borrow or state lock is held.
@@ -204,9 +209,14 @@ impl Writes {
 
 impl Drop for Writes {
     fn drop(&mut self) {
-        // Covers isolated owner-thread tests and abnormal owner teardown.
-        // Ordinary Studio shutdown uses the explicit drain before Commit.
-        self.drain();
+        // WRITES is thread-local. Windows runs TLS destructors under its
+        // loader lock, so joining a worker here prevents that worker from
+        // exiting. Only signal graceful closure and detach the handle. The
+        // worker owns its Arc and drains every already accepted request.
+        // Ordinary Studio shutdown explicitly drains before updater Commit,
+        // outside callbacks and before this destructor can run.
+        // Rust 1.88: library/std/src/thread/local.rs, synchronization caveat.
+        drop(self.close_writer());
     }
 }
 

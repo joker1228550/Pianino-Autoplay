@@ -1,0 +1,102 @@
+{
+  "commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+  "run_id": 52301949718,
+  "job_id": 161751469563,
+  "linux_job": "success",
+  "source_files_checked": 914,
+  "rust": "1.88.0",
+  "native_test_executions_by_profile": {
+    "debug": {
+      "groups": 51,
+      "passed_executions": 3148,
+      "failed": 0
+    },
+    "release": {
+      "groups": 51,
+      "passed_executions": 3148,
+      "failed": 0
+    }
+  },
+  "debug_release_allocator_rows": 100,
+  "debug_release_allocator_bytes_equal": true,
+  "independent_semantic_readers": {
+    "numeric_components": 42,
+    "synthetic_frontend_contexts": 2,
+    "frontend_math_cases": 2,
+    "tuning_cases": 5,
+    "arithmetic_boundaries": true
+  },
+  "historical_controls": [
+    {
+      "os": "ubuntu-24.04",
+      "commit": "6bbb35728df06cb145679a40c0d90bfcfb214ebe",
+      "scope": "immutable historical control only",
+      "checked": true
+    },
+    {
+      "os": "windows-2022",
+      "commit": "6bbb35728df06cb145679a40c0d90bfcfb214ebe",
+      "scope": "immutable historical control only",
+      "checked": true
+    }
+  ],
+  "windows_matrix_accepted": false,
+  "whole_matrix_accepted": false,
+  "inference": false,
+  "release_accepted": false,
+  "jobs": [
+    {
+      "id": 161751468852,
+      "run_id": 52301949718,
+      "name": "format",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161751469076,
+      "run_id": 52301949718,
+      "name": "rust (windows-2022)",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 161751469198,
+      "run_id": 52301949718,
+      "name": "historical-controls (windows-2022)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161751469335,
+      "run_id": 52301949718,
+      "name": "historical-controls (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161751469563,
+      "run_id": 52301949718,
+      "name": "rust (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "status_scope": "Linux and historical readback complete; Windows unit-test job still running at this observation",
+  "artifacts": [
+    {
+      "file": "pianino-historical-ubuntu-24.04-52301949718-1.zip",
+      "sha256": "470166ecd86fa055ae9ba42b911f2576c5449fda220da5612069239d25468b01",
+      "bytes": 4017
+    },
+    {
+      "file": "pianino-historical-windows-2022-52301949718-1.zip",
+      "sha256": "cd850145e07480a20a1c743cb4152a56222064ec06288a7f4e7f003158600726",
+      "bytes": 3985
+    },
+    {
+      "file": "pianino-rust-ubuntu-24.04-52301949718-1.zip",
+      "sha256": "5802af37abe1dcc0116693da0a33ed916170e182296b404cbfc63840fefa0773",
+      "bytes": 7464132
+    }
+  ]
+}

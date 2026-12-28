@@ -1,0 +1,2 @@
+# Retain downloaded failure evidence byte-for-byte, including CRLF.
+* -text

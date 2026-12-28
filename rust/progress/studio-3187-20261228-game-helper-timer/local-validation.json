@@ -1,0 +1,76 @@
+{
+  "schema": "pianino.helper-poll-timer-local-checkpoint.v1",
+  "base_commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+  "source_sha256": {
+    ".github/scripts/game_performance_helper.py": "b8ce667530749c284b6031c4d638410b3044815505a3af413049cd90daf7b889",
+    "rust/crates/neon/src/acapella/game_performance.rs": "944fe8c521998c9fa0930839a2d4e17a5edb0ca252de84812ffafaa86eaf87e1",
+    "rust/crates/neon/src/acapella/game_performance/native.rs": "be60c4e598c2eb629931492703eb9fd9f0d6381caf40959e1a250982677d7ab6",
+    "rust/crates/neon/src/acapella/input/game_supervisor/performance/worker.rs": "7567edafc3f652d87e50cfeae03177093dc74c9a3f54ed75e8435c36f419f0a7",
+    "rust/crates/neon/src/acapella/input/game_supervisor/performance/runtime.rs": "7b9e74106e3c676ece174ab0e79a50bbe14773c2a1fd5b684a61632129811076",
+    "rust/crates/neon/src/acapella/input/game_supervisor/performance/native_tests.rs": "588267eb52b2f0fa0c6981ac9805d05ef80d8297afc8f39be6c9897a84ec41f6",
+    "rust/crates/neon/src/acapella/input/game_supervisor/performance/worker/poll_wait.rs": "148e058061d565499f558165f02b6465010b6ffa1394435561739b61809af590",
+    "rust/crates/neon/src/acapella/input/game_supervisor/performance/worker/timing.rs": "d1a3a1158024c03ab86fec867de3a314906cbcd71b5447278b6116a9bffa7091"
+  },
+  "coordinator_payload_tests": {
+    "passed": 24,
+    "failed": 0,
+    "ignored": 0,
+    "build_seconds": 18.86,
+    "test_seconds": 0.17,
+    "rust": "1.88.0"
+  },
+  "reader_controls": {
+    "current_protocol_negatives": 5075,
+    "exact_variant_controls": 41,
+    "timing_negatives": 47,
+    "passed": true
+  },
+  "rustfmt": true,
+  "diff_check": true,
+  "bounds": {
+    "helper_poll_ms": 2,
+    "fixture_deadline_ms": 40,
+    "ordinary_deadline_ms": 20,
+    "observer_fallback_ms": 5,
+    "cleanup_ns": 2000000000
+  },
+  "native_timer_executed": false,
+  "long_adaptive_native_accepted": false,
+  "latency_improvement_proven": false,
+  "cpu_improvement_proven": false,
+  "physical_game": false,
+  "production_acceptance": false,
+  "source_failure": {
+    "workflow_run": 52301949699,
+    "artifact_id": 18053366613,
+    "adaptive_delivered": 62,
+    "adaptive_total": 216,
+    "max_due_lag_frames": 4055,
+    "complete": false,
+    "program_clean": true,
+    "lease_clean": true
+  },
+  "diagnostic_scope": "Bounded poll/wait/capture-drain/scoring/typed-dispatch/plan-work measurements; source clocks captured before terminal cleanup; one stderr record only after finish; normal parent uses stderr=null; fixture owns a separate file; G9F4 unchanged",
+  "timer_api": {
+    "creation": "unnamed non-inheritable synchronization timer, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION",
+    "activation": "one-shot relative -20000 100ns units, no APC/coalescing/resume request",
+    "wait": "existing parent/cancel/progress/input first, owned timer last, wait-any; errors outside0..4 refused",
+    "high_resolution_supported": "Windows 10 1803 and newer; Windows 11",
+    "unsupported_flag_fallback": "Only ERROR_INVALID_PARAMETER(87): the existing os::wait(four retained controls,2ms), with unchanged admission and cleanup bounds",
+    "other_creation_errors": "Refuse before Prepared and ARM; show actual Windows error code",
+    "actual_mode_diagnostic": "high_resolution or legacy_timeout; current native helper acceptance requires high_resolution",
+    "legacy_native_control": "Native test supplies constructor error87 and executes the previous finite wait on the same modern host; this does not observe an unsupported flag on old Windows"
+  },
+  "references": [
+    "https://learn.microsoft.com/en-us/windows/win32/sync/wait-functions",
+    "https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-createwaitabletimerexw"
+  ],
+  "effective_terminal_cause_bound": true,
+  "normal_parent_stderr": "null",
+  "legacy_native_control_executed": false,
+  "old_windows_acceptance": false,
+  "global_windows_minimum_changed": false,
+  "duration_kind": "Instant wall elapsed time; a measured phase may include host descheduling, and this is not CPU time",
+  "independent_review": "Read-only review found no remaining concrete ownership/wait-authority issue; final cause now matches normalized terminal cause",
+  "windows_msvc_clippy": "pending combined root gate; no result asserted here"
+}

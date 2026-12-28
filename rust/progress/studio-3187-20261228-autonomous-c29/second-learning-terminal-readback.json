@@ -1,0 +1,35 @@
+{
+  "commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+  "run_id": 52301949697,
+  "job_id": 161750750772,
+  "job_conclusion": "cancelled",
+  "step": "Check direct Learning guards and build exact native app",
+  "step_conclusion": "cancelled",
+  "job_budget_minutes": 20,
+  "native_ui_started": false,
+  "execution_completed": false,
+  "accepted": false,
+  "artifact_id": 18055435011,
+  "artifact_bytes": 64392,
+  "artifact_sha256": "b20693b5ddb1cd5e4d539218530877573d27e6fbb652405a669866306d3bac10",
+  "artifact_crc_clean": true,
+  "artifact_files": [
+    "Evidence/source-identity.json",
+    "Evidence/input-scope.json"
+  ],
+  "artifact_zip": "/workspace/scratch/0bc7e44f5ab5/df6-terminal-follow/learning-df6.zip",
+  "native_log": "/workspace/scratch/0bc7e44f5ab5/df6-terminal-follow/learning-native.log",
+  "native_log_sha256": "ccf63642c9d91d1802481023eea2be90f8e8d0defce815b158852e9f521ba5bf",
+  "clip_tests_started": 7,
+  "clip_tests_reported_pass": 6,
+  "last_clip_completion_utc": "2026-12-28T13:14:30.4768381Z",
+  "cancellation_utc": "2026-12-28T13:30:54.1514254Z",
+  "missing_clip_completion": "training::clip_tests::pending_review_save_refuses_fragment_start_without_replacing_the_source_take",
+  "source_diagnosis": "Thread-local WRITES destructor joins the publisher under Windows TLS teardown; native stack capture unavailable",
+  "pinned_toolchain_documentation": {
+    "url": "https://github.com/rust-lang/rust/blob/1.88.0/library/std/src/thread/local.rs",
+    "blob_sha": "7cd448733130dfeb48faec546e21f9438380e0f2"
+  },
+  "native_fix_verified": false,
+  "deadline_increased": false
+}

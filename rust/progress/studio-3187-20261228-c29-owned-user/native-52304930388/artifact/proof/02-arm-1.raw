@@ -1,0 +1,5 @@
+PN_USER_b75edc2e1176e2f569d268d804d3bbf1_BEGIN 2
+0:006> Current expression evaluator: MASM - Microsoft Assembler expressions
+0:006> 0:006> 0:006>  0 e 00007ffe`73162f00 e 1 0001 (0001)  0:**** USER32!CreateMenu ".printf \"PN_USER_b75edc2e1176e2f569d268d804d3bbf1_ENTRY 1 CreateMenu %x %x %p %p %p %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp);"
+0:006> PN_USER_b75edc2e1176e2f569d268d804d3bbf1_END 2
+0:006> 

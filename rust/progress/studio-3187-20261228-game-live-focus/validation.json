@@ -1,0 +1,35 @@
+{
+  "scope": "local reader refusals and hidden-transport cleanup regression only",
+  "base_commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+  "passed": true,
+  "tests": 27,
+  "live_controls": 18,
+  "preparation_controls": 9,
+  "syntax": true,
+  "diff_check": true,
+  "native_fix_executed": false,
+  "production_acceptance": false,
+  "physical_game": false,
+  "controls_log": {
+    "file": "reader-controls.log",
+    "bytes": 5208,
+    "sha256": "4b4f0b5d8a317baa4d382aef870a3d960414ac6a6b16da55a0dd4e6873b4e18e"
+  },
+  "sources": [
+    {
+      "file": "rust/baseline/tools/game_assist_live_window.py",
+      "bytes": 36262,
+      "sha256": "3907ebc66818f8b4357be518153a2301da4d7b2d2cc491b02c0e832889e5f425"
+    },
+    {
+      "file": "rust/baseline/tools/game_assist_live_receipt.py",
+      "bytes": 27624,
+      "sha256": "5e83f06564af8aae6785f9e8aa31bd534745f0f02e1208ce692eac0f374894d6"
+    },
+    {
+      "file": "rust/baseline/tools/test_game_assist_live_receipt.py",
+      "bytes": 17366,
+      "sha256": "3be7a038a5c8fadfe97edc378163488980e0fa45ce96e038b61a0431055b59b1"
+    }
+  ]
+}

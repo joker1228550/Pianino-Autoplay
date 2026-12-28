@@ -1,0 +1,53 @@
+{
+  "schema": "pianino.c29.saved-review.retained.v1",
+  "source_commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+  "run_id": 52301949593,
+  "job_id": 161750751013,
+  "workflow_result": "success",
+  "artifact_id": 18052738303,
+  "artifact_bytes": 9604105,
+  "artifact_sha256": "1ec27ca7d5bdae644b0a953b33426cc2f4c2e56e003b58089ee94beb28576d7c",
+  "independent_reader": {
+    "schema": "pianino.attempt-review.native.v2",
+    "passed": true,
+    "commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+    "exe_sha256": "201c53d92eecdbb2fca239fe8d14ffcd2dbd52c6a19677764b00ca6c10792f3d",
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "main_window_bound": false,
+    "origin": "focused-inputs",
+    "observations": 31,
+    "commands": 65,
+    "frames": 9,
+    "clean_exits": 3,
+    "event_count": 8,
+    "detail_sha256": "f8739e229d942d04554e6f3ff5cd0983e974cdd15af91a5a49d9f9a33c10af55",
+    "summary_sha256": "bef4a4c02bd0330fbb886e69d6693e1c37d1244cd6f34325bf99ca687dbc75e1",
+    "ranking_sha256": "77490def3874423c232bf26a2b51207e1f5c1d83efe016d95a6d0269f2cfef18",
+    "exercise_summary_sha256": "3607b50b5c9e89d78cc8f7d32cc4cc191916f7cb4221a15befc3a032cacb65ce",
+    "local_exercise_records": 1,
+    "exercise_prepared_without_autoplay": true,
+    "original_event_cursor_restored": true,
+    "saved_action_ready_observed": true,
+    "receipt_sha256": "48fe4c6046ea2281fc5fe85997fb959d2a408c8451ddb82ff0db81a140a71e52"
+  },
+  "negative_controls": 56,
+  "all_negative_controls_refused": true,
+  "source_files_verified": 940,
+  "retained_files_verified": 34,
+  "bank_origin": {
+    "source_run": 52291359980,
+    "source_commit": "c9b2f5b5138c1e5de17f6c275d8014134b548c3d",
+    "source_artifact": 18049408792,
+    "outer_sha256": "d305ccdf5768914d72e912d37e637232280e1f669a00720e8ea8c08f0c0f3122",
+    "portable_sha256": "69891c9c84863de1961c903090d06216cc25cc4e1b85a14ebb6e74683d2cea92",
+    "bank_path": "bank.bin",
+    "bank_bytes": 28681288,
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "scope": "existing identical instrument bank only; old executable acceptance is not transferred"
+  },
+  "screens_visually_reviewed": [
+    "review-reopened.png",
+    "review-exercise-returned.png"
+  ],
+  "scope": "exact focused native route:save,completed generation,restart,history,exercise return,delete; no current fullM0/Portable/physical guarantee"
+}

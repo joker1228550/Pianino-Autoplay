@@ -1,0 +1,54 @@
+{
+  "schema": "pianino.c29.local-validation.v2",
+  "date": "2026-12-28",
+  "timezone": "Europe/Moscow",
+  "base_commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+  "source_scope": "final third-candidate Rust/Cargo inputs, including vendor manifests; each command verified unchanged before/after",
+  "rust_version": "1.88.0",
+  "rust_inputs": "third-rust-inputs.json",
+  "rust_inputs_sha256": "527ce59a13caac730d1fe9d25b1d5d5871d5d2c31ae20b12a951eab1e57a4c43",
+  "checks": {
+    "neon": {
+      "command": "cargo test --frozen -p pianino-neon --lib --bins",
+      "exit_code": 0,
+      "source_files": 951,
+      "source_unchanged": true,
+      "changed_files": [],
+      "seconds": 90.715,
+      "log_sha256": "42d2f2501335968ed18be4fa99e666a4e42807b0bb9426ee474c59b1895ce0c6",
+      "test_groups": 3,
+      "passed": 2416,
+      "failed": 0,
+      "ignored": 48
+    },
+    "windows-msvc-clippy": {
+      "command": "cargo clippy --frozen --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+      "exit_code": 0,
+      "source_files": 951,
+      "source_unchanged": true,
+      "changed_files": [],
+      "seconds": 131.051,
+      "log_sha256": "3723eccdc58ed344faec712848244461043a4a84efa89c793128fd4d58ff167b",
+      "test_groups": 0,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    "format": {
+      "command": "cargo fmt --all --check",
+      "exit_code": 0,
+      "source_files": 951,
+      "source_unchanged": true,
+      "changed_files": [],
+      "seconds": 6.611,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test_groups": 0,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "native_windows_execution": "pending exact published third candidate",
+  "native_latency_cpu_claimed": false,
+  "whole_workspace_test_execution_claimed": false
+}

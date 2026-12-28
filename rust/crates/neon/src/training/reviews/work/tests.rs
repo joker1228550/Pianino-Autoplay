@@ -20,6 +20,138 @@ fn assert_saved(result: Completion, id: u128) {
 }
 
 #[test]
+fn dropping_publisher_does_not_wait_or_abandon_accepted_work() {
+    let mut owner = Writes::default();
+    let (started, entered) = mpsc::sync_channel(1);
+    let (release, blocked) = mpsc::sync_channel(1);
+    let first = owner
+        .submit(
+            move || {
+                started.send(()).unwrap();
+                blocked.recv_timeout(Duration::from_secs(5)).unwrap();
+                success(31)
+            },
+            || {},
+        )
+        .unwrap();
+    entered.recv_timeout(Duration::from_secs(5)).unwrap();
+    let second = owner.submit(|| success(32), || {}).unwrap();
+    let (closed, observed) = mpsc::sync_channel(1);
+    let retiring = thread::spawn(move || {
+        drop(owner);
+        closed.send(()).unwrap();
+    });
+    // The action remains blocked while owner retirement is observed. Always
+    // release it before asserting, so the old synchronous Drop fails this
+    // control without stranding an ordinary worker on the test's failure.
+    let nonblocking = observed.recv_timeout(Duration::from_secs(2)).is_ok();
+    let first_blocked = matches!(first.try_recv(), Err(TryRecvError::Empty));
+    let second_queued = matches!(second.try_recv(), Err(TryRecvError::Empty));
+    release.send(()).unwrap();
+    retiring.join().unwrap();
+    assert_saved(first.recv_timeout(Duration::from_secs(5)).unwrap(), 31);
+    assert_saved(second.recv_timeout(Duration::from_secs(5)).unwrap(), 32);
+    assert!(
+        first_blocked && second_queued,
+        "writes escaped the release barrier"
+    );
+    assert!(nonblocking, "publisher Drop waited for a blocked write");
+}
+
+#[cfg(windows)]
+const TLS_EXIT_CHILD: &str = "training::reviews::work::tests::native_tls_writer_owner_exit_child";
+
+#[cfg(windows)]
+#[test]
+#[ignore = "selected only by the bounded Windows TLS owner-exit regression"]
+fn native_tls_writer_owner_exit_child() {
+    let (started, entered) = mpsc::sync_channel(1);
+    let (release, blocked) = mpsc::sync_channel(1);
+    let (returned, receipts) = mpsc::sync_channel(1);
+    let owner = thread::spawn(move || {
+        let first = WRITES.with(|owner| {
+            owner
+                .borrow_mut()
+                .submit(
+                    move || {
+                        started.send(()).unwrap();
+                        blocked.recv_timeout(Duration::from_secs(10)).unwrap();
+                        success(41)
+                    },
+                    || {},
+                )
+                .unwrap()
+        });
+        let second = WRITES.with(|owner| owner.borrow_mut().submit(|| success(42), || {}).unwrap());
+        returned.send((first, second)).unwrap();
+        // Exit with the actual WRITES TLS owner alive. Do not explicitly
+        // drain: the first accepted action is deliberately still blocked.
+    });
+    entered.recv_timeout(Duration::from_secs(5)).unwrap();
+    let (first, second) = receipts.recv_timeout(Duration::from_secs(5)).unwrap();
+    owner.join().expect("actual TLS owner exit");
+    assert!(matches!(first.try_recv(), Err(TryRecvError::Empty)));
+    assert!(matches!(second.try_recv(), Err(TryRecvError::Empty)));
+    release.send(()).unwrap();
+    assert_saved(first.recv_timeout(Duration::from_secs(5)).unwrap(), 41);
+    assert_saved(second.recv_timeout(Duration::from_secs(5)).unwrap(), 42);
+    println!(
+        "REVIEW_TLS_EXIT owner_joined=true blocked_write_retained=true queued_write_retained=true receipts=41,42"
+    );
+}
+
+#[cfg(windows)]
+#[test]
+fn native_tls_writer_exit_is_bounded_and_keeps_accepted_receipts() {
+    use std::{
+        process::{Command, Stdio},
+        time::Instant,
+    };
+    let mut child = Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            TLS_EXIT_CHILD,
+            "--ignored",
+            "--nocapture",
+            "--test-threads=1",
+        ])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(15);
+    let timed_out = loop {
+        if child.try_wait().unwrap().is_some() {
+            break false;
+        }
+        if Instant::now() >= deadline {
+            // A reintroduced TLS loader-lock join can hang only this owned
+            // subprocess; terminate it before collecting the failure log.
+            child.kill().expect("terminate owned TLS regression child");
+            break true;
+        }
+        thread::sleep(Duration::from_millis(5));
+    };
+    let output = child.wait_with_output().unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        !timed_out,
+        "owned TLS-exit child exceeded 15s: {stdout}\n{stderr}"
+    );
+    assert!(
+        output.status.success(),
+        "TLS-exit child failed: {stdout}\n{stderr}"
+    );
+    assert!(
+        stdout.contains("running 1 test"),
+        "TLS child filter did not select its test"
+    );
+    assert!(stdout.contains("REVIEW_TLS_EXIT owner_joined=true blocked_write_retained=true queued_write_retained=true receipts=41,42"));
+}
+
+#[test]
 fn publisher_is_serial_bounded_and_keeps_accepted_writes_after_receivers_drop() {
     let mut owner = Writes::default();
     let (started, entered) = mpsc::sync_channel(1);

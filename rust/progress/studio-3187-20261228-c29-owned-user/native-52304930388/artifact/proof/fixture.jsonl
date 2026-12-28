@@ -1,0 +1,1 @@
+{"schema":"pianino.owned-user-fixture.v1","ready":true,"pid":6284,"main_tid":2344,"owner_tids":[4020,4248],"created_filetime":134429381567227032,"image_base":140700943777792,"user_baseline":3,"apis":{"CreateMenu":140730829254400,"DestroyMenu":140730829260224,"CreateAcceleratorTableW":140730829260080,"DestroyAcceleratorTable":140730829220432}}

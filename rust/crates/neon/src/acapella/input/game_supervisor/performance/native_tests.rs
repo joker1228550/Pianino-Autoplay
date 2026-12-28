@@ -562,6 +562,7 @@ fn native_launcher_fixture() {
         payload,
         true,
         &PathBuf::from(std::env::var_os(EXE).expect("built production Neon executable")),
+        Stdio::from(fs::File::create(root.join("child-timing.log")).unwrap()),
     )
     .unwrap();
     assert_eq!(prepared.summary(), summary);
@@ -735,6 +736,12 @@ fn native_launcher_fixture() {
     // Empty interruptions cannot invent events. The separate partial case
     // cancels after an actual Miss but before the unchanged source end.
     assert_eq!(result.detail_captured(), has_detail);
+    // The raw result and any real partial archive are already retained.
+    // Report a deadline/interruption before checking a completed adaptation.
+    if matches!(case.as_str(), "normal" | "adaptive") {
+        assert_eq!(result.outcome(), ReviewOutcome::Completed);
+        assert_eq!(result.cause(), Cause::Completed);
+    }
     if case == "adaptive" {
         let detail = result.review().unwrap().unwrap();
         let plan = &detail.snapshot.plan;
@@ -760,11 +767,9 @@ fn native_launcher_fixture() {
         assert_eq!(result.scheduler().total, summary.program_edges);
     }
     if matches!(case.as_str(), "normal" | "adaptive") {
-        assert_eq!(result.outcome(), ReviewOutcome::Completed);
         assert!(
             result.progress().musical_frame().unwrap() >= summary.source_duration_frames as i64
         );
-        assert_eq!(result.cause(), Cause::Completed);
         assert_eq!(
             result.progress().score().results.miss as usize,
             result.progress().expected_attacks()

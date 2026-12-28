@@ -1,0 +1,14 @@
+{
+  "schema": "pianino.game-assist-preparation.native.v2",
+  "commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+  "passed": true,
+  "processes": 2,
+  "snapshots": 73,
+  "game_observations": 33,
+  "fixed_levels": 5,
+  "adaptive_ceilings": 5,
+  "local_mode_round_trips": 5,
+  "game_mode_round_trips": 5,
+  "game_output_started": false,
+  "physical_game": false
+}

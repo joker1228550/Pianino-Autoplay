@@ -1,0 +1,1149 @@
+{
+  "schema": "pianino.game-assist.supervisor-failed-readback.v1",
+  "source_commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+  "workflow_run": 52301949699,
+  "windows_job": 161750752755,
+  "workflow_success": false,
+  "linux_workflow_success": true,
+  "artifact_id": 18053366613,
+  "artifact_bytes": 215097,
+  "artifact_sha256": "f2a7435312a52be69e9d7ce8fef679ec76a9286cc20997905275fcff2679c8a7",
+  "independent_owner": {
+    "source_hashes_verified": 951,
+    "raw_files_verified": 182,
+    "raw_evidence_sha256": "c6b5629cf23f5843c4aab95a25f97faf6008009177152cafe47a8f8ec65168a1",
+    "protocol_tests": 14,
+    "owner_tests": 13,
+    "reader_negative_checks": 52,
+    "cases": [
+      {
+        "case": "pre-arm",
+        "child_pid": 2388,
+        "native_edges": 0,
+        "capture_batches": 0,
+        "capture_through_ns": 0,
+        "human_edges": 0,
+        "terminal_cause": null,
+        "exact_note_ack_available": false,
+        "raw_final_available": false,
+        "program_clean": true,
+        "lease_clean": false,
+        "retained_mask": 0
+      },
+      {
+        "case": "arm-focus",
+        "child_pid": 7760,
+        "native_edges": 0,
+        "capture_batches": 0,
+        "capture_through_ns": 0,
+        "human_edges": 0,
+        "terminal_cause": null,
+        "exact_note_ack_available": false,
+        "raw_final_available": false,
+        "program_clean": true,
+        "lease_clean": true,
+        "retained_mask": 0
+      },
+      {
+        "case": "api-cancel",
+        "child_pid": 888,
+        "native_edges": 4,
+        "capture_batches": 6,
+        "capture_through_ns": 111020500,
+        "human_edges": 0,
+        "terminal_cause": 1,
+        "exact_note_ack_available": true,
+        "raw_final_available": true,
+        "program_clean": true,
+        "lease_clean": true,
+        "retained_mask": 0
+      },
+      {
+        "case": "parent-death",
+        "child_pid": 3768,
+        "native_edges": 4,
+        "capture_batches": 5,
+        "capture_through_ns": 91101200,
+        "human_edges": 0,
+        "terminal_cause": 4,
+        "exact_note_ack_available": true,
+        "raw_final_available": true,
+        "program_clean": true,
+        "lease_clean": true,
+        "retained_mask": 0
+      },
+      {
+        "case": "lost-ack",
+        "child_pid": 3180,
+        "native_edges": 4,
+        "capture_batches": 1,
+        "capture_through_ns": 526400,
+        "human_edges": 0,
+        "terminal_cause": null,
+        "exact_note_ack_available": false,
+        "raw_final_available": false,
+        "program_clean": true,
+        "lease_clean": true,
+        "retained_mask": 0
+      },
+      {
+        "case": "watchdog",
+        "child_pid": 6356,
+        "native_edges": 4,
+        "capture_batches": 76,
+        "capture_through_ns": 1976062700,
+        "human_edges": 0,
+        "terminal_cause": 3,
+        "exact_note_ack_available": true,
+        "raw_final_available": true,
+        "program_clean": true,
+        "lease_clean": true,
+        "retained_mask": 0
+      },
+      {
+        "case": "focus-loss",
+        "child_pid": 1312,
+        "native_edges": 2,
+        "capture_batches": 1,
+        "capture_through_ns": 532100,
+        "human_edges": 0,
+        "terminal_cause": 6,
+        "exact_note_ack_available": true,
+        "raw_final_available": true,
+        "program_clean": false,
+        "lease_clean": false,
+        "retained_mask": 4399120252928
+      }
+    ]
+  },
+  "fixed_coordinator": {
+    "source_hashes_verified": 9,
+    "raw_files_verified": 30,
+    "raw_evidence_sha256": "b69e3865b68c7493c4e48e3334ca1634a957da06265d7614aa2cc34fb09865d8",
+    "core_tests": 15,
+    "payload_tests": 9,
+    "native_cases": {
+      "normal": {
+        "receipt": {
+          "schema": "pianino.game-performance-native.v1",
+          "child_pid": 7812,
+          "completed": true,
+          "program_clean": true,
+          "lease_clean": true,
+          "output_possible": 0,
+          "scheduler_total": 16,
+          "scheduler_delivered": 16,
+          "scheduler_skipped": 0,
+          "scheduler_restored": 0,
+          "deadline_failed": false,
+          "score_hits": 0,
+          "score_miss": 1,
+          "failure": false,
+          "physical_input": false,
+          "physical_game": false,
+          "production_ui_launch": false
+        },
+        "receiver_pid": 544,
+        "native_edges": [
+          [
+            2,
+            1
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            20,
+            0
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            20,
+            0
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            20,
+            0
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            20,
+            0
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            20,
+            0
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            20,
+            0
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            20,
+            0
+          ],
+          [
+            2,
+            0
+          ]
+        ],
+        "receiver_held_before_fixture_teardown": 0
+      },
+      "cancel": {
+        "receipt": {
+          "schema": "pianino.game-performance-native.v1",
+          "child_pid": 2324,
+          "completed": false,
+          "program_clean": true,
+          "lease_clean": true,
+          "output_possible": 0,
+          "scheduler_total": 16,
+          "scheduler_delivered": 1,
+          "scheduler_skipped": 0,
+          "scheduler_restored": 0,
+          "deadline_failed": false,
+          "score_hits": 0,
+          "score_miss": 0,
+          "failure": false,
+          "physical_input": false,
+          "physical_game": false,
+          "production_ui_launch": false
+        },
+        "receiver_pid": 544,
+        "native_edges": [
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            0
+          ]
+        ],
+        "receiver_held_before_fixture_teardown": 0
+      },
+      "focus-loss": {
+        "receipt": {
+          "schema": "pianino.game-performance-native.v1",
+          "child_pid": 3112,
+          "completed": false,
+          "program_clean": false,
+          "lease_clean": false,
+          "output_possible": 4,
+          "scheduler_total": 16,
+          "scheduler_delivered": 1,
+          "scheduler_skipped": 0,
+          "scheduler_restored": 0,
+          "deadline_failed": false,
+          "score_hits": 0,
+          "score_miss": 0,
+          "failure": true,
+          "physical_input": false,
+          "physical_game": false,
+          "production_ui_launch": false
+        },
+        "receiver_pid": 544,
+        "native_edges": [
+          [
+            2,
+            1
+          ]
+        ],
+        "receiver_held_before_fixture_teardown": 4
+      }
+    },
+    "clock_observations": {
+      "normal": {
+        "elapsed_ns": 6203481700,
+        "poll_count": 4179,
+        "max_poll_gap_ns": 1823000,
+        "max_poll_duration_ns": 1223300,
+        "last_poll_duration_ns": 1223300,
+        "poll_error": "None",
+        "close_failure": "None",
+        "start_at_ns": 100897600,
+        "last_watermark_ns": 6201900300,
+        "last_clock_ns": 6203469400,
+        "next_event_frame": "None",
+        "max_due_lag_frames": 71,
+        "max_frontier_step_ns": 3472000,
+        "max_capture_age_ns": 1792400
+      },
+      "cancel": {
+        "elapsed_ns": 503884200,
+        "poll_count": 344,
+        "max_poll_gap_ns": 2274300,
+        "max_poll_duration_ns": 746000,
+        "last_poll_duration_ns": 341100,
+        "poll_error": "None",
+        "close_failure": "None",
+        "start_at_ns": 100766700,
+        "last_watermark_ns": 502525500,
+        "last_clock_ns": 502654300,
+        "next_event_frame": "Some(39690)",
+        "max_due_lag_frames": 69,
+        "max_frontier_step_ns": 3692300,
+        "max_capture_age_ns": 1718600
+      },
+      "focus-loss": {
+        "elapsed_ns": 504299300,
+        "poll_count": 341,
+        "max_poll_gap_ns": 1787900,
+        "max_poll_duration_ns": 329200,
+        "last_poll_duration_ns": 200200,
+        "poll_error": "Some(\"Выбранное игровое окно потеряло фокус или было заменено.\")",
+        "close_failure": "Some(\"Выбранное игровое окно потеряло фокус или было заменено.\")",
+        "start_at_ns": 100762900,
+        "last_watermark_ns": 503541900,
+        "last_clock_ns": 503668900,
+        "next_event_frame": "Some(39690)",
+        "max_due_lag_frames": 53,
+        "max_frontier_step_ns": 3350800,
+        "max_capture_age_ns": 1729000
+      }
+    },
+    "unchanged_fixture_deadline_ms": 40
+  },
+  "fixed_adaptive_helper": {
+    "source_hashes_verified": 206,
+    "raw_files_verified": 167,
+    "raw_evidence_sha256": "bc70fe2fbb5ff74f6dd365b0f31957a3f47989c2bcd3b65c00ea2932b8f972ff",
+    "passed": false,
+    "native_executed": false,
+    "strict_reader_refusal": "incomplete test execution",
+    "core_tests": 16,
+    "reader_tests": {
+      "protocol": "G9F4",
+      "current_candidate": true,
+      "passed": true,
+      "valid_journals": [
+        {
+          "mode": 4,
+          "signed": false,
+          "sha256": "5e522dfb663f009699914709d366710de78fefa9a4382388718ad56bb115441c"
+        },
+        {
+          "mode": 4,
+          "signed": true,
+          "sha256": "b9ae72046eb2eb5cb14770c574309ed03c820afcdf6a1ac3f2c61b0d27b58a30"
+        },
+        {
+          "mode": 5,
+          "signed": false,
+          "sha256": "1cf1c0594a95b88e739d80bbd0228edec945aee17cac7ccbae8aa2cfc7f10a13"
+        },
+        {
+          "mode": 5,
+          "signed": true,
+          "sha256": "0996b7227785d0a1aed2ac13be3d426d62eec05737308a048ad2bab8c16f8b28"
+        }
+      ],
+      "valid_cue_positions": 6,
+      "negatives_rejected": 5075,
+      "exact_source_and_variants": {
+        "passed": true,
+        "source_context_binding": true,
+        "exact_mixed_variants": true,
+        "actual_child_cue_controls": true,
+        "negative_controls": 41
+      },
+      "historical_v3": {
+        "scope": "historical-only; never current-candidate admission",
+        "valid": 1,
+        "corruptions_rejected": 16,
+        "truncations_rejected": 204,
+        "detailed_journal": {
+          "valid": 4,
+          "rehashed_and_transport_negatives": 14,
+          "truncated_finals_rejected": 1160,
+          "legacy_sha256": "635688bbe0997df1b7aed6dac8e45129f070524053ec626a85a74526272874f1"
+        }
+      }
+    },
+    "raw_cases": {
+      "normal": {
+        "child_exit": 0,
+        "receiver_edges": 16,
+        "source_sha256": "e8d69378b9425b606af0a08c0ded116976ff3e8ab965c32d7716f043b7b5c526",
+        "initial_plan_sha256": "35e64894f71e1b1b124e5d2afa94b19d183104043d7b69a0b8d579ab22f90a00",
+        "launcher_stderr": "",
+        "strict_whole_helper_accepted": false,
+        "final": {
+          "protocol": "G9F4",
+          "generation": 1,
+          "document": 77,
+          "binding": "58ccbb405e18b15dcf935482cd409fdefc796a44dfaf927e614f165e54e40a40",
+          "sequence": 57,
+          "musical_frame": 251414,
+          "score": {
+            "points": 0,
+            "combo": 0,
+            "best_combo": 0,
+            "results": [
+              0,
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "score_hits": 0,
+          "score_miss": 1,
+          "score_wrong": 0,
+          "expected_attacks": 1,
+          "admitted_horizon": 251414,
+          "cue_kind": 0,
+          "cue_position": null,
+          "cue_ordinal": 0,
+          "cue_total": 0,
+          "cue_pitches": 0,
+          "cue_onset": 0,
+          "cue_end": 0,
+          "epoch": 1,
+          "completed": true,
+          "cause": "Completed",
+          "program_clean": true,
+          "lease_clean": true,
+          "storage_error": false,
+          "output_possible": 0,
+          "scheduler_total": 16,
+          "scheduler_processed": 16,
+          "scheduler_delivered": 16,
+          "scheduler_skipped": 0,
+          "scheduler_restored": 0,
+          "max_due_lag_frames": 674,
+          "deadline_failed": false,
+          "detail_captured": true,
+          "failure": false,
+          "failure_text": null,
+          "archive_error": null,
+          "detail_available": true,
+          "review_sha256": "1fb97cc96a072ade05417f04dadf1244e5468963ad5250cdee8e33f1ce2edaf1",
+          "review_context": {
+            "source": "e8d69378b9425b606af0a08c0ded116976ff3e8ab965c32d7716f043b7b5c526",
+            "project": "f839696c69402ebb0ba572fb5d9e7ef2e492f773ada3e8087f2831106d6329a9",
+            "input": "17706231477fef4c4fad0d6292b9acac4a6de26432ee531b38ddf43063d261f5"
+          },
+          "review_plan_sha256": "35e64894f71e1b1b124e5d2afa94b19d183104043d7b69a0b8d579ab22f90a00",
+          "review_mode": 4,
+          "review_id": 1798463631496714300,
+          "review_created_ms": 1798463631496,
+          "review_snapshot_sha256": "0cbecd3bf6a16be97ec9a71480085641f20bf34ee7ebf019a208fbf7861460e7"
+        },
+        "progress_observations": 56,
+        "last_progress": {
+          "protocol": "G9F4",
+          "generation": 1,
+          "document": 77,
+          "binding": "58ccbb405e18b15dcf935482cd409fdefc796a44dfaf927e614f165e54e40a40",
+          "sequence": 56,
+          "musical_frame": 247146,
+          "score": {
+            "points": 0,
+            "combo": 0,
+            "best_combo": 0,
+            "results": [
+              0,
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "score_hits": 0,
+          "score_miss": 1,
+          "score_wrong": 0,
+          "expected_attacks": 1,
+          "admitted_horizon": 251414,
+          "cue_kind": 4,
+          "cue_position": "Rest",
+          "cue_ordinal": 1,
+          "cue_total": 1,
+          "cue_pitches": 0,
+          "cue_onset": 0,
+          "cue_end": 0
+        },
+        "saved_review": {
+          "file": "performance-helper/native/normal/Practice/AttemptReviews/000000000000000018f56d24e8d2183c.pnreview",
+          "sha256": "565f0643d6484b1ac6a08daa0c7575190e978e96ef78762accdd6e687b9941e4",
+          "mode": 4,
+          "outcome": 1,
+          "phrase_levels": [
+            2
+          ],
+          "events": 1
+        }
+      },
+      "partial": {
+        "child_exit": 72,
+        "receiver_edges": 16,
+        "source_sha256": "e8d69378b9425b606af0a08c0ded116976ff3e8ab965c32d7716f043b7b5c526",
+        "initial_plan_sha256": "35e64894f71e1b1b124e5d2afa94b19d183104043d7b69a0b8d579ab22f90a00",
+        "launcher_stderr": "",
+        "strict_whole_helper_accepted": false,
+        "final": {
+          "protocol": "G9F4",
+          "generation": 1,
+          "document": 77,
+          "binding": "58ccbb405e18b15dcf935482cd409fdefc796a44dfaf927e614f165e54e40a40",
+          "sequence": 51,
+          "musical_frame": 213402,
+          "score": {
+            "points": 0,
+            "combo": 0,
+            "best_combo": 0,
+            "results": [
+              0,
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "score_hits": 0,
+          "score_miss": 1,
+          "score_wrong": 0,
+          "expected_attacks": 1,
+          "admitted_horizon": 251414,
+          "cue_kind": 0,
+          "cue_position": null,
+          "cue_ordinal": 0,
+          "cue_total": 0,
+          "cue_pitches": 0,
+          "cue_onset": 0,
+          "cue_end": 0,
+          "epoch": 1,
+          "completed": false,
+          "cause": "Cancelled",
+          "program_clean": true,
+          "lease_clean": true,
+          "storage_error": false,
+          "output_possible": 0,
+          "scheduler_total": 16,
+          "scheduler_processed": 16,
+          "scheduler_delivered": 16,
+          "scheduler_skipped": 0,
+          "scheduler_restored": 0,
+          "max_due_lag_frames": 778,
+          "deadline_failed": false,
+          "detail_captured": true,
+          "failure": false,
+          "failure_text": null,
+          "archive_error": null,
+          "detail_available": true,
+          "review_sha256": "7b810392a4692ce4ccf612bd229aca7da02a8f1ca31a48872c271659b204951c",
+          "review_context": {
+            "source": "e8d69378b9425b606af0a08c0ded116976ff3e8ab965c32d7716f043b7b5c526",
+            "project": "f839696c69402ebb0ba572fb5d9e7ef2e492f773ada3e8087f2831106d6329a9",
+            "input": "17706231477fef4c4fad0d6292b9acac4a6de26432ee531b38ddf43063d261f5"
+          },
+          "review_plan_sha256": "35e64894f71e1b1b124e5d2afa94b19d183104043d7b69a0b8d579ab22f90a00",
+          "review_mode": 4,
+          "review_id": 1798463636940033300,
+          "review_created_ms": 1798463636940,
+          "review_snapshot_sha256": "5c9c0bf175b61e5ce08aae721e49393536af264c6f9f7c9895f90a1e73cb9297"
+        },
+        "progress_observations": 50,
+        "last_progress": {
+          "protocol": "G9F4",
+          "generation": 1,
+          "document": 77,
+          "binding": "58ccbb405e18b15dcf935482cd409fdefc796a44dfaf927e614f165e54e40a40",
+          "sequence": 50,
+          "musical_frame": 213390,
+          "score": {
+            "points": 0,
+            "combo": 0,
+            "best_combo": 0,
+            "results": [
+              0,
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "score_hits": 0,
+          "score_miss": 1,
+          "score_wrong": 0,
+          "expected_attacks": 1,
+          "admitted_horizon": 251414,
+          "cue_kind": 4,
+          "cue_position": "Rest",
+          "cue_ordinal": 1,
+          "cue_total": 1,
+          "cue_pitches": 0,
+          "cue_onset": 0,
+          "cue_end": 0
+        },
+        "saved_review": {
+          "file": "performance-helper/native/partial/Practice/AttemptReviews/000000000000000018f56d262d448d14.pnreview",
+          "sha256": "4d0fd4511d8576670a5fa817f6cdbda1b2a710d905b595e92e39c5ec55387438",
+          "mode": 4,
+          "outcome": 2,
+          "phrase_levels": [
+            2
+          ],
+          "events": 1
+        }
+      },
+      "cancel": {
+        "child_exit": 72,
+        "receiver_edges": 2,
+        "source_sha256": "e8d69378b9425b606af0a08c0ded116976ff3e8ab965c32d7716f043b7b5c526",
+        "initial_plan_sha256": "35e64894f71e1b1b124e5d2afa94b19d183104043d7b69a0b8d579ab22f90a00",
+        "launcher_stderr": "",
+        "strict_whole_helper_accepted": false,
+        "final": {
+          "protocol": "G9F4",
+          "generation": 1,
+          "document": 77,
+          "binding": "58ccbb405e18b15dcf935482cd409fdefc796a44dfaf927e614f165e54e40a40",
+          "sequence": 6,
+          "musical_frame": 358,
+          "score": {
+            "points": 0,
+            "combo": 0,
+            "best_combo": 0,
+            "results": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "score_hits": 0,
+          "score_miss": 0,
+          "score_wrong": 0,
+          "expected_attacks": 1,
+          "admitted_horizon": 251414,
+          "cue_kind": 0,
+          "cue_position": null,
+          "cue_ordinal": 0,
+          "cue_total": 0,
+          "cue_pitches": 0,
+          "cue_onset": 0,
+          "cue_end": 0,
+          "epoch": 1,
+          "completed": false,
+          "cause": "Cancelled",
+          "program_clean": true,
+          "lease_clean": true,
+          "storage_error": false,
+          "output_possible": 0,
+          "scheduler_total": 16,
+          "scheduler_processed": 1,
+          "scheduler_delivered": 1,
+          "scheduler_skipped": 0,
+          "scheduler_restored": 0,
+          "max_due_lag_frames": 263,
+          "deadline_failed": false,
+          "detail_captured": false,
+          "failure": false,
+          "failure_text": null,
+          "archive_error": null,
+          "detail_available": false,
+          "review_sha256": null,
+          "review_context": null,
+          "review_plan_sha256": null,
+          "review_mode": null,
+          "review_id": null,
+          "review_created_ms": null,
+          "review_snapshot_sha256": null
+        },
+        "progress_observations": 5,
+        "last_progress": {
+          "protocol": "G9F4",
+          "generation": 1,
+          "document": 77,
+          "binding": "58ccbb405e18b15dcf935482cd409fdefc796a44dfaf927e614f165e54e40a40",
+          "sequence": 5,
+          "musical_frame": -3187,
+          "score": {
+            "points": 0,
+            "combo": 0,
+            "best_combo": 0,
+            "results": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "score_hits": 0,
+          "score_miss": 0,
+          "score_wrong": 0,
+          "expected_attacks": 1,
+          "admitted_horizon": 251414,
+          "cue_kind": 1,
+          "cue_position": "BeforeMidi",
+          "cue_ordinal": 0,
+          "cue_total": 1,
+          "cue_pitches": 16777216,
+          "cue_onset": 207270,
+          "cue_end": 207314
+        }
+      },
+      "focus-loss": {
+        "child_exit": 73,
+        "receiver_edges": 1,
+        "source_sha256": "e8d69378b9425b606af0a08c0ded116976ff3e8ab965c32d7716f043b7b5c526",
+        "initial_plan_sha256": "35e64894f71e1b1b124e5d2afa94b19d183104043d7b69a0b8d579ab22f90a00",
+        "launcher_stderr": "",
+        "strict_whole_helper_accepted": false,
+        "final": {
+          "protocol": "G9F4",
+          "generation": 1,
+          "document": 77,
+          "binding": "58ccbb405e18b15dcf935482cd409fdefc796a44dfaf927e614f165e54e40a40",
+          "sequence": 6,
+          "musical_frame": 95,
+          "score": {
+            "points": 0,
+            "combo": 0,
+            "best_combo": 0,
+            "results": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "score_hits": 0,
+          "score_miss": 0,
+          "score_wrong": 0,
+          "expected_attacks": 1,
+          "admitted_horizon": 251414,
+          "cue_kind": 0,
+          "cue_position": null,
+          "cue_ordinal": 0,
+          "cue_total": 0,
+          "cue_pitches": 0,
+          "cue_onset": 0,
+          "cue_end": 0,
+          "epoch": 1,
+          "completed": false,
+          "cause": "Coordinator",
+          "program_clean": false,
+          "lease_clean": false,
+          "storage_error": false,
+          "output_possible": 4,
+          "scheduler_total": 16,
+          "scheduler_processed": 1,
+          "scheduler_delivered": 1,
+          "scheduler_skipped": 0,
+          "scheduler_restored": 0,
+          "max_due_lag_frames": 80,
+          "deadline_failed": false,
+          "detail_captured": false,
+          "failure": true,
+          "failure_text": "Выбранное игровое окно потеряло фокус или было заменено.",
+          "archive_error": null,
+          "detail_available": false,
+          "review_sha256": null,
+          "review_context": null,
+          "review_plan_sha256": null,
+          "review_mode": null,
+          "review_id": null,
+          "review_created_ms": null,
+          "review_snapshot_sha256": null
+        },
+        "progress_observations": 5,
+        "last_progress": {
+          "protocol": "G9F4",
+          "generation": 1,
+          "document": 77,
+          "binding": "58ccbb405e18b15dcf935482cd409fdefc796a44dfaf927e614f165e54e40a40",
+          "sequence": 5,
+          "musical_frame": -2839,
+          "score": {
+            "points": 0,
+            "combo": 0,
+            "best_combo": 0,
+            "results": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "score_hits": 0,
+          "score_miss": 0,
+          "score_wrong": 0,
+          "expected_attacks": 1,
+          "admitted_horizon": 251414,
+          "cue_kind": 1,
+          "cue_position": "BeforeMidi",
+          "cue_ordinal": 0,
+          "cue_total": 1,
+          "cue_pitches": 16777216,
+          "cue_onset": 207270,
+          "cue_end": 207314
+        }
+      },
+      "source-change": {
+        "child_exit": 72,
+        "receiver_edges": 2,
+        "source_sha256": "e8d69378b9425b606af0a08c0ded116976ff3e8ab965c32d7716f043b7b5c526",
+        "initial_plan_sha256": "35e64894f71e1b1b124e5d2afa94b19d183104043d7b69a0b8d579ab22f90a00",
+        "launcher_stderr": "",
+        "strict_whole_helper_accepted": false,
+        "final": {
+          "protocol": "G9F4",
+          "generation": 1,
+          "document": 77,
+          "binding": "58ccbb405e18b15dcf935482cd409fdefc796a44dfaf927e614f165e54e40a40",
+          "sequence": 6,
+          "musical_frame": 22,
+          "score": {
+            "points": 0,
+            "combo": 0,
+            "best_combo": 0,
+            "results": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "score_hits": 0,
+          "score_miss": 0,
+          "score_wrong": 0,
+          "expected_attacks": 1,
+          "admitted_horizon": 251414,
+          "cue_kind": 0,
+          "cue_position": null,
+          "cue_ordinal": 0,
+          "cue_total": 0,
+          "cue_pitches": 0,
+          "cue_onset": 0,
+          "cue_end": 0,
+          "epoch": 1,
+          "completed": false,
+          "cause": "Cancelled",
+          "program_clean": true,
+          "lease_clean": true,
+          "storage_error": false,
+          "output_possible": 0,
+          "scheduler_total": 16,
+          "scheduler_processed": 1,
+          "scheduler_delivered": 1,
+          "scheduler_skipped": 0,
+          "scheduler_restored": 0,
+          "max_due_lag_frames": 4,
+          "deadline_failed": false,
+          "detail_captured": false,
+          "failure": false,
+          "failure_text": null,
+          "archive_error": null,
+          "detail_available": false,
+          "review_sha256": null,
+          "review_context": null,
+          "review_plan_sha256": null,
+          "review_mode": null,
+          "review_id": null,
+          "review_created_ms": null,
+          "review_snapshot_sha256": null
+        },
+        "progress_observations": 5,
+        "last_progress": {
+          "protocol": "G9F4",
+          "generation": 1,
+          "document": 77,
+          "binding": "58ccbb405e18b15dcf935482cd409fdefc796a44dfaf927e614f165e54e40a40",
+          "sequence": 5,
+          "musical_frame": -4198,
+          "score": {
+            "points": 0,
+            "combo": 0,
+            "best_combo": 0,
+            "results": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "score_hits": 0,
+          "score_miss": 0,
+          "score_wrong": 0,
+          "expected_attacks": 1,
+          "admitted_horizon": 251414,
+          "cue_kind": 1,
+          "cue_position": "BeforeMidi",
+          "cue_ordinal": 0,
+          "cue_total": 1,
+          "cue_pitches": 16777216,
+          "cue_onset": 207270,
+          "cue_end": 207314
+        }
+      },
+      "watchdog": {
+        "child_exit": 72,
+        "receiver_edges": 6,
+        "source_sha256": "e8d69378b9425b606af0a08c0ded116976ff3e8ab965c32d7716f043b7b5c526",
+        "initial_plan_sha256": "35e64894f71e1b1b124e5d2afa94b19d183104043d7b69a0b8d579ab22f90a00",
+        "launcher_stderr": "",
+        "strict_whole_helper_accepted": false,
+        "final": {
+          "protocol": "G9F4",
+          "generation": 1,
+          "document": 77,
+          "binding": "58ccbb405e18b15dcf935482cd409fdefc796a44dfaf927e614f165e54e40a40",
+          "sequence": 21,
+          "musical_frame": 66182,
+          "score": {
+            "points": 0,
+            "combo": 0,
+            "best_combo": 0,
+            "results": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "score_hits": 0,
+          "score_miss": 0,
+          "score_wrong": 0,
+          "expected_attacks": 1,
+          "admitted_horizon": 251414,
+          "cue_kind": 0,
+          "cue_position": null,
+          "cue_ordinal": 0,
+          "cue_total": 0,
+          "cue_pitches": 0,
+          "cue_onset": 0,
+          "cue_end": 0,
+          "epoch": 1,
+          "completed": false,
+          "cause": "Watchdog",
+          "program_clean": true,
+          "lease_clean": true,
+          "storage_error": false,
+          "output_possible": 0,
+          "scheduler_total": 16,
+          "scheduler_processed": 5,
+          "scheduler_delivered": 5,
+          "scheduler_skipped": 0,
+          "scheduler_restored": 0,
+          "max_due_lag_frames": 119,
+          "deadline_failed": false,
+          "detail_captured": false,
+          "failure": true,
+          "failure_text": "Игровой вывод завершён с ошибкой.",
+          "archive_error": null,
+          "detail_available": false,
+          "review_sha256": null,
+          "review_context": null,
+          "review_plan_sha256": null,
+          "review_mode": null,
+          "review_id": null,
+          "review_created_ms": null,
+          "review_snapshot_sha256": null
+        },
+        "progress_observations": 20,
+        "last_progress": {
+          "protocol": "G9F4",
+          "generation": 1,
+          "document": 77,
+          "binding": "58ccbb405e18b15dcf935482cd409fdefc796a44dfaf927e614f165e54e40a40",
+          "sequence": 20,
+          "musical_frame": 62806,
+          "score": {
+            "points": 0,
+            "combo": 0,
+            "best_combo": 0,
+            "results": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "score_hits": 0,
+          "score_miss": 0,
+          "score_wrong": 0,
+          "expected_attacks": 1,
+          "admitted_horizon": 251414,
+          "cue_kind": 3,
+          "cue_position": "Upcoming",
+          "cue_ordinal": 0,
+          "cue_total": 1,
+          "cue_pitches": 16777216,
+          "cue_onset": 207270,
+          "cue_end": 207314
+        }
+      },
+      "pre-arm": {
+        "child_exit": 72,
+        "receiver_edges": 0,
+        "source_sha256": "e8d69378b9425b606af0a08c0ded116976ff3e8ab965c32d7716f043b7b5c526",
+        "initial_plan_sha256": "35e64894f71e1b1b124e5d2afa94b19d183104043d7b69a0b8d579ab22f90a00",
+        "launcher_stderr": "",
+        "strict_whole_helper_accepted": false
+      },
+      "stale-arm": {
+        "child_exit": 72,
+        "receiver_edges": 0,
+        "source_sha256": "e8d69378b9425b606af0a08c0ded116976ff3e8ab965c32d7716f043b7b5c526",
+        "initial_plan_sha256": "35e64894f71e1b1b124e5d2afa94b19d183104043d7b69a0b8d579ab22f90a00",
+        "launcher_stderr": "",
+        "strict_whole_helper_accepted": false
+      },
+      "adaptive": {
+        "child_exit": 72,
+        "receiver_edges": 62,
+        "source_sha256": "56888fb4659702f281537f360f0f2f8520da2ff5a9e08e17f6a77a274a09eb0c",
+        "initial_plan_sha256": "a58291464bf23fa43690193c5036406be26e09e265e95959fb179e0d2efd27e0",
+        "launcher_stderr": "\nthread 'acapella::input::game_supervisor::performance::native_tests::native_launcher_fixture' panicked at crates\\neon\\src\\acapella\\input\\game_supervisor\\performance\\native_tests.rs:742:9:\nassertion failed: plan.phrases.iter().any(|phrase| phrase.level < plan.ceiling)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+        "strict_whole_helper_accepted": false,
+        "final": {
+          "protocol": "G9F4",
+          "generation": 1,
+          "document": 77,
+          "binding": "200593e6fdf93c6f2cc2ec10cb1b073d62a3d7661afa7642527ec77d707529a4",
+          "sequence": 135,
+          "musical_frame": 608225,
+          "score": {
+            "points": 0,
+            "combo": 0,
+            "best_combo": 0,
+            "results": [
+              0,
+              0,
+              0,
+              11,
+              0
+            ]
+          },
+          "score_hits": 0,
+          "score_miss": 11,
+          "score_wrong": 0,
+          "expected_attacks": 36,
+          "admitted_horizon": 795654,
+          "cue_kind": 0,
+          "cue_position": null,
+          "cue_ordinal": 0,
+          "cue_total": 0,
+          "cue_pitches": 0,
+          "cue_onset": 0,
+          "cue_end": 0,
+          "epoch": 1,
+          "completed": false,
+          "cause": "Coordinator",
+          "program_clean": true,
+          "lease_clean": true,
+          "storage_error": false,
+          "output_possible": 0,
+          "scheduler_total": 216,
+          "scheduler_processed": 62,
+          "scheduler_delivered": 62,
+          "scheduler_skipped": 0,
+          "scheduler_restored": 0,
+          "max_due_lag_frames": 4055,
+          "deadline_failed": true,
+          "detail_captured": true,
+          "failure": true,
+          "failure_text": "Пропущен срок музыкального события; выступление остановлено.",
+          "archive_error": null,
+          "detail_available": true,
+          "review_sha256": "3092d887e64f1e0051a1dd0f420388a4c4dc71c90ced8286421c5aee930861ff",
+          "review_context": {
+            "source": "56888fb4659702f281537f360f0f2f8520da2ff5a9e08e17f6a77a274a09eb0c",
+            "project": "11b37931f2fcd80e83dedde9f7c6f524c3b88410b3f1f34897a336f479656db7",
+            "input": "17706231477fef4c4fad0d6292b9acac4a6de26432ee531b38ddf43063d261f5"
+          },
+          "review_plan_sha256": "a58291464bf23fa43690193c5036406be26e09e265e95959fb179e0d2efd27e0",
+          "review_mode": 5,
+          "review_id": 1798463655424640300,
+          "review_created_ms": 1798463655424,
+          "review_snapshot_sha256": "9118f8c09616d42284c9da2830b6cf54b9b7510be969eed40f3f306434427eae"
+        },
+        "progress_observations": 134,
+        "last_progress": {
+          "protocol": "G9F4",
+          "generation": 1,
+          "document": 77,
+          "binding": "200593e6fdf93c6f2cc2ec10cb1b073d62a3d7661afa7642527ec77d707529a4",
+          "sequence": 134,
+          "musical_frame": 599311,
+          "score": {
+            "points": 0,
+            "combo": 0,
+            "best_combo": 0,
+            "results": [
+              0,
+              0,
+              0,
+              11,
+              0
+            ]
+          },
+          "score_hits": 0,
+          "score_miss": 11,
+          "score_wrong": 0,
+          "expected_attacks": 36,
+          "admitted_horizon": 786740,
+          "cue_kind": 3,
+          "cue_position": "Upcoming",
+          "cue_ordinal": 11,
+          "cue_total": 36,
+          "cue_pitches": 16777216,
+          "cue_onset": 604170,
+          "cue_end": 608580
+        },
+        "saved_review": {
+          "file": "performance-helper/native/adaptive/Practice/AttemptReviews/000000000000000018f56d2a7b09452c.pnreview",
+          "sha256": "ff18e4e8747d8ea2b54a390e3402c3375314804c1df9c42b75352520292ba0a4",
+          "mode": 5,
+          "outcome": 2,
+          "phrase_levels": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "events": 11
+        }
+      }
+    }
+  },
+  "latency_improvement_proven": false,
+  "cpu_improvement_proven": false,
+  "physical_game": false,
+  "production_acceptance": false
+}

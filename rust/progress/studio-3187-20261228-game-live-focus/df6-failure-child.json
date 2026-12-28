@@ -1,0 +1,10 @@
+{
+  "pid": 7208,
+  "parent_pid": 6100,
+  "image": "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+  "image_sha256": "201c53d92eecdbb2fca239fe8d14ffcd2dbd52c6a19677764b00ca6c10792f3d",
+  "created_filetime": 134429373673712136,
+  "ready_wait": 258,
+  "final_wait": 0,
+  "exit_code": 97
+}

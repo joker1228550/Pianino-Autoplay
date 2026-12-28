@@ -26,7 +26,7 @@ from attempt_review_receipt import fixture_bytes, ranking_bytes
 from browser_window import MAIN_CLASS, Win32
 from draft_transfer_inputs import inventory
 from game_assist_live_receipt import (CASES, FLAGS, HISTORY_CLASS, SCHEMA, STRIP_CLASS,
-    TITLE, history_contract, native_tree, receiver_contract, review_contract, source_binding, verify)
+    TITLE, activation_contract, history_contract, native_tree, receiver_contract, review_contract, source_binding, verify)
 from game_assist_receipt import choice_contract
 from midi_output_receipt import snapshot_reply
 
@@ -35,7 +35,7 @@ class Receiver:
     """The receiver's message pump cannot be starved by a blocking UIA call."""
     def __init__(self, ui):
         self.ui, self.hwnd, self.other, self.error = ui, None, None, None
-        self.edges, self.other_edges = [], []
+        self.edges, self.other_edges, self.mouse = [], [], []
         self.lock, self.ready = threading.Lock(), threading.Event()
         self.thread = threading.Thread(target=self.run, name="owned-game-receiver", daemon=True)
         self.thread.start()
@@ -62,6 +62,15 @@ class Receiver:
             quit_thread = api("PostQuitMessage", None, C.c_int)
             @PROC
             def receive(hwnd, message, wp, lp):
+                if message in (0x201, 0x202):
+                    with self.lock:
+                        if len(self.mouse) >= 4:
+                            self.error = "receiver mouse event bound"
+                        else:
+                            self.mouse.append(dict(hwnd=int(hwnd), message=message,
+                                point=[C.c_short(lp & 0xffff).value, C.c_short((lp >> 16) & 0xffff).value],
+                                foreground=int(ui.get_foreground() or 0), at_ns=time.monotonic_ns()))
+                    return 0
                 if message in (0x100, 0x101, 0x104, 0x105):
                     with self.lock:
                         rows = self.edges if hwnd == self.hwnd else self.other_edges
@@ -113,7 +122,12 @@ class Receiver:
 
     def reset(self):
         with self.lock:
-            self.edges.clear(); self.other_edges.clear()
+            self.edges.clear(); self.other_edges.clear(); self.mouse.clear()
+
+    def mouse_read(self):
+        with self.lock:
+            require(self.error is None, "receiver failed: " + str(self.error))
+            return list(self.mouse)
 
     def close(self):
         if self.hwnd and self.ui.is_window(self.hwnd): self.ui.post(self.hwnd, 0x10, 0, 0)
@@ -293,11 +307,99 @@ class Proof:
                      and n.get("studio.mode.assisted", {}).get("enabled") is True)
         self.receiver = Receiver(self.ui)
         self.evidence["target"] = dict(pid=os.getpid(), hwnd=int(self.receiver.hwnd), other_hwnd=int(self.receiver.other),
-            label=f"alt:V Pianino owned live proof · PID {os.getpid()}", physical_game=False)
+            label=f"alt:V Pianino owned live proof · PID {os.getpid()}",
+            **{"class": f"Pianino.Proof.GameReceiver.{os.getpid()}"}, physical_game=False)
 
     def choose(self, label, ident, index):
         result = self.call(label, "select-index", id=str(ident), text="", number=index)
         return choice_contract(result["result"], str(ident), index, self.process.pid)
+
+    def cursor_on(self, hwnd, point):
+        get_cursor, set_cursor = self.ui.user.GetCursorPos, self.ui.user.SetCursorPos
+        get_cursor.restype, get_cursor.argtypes = W.BOOL, (C.POINTER(W.POINT),)
+        set_cursor.restype, set_cursor.argtypes = W.BOOL, (C.c_int, C.c_int)
+        if self.cursor_original is None:
+            current = W.POINT(); require(get_cursor(C.byref(current)), "original cursor position")
+            self.cursor_original = (current.x, current.y)
+        convert = self.ui.user.ClientToScreen
+        convert.restype, convert.argtypes = W.BOOL, (W.HWND, C.POINTER(W.POINT))
+        screen = W.POINT(*point)
+        require(convert(hwnd, C.byref(screen)) and set_cursor(screen.x, screen.y), "owned window cursor position")
+        actual = W.POINT()
+        require(get_cursor(C.byref(actual)) and (actual.x, actual.y) == (screen.x, screen.y),
+                "actual cursor differs from the owned client point")
+        under_pointer = self.ui.user.WindowFromPoint
+        under_pointer.restype, under_pointer.argtypes = W.HWND, (W.POINT,)
+        return actual, int(under_pointer(actual) or 0)
+
+    def activate_receiver(self, case, lease):
+        # SetForegroundWindow did not activate the receiver on the real df6
+        # desktop. One genuine mouse click in our own blank receiver
+        # obtains normal activation; no foreground-lock or product bypass.
+        hwnd, target = self.receiver.hwnd, self.evidence["target"]
+        pid, name, rect = W.DWORD(), C.create_unicode_buffer(128), W.RECT()
+        self.ui.pid(hwnd, C.byref(pid)); self.ui.class_name(hwnd, name, len(name))
+        require(pid.value == os.getpid() == target["pid"] and name.value == target["class"]
+                and self.ui.is_window(hwnd) and self.ui.visible(hwnd)
+                and self.ui.get_client(hwnd, C.byref(rect)) and rect.left == rect.top == 0
+                and rect.right >= 400 and rect.bottom >= 300, "activation target is not our owned receiver")
+        row = dict(api="SendInput mouse down/up", hwnd=int(hwnd), pid=pid.value,
+            **{"class": name.value}, client_rect=[rect.left, rect.top, rect.right, rect.bottom],
+            point=[rect.right // 2, rect.bottom // 2], foreground_before=int(self.ui.get_foreground() or 0),
+            placement_api="SetWindowPos", placement_flags=0x53,
+            cursor_api="SetCursorPos/ClientToScreen/WindowFromPoint")
+        case["activation"] = row
+        require(not self.receiver.mouse_read() and row["foreground_before"] != hwnd,
+                "receiver was already activated before the explicit owned click")
+        # Raising this test-owned window without activation makes the verified
+        # client point visible. Its normal z-order is restored before Start.
+        row["raise_succeeded"] = bool(self.ui.set_pos(hwnd, C.c_void_p(-1), 0, 0, 0, 0, 0x53))
+        require(row["raise_succeeded"], "owned receiver nonactivating raise")
+        try:
+            row["foreground_after_raise"] = int(self.ui.get_foreground() or 0)
+            require(row["foreground_after_raise"] == row["foreground_before"],
+                    "raising the owned receiver changed foreground before the click")
+            screen, cursor = self.cursor_on(hwnd, row["point"])
+            cursor_pid = W.DWORD(); self.ui.pid(cursor, C.byref(cursor_pid))
+            row.update(screen_point=[screen.x, screen.y], cursor_hwnd=cursor, cursor_pid=cursor_pid.value)
+            require(cursor == hwnd and cursor_pid.value == os.getpid(), "activation point is not inside the owned receiver")
+            pressed = self.ui.user.GetAsyncKeyState
+            pressed.restype, pressed.argtypes = C.c_short, (C.c_int,)
+            row["left_button_down_before"] = bool(pressed(1) & 0x8000)
+            require(not row["left_button_down_before"], "mouse button already held before receiver activation")
+            class Mouse(C.Structure):
+                _fields_ = [("dx", W.LONG), ("dy", W.LONG), ("data", W.DWORD),
+                            ("flags", W.DWORD), ("time", W.DWORD), ("extra", C.c_size_t)]
+            class Data(C.Union):
+                _fields_ = [("mouse", Mouse)]
+            class Input(C.Structure):
+                _fields_ = [("kind", W.DWORD), ("data", Data)]
+            send = self.ui.user.SendInput
+            send.restype, send.argtypes = W.UINT, (W.UINT, C.POINTER(Input), C.c_int)
+            inputs = (Input * 2)(*(Input(0, Data(Mouse(0, 0, 0, flag, 0, 0))) for flag in (2, 4)))
+            row.update(input_size=C.sizeof(Input), input_types=[0, 0], mouse_flags=[2, 4],
+                at_ns=time.monotonic_ns())
+            require(row["input_size"] == 40, "native x64 mouse input layout")
+            row["foreground_before_input"] = int(self.ui.get_foreground() or 0)
+            require(row["foreground_before_input"] == row["foreground_before"],
+                    "owned receiver became foreground before the actual mouse pair")
+            row["inserted"] = int(send(2, inputs, C.sizeof(Input)))
+            if row["inserted"] == 1:
+                # A partial pair is a failure, but must not leave our mouse
+                # button held on the desktop while the child is cancelled.
+                row["partial_release"] = int(send(1, C.byref(inputs[1]), C.sizeof(Input)))
+            require(row["inserted"] == 2, "owned receiver mouse activation was not delivered as a complete pair")
+            self.wait(lambda: self.ui.get_foreground() == hwnd and len(self.receiver.mouse_read()) == 2,
+                      "selected receiver foreground", 5)
+            row["received"] = self.receiver.mouse_read()
+        finally:
+            row["normal_z_order_restored"] = bool(self.ui.set_pos(hwnd, C.c_void_p(-2), 0, 0, 0, 0, 0x53))
+            row["foreground_after"] = int(self.ui.get_foreground() or 0)
+            row["observed_at_ns"] = time.monotonic_ns()
+        received, other = self.receiver.read()
+        row.update(program_edges=len(received), other_edges=len(other),
+                   lease_clean=not lease.exists() or lease.read_bytes() == b"PNP09S01C")
+        activation_contract(row, target, case["before_start_foreground"], case["before_start_at_ns"])
 
     def click(self, command):
         self.wait(lambda: len(self.ui.find(self.process, STRIP_CLASS)) == 1, "ordinary live transport")
@@ -310,28 +412,17 @@ class Proof:
         # painted-geometry ticket and down/up-age checks. No private action.
         time.sleep(.060)
         point = [135, 42] if command == "start" else [317, 42]
-        get_cursor, set_cursor = self.ui.user.GetCursorPos, self.ui.user.SetCursorPos
-        get_cursor.restype, get_cursor.argtypes = W.BOOL, (C.POINTER(W.POINT),)
-        set_cursor.restype, set_cursor.argtypes = W.BOOL, (C.c_int, C.c_int)
-        if self.cursor_original is None:
-            current = W.POINT(); require(get_cursor(C.byref(current)), "original cursor position")
-            self.cursor_original = (current.x, current.y)
-        convert = self.ui.user.ClientToScreen
-        convert.restype, convert.argtypes = W.BOOL, (W.HWND, C.POINTER(W.POINT))
-        screen = W.POINT(*point)
-        require(convert(strip, C.byref(screen)) and set_cursor(screen.x, screen.y), "owned transport cursor position")
+        screen, cursor = self.cursor_on(strip, point)
         # TrackMouseEvent in the production Down handler must see the actual
         # pointer inside the strip. A posted Down outside it can otherwise
         # enqueue WM_MOUSELEAVE and legitimately revoke the click ticket.
-        under_pointer = self.ui.user.WindowFromPoint
-        under_pointer.restype, under_pointer.argtypes = W.HWND, (W.POINT,)
-        require(under_pointer(screen) == strip and self.ui.get_foreground() == self.receiver.hwnd,
+        require(cursor == strip and self.ui.get_foreground() == self.receiver.hwnd,
                 "cursor is not over the explicitly owned nonactivating transport")
         lp = point[0] | (point[1] << 16)
         row = dict(command=command, api="PostMessageW mouse down/up", hwnd=int(strip), pid=self.process.pid,
             **{"class": STRIP_CLASS}, foreground=int(self.ui.get_foreground()), dpi=96, point=point,
             messages=[0x201, 0x202], at_ns=time.monotonic_ns(), cursor_api="SetCursorPos/ClientToScreen/WindowFromPoint",
-            cursor_hwnd=int(under_pointer(screen)), screen_point=[screen.x, screen.y])
+            cursor_hwnd=cursor, screen_point=[screen.x, screen.y])
         require(self.ui.post(strip, 0x201, 1, lp), "ordinary transport mouse down")
         require(self.ui.post(strip, 0x202, 0, lp), "ordinary transport mouse up")
         return row
@@ -367,10 +458,10 @@ class Proof:
         received, other = self.receiver.read(); require(not received and not other, "Prepare produced game input")
         lease = self.music / "P09" / "active-session.p09"
         case.update(before_start_edges=len(received), before_start_foreground=int(self.ui.get_foreground() or 0),
+                    before_start_at_ns=time.monotonic_ns(),
                     before_start_clean=not lease.exists() or lease.read_bytes() == b"PNP09S01C")
         require(case["before_start_clean"], "Prepare acquired an output lease before Start")
-        self.ui.foreground(self.receiver.hwnd)
-        self.wait(lambda: self.ui.get_foreground() == self.receiver.hwnd, "selected receiver foreground", 5)
+        self.activate_receiver(case, lease)
         case["clicks"].append(self.click("start"))
         if label == CASES[2]:
             self.wait(lambda: len(self.receiver.read()[0]) >= 4, "two real accompaniment notes", 10)
@@ -429,8 +520,17 @@ class Proof:
         # cancellation; destroying it first would deny the helper its cleanup.
         try:
             if self.process is not None and self.process.poll() is None:
-                if self.receiver is not None: self.ui.foreground(self.receiver.hwnd)
-                for strip in self.ui.find(self.process, STRIP_CLASS): self.ui.post(strip, 0x10, 0, 0)
+                # The transport is deliberately hidden while its target lacks
+                # foreground. Closing the actual Assist dialog also cancels a
+                # prepared child and defers destruction until its join.
+                panels = self.ui.find(self.process, PANEL_CLASS)
+                klass = PANEL_CLASS if panels else STRIP_CLASS
+                for hwnd in panels or self.ui.find(self.process, STRIP_CLASS):
+                    posted = bool(self.ui.post(hwnd, 0x10, 0, 0))
+                    self.evidence.setdefault("cleanup_actions", []).append(dict(
+                        hwnd=int(hwnd), pid=self.process.pid, **{"class": klass},
+                        message=0x10, posted=posted, at_ns=time.monotonic_ns()))
+                    require(posted, "ordinary owned dialog cancellation")
                 if self.child is not None:
                     self.ui.wait_process(self.child.handle, 3500)
                     if not self.child.finished():
@@ -449,6 +549,7 @@ class Proof:
                     received, other = self.receiver.read()
                     self.json_file("failure-received.json", received)
                     self.json_file("failure-other-received.json", other)
+                    self.json_file("failure-mouse-received.json", self.receiver.mouse_read())
                 if self.child is not None and self.child.finished():
                     self.json_file("failure-child.json", self.child.retain_exit())
             except BaseException as error:

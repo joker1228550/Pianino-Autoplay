@@ -1,0 +1,68 @@
+{
+  "schema": "pianino.review-writer-tls.local.v1",
+  "base_commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+  "scope": "Targeted Linux training verification and bounded Windows regression implementation; final combined source gates and native regression execution pending",
+  "original_native": {
+    "commit": "df6",
+    "run_id": 52301949697,
+    "job_id": 161750750772,
+    "phase": "training::clip_tests::",
+    "other_tests_passed": 6,
+    "missing_test": "pending_review_save_refuses_fragment_start_without_replacing_the_source_take",
+    "job_budget_exhausted": true
+  },
+  "cause": {
+    "mechanism": "thread_local WRITES destructor synchronously joined worker under Windows TLS loader lock",
+    "primary_source": "https://github.com/rust-lang/rust/blob/1.88.0/library/std/src/thread/local.rs",
+    "primary_blob": "7cd448733130dfeb48faec546e21f9438380e0f2"
+  },
+  "changes": {
+    "drop": "signal closing; take Writer; detach JoinHandle; worker retains accepted queue",
+    "explicit_shutdown": "same closing signal followed by join before updater Commit, outside callbacks",
+    "failure_retention": "unchanged",
+    "close_guard": "unchanged"
+  },
+  "checks": {
+    "training_tests": {
+      "command": "cargo test --frozen -p pianino-neon --bin pianino-neon training:: -- --test-threads=1",
+      "passed": 79,
+      "failed": 0,
+      "native_windows": false
+    },
+    "native_child_regression": {
+      "implemented": true,
+      "executed_here": false,
+      "timeout_seconds": 15,
+      "exact_child": "training::reviews::work::tests::native_tls_writer_owner_exit_child"
+    },
+    "targeted_rustfmt": "passed",
+    "diff_whitespace": "passed",
+    "peer_review": "game_runtime read-only: no concrete blocker"
+  },
+  "source_files": [
+    {
+      "file": "rust/crates/neon/src/training/reviews/work.rs",
+      "bytes": 11766,
+      "sha256": "d41d2302566df349a3c75d9d596603e14cd1cd3e495d00744468a9481a43648b"
+    },
+    {
+      "file": "rust/crates/neon/src/training/reviews/work/tests.rs",
+      "bytes": 14187,
+      "sha256": "14baf79e46087865811a80890d0a049f5d640151e5f1d770a90be175cb496062"
+    }
+  ],
+  "evidence": [
+    {
+      "file": "rust/progress/studio-3187-20261228-review-lifetime/tls-exit/training-tests.txt",
+      "bytes": 8920,
+      "sha256": "38c0f93334eb13eab579e639b349aa14453b2d6440eb827a02af03ccc7183d17"
+    },
+    {
+      "file": "rust/progress/studio-3187-20261228-review-lifetime/tls-exit/rust-1.88-tls-primary.json",
+      "bytes": 2738,
+      "sha256": "e57756f0443de69645f401024d714a69b4f054715183bebf560b70f31a3a572e"
+    }
+  ],
+  "native_regression_accepted": false,
+  "strict_t34_accepted": false
+}

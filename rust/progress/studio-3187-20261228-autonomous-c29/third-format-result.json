@@ -1,0 +1,13 @@
+{
+  "command": "cargo fmt --all --check",
+  "exit_code": 0,
+  "source_files": 951,
+  "source_unchanged": true,
+  "changed_files": [],
+  "seconds": 6.611,
+  "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "test_groups": 0,
+  "passed": 0,
+  "failed": 0,
+  "ignored": 0
+}

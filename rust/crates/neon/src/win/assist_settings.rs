@@ -694,7 +694,7 @@ fn controls(game: bool) -> Vec<Control> {
             TAB | 3 | 0x200000,
             [180, 92, 300, 220],
         ),
-        c(LEVEL_LABEL, "STATIC", "Уровень", 0, [20, 146, 150, 24]),
+        c(LEVEL_LABEL, "STATIC", "Потолок", 0, [20, 146, 150, 24]),
         c(
             LEVEL,
             "COMBOBOX",

@@ -1,0 +1,55 @@
+# C29: owned USER allocation, return and destruction fixture
+
+Status at this local checkpoint: **implementation and refusal controls passed; actual Windows qualification pending**. `validation.json` binds this checkpoint's files and logs. Its result does not describe a subsequent workflow run.
+
+## Concrete question
+
+The strict T34 evidence contains USER growth without a corresponding additional sampled HWND. In both the C28 short trace and the later 47fd68f short trace, the retained application moves from 264 kernel handles / 14 USER objects before the first UIA client exits to 271 / 15 after that exit. Constructing the next client gives 271 / 14; its first cycle gives 275 / 15. The later complete window inventory retains the same six HWNDs. Provider created/dropped/disconnected counters do not change during the first +7 kernel-handle transition. These observations leave the additional USER object's actual creator, returned value and destruction unknown.
+
+This block establishes whether a bounded external observer can bind a real non-window USER object's creation and destruction to the actual API calls, owner threads and returned values. It is a new menu/accelerator fixture. The historical kernel allocation adapter's six unsupported attempts and its missing numeric-reuse qualification remain historical evidence; this fixture does not rerun that adapter or change its status.
+
+## Implementation
+
+`rust/baseline/tools/t34_user_fixture.rs` is a standalone Rust 1.88.0 Windows x64 program. It retains two owner threads until explicit final join. Its fixed controller plan contains twelve actual USER calls: five successful object creations, their five successful destructions, and two invalid null-handle destroy attempts. At peak, four distinct native objects are alive across the two owners. Different accelerator contents prevent the fixture from treating an API's possible shared existing table as a newly allocated distinct object.
+
+The objects are real `CreateMenu` and `CreateAcceleratorTableW` results. The fixture independently probes menu identity/content with `IsMenu`, `GetMenuItemCount` and `GetMenuItemID`, and accelerator identity/content with `CopyAcceleratorTableW`. It probes invalidity after each successful destroy, checks the owner-local object count and records process USER counts before and after each operation. Each object has cleanup ownership before its fallible validity checks. The controller requires the exact USER balance to return to its observed baseline; there is no warmup exclusion or tolerance adjustment.
+
+`rust/baseline/tools/t34_user_observer.py` launches only this exact fixture filename and argument, retains its process handle, verifies its image path/hash and creation FILETIME, and assigns the fixture and installed x64 CDB process to an unnamed kill-on-close job. It uses an empty local symbol directory and clears inherited symbol-server paths. It loads no downloaded debugger, target DLL or helper code.
+
+For each serialized call, CDB uses one hardware execution breakpoint for the actual USER API entry. The trace records PID, TID, entry PC, stack pointer, arguments and the return address from the actual stack. A second hardware breakpoint replaces the first at that captured caller return address and records the actual result register. The independent reader requires the same PID/TID, the matching return PC and an eight-byte stack-pointer advance. The full physical entry stack must bind the first frame to that caller and terminate normally. Destruction BOOL results are read from EAX; pointer returns are read from RAX. A missing or differently owned call stops qualification.
+
+`rust/baseline/tools/t34_user_receipt.py` is independent of the observer and product code. It reconstructs the expected command stream, verifies hardware-only breakpoint commands and every disarm, binds each observation's byte span into the complete retained CDB output, and checks the native fixture's independent returned-object probes. All five implementation/workflow files must equal the exact committed source bytes. File receipts, complete lines, finite JSON, distinct live objects, owner/slot association, USER balance, normal debugger detach, normal fixture exit and cleanup must all agree.
+
+The observer is bounded to twelve calls, two retained owner threads, sixteen maximum native commands, five-minute operation budget, bounded per-phase waits, 256 KiB per debugger frame and 8 MiB of complete CDB output. A failed attach, missing installed CDB, unresolved export, unreliable stack, unexpected call, timeout, failed cleanup or mismatched independent readback produces an unsupported/failed receipt and retained raw evidence.
+
+## Workflow
+
+`.github/workflows/pianino-t34-user-fixture.yml` selects its own five paths on `implementation/neon-studio-20261207` and the narrow `verification/c29-owned-user-20261228` branch. It runs synthetic controls on Linux, compiles only the standalone fixture with the frozen Rust toolchain on Windows, captures the actual owned process, uploads raw evidence even on failure, then performs independent Linux readback at the exact source commit. Its concurrency group is separate from the product workflows.
+
+The five source-bound files are ready for native publication. This checkpoint does not contain a native receipt. Native acceptance requires the actual Windows artifact and subsequent independent readback; the Python control fixtures are explicitly synthetic.
+
+## Local checks
+
+- 26 focused Python tests passed. Controls reject wrong PID/TID/API/return ownership, incomplete/duplicated/foreign markers, bad or truncated stacks, wrong validity probes, USER imbalance, live-handle aliasing, wrong destroy argument/result, missing calls, altered files, reordered stream spans, software breakpoint substitution, extra debugger commands, unobserved process exit and scope overclaiming.
+- Rust 1.88.0 metadata compilation for `x86_64-pc-windows-msvc`, edition 2024, with `-D warnings` passed. This verifies Windows declarations/types without claiming native execution or linking on Linux.
+- Targeted rustfmt was applied only to the new standalone fixture. The three Python modules parse, the new workflow parses and selects the narrow branch, and the diff whitespace check passed.
+
+## Qualification boundary
+
+A successful future native result qualifies the serialized owned fixture's four APIs: `CreateMenu`, `DestroyMenu`, `CreateAcceleratorTableW` and `DestroyAcceleratorTable`. It provides actual lifecycle and call/thread association evidence for these objects. Numeric handle reuse is recorded if observed, while reuse qualification remains false because the plan does not require it. Arbitrary overlapping calls, other USER families, kernel handle allocation, a Studio leak's cause and strict T34 acceptance remain outside this qualification. The existing strict 50/1000-cycle gates and historical thresholds are unchanged.
+
+Primary API references:
+
+- [Microsoft: User Objects](https://learn.microsoft.com/en-us/windows/win32/sysinfo/user-objects)
+- [Microsoft: GetGuiResources](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getguiresources)
+- [Microsoft: ba hardware breakpoints](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/ba--break-on-access-)
+
+## First actual Windows run and protocol repair
+
+The isolated verification branch ran at `5f55ce987b0d3a6cceed6e53b070abade30d35c9`, run `52304930388`. Its 26 controls and actual Rust fixture compilation passed. The native observation and subsequent independent Linux readback failed. Original artifact `18053743627` is retained as `native-52304930388/native.zip` (218,956 bytes, SHA256 `2bc8fb27a39f5fc724537b368ef50edafc1a8d8a1a47bda9276c253e0085c778`, ZIP CRC clean), with unmodified extracted proof and job log.
+
+The first actual `CreateMenu` breakpoint fired on the expected owner thread. CDB lazily loaded the fixture's symbols while printing its numeric arguments and inserted a checksum warning between the API name and PID fields. The original reader rejected the malformed hexadecimal record. The captured complete stdout contains the later numeric fields; no tool reconstructs them into an accepted call. This run contains zero accepted lifecycle calls and provides no USER qualification.
+
+Failure cleanup also exposed a separate process-lifetime bug: waiting for a paused debuggee before terminating its debugger timed out after ten seconds. The owned kill-on-close job subsequently closed. The repair requests termination of both retained process objects before waiting for either and keeps the kernel job as final cleanup ownership.
+
+`repair-1-validation.json` binds the specific repair: resolve the fixture module during attach, wait for and independently require a separate exact completion marker after each entry/return record, and fix abort ordering. The original raw error remains a refusal regression; malformed interleaved records are never accepted or reconstructed. The 29 repair controls passed. The fixture's twelve-call workload, exact native validity/USER-balance requirements, strict T34 gates and qualification scope are unchanged. A new native run is required for the repaired observer.

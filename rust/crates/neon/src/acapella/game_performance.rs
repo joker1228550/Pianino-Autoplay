@@ -30,6 +30,7 @@ use pianino_preview::{
 use std::{
     cell::RefCell,
     sync::{Arc, atomic::AtomicBool},
+    time::Instant,
 };
 
 pub mod payload;
@@ -37,10 +38,31 @@ pub mod payload;
 #[cfg(windows)]
 mod native;
 #[cfg(windows)]
+pub(crate) use native::ClockObservation;
+#[cfg(windows)]
 pub use native::Native;
 
 const CLEANUP_NS: u64 = 2_000_000_000;
 const START_WAIT_NS: u64 = 100_000_000;
+
+/// Bounded measurements only. These clocks never advance the source or
+/// change a scheduler deadline; the producer watermark remains authoritative.
+#[cfg_attr(not(windows), allow(dead_code))]
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct WorkObservation {
+    pub observations: u64,
+    pub max_observe_ns: u64,
+    pub max_capture_drain_ns: u64,
+    pub max_score_ns: u64,
+    pub max_emit_ns: u64,
+    pub max_plan_work_ns: u64,
+    pub last_plan_work_ns: u64,
+    pub replacements: u64,
+}
+
+fn work_ns(started: Instant) -> u64 {
+    u64::try_from(started.elapsed().as_nanos()).unwrap_or(u64::MAX)
+}
 
 #[derive(Clone, Copy, Debug)]
 pub struct Settings {
@@ -193,6 +215,7 @@ struct Running<B: Boundary> {
     events: Vec<TimedEdge>,
     max_late_ns: u64,
     adaptive: Option<AdaptiveSchedule>,
+    work: WorkObservation,
 }
 
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -262,6 +285,7 @@ impl<B: Boundary> Running<B> {
             events: prepared.events,
             max_late_ns: u64::from(settings.max_late_ms) * 1_000_000,
             adaptive: prepared.adaptive,
+            work: WorkObservation::default(),
         })
     }
 
@@ -295,6 +319,7 @@ impl<B: Boundary> Running<B> {
             edges: &mut self.edges,
             events: &self.events,
             max_late_ns: self.max_late_ns,
+            work: &mut self.work,
         });
         let result: Result<bool, String> = (|| {
             // During the explicit future-start wait, source time is negative.
@@ -338,6 +363,7 @@ impl<B: Boundary> Running<B> {
                 edges: &mut self.edges,
                 events: &self.events,
                 max_late_ns: self.max_late_ns,
+                work: &mut self.work,
             }
             .observe()?;
             if self.watermark_ns < self.start_at_ns {
@@ -352,18 +378,29 @@ impl<B: Boundary> Running<B> {
                 .adaptive
                 .as_mut()
                 .ok_or("Пропала подготовка игровой партии.")?;
-            if let Some(plan) = adaptive.replacement(
-                levels,
-                self.score.session().game_frozen_until_frame(),
-                &AtomicBool::new(false),
-            )? {
-                if self.events.capacity() < plan.events().len() {
-                    return Err("Превышен заранее подготовленный объём игровой партии.".into());
+            let plan_started = Instant::now();
+            let replacement = (|| -> Result<bool, String> {
+                if let Some(plan) = adaptive.replacement(
+                    levels,
+                    self.score.session().game_frozen_until_frame(),
+                    &AtomicBool::new(false),
+                )? {
+                    if self.events.capacity() < plan.events().len() {
+                        return Err("Превышен заранее подготовленный объём игровой партии.".into());
+                    }
+                    self.events.clear();
+                    self.events.extend_from_slice(plan.events());
+                    let reusable = self.driver.replace_future_game_plan(plan, frame)?;
+                    adaptive.commit(levels, reusable);
+                    return Ok(true);
                 }
-                self.events.clear();
-                self.events.extend_from_slice(plan.events());
-                let reusable = self.driver.replace_future_game_plan(plan, frame)?;
-                adaptive.commit(levels, reusable);
+                Ok(false)
+            })();
+            self.work.last_plan_work_ns = work_ns(plan_started);
+            self.work.max_plan_work_ns =
+                self.work.max_plan_work_ns.max(self.work.last_plan_work_ns);
+            if replacement? {
+                self.work.replacements = self.work.replacements.saturating_add(1);
             }
             // The scorer and sender now own the same admitted suffix. No
             // second advance can revise it between this watermark and edge.
@@ -390,6 +427,7 @@ impl<B: Boundary> Running<B> {
                 edges: &mut self.edges,
                 events: &self.events,
                 max_late_ns: self.max_late_ns,
+                work: &mut self.work,
             });
             if !self.driver.advance_game_edge(
                 frame,
@@ -458,6 +496,7 @@ struct Sampler<'a, B: Boundary> {
     edges: &'a mut Vec<CapturedEdge>,
     events: &'a [TimedEdge],
     max_late_ns: u64,
+    work: &'a mut WorkObservation,
 }
 
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -483,11 +522,26 @@ impl<B: Boundary> Sampler<'_, B> {
     }
 
     fn observe(&mut self) -> Result<u64, String> {
+        let started = Instant::now();
+        let result = self.observe_inner();
+        self.work.observations = self.work.observations.saturating_add(1);
+        self.work.max_observe_ns = self.work.max_observe_ns.max(work_ns(started));
+        result
+    }
+
+    fn observe_inner(&mut self) -> Result<u64, String> {
         self.active()?;
-        let watermark = self.boundary.drain(self.edges)?;
-        self.score
+        let started = Instant::now();
+        let watermark = self.boundary.drain(self.edges);
+        self.work.max_capture_drain_ns = self.work.max_capture_drain_ns.max(work_ns(started));
+        let watermark = watermark?;
+        let started = Instant::now();
+        let scored = self
+            .score
             .observe(self.current, self.edges, watermark)
-            .map_err(|error| error.to_string())?;
+            .map_err(|error| error.to_string());
+        self.work.max_score_ns = self.work.max_score_ns.max(work_ns(started));
+        scored?;
         *self.watermark_ns = watermark.through_ns();
         // Drain's watermark and native elapsed use the same observer origin.
         // No frame is advanced from a parent clock or receipt timestamp.
@@ -510,6 +564,13 @@ impl<B: Boundary> Sampler<'_, B> {
     }
 
     fn emit(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
+        let started = Instant::now();
+        let result = self.emit_inner(key, edge);
+        self.work.max_emit_ns = self.work.max_emit_ns.max(work_ns(started));
+        result
+    }
+
+    fn emit_inner(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
         self.active()?;
         self.now_ns()?;
         // There are no seek/restore commands in this owner. Each output must

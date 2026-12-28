@@ -1,0 +1,24 @@
+{
+  "run_id": 52304930388,
+  "job_id": 161760938843,
+  "artifact_id": 18053743627,
+  "head_sha": "5f55ce987b0d3a6cceed6e53b070abade30d35c9",
+  "bytes": 218956,
+  "sha256": "2bc8fb27a39f5fc724537b368ef50edafc1a8d8a1a47bda9276c253e0085c778",
+  "crc": "clean",
+  "files": [
+    "proof/02-arm-1.cdb",
+    "proof/01-attach.cdb",
+    "proof/02-arm-1.raw",
+    "proof/01-attach.raw",
+    "proof/call-01-entry.raw",
+    "proof/cdb.commands.jsonl",
+    "proof/check.json",
+    "proof/cdb.stdout.raw",
+    "proof/debugger-version.txt",
+    "proof/fixture.jsonl",
+    "proof/t34_user_fixture.exe",
+    "proof/fixture.stderr.txt",
+    "rustc-version.txt"
+  ]
+}

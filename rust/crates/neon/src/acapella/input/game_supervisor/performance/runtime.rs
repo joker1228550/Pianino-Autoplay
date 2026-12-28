@@ -323,7 +323,14 @@ pub fn prepare(
     authorized: bool,
 ) -> Result<Prepared, StartFailure> {
     let executable = std::env::current_exe().map_err(|_| Error::Disconnected)?;
-    prepare_executable(root, selection, payload, authorized, &executable)
+    prepare_executable(
+        root,
+        selection,
+        payload,
+        authorized,
+        &executable,
+        Stdio::null(),
+    )
 }
 
 pub(super) fn prepare_executable(
@@ -332,6 +339,7 @@ pub(super) fn prepare_executable(
     payload: Payload,
     authorized: bool,
     executable: &Path,
+    diagnostics: Stdio,
 ) -> Result<Prepared, StartFailure> {
     if !authorized || !root.is_absolute() {
         return Err(Error::Cancelled.into());
@@ -360,7 +368,7 @@ pub(super) fn prepare_executable(
         .arg(FLAG)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(diagnostics)
         .creation_flags(0x0800_0000)
         .spawn()
         .map_err(|_| Error::Disconnected)?;

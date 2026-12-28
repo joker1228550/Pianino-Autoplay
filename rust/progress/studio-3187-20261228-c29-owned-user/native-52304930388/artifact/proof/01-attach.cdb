@@ -1,0 +1,7 @@
+.echo PN_USER_b75edc2e1176e2f569d268d804d3bbf1_BEGIN 1
+.expr /s masm
+.inline 0
+version
+lm m t34_user_fixture
+.printf "PN_USER_b75edc2e1176e2f569d268d804d3bbf1_ATTACHED %x\n", @$tpid
+.echo PN_USER_b75edc2e1176e2f569d268d804d3bbf1_END 1

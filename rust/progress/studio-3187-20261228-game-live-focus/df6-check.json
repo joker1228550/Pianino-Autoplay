@@ -1,0 +1,622 @@
+{
+  "schema": "pianino.game-assist-live.native.v1",
+  "commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+  "execution_completed": false,
+  "passed": false,
+  "exe_sha256": "201c53d92eecdbb2fca239fe8d14ffcd2dbd52c6a19677764b00ca6c10792f3d",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "source_files": [
+    {
+      "file": "rust/baseline/tools/game_assist_window.py",
+      "bytes": 14987,
+      "sha256": "5604ff4020570a0b83804891fa44675764f96c63d13bd267397f2f429fb4be85"
+    },
+    {
+      "file": "rust/baseline/tools/game_assist_receipt.py",
+      "bytes": 24080,
+      "sha256": "a0abcd72274a86987521c38a56f8b20c101290d75b4eda517e51cee4a06b81c7"
+    },
+    {
+      "file": "rust/baseline/tools/test_game_assist_receipt.py",
+      "bytes": 11491,
+      "sha256": "cbaec9e7a7a2f5459044acd8a12f7ec58be75fc7d79a2ff0da18931cb726f653"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "bytes": 35772,
+      "sha256": "96a3cdee84303f79e43b286fb7268522e2e97cd10b2f67b7c1e52bd808c7330c"
+    },
+    {
+      "file": "rust/baseline/tools/assist_owner_window.py",
+      "bytes": 19438,
+      "sha256": "82def08630b190c19a6c103875fd91eee3cd98e7d9b3da8137dec8dab6820510"
+    },
+    {
+      "file": "rust/baseline/tools/assist_owner_receipt.py",
+      "bytes": 32960,
+      "sha256": "1ecc8897e67ddbc7daee6e3e2eee48a6984568c778cf2b0bf035bf8c0ac2d541"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella.rs",
+      "bytes": 909,
+      "sha256": "d899398cdee764a2201750fd6c2b78158572e4a886932da126e852ec19479737"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/chord_hint.rs",
+      "bytes": 21587,
+      "sha256": "cfb3f38c7bfaa2a137bb3bb1b145c093e698e39abe6799eb585c11d5838be339"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/game_performance/payload.rs",
+      "bytes": 25071,
+      "sha256": "237df18790f53b33617fd2f01c1e6f6e3ce333682a87ebf3ebb04a02f54bab2f"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/game_performance.rs",
+      "bytes": 21506,
+      "sha256": "6309d1e9a11cc836374daf80500f9948d59ac431d8d2b5f2b304f33fe0ffb5d3"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/scheduler/game_assist/adaptive.rs",
+      "bytes": 13248,
+      "sha256": "365ebf8516d9079dbd304890b6e8097fec0d7860a671b88913ce7fed77be98ab"
+    },
+    {
+      "file": "rust/crates/assist/src/game_plan.rs",
+      "bytes": 34154,
+      "sha256": "3fc0dde9943623fab0a32aeb61e444083ef8a10a497badde8f11a07f82f3c310"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/game.rs",
+      "bytes": 12512,
+      "sha256": "acbad2f02b72e56ef3cbb363164c8671ec1429a13c6cefe3a4fa259f61dd58fa"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/game_performance_live.rs",
+      "bytes": 8397,
+      "sha256": "02b7130750d7f03a18c4cb780ccf1b0b9d25c5786197afbd6fdc5eea69d8300b"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/game_performance_live/runtime.rs",
+      "bytes": 11093,
+      "sha256": "2efaee24acf573167d74ed7a8b2b65d28f0ad3e763edd545eeabca0dc3274c20"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/game_performance_live/guide.rs",
+      "bytes": 15333,
+      "sha256": "388744e9956bb0776f3378ef5cb5f41e7b0323651e20b86b3aa1407aebb79988"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/game_performance_live/tests.rs",
+      "bytes": 5239,
+      "sha256": "cac39de6e45aba3e27be41e7114fc70e1de92bb2e69fd813095fa442729acf2b"
+    },
+    {
+      "file": "rust/crates/neon/src/training.rs",
+      "bytes": 50619,
+      "sha256": "c1201ec00dfcc39591d9f071f2d0ec8119d342cb17251431fb60c744f080834d"
+    },
+    {
+      "file": "rust/crates/neon/src/training/setup.rs",
+      "bytes": 27845,
+      "sha256": "670805b95e5bdf9f9a45ecb56f328d7f1c4f5acedfb195aaf66ef756bb6197f0"
+    },
+    {
+      "file": "rust/crates/neon/src/training/setup/game.rs",
+      "bytes": 7165,
+      "sha256": "c88d3184df4c162400654c537917ffd84bab9c5f9ae7e557d55357c3925a872f"
+    },
+    {
+      "file": "rust/crates/neon/src/training/setup/preferences.rs",
+      "bytes": 8325,
+      "sha256": "f448b421cc1ca08ede450c46ae5e8d971117714cf33f9c12ec54ff8afbf05eab"
+    },
+    {
+      "file": "rust/crates/neon/src/win/assist_settings.rs",
+      "bytes": 44765,
+      "sha256": "f8017a049602a00f71f6774b2260833f7cb4488e732ae0830fc36d621f47dc92"
+    },
+    {
+      "file": "rust/crates/neon/src/win/assist_settings/game.rs",
+      "bytes": 14264,
+      "sha256": "efa6550d19d731324b972d06a32695fd1b3338dbac7bbd13ac9d8b59ae6d8661"
+    },
+    {
+      "file": "rust/crates/neon/src/win/practice_history.rs",
+      "bytes": 31938,
+      "sha256": "60cd412246f6762a93070452855598d8fb556d571535665de0644131c91ffee8"
+    },
+    {
+      "file": "rust/crates/neon/src/session/attempts/catalog/link.rs",
+      "bytes": 2574,
+      "sha256": "738baf66f955f7d787c6a2f5d8d04db6efbebc1f9e51b444c94472acb02455b4"
+    },
+    {
+      "file": "rust/crates/neon/src/session/attempts/catalog/detail.rs",
+      "bytes": 10547,
+      "sha256": "8432f276dfbbac18969f45d4526979fd4da7515ac7d0ad84094ca9eec4708b42"
+    },
+    {
+      "file": "rust/crates/neon/src/win/game/acapella.rs",
+      "bytes": 104006,
+      "sha256": "029fa02218af118e5e07145bbc3419d0abac0c4b66c8678ba234ab3ed4325936"
+    },
+    {
+      "file": "rust/crates/neon/src/win/game/acapella/controls.rs",
+      "bytes": 36633,
+      "sha256": "8433fed5d9dee989a97d8fe57845840172e58a3ebf6333014b21d44ae0d4adfc"
+    },
+    {
+      "file": "rust/crates/neon/src/win/studio_mode.rs",
+      "bytes": 11569,
+      "sha256": "b430401740e951e40e783032bb1afb8d9fa7b67875c2f9bda8e5addf85bf7d3e"
+    },
+    {
+      "file": ".github/workflows/pianino-game-assist-ui.yml",
+      "bytes": 6641,
+      "sha256": "6b03ea3c3a9d0c87875d0d449c587fb6768ca33cb497ef1bc14e80b116a6edd6"
+    },
+    {
+      "file": "rust/baseline/tools/game_assist_live_window.py",
+      "bytes": 29388,
+      "sha256": "e0ae342ee75d152a20bf1d8e511525ad5334e6fc7914a54a0c7418a4bcccebcb"
+    },
+    {
+      "file": "rust/baseline/tools/game_assist_live_receipt.py",
+      "bytes": 24017,
+      "sha256": "3f4f6ecbda199d1fec5e8f2bc01f01b4fb177e631d3a8e971d2f657da0183d22"
+    },
+    {
+      "file": "rust/baseline/tools/test_game_assist_live_receipt.py",
+      "bytes": 11964,
+      "sha256": "6d8842b84f21ca9e97e33e9ab83ace2e19be23945fb3ffc622d4ec4adc5fc529"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_window.py",
+      "bytes": 25629,
+      "sha256": "9f800aa276936bb781174a4d28b3356a46a68d2732d157ad7302ad6b989238a5"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.ps1",
+      "bytes": 4708,
+      "sha256": "bf97699eeb744094b7963d4d4ca96df575c376122c6d7cbb1c9b6f1a320d42d8"
+    },
+    {
+      "file": "rust/baseline/tools/attempt_review_receipt.py",
+      "bytes": 78058,
+      "sha256": "5a4b08015c3da2ce67ab1bdd910e2c9193bb96762d0da5b710678ab3a736bac2"
+    },
+    {
+      "file": "rust/baseline/tools/browser_window.py",
+      "bytes": 44655,
+      "sha256": "3876997f9dfb88b81180c609b3ba2702f5c02e3b85e62e84380d2b525b225705"
+    },
+    {
+      "file": "rust/baseline/tools/draft_transfer_inputs.py",
+      "bytes": 4601,
+      "sha256": "1fff0bd6880b221545623c85f9edb54d2a8331140ecdf66ae683bdc03cbded13"
+    },
+    {
+      "file": "rust/crates/neon/src/keys.rs",
+      "bytes": 14427,
+      "sha256": "cb7840933c584a7793c264a6ffe0f12e0992fc9e61019667474c708a53179425"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music.rs",
+      "bytes": 52084,
+      "sha256": "f20bc5b39cdbceb76b6341763e6e2188cec35c82f6dc6123b065cfc70220a86d"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/game_performance_live/archive.rs",
+      "bytes": 2818,
+      "sha256": "9c66bbff2b13493748c6a08cad411e14eb0df3b38073a809ebe286c21db85b8e"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/input/game_supervisor/performance/runtime.rs",
+      "bytes": 17474,
+      "sha256": "66c42919068a34c1e18b5f836cea5da9c5a501981c7d23289f250d1c5054a92f"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/p09_controls.rs",
+      "bytes": 11471,
+      "sha256": "3b0d22a6212577e648bd636077e1a97ce3f6bbef8b027886574b4ef7009f396d"
+    }
+  ],
+  "commands": [
+    {
+      "ordinal": 1,
+      "label": "bind-home",
+      "request": {
+        "op": "bind",
+        "pid": 6100,
+        "hwnd": 458908
+      },
+      "response_bytes": 502,
+      "response_sha256": "c100065f97f38dea1eadec7d0adf4775c3410daa02a93127d1e1439a04da8a90"
+    },
+    {
+      "ordinal": 2,
+      "label": "home-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 7245,
+      "response_sha256": "cacedb1469e04f0bc4b26a322f305d420bc82a6a29e7a065dcb7311ba9807c10"
+    },
+    {
+      "ordinal": 3,
+      "label": "open-library",
+      "request": {
+        "op": "invoke",
+        "id": "home.music",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "dd2d29973951fa4a56ffb377ba892d87090406f618c225ebf28887867fcc93bd"
+    },
+    {
+      "ordinal": 4,
+      "label": "library-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 11577,
+      "response_sha256": "476827b750813db62f9eb779c5b40b91dab969d324ad50dc9022e20939fd9173"
+    },
+    {
+      "ordinal": 5,
+      "label": "open-source",
+      "request": {
+        "op": "invoke",
+        "id": "library.song.43",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 46,
+      "response_sha256": "0ec019eac5896c5d29f44015483fff0b9474144bf9be76007fabdaba5fc6b34f"
+    },
+    {
+      "ordinal": 6,
+      "label": "studio-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 136,
+      "response_sha256": "3bdc652a22c48104dd860b02b8c9aaba7eba85943fcf495bdfa488f3d178d97d"
+    },
+    {
+      "ordinal": 7,
+      "label": "studio-snapshot-1",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 19678,
+      "response_sha256": "d5c7dc13efcdb8fbf2470b7e696ee12295b41feffe57567888119d3550f25c87"
+    },
+    {
+      "ordinal": 8,
+      "label": "select-virtual",
+      "request": {
+        "op": "invoke",
+        "id": "studio.mapping",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "4f7d2be8ca9161651a84a92197b35bbeae956a6a77bf9d795571670ba7695f7a"
+    },
+    {
+      "ordinal": 9,
+      "label": "virtual-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 19667,
+      "response_sha256": "a745dc6515856c02474839ee66406907fb5b63ab614ce2fa75d26043f30db51f"
+    },
+    {
+      "ordinal": 10,
+      "label": "select-game",
+      "request": {
+        "op": "invoke",
+        "id": "studio.place.game",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "72373e3d485b098398cba251b333f4e67f392fc78298f32670d83ec833a40a46"
+    },
+    {
+      "ordinal": 11,
+      "label": "automatic-game-preparation-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1413,
+      "response_sha256": "461c57b09608ac01cbe7a7c6823d95663b3cd37d8ec84e17242a4aabf13e5f94"
+    },
+    {
+      "ordinal": 12,
+      "label": "automatic-game-preparation-snapshot-1",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 15462,
+      "response_sha256": "3560db4b88eb566b5feef5dd4cea5fbe460f68c2cccdc0a91067162289e9ac2d"
+    },
+    {
+      "ordinal": 13,
+      "label": "leave-vocal",
+      "request": {
+        "op": "invoke",
+        "id": "p09.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "64649ed7815c9d9a0f48e4c9d4d4728096c3c928752985f841f400cdd373d8b5"
+    },
+    {
+      "ordinal": 14,
+      "label": "game-source-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 7993,
+      "response_sha256": "b7310f145c7324d8fdaabd0280c037c4785e05af6d03cf4ebb5ef580fe903de7"
+    },
+    {
+      "ordinal": 15,
+      "label": "leave-game-source",
+      "request": {
+        "op": "invoke",
+        "id": "game.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "98d3c604e23eb2c29812354c16db79ec83f574616015d0cd05b3151baf1990b7"
+    },
+    {
+      "ordinal": 16,
+      "label": "game-ready-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 19727,
+      "response_sha256": "cd3a5a18562aff3ba6820c05900457e9a4ae362d8ba9712a3700ad42375049a9"
+    },
+    {
+      "ordinal": 17,
+      "label": "fixed-completed-open-assist",
+      "request": {
+        "op": "invoke",
+        "id": "studio.mode.assisted",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "e1afee38e89d7f271da84990e8e74591e3463e3ee71aee75fc57e40981c9afa3"
+    },
+    {
+      "ordinal": 18,
+      "label": "fixed-completed-bind-assist",
+      "request": {
+        "op": "bind-native-settings",
+        "pid": 6100,
+        "hwnd": 524550
+      },
+      "response_bytes": 492,
+      "response_sha256": "2f969f7a6652a905d0dac23b18a57451671838b019a5bdf3a32a88ede17aac9c"
+    },
+    {
+      "ordinal": 19,
+      "label": "fixed-completed-draft-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 4928,
+      "response_sha256": "a3a79d36b5e5d6c1dbea8a68e0b31e62295d6f92eef6536d226f46d9d03510dc"
+    },
+    {
+      "ordinal": 20,
+      "label": "fixed-completed-fixed-expert",
+      "request": {
+        "op": "select-index",
+        "id": "1001",
+        "text": "",
+        "number": 4
+      },
+      "response_bytes": 329,
+      "response_sha256": "4778642ed32547a07642dee48a8b3354234df9e9883e3f17799bddec1df251ee"
+    },
+    {
+      "ordinal": 21,
+      "label": "fixed-completed-choices-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 4928,
+      "response_sha256": "1d1208a8e50ec3aa7a263e0b42cf9ea426920b0771f67119cadb9f16e85b4b6d"
+    },
+    {
+      "ordinal": 22,
+      "label": "fixed-completed-refresh",
+      "request": {
+        "op": "invoke",
+        "id": "1010",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "8eb01b0d4247a384d5c4d70025d536278f439db1639d7b74a7046c4daa167dc1"
+    },
+    {
+      "ordinal": 23,
+      "label": "fixed-completed-targets-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 4917,
+      "response_sha256": "465d3122ff415b9ab1120a02d15b4971ef8c94703532421aedc8a5ff5f2f269a"
+    },
+    {
+      "ordinal": 24,
+      "label": "fixed-completed-placeholder",
+      "request": {
+        "op": "select-index",
+        "id": "1009",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 352,
+      "response_sha256": "0f5812d18d9ce90ca7d5e950206d99fa4b3260675a0210054c293fd07bfc24c1"
+    },
+    {
+      "ordinal": 25,
+      "label": "fixed-completed-target",
+      "request": {
+        "op": "select-index",
+        "id": "1009",
+        "text": "",
+        "number": 1
+      },
+      "response_bytes": 354,
+      "response_sha256": "9c7d4e5e1f63c63f4b591ee40bb19eb8bcb39d7d51fcb5a1d0e74e7712588d2c"
+    },
+    {
+      "ordinal": 26,
+      "label": "fixed-completed-ready-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 4917,
+      "response_sha256": "e207e8675dbdd42b734736a7ece7de27030cc0a3ad31558599983c7c51efa337"
+    },
+    {
+      "ordinal": 27,
+      "label": "fixed-completed-prepare",
+      "request": {
+        "op": "invoke",
+        "id": "1006",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "eff9f018c36f254ce03929f073c722961e63fc621f7b2b4572ecdca7456b110b"
+    },
+    {
+      "ordinal": 28,
+      "label": "fixed-completed-awaiting-start-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 4974,
+      "response_sha256": "187000eb9c0ed82f0c0673decd15db3e2754687898e829668a8ff6546e4768ff"
+    }
+  ],
+  "bindings": [
+    {
+      "command": 18,
+      "kind": "assist",
+      "hwnd": 524550,
+      "pid": 6100,
+      "owner": 458908,
+      "parent_enabled": false,
+      "dpi": 96
+    }
+  ],
+  "cases": [
+    {
+      "label": "fixed-completed",
+      "observations": {
+        "ready": 26,
+        "awaiting-start": 28
+      },
+      "clicks": [],
+      "child": {
+        "pid": 7208,
+        "parent_pid": 6100,
+        "image": "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+        "image_sha256": "201c53d92eecdbb2fca239fe8d14ffcd2dbd52c6a19677764b00ca6c10792f3d",
+        "created_filetime": 134429373673712136,
+        "ready_wait": 258,
+        "final_wait": 0,
+        "exit_code": 97
+      },
+      "before_start_edges": 0,
+      "before_start_foreground": 524550,
+      "before_start_clean": true
+    }
+  ],
+  "files": [
+    {
+      "file": "source-before.mid",
+      "bytes": 126,
+      "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+    },
+    {
+      "file": "ranking-before.bin",
+      "bytes": 1357,
+      "sha256": "77490def3874423c232bf26a2b51207e1f5c1d83efe016d95a6d0269f2cfef18"
+    }
+  ],
+  "cleanup_errors": [
+    "helper failed bounded cancellation; terminated owned process"
+  ],
+  "diagnostic_mode": false,
+  "fixture_clocked_output": false,
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "production_acceptance": false,
+  "helper_fixture_launched": false,
+  "inputs": {
+    "file": "inputs.json",
+    "bytes": 1508,
+    "sha256": "4f093d0a901c35e7a91bdaa30589cab1b1cc9ca10bea796769db89496202df51"
+  },
+  "process": {
+    "pid": 6100,
+    "hwnd": 458908,
+    "args": [
+      "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+      "--layout",
+      "studio",
+      "D:\\a\\_temp\\game-assist-ui\\piano.bin"
+    ],
+    "bank": "D:\\a\\_temp\\game-assist-ui\\piano.bin",
+    "local_appdata": "D:\\a\\_temp\\game-assist-ui\\proof\\game-assist-live\\work\\Local",
+    "pianino_environment": []
+  },
+  "client_startup": {
+    "phase": "client-bootstrap",
+    "timeout_ms": 45000,
+    "startup_ms": 265,
+    "pid": 380,
+    "exit_code": null,
+    "ready": true
+  },
+  "client": {
+    "ready": true,
+    "apartment": "MTA",
+    "api": "System.Windows.Automation"
+  },
+  "target": {
+    "pid": 4920,
+    "hwnd": 589846,
+    "other_hwnd": 655842,
+    "label": "alt:V Pianino owned live proof · PID 4920",
+    "physical_game": false
+  },
+  "failure": {
+    "waiting_for": "selected receiver foreground",
+    "traceback": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\game_assist_live_window.py\", line 475, in main\n    proof.run()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\game_assist_live_window.py\", line 413, in run\n    for label in CASES: self.attempt(label)\n                        ^^^^^^^^^^^^^^^^^^^\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\game_assist_live_window.py\", line 373, in attempt\n    self.wait(lambda: self.ui.get_foreground() == self.receiver.hwnd, \"selected receiver foreground\", 5)\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\game_assist_live_window.py\", line 204, in wait\n    raise ValueError(\"ordinary live wait expired: \" + label)\nValueError: ordinary live wait expired: selected receiver foreground\n"
+  },
+  "transcript": {
+    "file": "accessibility-client-transcript.jsonl",
+    "bytes": 130120,
+    "sha256": "f101843f462bedc4115c64ecd6f2392c5e52720c2fd88ee8d1184dead5ec84d4"
+  }
+}

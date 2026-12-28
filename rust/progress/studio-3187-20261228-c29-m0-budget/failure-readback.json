@@ -1,0 +1,67 @@
+{
+  "schema": "pianino.c29.m0-outer-budget.v1",
+  "source_commit": "47fd68f1ad75e512aee2a7c7acfc02b4cec8e724",
+  "run_id": 52296315596,
+  "job_id": 161731883793,
+  "workflow_result": "failure",
+  "failure": "Actions outer UI step timed out at10minutes while scripted workload continued",
+  "artifact_id": 18050783142,
+  "artifact_bytes": 34444007,
+  "artifact_sha256": "9c461a08aae50f4c88d0025ae2f0229e293acaf8cb83fbc8cda823ced270fb1a",
+  "window_check_sha256": "b62d963c72bbc213ea7f3a500ab8d1e21628401830ce15aca353b3a552a375c8",
+  "elapsed_ms": 595929,
+  "passed": false,
+  "closed_cleanly": false,
+  "clean_process_exits": 132,
+  "captures": 259,
+  "studio_pointer_reads": 85,
+  "home_pointer_reads": 13,
+  "last_checks": [
+    {
+      "step": "Online missing back",
+      "metric": 304,
+      "value": 0
+    },
+    {
+      "step": "Online missing kept draft",
+      "metric": 308,
+      "value": 1
+    },
+    {
+      "step": "Online noArt link",
+      "metric": 304,
+      "value": 2
+    },
+    {
+      "step": "Online noArt page",
+      "metric": 304,
+      "value": 3
+    },
+    {
+      "step": "Online noArt no old preview",
+      "metric": 306,
+      "value": 0
+    }
+  ],
+  "uia_bootstrap_observation": {
+    "starts": 103,
+    "ready": 103,
+    "total_ms": 35448,
+    "median_ms": 343,
+    "scope": "all retained client-start receipts in this artifact; not a demonstrated dominant cause"
+  },
+  "change": {
+    "outer_window_step_minutes": [
+      10,
+      15
+    ],
+    "whole_job_minutes": 35,
+    "inner_action_read_bounds_changed": false,
+    "latency_thresholds_changed": false,
+    "workload_removed": false,
+    "actions_retried": false,
+    "shared_state_split": false
+  },
+  "independent_review": "game_runtime verified fresh actions at587757/593912ms and clean exit593377ms; no aggregate<=600000ms acceptance assertion; staging split would break shared later state",
+  "new_native_acceptance": "pending next published candidate"
+}

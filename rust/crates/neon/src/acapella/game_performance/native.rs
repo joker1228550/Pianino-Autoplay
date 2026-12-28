@@ -29,20 +29,20 @@ impl Boundary for Owner {
 pub struct Native {
     inner: Option<Running<Owner>>,
     closed: Option<Closed>,
-    #[cfg(test)]
     clock_observation: Option<ClockObservation>,
 }
 
 /// Actual coordinator clocks retained before terminal cleanup can consume
 /// additional time. Native diagnostics never substitute them for a fence.
-#[cfg(test)]
-#[derive(Clone, Copy)]
-pub(super) struct ClockObservation {
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct ClockObservation {
     pub start_at_ns: u64,
     pub watermark_ns: u64,
     pub last_clock_ns: u64,
     pub next_event_frame: Option<u64>,
     pub max_due_lag_frames: u64,
+    pub poll_work_ns: u64,
+    pub work: WorkObservation,
 }
 
 impl Native {
@@ -75,7 +75,6 @@ impl Native {
         Ok(Self {
             inner: Some(Running::arm(prepared, owner)?),
             closed: None,
-            #[cfg(test)]
             clock_observation: None,
         })
     }
@@ -116,8 +115,9 @@ impl Native {
                     .unwrap_or_else(|| "Игровой Assist уже остановлен.".into()))
             };
         }
+        let started = Instant::now();
         let result = self.inner.as_mut().expect("live native run").poll(current);
-        #[cfg(test)]
+        let poll_work_ns = work_ns(started);
         {
             let run = self.inner.as_ref().expect("observed native run");
             let stats = run.driver.stats();
@@ -127,6 +127,8 @@ impl Native {
                 last_clock_ns: run.last_clock_ns,
                 next_event_frame: run.events.get(stats.processed).map(|event| event.frame),
                 max_due_lag_frames: stats.max_due_lag_frames,
+                poll_work_ns,
+                work: run.work,
             });
         }
         if result.as_ref().is_ok_and(|&done| done) || result.is_err() {
@@ -156,8 +158,7 @@ impl Native {
         result
     }
 
-    #[cfg(test)]
-    pub(super) fn clock_observation(&self) -> Option<ClockObservation> {
+    pub(crate) fn clock_observation(&self) -> Option<ClockObservation> {
         self.clock_observation
     }
     pub fn close(mut self, current: Context, reason: EndReason) -> Closed {

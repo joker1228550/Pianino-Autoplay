@@ -338,7 +338,13 @@ jobs:
         # full UI and packaging never bypass their real prerequisites.
         if: ${{ !cancelled() && steps.render.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
         shell: pwsh
-        timeout-minutes: 10
+        # The retained 47fd68f run was still making fresh assertions after
+        # 593 seconds (132 clean processes, 259 captures) when the old outer
+        # ten-minute budget killed it. Keep every per-action deadline, latency
+        # gate and the whole job's 35-minute limit; allow the complete workload
+        # to reach its existing final independent reader without splitting its
+        # shared profile/history state or retrying any action.
+        timeout-minutes: 15
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           $path = (Resolve-Path 'rust/target/release').Path

@@ -1,0 +1,84 @@
+{
+  "schema": "pianino.t34-owned-user.local-checkpoint.v1",
+  "date": "2026-12-28",
+  "base_commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+  "scope": "Pre-publication local implementation/control checkpoint; Windows execution and native qualification pending",
+  "source_files": [
+    {
+      "file": "rust/baseline/tools/t34_user_fixture.rs",
+      "bytes": 14280,
+      "sha256": "15055a33a8ecde7547fe34ef14f7f3a128cb62b7e2946c43d935788c84d7e1b8"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_observer.py",
+      "bytes": 20903,
+      "sha256": "9c3b2aa0b2d3c01f65bd20fe49eb5a07d8d7dad789cfafbebdfcee299ad78369"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_receipt.py",
+      "bytes": 20768,
+      "sha256": "28e18ca0202326da8356937456b8bd4c7f222c30a9c72e73accdd0a353ef352d"
+    },
+    {
+      "file": "rust/baseline/tools/test_t34_user_receipt.py",
+      "bytes": 18329,
+      "sha256": "7a005b493fe4b111618dcff798144c3171b3b43a34b0b26be9dedd0f5648dbb8"
+    },
+    {
+      "file": ".github/workflows/pianino-t34-user-fixture.yml",
+      "bytes": 4490,
+      "sha256": "46cc3203c0fe7bda3ddada6826e30b69d7f4be2f1fa756f092daf8df8b63229d"
+    }
+  ],
+  "logs": [
+    {
+      "file": "rust/progress/studio-3187-20261228-c29-owned-user/controls.txt",
+      "bytes": 3705,
+      "sha256": "2954f313738172cce6162f983df7d2e0c043ac66ab3b566a5d3c8cafc6e9f636"
+    },
+    {
+      "file": "rust/progress/studio-3187-20261228-c29-owned-user/cross-metadata.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "rust/progress/studio-3187-20261228-c29-owned-user/rustc-version.txt",
+      "bytes": 196,
+      "sha256": "2775ffb86baebfb4c9959501cdd336fe315dd8e1229ffaede4f428f33862f10d"
+    }
+  ],
+  "checks": {
+    "python_unittest": {
+      "passed": 26,
+      "failed": 0,
+      "synthetic_only": true,
+      "command": "python -B -m unittest discover -s rust/baseline/tools -p test_t34_user_receipt.py -v"
+    },
+    "windows_metadata": {
+      "status": "passed",
+      "compiler": "Rust 1.88.0",
+      "target": "x86_64-pc-windows-msvc",
+      "arguments": [
+        "--edition=2024",
+        "--emit=metadata",
+        "-D",
+        "warnings"
+      ],
+      "native_link_or_execution": false
+    },
+    "python_ast": "passed",
+    "workflow_parse_and_narrow_branch": "passed",
+    "targeted_rustfmt": "passed",
+    "diff_whitespace": "passed"
+  },
+  "native_executed_here": false,
+  "qualified": false,
+  "studio_executed": false,
+  "studio_attribution_proven": false,
+  "strict_t34_accepted": false,
+  "kernel_adapter_qualified": false,
+  "concurrent_capture_qualified": false,
+  "numeric_reuse_qualified": false,
+  "workflow": ".github/workflows/pianino-t34-user-fixture.yml",
+  "native_branch": "verification/c29-owned-user-20261228"
+}

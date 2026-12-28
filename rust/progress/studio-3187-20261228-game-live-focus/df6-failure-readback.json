@@ -1,0 +1,33 @@
+{
+  "scope": "retained incomplete native failure only",
+  "commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+  "native_pass": false,
+  "frozen_full_reader_refusal": "live proof incomplete or overstated",
+  "source_files_checked": 43,
+  "transcript_commands_hash_checked": 28,
+  "retained_allowed_stale_snapshots": [
+    6
+  ],
+  "ordinary_launch_arguments": true,
+  "diagnostic_mode": false,
+  "ready_snapshot": 26,
+  "awaiting_start_snapshot": 28,
+  "before_start_edges": 0,
+  "unrelated_receiver_edges": 0,
+  "lease_before_start_clean": true,
+  "start_commands": 0,
+  "child": {
+    "pid": 7208,
+    "parent_pid": 6100,
+    "image": "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+    "image_sha256": "201c53d92eecdbb2fca239fe8d14ffcd2dbd52c6a19677764b00ca6c10792f3d",
+    "created_filetime": 134429373673712136,
+    "ready_wait": 258,
+    "final_wait": 0,
+    "exit_code": 97
+  },
+  "failure": "selected receiver foreground",
+  "forced_cleanup_exit": 97,
+  "physical_game": false,
+  "production_acceptance": false
+}

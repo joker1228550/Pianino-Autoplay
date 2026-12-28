@@ -2328,27 +2328,52 @@
     },
     {
       "id": "saved-review-nonblocking-read-and-durable-writes",
-      "state": "implemented_final_neon_and_windows_msvc_clippy_pass_native_pending",
+      "state": "df6_saved_review_native_pass_tls_exit_defect_found_and_next_fix_locally_verified",
       "evidence": "rust/progress/studio-3187-20261228-review-lifetime/README.md"
     },
     {
       "id": "review-close-failure-and-outer-pump-retry",
-      "state": "implemented_final_neon_and_windows_msvc_clippy_pass_independent_review_native_pending",
+      "state": "df6_saved_review_native_pass_tls_exit_defect_found_and_next_fix_locally_verified",
       "evidence": "rust/progress/studio-3187-20261228-autonomous-c29/final-local-validation.json"
     },
     {
       "id": "observer-owned-coalesced-wake",
-      "state": "implemented_final_windows_msvc_clippy_pass_native_effect_and_cpu_unmeasured",
+      "state": "df6_input_native_wake_contract_pass_coordinator_pass_long_adaptive_deadline_failure_preserved",
       "evidence": "rust/progress/studio-3187-20261228-autonomous-c29/OBSERVER-WAKE.md"
     },
     {
       "id": "ordinary-game-live-completed-adaptive-stop-history",
-      "state": "implemented_23_reader_controls_pass_first_native_execution_pending",
-      "evidence": "rust/progress/studio-3187-20261228-game-ordinary-live/README.md"
+      "state": "df6_native_prestart_focus_refusal_mouse_route_and_cleanup_repaired_27_local_controls_pass_native_pending",
+      "evidence": "rust/progress/studio-3187-20261228-game-live-focus/README.md"
+    },
+    {
+      "id": "review-tls-owner-exit",
+      "state": "implemented_79_targeted_and_2416_combined_neon_pass_native_child_pending",
+      "evidence": "rust/progress/studio-3187-20261228-review-lifetime/tls-exit/validation.json"
+    },
+    {
+      "id": "game-worker-high-resolution-wait-and-bounded-timing",
+      "state": "implemented_final_neon_and_windows_msvc_clippy_pass_legacy_error87_only_native_pending",
+      "evidence": "rust/progress/studio-3187-20261228-game-helper-timer/README.md"
+    },
+    {
+      "id": "m0-complete-workload-outer-budget",
+      "state": "two_actual_continuing_runs_timed_out_only_outer_step_10_to_15_minutes_no_inner_acceptance_change",
+      "evidence": "rust/progress/studio-3187-20261228-c29-m0-budget/README.md"
+    },
+    {
+      "id": "t34-owned-user-observer-qualification",
+      "state": "isolated_first_native_failure_preserved_repair1_29_controls_pass_native_pending",
+      "evidence": "rust/progress/studio-3187-20261228-c29-owned-user/README.md"
+    },
+    {
+      "id": "adaptive-ceiling-r2-label",
+      "state": "wording_only_no_geometry_or_functional_change",
+      "evidence": "rust/progress/studio-3187-20261228-autonomous-c29/NEXT-VISUAL-REVIEW.md"
     }
   ],
   "remaining_work": [
-    "Exact second-candidate Windows observer wake/coordinator/adaptive helper, ordinary Game Assist full route and saved-review native acceptance",
+    "Exact third-candidate Windows TLS owner exit and Learning route, high-resolution helper/adaptive deadlines, ordinary Game Assist Completed/adaptive Stop/archive and full Windows matrix",
     "Complete M0 on current source, independently read retained outputs, and deliver inspected Portable",
     "T34 strict handle/USER budgets still fail after actual cycles: identify ownership without changing thresholds or workload",
     "Continuous 21000-second acceptance on final candidate; existing attempts retain their exact-source scope",
@@ -2392,6 +2417,42 @@
       "source_commit": "47fd68f1ad75e512aee2a7c7acfc02b4cec8e724",
       "result": "failure",
       "scope": "actual strict50 short workload:handles263->275,USER14->15,GDI50stable; all retired providers dropped; remaining cause unproven"
+    },
+    {
+      "run_id": 52301949593,
+      "source_commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+      "result": "success",
+      "scope": "940 source bindings/34 files/31 observations/65 commands/9 frames/3 clean exits and 56 negative controls; exact saved-review readback"
+    },
+    {
+      "run_id": 52301949603,
+      "source_commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+      "result": "success",
+      "scope": "Windows/Linux input; real observer wake advances its own time with zero human events; no CPU or global latency claim"
+    },
+    {
+      "run_id": 52301949699,
+      "source_commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+      "result": "failure",
+      "scope": "seven child lifecycle and fixed coordinator cases pass; long adaptive fails at 62/216 edges and 4055 frames late; interrupted archive and cleanup retained"
+    },
+    {
+      "run_id": 52301949663,
+      "source_commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+      "result": "failure",
+      "scope": "ordinary preparation passes; normal route fails original SetForegroundWindow before Start; zero keyboard output; repair requires new native proof"
+    },
+    {
+      "run_id": 52301949697,
+      "source_commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+      "result": "failure",
+      "scope": "Learning job cancelled at 20 minutes after 6/7 clip tests; real TLS destructor join defect identified; no UI proof"
+    },
+    {
+      "run_id": 52301949794,
+      "source_commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+      "result": "failure",
+      "scope": "original 10-minute M0 step times out during continued UI progress; 155 recorded clean exits; no complete execution or Portable"
     }
   ],
   "expanded_exact_candidate_cycle": {
@@ -2404,18 +2465,18 @@
       "native update verification"
     ],
     "production_release": false,
-    "state": "not_enabled_for_second_candidate_while_native_failures_and_strict_resource_gate_are_open"
+    "state": "not_enabled_for_third_candidate_while_native_failures_and_strict_resource_gate_are_open"
   },
   "local_final_validation": {
-    "evidence": "rust/progress/studio-3187-20261228-autonomous-c29/final-local-validation.json",
+    "evidence": "rust/progress/studio-3187-20261228-autonomous-c29/third-local-validation.json",
     "windows_msvc_clippy": "PASS",
-    "neon_passed": 2415,
+    "format": "PASS",
+    "neon_passed": 2416,
     "neon_failed": 0,
     "neon_ignored": 48,
-    "checkpoint_full_workspace_passed": 3148,
-    "checkpoint_full_workspace_ignored": 83,
-    "checkpoint_is_final_tree": false,
-    "rust_inputs_unchanged_during_each_command": true
+    "source_inputs": 951,
+    "rust_inputs_unchanged_during_each_command": true,
+    "native_execution_claimed": false
   },
   "inherited_evidence_updates": [
     {
@@ -2454,5 +2515,18 @@
       "result": "success",
       "scope": "M0 producer verify and exact extracted Portable; six closure jobs skipped by configured opt-in"
     }
-  ]
+  ],
+  "second_fix_commit": "df6c2c847c5a2c76217ab3b33377a64ee46a5664",
+  "third_candidate_report": "rust/progress/studio-3187-20261228-autonomous-c29/SECOND-NATIVE-AND-THIRD-CANDIDATE.md",
+  "previous_local_final_validation": {
+    "evidence": "rust/progress/studio-3187-20261228-autonomous-c29/final-local-validation.json",
+    "windows_msvc_clippy": "PASS",
+    "neon_passed": 2415,
+    "neon_failed": 0,
+    "neon_ignored": 48,
+    "checkpoint_full_workspace_passed": 3148,
+    "checkpoint_full_workspace_ignored": 83,
+    "checkpoint_is_final_tree": false,
+    "rust_inputs_unchanged_during_each_command": true
+  }
 }

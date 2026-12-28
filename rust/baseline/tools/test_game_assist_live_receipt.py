@@ -1,10 +1,11 @@
 """Refusal controls only; fabricated records never claim a native live run."""
 from copy import deepcopy
+from types import SimpleNamespace
 import unittest
 
 from attempt_review_receipt import (decode_detail, encode_test_detail, expected_context,
     fixture_bytes, fixture_plan)
-from game_assist_live_receipt import (CASES, STRIP_CLASS, TITLE, child_contract, history_contract,
+from game_assist_live_receipt import (CASES, STRIP_CLASS, TITLE, activation_contract, child_contract, history_contract,
     input_context, native_tree, ordinary_launch, receiver_contract, review_contract, transport_contract)
 from test_game_assist_receipt import panel
 
@@ -38,6 +39,20 @@ def click(command="start"):
 def child():
     return dict(pid=4243, parent_pid=4242, image_sha256="a" * 64, created_filetime=123,
                 ready_wait=258, final_wait=0, exit_code=0)
+
+
+def activation():
+    return dict(api="SendInput mouse down/up", hwnd=500, pid=9000,
+        **{"class": "Pianino.Proof.GameReceiver.9000"}, cursor_hwnd=500, cursor_pid=9000,
+        cursor_api="SetCursorPos/ClientToScreen/WindowFromPoint", placement_api="SetWindowPos",
+        placement_flags=0x53, raise_succeeded=True, normal_z_order_restored=True,
+        client_rect=[0, 0, 800, 600], point=[400, 300], screen_point=[460, 360],
+        input_size=40, input_types=[0, 0], mouse_flags=[2, 4], inserted=2, left_button_down_before=False,
+        foreground_before=450, foreground_after_raise=450, foreground_before_input=450,
+        foreground_after=500, at_ns=20, observed_at_ns=40,
+        program_edges=0, other_edges=0, lease_clean=True,
+        received=[dict(hwnd=500, foreground=500, message=message, point=[400, 300], at_ns=30 + i)
+                  for i, message in enumerate((0x201, 0x202))])
 
 
 class LiveRefusals(unittest.TestCase):
@@ -123,6 +138,69 @@ class LiveRefusals(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 transport_contract([dict(click(), **{field: value})], CASES[0], parent, target)
         with self.assertRaises(ValueError): transport_contract([click()], CASES[2], parent, target)
+
+    def test_receiver_activation_refuses_foreign_cursor_window_or_geometry(self):
+        target = dict(hwnd=500, pid=9000)
+        activation_contract(activation(), target, 450, 10, 50)
+        for field, value in (("hwnd", 501), ("pid", 4242), ("class", "STATIC"), ("cursor_hwnd", 501),
+                             ("cursor_pid", 4242), ("cursor_api", "SetForegroundWindow"),
+                             ("client_rect", [0, 0, 100, 100]), ("point", [801, 300]),
+                             ("screen_point", [None, 360]), ("placement_flags", 0x43),
+                             ("raise_succeeded", False), ("normal_z_order_restored", False)):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                activation_contract(dict(activation(), **{field: value}), target, 450, 10, 50)
+
+    def test_receiver_activation_cannot_substitute_keyboard_input_partial_delivery_or_premature_start(self):
+        target = dict(hwnd=500, pid=9000)
+        for field, value in (("api", "diagnostic activation"), ("input_types", [1, 1]),
+                             ("input_size", 28), ("mouse_flags", [2, 2]), ("inserted", 1),
+                             ("partial_release", 1), ("left_button_down_before", True),
+                             ("foreground_before", 500), ("foreground_after_raise", 500),
+                             ("foreground_before_input", 500), ("foreground_after", 450), ("at_ns", 10),
+                             ("observed_at_ns", 21), ("program_edges", 1), ("other_edges", 1), ("lease_clean", False)):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                activation_contract(dict(activation(), **{field: value}), target, 450, 10, 50)
+        with self.assertRaises(ValueError): activation_contract(activation(), target, 450, 10, 39)
+
+    def test_receiver_activation_requires_actual_owned_mouse_messages_after_injection(self):
+        target = dict(hwnd=500, pid=9000)
+        for field, value in (("hwnd", 501), ("foreground", 450), ("message", 0x100),
+                             ("point", [399, 300]), ("at_ns", 20), ("at_ns", 41)):
+            current = activation(); current["received"][1][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError): activation_contract(current, target, 450, 10, 50)
+        current = activation(); current["received"].pop()
+        with self.assertRaises(ValueError): activation_contract(current, target, 450, 10, 50)
+
+    def test_prepared_failure_cancels_real_dialog_when_target_transport_is_hidden(self):
+        # A model of the observed df6 failure, never native evidence: the
+        # child is awaiting Start and the target-dependent strip is hidden.
+        # Only ordinary dialog WM_CLOSE requests its clean cancellation.
+        from game_assist_live_window import PANEL_CLASS, Proof
+        proof = Proof.__new__(Proof)
+        calls, state = [], dict(cancelled=False)
+        def post(hwnd, message, wp, lp):
+            calls.append(("post", hwnd, message))
+            if hwnd == 450 and message == 0x10: state["cancelled"] = True
+            return True
+        def wait(handle, milliseconds):
+            calls.append(("wait", handle, milliseconds))
+            return 0 if state["cancelled"] else 258
+        def terminate(handle, code):
+            calls.append(("terminate", handle, code))
+            state["cancelled"] = True
+        proof.evidence = dict(cleanup_errors=[])
+        proof.process = SimpleNamespace(pid=4242, poll=lambda: None, wait=lambda timeout: 0)
+        proof.ui = SimpleNamespace(find=lambda process, klass: [450] if klass == PANEL_CLASS else [],
+                                   post=post, wait_process=wait, terminate_process=terminate)
+        proof.child = SimpleNamespace(handle=9, finished=lambda: state["cancelled"], close=lambda: calls.append(("close-child",)))
+        proof.receiver = SimpleNamespace(close=lambda: calls.append(("close-receiver",)))
+        proof.hwnd, proof.client, proof.cursor_original = 400, None, None
+        proof.json_file = lambda name, value: None
+        proof.cleanup()
+        self.assertEqual(proof.evidence["cleanup_errors"], [])
+        self.assertEqual(calls[:3], [("post", 450, 0x10), ("wait", 9, 3500), ("post", 400, 0x10)])
+        self.assertFalse(any(row[0] == "terminate" for row in calls))
+        self.assertGreater(calls.index(("close-receiver",)), calls.index(("wait", 9, 3500)))
 
     def test_live_native_reader_accepts_saved_link_without_weakening_preparation_reader(self):
         value = panel()
