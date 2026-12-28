@@ -1,0 +1,14 @@
+test_adaptive_ceiling_receipt_is_independent_of_mode_and_target_inventory (test_game_assist_receipt.Refusals.test_adaptive_ceiling_receipt_is_independent_of_mode_and_target_inventory) ... ok
+test_adaptive_preview_requires_visible_exact_ceiling_and_future_phrase_scope (test_game_assist_receipt.Refusals.test_adaptive_preview_requires_visible_exact_ceiling_and_future_phrase_scope) ... ok
+test_game_and_local_native_control_contracts_are_distinct (test_game_assist_receipt.Refusals.test_game_and_local_native_control_contracts_are_distinct) ... ok
+test_game_preview_cannot_offer_adaptive_tempo_or_an_unselected_start (test_game_assist_receipt.Refusals.test_game_preview_cannot_offer_adaptive_tempo_or_an_unselected_start) ... ok
+test_native_target_controls_require_owned_unique_handles_and_real_patterns (test_game_assist_receipt.Refusals.test_native_target_controls_require_owned_unique_handles_and_real_patterns) ... ok
+test_preparation_rejects_a_visible_or_enabled_saved_review_action (test_game_assist_receipt.Refusals.test_preparation_rejects_a_visible_or_enabled_saved_review_action) ... ok
+test_recovery_requires_explicit_visible_damaged_explanation (test_game_assist_receipt.Refusals.test_recovery_requires_explicit_visible_damaged_explanation) ... ok
+test_selection_receipts_require_five_fixed_levels_and_one_explicit_adaptive_choice (test_game_assist_receipt.Refusals.test_selection_receipts_require_five_fixed_levels_and_one_explicit_adaptive_choice) ... ok
+test_stale_read_is_retained_and_cannot_authorize_an_action_or_change_read_groups (test_game_assist_receipt.Refusals.test_stale_read_is_retained_and_cannot_authorize_an_action_or_change_read_groups) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.007s
+
+OK

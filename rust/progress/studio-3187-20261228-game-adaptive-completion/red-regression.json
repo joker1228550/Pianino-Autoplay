@@ -1,0 +1,16 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "--frozen",
+    "-p",
+    "pianino-neon",
+    "--lib",
+    "adaptive_source_eof_without_rest_waits_for_the_last_phrase_before_natural_completion",
+    "--",
+    "--nocapture"
+  ],
+  "exit_code": 101,
+  "wall_seconds": 11.585,
+  "log_sha256": "f26037a6a7335f4c58da516a4f1114b16c2a38d872de6c1bf59aeb903cf415df"
+}

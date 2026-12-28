@@ -1,0 +1,210 @@
+{
+  "schema": "pianino.game-adaptive-completion.source-failure.v1",
+  "source_commit": "40f687af4e5c4291c158ba1ce01e952e523c0fd1",
+  "workflow_run": 52310106184,
+  "artifact": {
+    "id": 18054799484,
+    "node_id": "MDg6QXJ0aWZhY3QxODA1NDc5OTQ4NA==",
+    "name": "pianino-game-assist-ui-52310106184-1",
+    "size_in_bytes": 252722,
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/18054799484",
+    "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/18054799484/zip",
+    "expired": false,
+    "digest": "sha256:c4ea0a710e9397954f45c815cee49c6399805c15be783a3f6a4224f74ce37597",
+    "created_at": "2026-12-28T14:07:24Z",
+    "updated_at": "2026-12-28T14:07:24Z",
+    "expires_at": "2027-01-11T14:07:23Z",
+    "workflow_run": {
+      "id": 52310106184,
+      "repository_id": 1306090009,
+      "head_repository_id": 1306090009,
+      "head_branch": "verification/game-assist-ui-c29-clock-20261228",
+      "head_sha": "40f687af4e5c4291c158ba1ce01e952e523c0fd1"
+    }
+  },
+  "artifact_zip_sha256_verified": true,
+  "artifact_zip_crc_verified": true,
+  "reader_commit": "40f687af4e5c4291c158ba1ce01e952e523c0fd1",
+  "reader_sha256": "5a4b08015c3da2ce67ab1bdd910e2c9193bb96762d0da5b710678ab3a736bac2",
+  "check_sha256": "7c89a319105562c4adb87e5c89c4b1d0817197d2d0e5f3117d2cef845874bdbc",
+  "check_failed": true,
+  "case": "adaptive-completed",
+  "child": {
+    "pid": 2664,
+    "parent_pid": 3428,
+    "image": "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+    "image_sha256": "2f9bd6e8ad13aec3510cd6659d87f95b3dceb50ff93a751db166f8f7c1e3ce1a",
+    "created_filetime": 134429404367167246,
+    "ready_wait": 258,
+    "final_wait": 0,
+    "exit_code": 72
+  },
+  "case_commands": [
+    "start"
+  ],
+  "receiver_edges": 16,
+  "receiver_held": 0,
+  "receiver_other_edges": 0,
+  "program_span_ns": 4299974500,
+  "lease_hex": "504e50303953303143",
+  "archive_entry": "proof/game-assist-live/work/Local/PianinoStudio/NeonPreview/Practice/AttemptReviews/000000000000000018f57010a22142c0.pnreview",
+  "archive_bytes": 678,
+  "archive_sha256": "4c171c3642079f0d1bc48eabdb12197c423e1425db7b7a352b83ce800c273007",
+  "archive_format": "PNREVIEW4",
+  "archive": {
+    "id": 1798466842946257600,
+    "created_ms": 1798466842946,
+    "title": "Original nine-note exercise",
+    "context": {
+      "source": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "project": "5fe739bb64e0623789341970be8155f3c94c3e403e93400f793496d82872636a",
+      "input": "9b05726038f956eb7931f109b83b894d6bb4d239207278fca7bd4e6d693c8dd7"
+    },
+    "snapshot": {
+      "plan": {
+        "source_duration": 211680,
+        "start": 0,
+        "end": 211680,
+        "speed": 100,
+        "ceiling": 4,
+        "level": 4,
+        "mode": 5,
+        "virtual_keys": true,
+        "hints": true,
+        "offset_ms": 0.0,
+        "timing_identity": 0,
+        "targets": [
+          {
+            "id": 0,
+            "pitch": 36,
+            "start": 0,
+            "end": 211680,
+            "human": true
+          },
+          {
+            "id": 1,
+            "pitch": 60,
+            "start": 22050,
+            "end": 26460,
+            "human": false
+          },
+          {
+            "id": 2,
+            "pitch": 60,
+            "start": 48510,
+            "end": 52920,
+            "human": false
+          },
+          {
+            "id": 3,
+            "pitch": 60,
+            "start": 74970,
+            "end": 79380,
+            "human": false
+          },
+          {
+            "id": 4,
+            "pitch": 60,
+            "start": 101430,
+            "end": 105840,
+            "human": false
+          },
+          {
+            "id": 5,
+            "pitch": 60,
+            "start": 127890,
+            "end": 132300,
+            "human": false
+          },
+          {
+            "id": 6,
+            "pitch": 60,
+            "start": 154350,
+            "end": 158760,
+            "human": false
+          },
+          {
+            "id": 7,
+            "pitch": 60,
+            "start": 180810,
+            "end": 185220,
+            "human": false
+          },
+          {
+            "id": 8,
+            "pitch": 60,
+            "start": 207270,
+            "end": 211680,
+            "human": false
+          }
+        ],
+        "mapping": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "windows": [
+          {
+            "start": 0,
+            "end": 176400,
+            "bar": null
+          },
+          {
+            "start": 176400,
+            "end": 211680,
+            "bar": null
+          }
+        ],
+        "phrases": [
+          {
+            "start": 0,
+            "end": 9,
+            "level": 4
+          }
+        ]
+      },
+      "outcome": 2,
+      "reached_frame": 213004,
+      "score": {
+        "points": 0,
+        "combo": 0,
+        "best_combo": 0,
+        "results": [
+          0,
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      "events": [
+        {
+          "id": 1,
+          "grade": 3,
+          "attack_id": 0,
+          "expected_frame": 0,
+          "actual_frame": null,
+          "expected_pitch": 36,
+          "actual_pitch": null,
+          "error_ms": null
+        }
+      ]
+    },
+    "plan_sha256": "773cc76324466343fb81465bdfcc1753ddae57e61cb17cf87536083dd0bf3f1a"
+  },
+  "status_transcript_row": 49,
+  "status": [
+    "Исполнение остановлено. Завершение владельца подтверждено.\n0 очк. · Комбо 0 · ×1 · попаданий 0 · пропусков 1 · лишних 0\nНе удалось сверить партию с позицией воспроизведения\nИгровой разбор сохранён. Нажмите «Открыть разбор», чтобы увидеть эту попытку.\n«Старт» на игровой панели запомнит этот выбор. До старта отмена не изменяет профиль."
+  ],
+  "terminal_raw_cause_available": false,
+  "natural_success_accepted": false,
+  "physical_input": false,
+  "physical_game": false,
+  "production_acceptance": false
+}

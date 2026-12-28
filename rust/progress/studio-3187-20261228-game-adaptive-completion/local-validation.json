@@ -1,0 +1,246 @@
+{
+  "schema": "pianino.game-adaptive-completion.local.v1",
+  "base_product_commit": "97ab9ad115e12b539f5f439b04c9e4e1a8e751a3",
+  "source_failure_commit": "40f687af4e5c4291c158ba1ce01e952e523c0fd1",
+  "source_sha256": {
+    "rust/crates/preview/src/practice/session.rs": "78a3e47bf1c2ac8ef1915ff61f28a0b44a40eb62c65c67e4cd40aa21f4a84221",
+    "rust/crates/preview/src/practice/session/game.rs": "cbfab9788474b528bb23f025e1d08fe1a08f6b53b3bbe9bb710a7b664e6e5872",
+    "rust/crates/preview/src/practice/session/game/tests.rs": "f1c9a738861e1cd5f6321ee649371a3a781b19c58c37950ecee474b164800ca6",
+    "rust/crates/neon/src/acapella/game_clock.rs": "65dd32233a11a36798d84e6378bdda59c543a01be62fe663ba26406e2683b95a",
+    "rust/crates/neon/src/acapella/game_clock/tests.rs": "81b8ad2e8c55dd02cd77b78f1f59dc7788b690711b3e77c3651c5e39e2128cfb",
+    "rust/crates/neon/src/acapella/game_performance/tests.rs": "ca3f10b6c56c93238c8c4cd16ea4ba823e412be6fb6650208de86eb6d34dca8a"
+  },
+  "source_unchanged_during_focused_gates": true,
+  "red_regression": {
+    "command": [
+      "cargo",
+      "test",
+      "--frozen",
+      "-p",
+      "pianino-neon",
+      "--lib",
+      "adaptive_source_eof_without_rest_waits_for_the_last_phrase_before_natural_completion",
+      "--",
+      "--nocapture"
+    ],
+    "exit_code": 101,
+    "wall_seconds": 11.585,
+    "log_sha256": "f26037a6a7335f4c58da516a4f1114b16c2a38d872de6c1bf59aeb903cf415df"
+  },
+  "green_regression": {
+    "command": [
+      "cargo",
+      "test",
+      "--frozen",
+      "-p",
+      "pianino-neon",
+      "--lib",
+      "adaptive_source_eof_without_rest_waits_for_the_last_phrase_before_natural_completion",
+      "--",
+      "--nocapture"
+    ],
+    "exit_code": 0,
+    "wall_seconds": 14.608,
+    "log_sha256": "44f6667e292e51967044113842e98b72caf8b218a0f9642edcec35b06386a4cf"
+  },
+  "focused_tests": [
+    {
+      "name": "preview-session",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "-p",
+        "pianino-preview",
+        "--lib",
+        "practice::session::"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 6.971,
+      "results": [
+        "test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 59 filtered out; finished in 3.68s"
+      ],
+      "log_sha256": "e9eb419103dcdd387320310d933829d4f68f02a2219a09d40ed837e1e3254acc"
+    },
+    {
+      "name": "neon-game",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "-p",
+        "pianino-neon",
+        "--lib",
+        "acapella::game_"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 9.375,
+      "results": [
+        "test result: ok. 67 passed; 0 failed; 0 ignored; 0 measured; 662 filtered out; finished in 0.11s"
+      ],
+      "log_sha256": "6318e9bcba11bf1ed7cac27ddd9ea62249c8581ba531a3c445f7906597f1eac2"
+    },
+    {
+      "name": "helper-protocol",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "-p",
+        "pianino-neon",
+        "--lib",
+        "acapella::input::game_supervisor::performance::"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.097,
+      "results": [
+        "test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 0.07s"
+      ],
+      "log_sha256": "ce0df10419dd54fdad9476b091a9ea2e1c94cf883014745aac83a5f56b5d0bc4"
+    }
+  ],
+  "windows_msvc_clippy": {
+    "command": [
+      "cargo",
+      "clippy",
+      "--frozen",
+      "-p",
+      "pianino-preview",
+      "-p",
+      "pianino-neon",
+      "--all-targets",
+      "--target",
+      "x86_64-pc-windows-msvc",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "wall_seconds": 29.189,
+    "source_sha256": {
+      "rust/crates/preview/src/practice/session.rs": "78a3e47bf1c2ac8ef1915ff61f28a0b44a40eb62c65c67e4cd40aa21f4a84221",
+      "rust/crates/preview/src/practice/session/game.rs": "cbfab9788474b528bb23f025e1d08fe1a08f6b53b3bbe9bb710a7b664e6e5872",
+      "rust/crates/preview/src/practice/session/game/tests.rs": "f1c9a738861e1cd5f6321ee649371a3a781b19c58c37950ecee474b164800ca6",
+      "rust/crates/neon/src/acapella/game_clock.rs": "65dd32233a11a36798d84e6378bdda59c543a01be62fe663ba26406e2683b95a",
+      "rust/crates/neon/src/acapella/game_clock/tests.rs": "81b8ad2e8c55dd02cd77b78f1f59dc7788b690711b3e77c3651c5e39e2128cfb",
+      "rust/crates/neon/src/acapella/game_performance/tests.rs": "ca3f10b6c56c93238c8c4cd16ea4ba823e412be6fb6650208de86eb6d34dca8a"
+    },
+    "source_unchanged": true,
+    "log_sha256": "f6b9741c6dfbc228cc11262256d978f3fb51f88dca23b76d5ef2518d970c372b"
+  },
+  "format": {
+    "fmt_command": [
+      "/workspace/scratch/5c6e350d0ec1/.tooling/rustup/toolchains/1.88.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+      "--check",
+      "--edition",
+      "2024",
+      "--config",
+      "skip_children=true",
+      "rust/crates/preview/src/practice/session.rs",
+      "rust/crates/preview/src/practice/session/game.rs",
+      "rust/crates/preview/src/practice/session/game/tests.rs",
+      "rust/crates/neon/src/acapella/game_clock.rs",
+      "rust/crates/neon/src/acapella/game_clock/tests.rs",
+      "rust/crates/neon/src/acapella/game_performance/tests.rs"
+    ],
+    "fmt_exit_code": 0,
+    "diff_check_exit_code": 0,
+    "output": "",
+    "source_unchanged": true
+  },
+  "review": "Independent read-only review of the six-file fix by game_runtime and parent; no concrete blocker found.",
+  "boundary_controls": {
+    "preparation_combinations": 32,
+    "coordinator_combinations": 36,
+    "cancel_before_and_after_terminal_ready": 2,
+    "speeds_percent": [
+      50,
+      70,
+      85,
+      100
+    ],
+    "source_and_target_frames_unchanged": true,
+    "fractional_calibration_bits_preserved": true,
+    "inclusive_phrase_due_preserved": true,
+    "capture_watermark_strictness_preserved": true,
+    "normal_max_late_ms": 20,
+    "fixture_max_late_ms": 40,
+    "cleanup_seconds": 2
+  },
+  "native_fixed_candidate_executed": false,
+  "physical_input": false,
+  "physical_game": false,
+  "production_acceptance": false,
+  "files": [
+    {
+      "file": "focused-tests.json",
+      "bytes": 2338,
+      "sha256": "2db75030f39f7347cfc8ca0e628d86bfd3b700c9633f4eba81ce9c0b7df7dc8c"
+    },
+    {
+      "file": "format.json",
+      "bytes": 657,
+      "sha256": "36540b40bc7e9e4e0cf111086a9f5b482332901bd13bd185caf000c81e548817"
+    },
+    {
+      "file": "green-regression.json",
+      "bytes": 355,
+      "sha256": "68eff7cce3140f731cbc0b658fa646c8a1bf5ac5ee6e7ed9de62c38d312404c0"
+    },
+    {
+      "file": "green-regression.log",
+      "bytes": 13541,
+      "sha256": "44f6667e292e51967044113842e98b72caf8b218a0f9642edcec35b06386a4cf"
+    },
+    {
+      "file": "helper-protocol.log",
+      "bytes": 15301,
+      "sha256": "ce0df10419dd54fdad9476b091a9ea2e1c94cf883014745aac83a5f56b5d0bc4"
+    },
+    {
+      "file": "native-failure-readback.json",
+      "bytes": 6321,
+      "sha256": "f1c2d62486c64b002c9701d02a935d2d155176bbe2c755a260f15adc14858cd5"
+    },
+    {
+      "file": "neon-game.log",
+      "bytes": 21352,
+      "sha256": "6318e9bcba11bf1ed7cac27ddd9ea62249c8581ba531a3c445f7906597f1eac2"
+    },
+    {
+      "file": "preview-session.log",
+      "bytes": 6476,
+      "sha256": "e9eb419103dcdd387320310d933829d4f68f02a2219a09d40ed837e1e3254acc"
+    },
+    {
+      "file": "red-regression.json",
+      "bytes": 357,
+      "sha256": "9ec09eb85d78bc427414443b239e25e61322490061eaa12e21dbff91cafe0a99"
+    },
+    {
+      "file": "red-regression.log",
+      "bytes": 14005,
+      "sha256": "f26037a6a7335f4c58da516a4f1114b16c2a38d872de6c1bf59aeb903cf415df"
+    },
+    {
+      "file": "source-failure-status.json",
+      "bytes": 11906,
+      "sha256": "3381db399e53980626b0cd5b24f4f8ee9ac7ac21b0786c1641db941d490e3ba2"
+    },
+    {
+      "file": "source-failure.pnreview",
+      "bytes": 678,
+      "sha256": "4c171c3642079f0d1bc48eabdb12197c423e1425db7b7a352b83ce800c273007"
+    },
+    {
+      "file": "windows-clippy.json",
+      "bytes": 1160,
+      "sha256": "4d06be61cdb28fccdcb052a8740c91167db90e59a774bb650d28731d8031a6be"
+    },
+    {
+      "file": "windows-clippy.log",
+      "bytes": 13210,
+      "sha256": "f6b9741c6dfbc228cc11262256d978f3fb51f88dca23b76d5ef2518d970c372b"
+    }
+  ]
+}

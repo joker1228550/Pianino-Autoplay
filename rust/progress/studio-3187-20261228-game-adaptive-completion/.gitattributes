@@ -1,0 +1,3 @@
+# Preserve captured tool output, including its original terminal blank lines.
+*.log -text -whitespace
+*.txt -text -whitespace

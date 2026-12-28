@@ -1,0 +1,12 @@
+{
+  "schema": "pianino.game-live-completion-source-binding.controls.v1",
+  "reader_sources": 46,
+  "controls_pass": 29,
+  "syntax_compiles": true,
+  "actual_candidate_binding_pending": true,
+  "reader_sha256": "6aa5ff30f491f5af7f2036f02cceb6ed20d0b5f49b4359b91f0e05a11cbf5b91",
+  "controls_log_sha256": "483a4b8613121eb83f449dd8c2130273e6253e295e5e1b510ae1d6c8f001b9c7",
+  "live_controls_pass": 20,
+  "preparation_controls_pass": 9,
+  "preparation_log_sha256": "d66e23228a412f40f400717a00b075284e40ff9542d754a513c681204252beea"
+}

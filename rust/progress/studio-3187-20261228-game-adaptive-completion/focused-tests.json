@@ -1,0 +1,69 @@
+{
+  "source_sha256": {
+    "rust/crates/preview/src/practice/session.rs": "78a3e47bf1c2ac8ef1915ff61f28a0b44a40eb62c65c67e4cd40aa21f4a84221",
+    "rust/crates/preview/src/practice/session/game.rs": "cbfab9788474b528bb23f025e1d08fe1a08f6b53b3bbe9bb710a7b664e6e5872",
+    "rust/crates/preview/src/practice/session/game/tests.rs": "f1c9a738861e1cd5f6321ee649371a3a781b19c58c37950ecee474b164800ca6",
+    "rust/crates/neon/src/acapella/game_clock.rs": "65dd32233a11a36798d84e6378bdda59c543a01be62fe663ba26406e2683b95a",
+    "rust/crates/neon/src/acapella/game_clock/tests.rs": "81b8ad2e8c55dd02cd77b78f1f59dc7788b690711b3e77c3651c5e39e2128cfb",
+    "rust/crates/neon/src/acapella/game_performance/tests.rs": "ca3f10b6c56c93238c8c4cd16ea4ba823e412be6fb6650208de86eb6d34dca8a"
+  },
+  "source_unchanged": true,
+  "commands": [
+    {
+      "name": "preview-session",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "-p",
+        "pianino-preview",
+        "--lib",
+        "practice::session::"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 6.971,
+      "results": [
+        "test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 59 filtered out; finished in 3.68s"
+      ],
+      "log_sha256": "e9eb419103dcdd387320310d933829d4f68f02a2219a09d40ed837e1e3254acc"
+    },
+    {
+      "name": "neon-game",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "-p",
+        "pianino-neon",
+        "--lib",
+        "acapella::game_"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 9.375,
+      "results": [
+        "test result: ok. 67 passed; 0 failed; 0 ignored; 0 measured; 662 filtered out; finished in 0.11s"
+      ],
+      "log_sha256": "6318e9bcba11bf1ed7cac27ddd9ea62249c8581ba531a3c445f7906597f1eac2"
+    },
+    {
+      "name": "helper-protocol",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "-p",
+        "pianino-neon",
+        "--lib",
+        "acapella::input::game_supervisor::performance::"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.097,
+      "results": [
+        "test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 0.07s"
+      ],
+      "log_sha256": "ce0df10419dd54fdad9476b091a9ea2e1c94cf883014745aac83a5f56b5d0bc4"
+    }
+  ],
+  "completed": true,
+  "passed": true
+}
