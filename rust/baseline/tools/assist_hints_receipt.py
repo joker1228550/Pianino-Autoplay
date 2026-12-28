@@ -43,6 +43,13 @@ def toggle_contract(node, wanted):
             "The ordinary feedback choice is not visible, usable and in the expected state")
 
 
+def feedback_action(request, operation):
+    require(operation in ("toggle", "focus") and isinstance(request, dict)
+            and type(request.get("number")) is int
+            and request == dict(op=operation, id="1012", text="", number=0),
+            "Missing actual UIA feedback action or unexpected transport arguments")
+
+
 def keyboard_contract(row, before, after):
     prior, nodes = before
     next_row, next_nodes = after
@@ -127,8 +134,8 @@ def verify(root):
     keyboard_contract(keyboards[0], stages["cancel-focused"], stages["cancel-space-on"])
     actions = {row["label"]: row["request"] for row in report["commands"]}
     for name in ("cancel-toggle-off", "cancel-again-off", "configure-off-choose-feedback", "configure-on-choose-feedback"):
-        require(actions.get(name) == dict(op="toggle", id="1012"), "Missing actual UIA Toggle action")
-    require(actions.get("cancel-focus-hints") == dict(op="focus", id="1012"), "Missing actual checkbox focus")
+        feedback_action(actions.get(name), "toggle")
+    feedback_action(actions.get("cancel-focus-hints"), "focus")
     configured = report.get("configurations", [])
     require([row.get("hints") for row in configured] == [False, True], "Feedback accepted sequence differs")
     for row, label, hints, before in zip(configured, labels[::2][:2], (False, True), (LEGACY, profile(False))):

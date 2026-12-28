@@ -3,7 +3,7 @@ from copy import deepcopy
 from hashlib import sha256
 import unittest
 
-from assist_hints_receipt import GAME, LEGACY, profile, keyboard_contract, toggle_contract
+from assist_hints_receipt import GAME, LEGACY, feedback_action, profile, keyboard_contract, toggle_contract
 from assist_owner_receipt import HINTS_LABEL, native_tree as local_tree
 from game_assist_receipt import native_tree as game_tree
 from game_assist_live_receipt import native_tree as live_tree
@@ -81,6 +81,30 @@ class FeedbackReaderTests(unittest.TestCase):
         for field, value in (("enabled", False), ("offscreen", True), ("toggle", 1)):
             changed = checkbox(); changed[field] = value
             with self.subTest(field=field), self.assertRaises(ValueError): toggle_contract(changed, False)
+
+    def test_busy_checkbox_is_observed_but_never_admitted_as_a_user_action(self):
+        for reader, local in ((local_tree, True), (game_tree, False),
+                              (lambda value, pid: live_tree(value, pid, "assist"), False)):
+            current = native(local)
+            current["nodes"][-1].update(enabled=False, focusable=False, focused=False)
+            node = reader(current, 4242)["1012"]
+            self.assertFalse(node["enabled"])
+            with self.assertRaises(ValueError): toggle_contract(node, False)
+            current["nodes"][-1]["enabled"] = True
+            with self.assertRaises(ValueError): reader(current, 4242)
+
+    def test_feedback_actions_keep_the_actual_transport_defaults_and_reject_other_arguments(self):
+        for operation in ("toggle", "focus"):
+            actual = dict(op=operation, id="1012", text="", number=0)
+            feedback_action(actual, operation)
+            for field, value in (("op", "invoke"), ("id", "1006"), ("text", "changed"),
+                                 ("number", 1), ("number", False), ("extra", 0)):
+                with self.subTest(operation=operation, field=field), self.assertRaises(ValueError):
+                    feedback_action(dict(actual, **{field:value}), operation)
+            for field in actual:
+                missing = dict(actual); del missing[field]
+                with self.subTest(operation=operation, missing=field), self.assertRaises(ValueError):
+                    feedback_action(missing, operation)
 
     def test_space_must_belong_to_the_same_focused_owned_checkbox(self):
         stage = dict(pid=4242, panel_hwnd=1000)

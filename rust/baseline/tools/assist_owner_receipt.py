@@ -223,7 +223,9 @@ def feedback_toggle(row):
     require(row.get("automation_id") == "1012" and row.get("control_type") == 50002
             and row.get("name") == HINTS_LABEL and row.get("class_name", "").casefold() == "button"
             and 10015 in row.get("patterns", []) and type(row.get("toggle")) is int
-            and row["toggle"] in (0, 1) and row.get("focusable") is True,
+            and row["toggle"] in (0, 1) and type(row.get("enabled")) is bool
+            and type(row.get("focusable")) is bool
+            and (not row["enabled"] or row["focusable"]),
             "Assist feedback checkbox must expose its real two-state Toggle")
     return bool(row["toggle"])
 
