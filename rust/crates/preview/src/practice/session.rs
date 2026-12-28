@@ -51,6 +51,16 @@ struct Section {
 }
 
 impl Section {
+    fn due_us(plan: &LocalPlan, index: usize) -> Result<u64, &'static str> {
+        let range = plan.parts().get(index).ok_or(INVALID)?.clone();
+        let end = plan.notes()[range]
+            .iter()
+            .map(|note| note.end_us)
+            .max()
+            .ok_or(INVALID)?;
+        end.checked_add(380_000).ok_or(INVALID)
+    }
+
     fn new(
         source: &Source,
         plan: &LocalPlan,
@@ -58,11 +68,6 @@ impl Section {
         index: usize,
     ) -> Result<Self, &'static str> {
         let range = plan.parts()[index].clone();
-        let end = plan.notes()[range.clone()]
-            .iter()
-            .map(|n| n.end_us)
-            .max()
-            .ok_or(INVALID)?;
         let targets: Vec<_> = range
             .filter(|&i| plan.owners()[i] == Owner::Human)
             .map(|i| Attack {
@@ -78,7 +83,7 @@ impl Section {
         };
         Ok(Self {
             index,
-            due_us: end + 380_000,
+            due_us: Self::due_us(plan, index)?,
             rhythm: Rhythm::new(targets, 0.0).map_err(|_| INVALID)?,
             exercise,
         })
@@ -659,7 +664,8 @@ impl Session {
     }
 
     /// Only the natural terminal frame closes a take. The preview's 600 ms
-    /// release exceeds the 380 ms grace period, even for the last note.
+    /// release exceeds the 380 ms grace period, even for the last note. A
+    /// Game Assist owner obtains this same requirement from its preparation.
     pub fn finish(&mut self) -> Result<(), &'static str> {
         let t = &mut self.take;
         if t.closed {

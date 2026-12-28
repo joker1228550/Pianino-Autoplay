@@ -23,6 +23,7 @@ pub struct PreparedGameFixed {
     plan: GameFixedPlan,
     adaptive: Option<GameAdaptivePlan>,
     duration_frames: u64,
+    completion_source_frame: u64,
     assigned: Vec<bool>,
     source_identity: [u8; 32],
     tempo: pianino_midi::TempoMap,
@@ -69,6 +70,13 @@ impl PreparedGameFixed {
     /// release tails and an explicit transport lead are added elsewhere.
     pub fn source_duration_frames(&self) -> u64 {
         self.duration_frames
+    }
+    /// Minimum source frame for this Session's natural completion. Adaptive
+    /// takes include the final phrase's strict review grace on its original
+    /// LocalPlan clock. This does not extend source notes, alter their timing
+    /// correction, or grant permission to finish before capture is complete.
+    pub fn completion_source_frame(&self) -> u64 {
+        self.completion_source_frame
     }
     /// Original MIDI order, including every folded unison.
     pub fn assigned(&self) -> &[bool] {
@@ -220,6 +228,18 @@ impl Session {
         if duration_frames == 0 || duration_frames > u64::from(RATE) * 4 * 3600 {
             return Err("Игровая партия превышает допустимую длительность.");
         }
+        let completion_source_frame = if adaptive {
+            let local = self.take.plan.as_ref().ok_or(CONTEXT)?;
+            let last = local.parts().len().checked_sub(1).ok_or(CONTEXT)?;
+            let due_us = super::Section::due_us(local, last)?;
+            // Session::finish requires floor(frame * 1e6 / RATE) > due_us.
+            // Use that exact scaled LocalPlan deadline, not the separately
+            // frame-rounded output notes or a second speed/calibration pass.
+            let frame = ((u128::from(due_us) + 1) * u128::from(RATE)).div_ceil(1_000_000);
+            duration_frames.max(u64::try_from(frame).map_err(|_| CONTEXT)?)
+        } else {
+            duration_frames
+        };
         let mut folded = vec![None; self.source.attacks.len()];
         for (index, (&slot, &human)) in self.source.mapping.iter().zip(self.assigned()).enumerate()
         {
@@ -299,6 +319,7 @@ impl Session {
             plan,
             adaptive,
             duration_frames,
+            completion_source_frame,
             assigned: self.assigned().to_vec(),
             source_identity: self.source.identity,
             tempo: self.source.tempo.clone(),

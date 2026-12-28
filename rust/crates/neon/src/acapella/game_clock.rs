@@ -234,10 +234,15 @@ impl GameClock {
         let late_delta = ((130.0 + offset_ms) * f64::from(RATE) / 1000.0).ceil() as i64;
         let late_source = (i128::from(last_human) + i128::from(late_delta) + 1).max(0);
         let late_source = u64::try_from(late_source).map_err(|_| Error::Overflow)?;
+        // The original EOF and final attack window alone do not finish an
+        // adaptive Session: its final phrase also has a strict review grace.
+        // Preparation exports that Session-owned frame without changing the
+        // source duration, scheduler timeline or calibrated attack window.
+        let completion_source = late_source.max(prepared.completion_source_frame());
         let terminal_frame = timeline.duration().max(
             timeline
                 .midi_start()
-                .checked_add(late_source)
+                .checked_add(completion_source)
                 .ok_or(Error::Overflow)?,
         );
         let clock = Self {

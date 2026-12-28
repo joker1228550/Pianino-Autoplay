@@ -2,7 +2,7 @@ use super::*;
 use crate::{
     acapella::{
         assist_input::Token,
-        game_clock::tests::fixture_complete,
+        game_clock::tests::{adaptive_tail_song, fixture_complete},
         game_collision::{self, CaptureGuard, Delivery},
         input::{
             game_accepted::{GameAccepted, Writer},
@@ -171,6 +171,184 @@ fn adaptive_existing_short_native_source_has_one_admitted_phrase_without_fixed_f
         .unwrap();
         assert!(prepared.fixed.is_adaptive());
         assert_eq!(prepared.fixed.adaptive_plan().unwrap().phrase_count(), 1);
+    }
+}
+
+#[test]
+fn adaptive_source_eof_without_rest_waits_for_the_last_phrase_before_natural_completion() {
+    let (song, _, _) = fixture_complete(0., true, 0, false);
+    let session = Session::new_virtual_adaptive(&song, "expert", 100, None).unwrap();
+    let prepared = Prepared::new(
+        session,
+        Arc::new(song),
+        &Mapping::Virtual.preparation(),
+        Settings {
+            document: 77,
+            timing: (0., 0),
+            source_lead_ms: 400,
+            max_late_ms: 20,
+        },
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    let source_duration = prepared.fixed.source_duration_frames();
+    let expected_edges = prepared.events.clone();
+    let (fake, control) = Fake::new(&prepared.layout);
+    let mut run = Running::arm(prepared, fake).unwrap();
+    complete(&mut run, &control);
+    let current = run.context();
+    let closed = run.close(current, EndReason::Normal);
+    assert_eq!(
+        closed.take.outcome,
+        ReviewOutcome::Completed,
+        "{:?}",
+        closed.take.error
+    );
+    assert!(closed.failure.is_none());
+    assert!(closed.output.program_clean() && closed.output.lease_clean());
+    assert_eq!(closed.scheduler.delivered, expected_edges.len());
+    assert!(!closed.scheduler.deadline_failed);
+    let snapshot = closed.take.snapshot.unwrap();
+    assert_eq!(snapshot.plan.duration(), source_duration);
+    assert!(snapshot.reached_source_frame().unwrap() >= source_duration as i64);
+    assert_eq!(snapshot.score.results.hits(), 0);
+    assert_eq!(snapshot.score.results.wrong, 0);
+}
+
+#[test]
+fn adaptive_human_and_program_tails_preserve_source_and_require_strict_native_completion() {
+    for human_tail in [false, true] {
+        for speed in [50, 70, 100] {
+            for offset in [-250., 12.345, 250.] {
+                for rest in [0, 1000] {
+                    let song = Arc::new(adaptive_tail_song(human_tail, rest));
+                    let session =
+                        Session::new_virtual_adaptive(&song, "expert", speed, None).unwrap();
+                    assert!(session.assigned()[0]);
+                    assert!(!session.assigned()[8]);
+                    let prepared = Prepared::new(
+                        session,
+                        Arc::clone(&song),
+                        &Mapping::Virtual.preparation(),
+                        Settings {
+                            document: 77,
+                            timing: (offset, 0),
+                            source_lead_ms: 400,
+                            max_late_ms: 20,
+                        },
+                        &AtomicBool::new(false),
+                    )
+                    .unwrap();
+                    let source = prepared.fixed.source_duration_frames();
+                    let expected_edges = prepared.events.clone();
+                    let timeline = prepared.driver.timeline();
+                    let (fake, control) = Fake::new(&prepared.layout);
+                    let mut run = Running::arm(prepared, fake).unwrap();
+                    let terminal = run.score.terminal_ns();
+                    let eof = run.start_at_ns
+                        + ((u128::from(timeline.midi_start() + source) * 1_000_000_000)
+                            .div_ceil(u128::from(RATE))) as u64;
+                    for now in (0..eof).step_by(5_000_000) {
+                        assert!(!to_time(&mut run, &control, now).unwrap());
+                    }
+                    assert!(!to_time(&mut run, &control, eof).unwrap());
+                    assert_eq!(run.driver.stats().delivered, expected_edges.len());
+                    let calls = control.calls.borrow().clone();
+                    // At terminal equality another captured event may still
+                    // share this watermark. It is not a completion receipt.
+                    assert!(!to_time(&mut run, &control, terminal).unwrap());
+                    assert_eq!(run.score.phase(), Phase::Running);
+                    assert!(to_time(&mut run, &control, terminal + 1).unwrap());
+                    assert_eq!(*control.calls.borrow(), calls);
+                    for ((key, edge), planned) in calls.iter().zip(&expected_edges) {
+                        assert_eq!(key.0, u16::from(planned.code));
+                        assert_eq!(*edge, if planned.down { Edge::Down } else { Edge::Up });
+                    }
+                    let context = run.context();
+                    let closed = run.close(context, EndReason::Normal);
+                    assert_eq!(
+                        closed.take.outcome,
+                        ReviewOutcome::Completed,
+                        "{:?}",
+                        closed.take.error
+                    );
+                    assert!(closed.take.error.is_none() && closed.failure.is_none());
+                    assert!(closed.output.program_clean() && closed.output.lease_clean());
+                    assert_eq!(closed.scheduler.total, expected_edges.len());
+                    assert_eq!(closed.scheduler.delivered, expected_edges.len());
+                    assert!(!closed.scheduler.deadline_failed);
+                    assert_eq!(control.cleanup_count.get(), 1);
+                    let snapshot = closed.take.snapshot.unwrap();
+                    assert_eq!(snapshot.plan.duration(), source);
+                    assert_eq!(snapshot.plan.offset_ms.to_bits(), offset.to_bits());
+                    assert_eq!(snapshot.plan.timing_identity, 0);
+                    snapshot.plan.validate_song(&song).unwrap();
+                    assert!(
+                        snapshot.reached_source_frame().unwrap()
+                            <= (source + u64::from(RATE)) as i64
+                    );
+                    assert_eq!(snapshot.score.results.hits(), 0);
+                    assert_eq!(snapshot.score.results.wrong, 0);
+                    snapshot.validate().unwrap();
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn adaptive_stop_during_or_after_final_phrase_grace_remains_interrupted_with_no_extra_output() {
+    for ready in [false, true] {
+        let song = Arc::new(adaptive_tail_song(true, 0));
+        let session = Session::new_virtual_adaptive(&song, "expert", 100, None).unwrap();
+        let prepared = Prepared::new(
+            session,
+            song,
+            &Mapping::Virtual.preparation(),
+            Settings {
+                document: 77,
+                timing: (0., 0),
+                source_lead_ms: 400,
+                max_late_ms: 20,
+            },
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        let source = prepared.fixed.source_duration_frames();
+        let duration = prepared.driver.duration();
+        let total = prepared.events.len();
+        let (fake, control) = Fake::new(&prepared.layout);
+        let mut run = Running::arm(prepared, fake).unwrap();
+        let eof = run.start_at_ns
+            + ((u128::from(duration) * 1_000_000_000).div_ceil(u128::from(RATE))) as u64;
+        for now in (0..eof).step_by(5_000_000) {
+            assert!(!to_time(&mut run, &control, now).unwrap());
+        }
+        assert!(!to_time(&mut run, &control, eof).unwrap());
+        assert_eq!(run.driver.stats().delivered, total);
+        assert!(control.now.get() < run.score.terminal_ns());
+        if ready {
+            let terminal = run.score.terminal_ns();
+            assert!(to_time(&mut run, &control, terminal + 1).unwrap());
+            assert_eq!(run.score.phase(), Phase::AwaitingOutputClosure);
+        }
+        let current = run.context();
+        let closed = run.close(current, EndReason::Cancelled);
+        assert_eq!(closed.take.outcome, ReviewOutcome::Interrupted);
+        assert!(closed.take.error.is_none() && closed.failure.is_none());
+        assert!(closed.output.program_clean() && closed.output.lease_clean());
+        assert_eq!(control.calls.borrow().len(), total);
+        assert_eq!(control.cleanup_count.get(), 1);
+        assert_eq!(
+            control.last_cleanup_reason.get(),
+            Some(EndReason::Cancelled)
+        );
+        assert!(closed.take.session.offer().is_none());
+        let snapshot = closed.take.snapshot.unwrap();
+        assert_eq!(snapshot.plan.duration(), source);
+        assert!(snapshot.reached_source_frame().unwrap() >= source as i64);
+        assert_eq!(snapshot.score.results.hits(), 0);
+        snapshot.validate().unwrap();
     }
 }
 

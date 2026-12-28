@@ -83,6 +83,41 @@ pub(crate) fn fixture_project(
     pianino_midi::Project::new(&midi).unwrap()
 }
 
+/// Original nine-note timing exercise with either the Human bass or the
+/// Program's last repeated note holding through the source's final tick.
+pub(crate) fn adaptive_tail_song(human_tail: bool, rest_ticks: u64) -> pianino_midi::Song {
+    let mut events = vec![
+        (0, [0x90, 36, 70]),
+        (if human_tail { 4800 } else { 4500 }, [0x80, 36, 0]),
+    ];
+    for index in 0..8 {
+        let start = 500 + index * 600;
+        let end = if index == 7 && !human_tail {
+            4800
+        } else {
+            start + 20
+        };
+        events.push((start, [0x90, 60, 80]));
+        events.push((end, [0x80, 60, 0]));
+    }
+    events.sort_unstable_by_key(|(tick, bytes)| (*tick, bytes[0]));
+    // Fractional microseconds per tick exercise the original LocalPlan and
+    // frame-rounded physical scheduler without assuming they are identical.
+    let mut track = vec![0, 255, 81, 3, 0x0f, 0x42, 0x43];
+    let mut previous = 0;
+    for (tick, bytes) in events {
+        vlq(tick - previous, &mut track);
+        track.extend(bytes);
+        previous = tick;
+    }
+    vlq(rest_ticks, &mut track);
+    track.extend([255, 47, 0]);
+    let mut midi = b"MThd\0\0\0\x06\0\0\0\x01\x03\xe8MTrk".to_vec();
+    midi.extend((track.len() as u32).to_be_bytes());
+    midi.extend(track);
+    pianino_midi::Project::new(&midi).unwrap().song().clone()
+}
+
 pub(crate) fn fixture_complete(
     offset_ms: f64,
     human_bass: bool,

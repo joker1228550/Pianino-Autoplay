@@ -177,6 +177,81 @@ fn native_clock_fixture(program: u8) -> Song {
 }
 
 #[test]
+fn adaptive_completion_frame_matches_the_exact_session_grace_at_every_speed() {
+    for speed in [50, 70, 85, 100] {
+        for offset in [-250., -12.345, 0., 250.] {
+            for trailing_rest in [false, true] {
+                let mut song = native_clock_fixture(0);
+                if !trailing_rest {
+                    song.duration_ticks =
+                        song.notes.iter().map(|note| note.end_tick).max().unwrap();
+                    song.duration_us = song.tempo_map.tick_to_us(song.duration_ticks).unwrap();
+                }
+                let mut session =
+                    Session::new_virtual_adaptive(&song, "expert", speed, None).unwrap();
+                let local = session.take.plan.as_ref().unwrap();
+                let last = local.parts().last().unwrap().clone();
+                let due = local.notes()[last]
+                    .iter()
+                    .map(|note| note.end_us)
+                    .max()
+                    .unwrap()
+                    + 380_000;
+                let prepared = session
+                    .prepare_game_adaptive_virtual(
+                        &song,
+                        &mapping(),
+                        (offset, 0),
+                        &AtomicBool::new(false),
+                    )
+                    .unwrap();
+                let source = prepared.source_duration_frames();
+                let frame = prepared.completion_source_frame();
+                assert_eq!(
+                    source,
+                    scaled_frame(
+                        song.tempo_map
+                            .tick_to_frame(song.duration_ticks, RATE)
+                            .unwrap(),
+                        speed
+                    )
+                );
+                assert!(frame <= source + u64::from(RATE));
+                assert!(micros(frame) > due);
+                if trailing_rest {
+                    assert_eq!(frame, source);
+                } else {
+                    // This is an actual finish boundary check, including
+                    // fractional tempo and the two distinct rounding paths.
+                    assert!(frame > source);
+                    assert!(micros(frame - 1) <= due);
+                }
+                session
+                    .stage_prepared_game_timing(&prepared, &song, (offset, 0))
+                    .unwrap();
+                if !trailing_rest {
+                    session.advance(frame - 1, frame - 1).unwrap();
+                    assert!(session.finish().is_err());
+                }
+                session.advance(frame, frame).unwrap();
+                session.finish().unwrap();
+                assert_eq!(session.score().results.expected(), session.total() as u64);
+                assert_eq!(session.score().results.hits(), 0);
+                assert_eq!(session.score().results.wrong, 0);
+                let snapshot = session
+                    .review_snapshot(&song, super::super::ReviewOutcome::Completed)
+                    .unwrap();
+                assert_eq!(snapshot.plan.duration(), source);
+                assert_eq!(snapshot.plan.offset_ms.to_bits(), offset.to_bits());
+                assert_eq!(snapshot.plan.timing_identity, 0);
+                snapshot.plan.validate_song(&song).unwrap();
+                snapshot.validate().unwrap();
+            }
+        }
+    }
+}
+
+#[test]
 fn prepared_context_binds_channel_controls_even_when_notes_and_owners_match() {
     let original = native_clock_fixture(0);
     let changed = native_clock_fixture(1);
@@ -261,6 +336,10 @@ fn fractional_tempo_all_speeds_keep_exact_note_frames_and_full_rest_tail() {
         assert_eq!(
             prepared.source_duration_frames(),
             scaled_frame(whole, speed)
+        );
+        assert_eq!(
+            prepared.completion_source_frame(),
+            prepared.source_duration_frames()
         );
         assert!(
             prepared.source_duration_frames() > ceil_frame(source.notes().last().unwrap().end_us)

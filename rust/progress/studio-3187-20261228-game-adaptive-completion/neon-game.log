@@ -1,0 +1,485 @@
+warning: `#[must_use]` has no effect when applied to a provided trait method
+ --> vendor/tinyvec/src/array/const_generic_impl.rs:8:3
+  |
+8 |   #[must_use]
+  |   ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_attributes)]` on by default
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/array/const_generic_impl.rs:14:3
+   |
+14 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:158:3
+    |
+158 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:166:3
+    |
+166 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:175:3
+    |
+175 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:183:3
+    |
+183 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1308:3
+     |
+1308 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1316:3
+     |
+1316 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1324:3
+     |
+1324 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1332:3
+     |
+1332 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1349:3
+     |
+1349 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1410:3
+     |
+1410 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1447:3
+     |
+1447 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1527:3
+     |
+1527 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1537:3
+     |
+1537 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1547:3
+     |
+1547 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1558:3
+     |
+1558 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1570:3
+     |
+1570 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1580:3
+     |
+1580 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1591:3
+     |
+1591 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1602:3
+     |
+1602 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:23:3
+   |
+23 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:32:3
+   |
+32 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:40:3
+   |
+40 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:52:3
+   |
+52 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:63:3
+   |
+63 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:755:3
+    |
+755 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:763:3
+    |
+763 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:771:3
+    |
+771 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:779:3
+    |
+779 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:798:3
+    |
+798 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:809:3
+    |
+809 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:821:3
+    |
+821 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:831:3
+    |
+831 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:842:3
+    |
+842 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:133:3
+    |
+133 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:162:3
+    |
+162 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:170:3
+    |
+170 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1225:3
+     |
+1225 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1233:3
+     |
+1233 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1241:3
+     |
+1241 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1249:3
+     |
+1249 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1284:3
+     |
+1284 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1303:3
+     |
+1303 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1319:3
+     |
+1319 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1327:3
+     |
+1327 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1414:3
+     |
+1414 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1427:3
+     |
+1427 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1437:3
+     |
+1437 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1448:3
+     |
+1448 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1460:3
+     |
+1460 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1470:3
+     |
+1470 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1481:3
+     |
+1481 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1492:3
+     |
+1492 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `tinyvec` (lib) generated 54 warnings
+warning: unexpected `cfg` condition name: `cargo_c`
+ --> vendor/lewton/src/lib.rs:9:17
+  |
+9 | #![cfg_attr(not(cargo_c), forbid(unsafe_code))]
+  |                 ^^^^^^^
+  |
+  = help: expected names are: `docsrs`, `feature`, and `test` and 31 more
+  = help: consider using a Cargo feature instead
+  = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+           [lints.rust]
+           unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+  = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+  = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+  = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:111:7
+    |
+111 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:114:7
+    |
+114 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: elided lifetime has a name
+   --> vendor/lewton/src/bitpacking.rs:364:31
+    |
+361 | impl <'a> BitpackCursor <'a> {
+    |       -- lifetime `'a` declared here
+...
+364 |     pub fn new(arr : &'a[u8]) -> BitpackCursor {
+    |                                  ^^^^^^^^^^^^^ this elided lifetime gets resolved as `'a`
+    |
+    = note: `#[warn(elided_named_lifetimes)]` on by default
+
+warning: field `codebook_entries` is never read
+   --> vendor/lewton/src/header.rs:363:6
+    |
+361 | pub(crate) struct Codebook {
+    |                   -------- field in this struct
+362 |     pub codebook_dimensions :u16,
+363 |     pub codebook_entries :u32,
+    |         ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+warning: field `mapping_submaps` is never read
+   --> vendor/lewton/src/header.rs:382:6
+    |
+381 | pub(crate) struct Mapping {
+    |                   ------- field in this struct
+382 |     pub mapping_submaps :u8,
+    |         ^^^^^^^^^^^^^^^
+
+warning: fields `floor0_rate` and `floor0_bark_map_size` are never read
+   --> vendor/lewton/src/header.rs:402:6
+    |
+400 | pub(crate) struct FloorTypeZero {
+    |                   ------------- fields in this struct
+401 |     pub floor0_order :u8,
+402 |     pub floor0_rate :u16,
+    |         ^^^^^^^^^^^
+403 |     pub floor0_bark_map_size :u16,
+    |         ^^^^^^^^^^^^^^^^^^^^
+
+warning: `lewton` (lib) generated 7 warnings
+   Compiling pianino-neon v3.18.7 (/workspace/scratch/0bc7e44f5ab5/Pianino-Autoplay/rust/crates/neon)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.23s
+     Running unittests src/lib.rs (target/debug/deps/pianino_neon-e0ae3d3df468f479)
+
+running 67 tests
+test acapella::game_clock::tests::complete_rest_tail_is_preserved_independently_of_last_human_attack ... ok
+test acapella::game_clock::tests::absolute_clock_overflow_refuses_and_a_late_watermark_never_advances_past_terminal ... ok
+test acapella::game_clock::tests::equality_at_terminal_watermark_is_not_input_completeness ... ok
+test acapella::game_clock::tests::bad_batch_never_exposes_a_valid_prefix_or_changes_the_cursor ... ok
+test acapella::game_clock::tests::negative_pre_source_positions_keep_their_sign_and_never_advance_frame_zero ... ok
+test acapella::game_clock::tests::captured_negative_attack_reaches_signed_session_without_adding_lead_or_clamping_time ... ok
+test acapella::game_clock::tests::last_short_human_note_remains_open_after_musical_eof_and_scores_at_inclusive_boundary ... ok
+test acapella::game_collision::tests::callback_inside_native_send_revokes_acceptance_while_retaining_possible_ownership ... ok
+test acapella::game_collision::tests::command_clock_mapping_and_modifier_release_guards_preserve_the_same_scope ... ok
+test acapella::game_collision::tests::confirmed_zero_delivery_is_distinct_from_unknown_and_never_revives_the_epoch ... ok
+test acapella::game_collision::tests::exact_tickets_reject_stale_epochs_duplicates_and_overlapping_operations ... ok
+test acapella::game_clock::tests::readiness_does_not_confuse_hook_origin_with_transport_start_or_drop_input ... ok
+test acapella::game_collision::tests::global_shift_collides_in_both_directions_and_same_shift_is_not_shared ... ok
+test acapella::game_clock::tests::program_shift_tail_uses_the_actual_joint_scheduler_rounding ... ok
+test acapella::game_clock::tests::pending_plus_queue_capacity_is_bounded_without_rejecting_a_valid_inbox_batch ... ok
+test acapella::game_clock::tests::shift_and_release_sequences_are_validated_but_only_note_attacks_are_exposed ... ok
+test acapella::game_collision::tests::published_reservation_catches_a_callback_before_send_without_fabricating_up ... ok
+test acapella::game_clock::tests::readiness_and_transport_wait_share_the_signed_session_limit_without_clamping ... ok
+test acapella::game_collision::tests::stop_allows_only_known_cleanup_and_lost_capture_or_focus_keeps_the_obligation ... ok
+test acapella::game_clock::tests::source_duration_and_negative_shift_lead_are_checked_without_retiming ... ok
+test acapella::game_collision::tests::unrelated_white_holds_are_allowed_but_same_key_and_either_shift_are_not ... ok
+test acapella::game_collision::tests::unknown_partial_and_panicking_sends_retain_holds_until_an_exact_release_ack ... ok
+test acapella::game_performance::payload::tests::capture_rejects_adaptive_used_or_cancelled_takes_before_a_replacement_can_be_admitted ... ok
+test acapella::game_performance::payload::tests::payload_keeps_applied_project_edits_controls_unisons_and_percussion_projection ... ok
+test acapella::game_performance::payload::tests::bounded_reader_consumes_one_payload_and_refuses_truncation_or_oversized_admission ... ok
+test acapella::game_performance::payload::tests::payload_preserves_measured_profile_without_inventing_calibration_or_replanning ... ok
+test acapella::game_performance::payload::tests::historical_binding_survives_a_new_attempt_but_changes_with_real_conditions ... ok
+test acapella::game_clock::tests::extreme_and_fractional_offsets_leave_at_least_one_frame_after_the_actual_session_window ... ok
+test acapella::game_performance::tests::accompaniment_cannot_score_itself_or_replay_a_missed_human_note ... ok
+test acapella::game_performance::payload::tests::decoded_payload_rejects_changed_source_mapping_ownership_and_settings_even_with_a_new_digest ... ok
+test acapella::game_performance::tests::adaptive_source_eof_without_rest_waits_for_the_last_phrase_before_natural_completion ... ok
+test acapella::game_performance::payload::tests::payload_binds_document_timing_display_and_source_without_mutating_the_retained_take ... ok
+test acapella::game_performance::tests::adaptive_existing_short_native_source_has_one_admitted_phrase_without_fixed_fallback ... ok
+test acapella::game_performance::tests::document_change_stops_before_any_further_output ... ok
+test acapella::game_performance::tests::cancelled_take_retains_negative_review_before_session_cancellation ... ok
+test acapella::game_performance::tests::adaptive_stop_during_or_after_final_phrase_grace_remains_interrupted_with_no_extra_output ... ok
+test acapella::game_performance::tests::late_accepted_edge_keeps_its_output_obligation_and_never_sends_a_catchup_burst ... ok
+test acapella::game_performance::payload::tests::payload_restores_exact_fixed_assignment_clock_and_pending_timing_at_every_speed ... ok
+test acapella::game_performance::tests::lost_delivery_ack_is_not_a_success_and_cleanup_uses_the_same_real_ledger ... ok
+test acapella::game_performance::tests::failed_clean_commit_keeps_completed_music_separate_from_accepted_history ... ok
+test acapella::game_performance::tests::preparation_freezes_only_program_events_and_preserves_the_original_on_refusal ... ok
+test acapella::game_performance::tests::scoring_grace_after_the_last_human_attack_blocks_premature_normal_close ... ok
+test acapella::game_performance::tests::source_and_dispatch_clock_reversal_is_terminal_and_does_not_retry ... ok
+test acapella::game_performance::tests::lost_native_capture_never_claims_a_clean_release_of_unknown_keys ... ok
+test acapella::game_performance::tests::shifted_program_uses_frozen_edges_and_releases_shift_before_completion ... ok
+test acapella::game_performance_live::tests::only_a_current_visible_start_ticket_can_leave_the_prepared_phase ... ok
+test acapella::game_performance_live::tests::preparation_and_cancellation_do_not_accept_preferences_but_arm_survives_a_fast_close ... ok
+test acapella::game_performance_live::tests::source_or_measured_setting_changes_stop_the_old_owner_without_new_authority ... ok
+test acapella::game_performance_live::tests::unknown_exit_never_becomes_completed_or_clean_and_stop_preserves_the_first_failure ... ok
+test acapella::game_performance_live::guide::tests::only_the_existing_human_mask_reaches_the_guide ... ok
+test acapella::game_session::tests::a_bad_batch_never_scores_its_prefix_and_permanently_interrupts_the_owner ... ok
+test acapella::game_performance_live::tests::coalesced_ui_heartbeats_cannot_be_replayed_queued_or_forwarded_after_stall ... ok
+test acapella::game_performance::tests::explicit_future_start_scores_negative_input_without_dispatching_early ... ok
+test acapella::game_session::tests::cancellation_saves_negative_history_before_clearing_the_live_journal ... ok
+test acapella::game_session::tests::empty_cancel_is_not_an_archive_or_cleanup_error ... ok
+test acapella::game_session::tests::clean_receipt_cannot_complete_early_or_turn_explicit_cancellation_into_success ... ok
+test acapella::game_session::tests::admission_refusal_returns_original_session_without_scoring_or_cancelling_it ... ok
+test acapella::game_session::tests::exact_confirmed_fractional_timing_replaces_pending_preference_only_after_admission ... ok
+test acapella::game_session::tests::document_change_or_input_loss_preserves_only_the_resolved_partial_take ... ok
+test acapella::game_session::tests::final_document_revalidation_preserves_the_original_source_and_refuses_completion ... ok
+test acapella::game_session::tests::natural_completion_requires_strict_capture_frontier_and_matching_clean_output ... ok
+test acapella::game_performance_live::guide::tests::adaptive_observation_reuses_reserved_buffers_and_preserves_shown_cues ... ok
+test acapella::game_session::tests::foreign_unclean_faulted_or_uncommitted_output_never_awards_a_completed_take ... ok
+test acapella::game_performance::payload::tests::adaptive_payload_binds_all_allowed_variants_and_checks_actual_final_plan ... ok
+test acapella::game_performance::tests::adaptive_cancel_after_a_committed_change_releases_owned_keys_and_keeps_partial_history ... ok
+test acapella::game_performance::tests::adaptive_same_owner_changes_only_future_edges_and_archives_the_actual_phrase_plan ... ok
+test acapella::game_performance::tests::adaptive_human_and_program_tails_preserve_source_and_require_strict_native_completion ... ok
+
+test result: ok. 67 passed; 0 failed; 0 ignored; 0 measured; 662 filtered out; finished in 0.11s
+
