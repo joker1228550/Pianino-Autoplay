@@ -1,0 +1,14 @@
+{"schema":"pianino.owned-user-fixture.v1","ready":true,"pid":4516,"main_tid":2400,"owner_tids":[1372,7508],"created_filetime":134429405623950257,"image_base":140702214127616,"user_baseline":3,"apis":{"CreateMenu":140703777566464,"DestroyMenu":140703777572288,"CreateAcceleratorTableW":140703777572144,"DestroyAcceleratorTable":140703777532496}}
+{"ordinal":1,"lane":0,"tid":1372,"operation":"menu_create","slot":1,"handle":655997,"result":655997,"valid":true,"probe":1,"user_before":3,"user_after":4,"remaining":1,"elapsed_ns":956150300}
+{"ordinal":2,"lane":1,"tid":7508,"operation":"menu_create","slot":2,"handle":6881579,"result":6881579,"valid":true,"probe":1,"user_before":4,"user_after":5,"remaining":1,"elapsed_ns":958664100}
+{"ordinal":3,"lane":0,"tid":1372,"operation":"accelerator_create","slot":3,"handle":458957,"result":458957,"valid":true,"probe":1,"user_before":5,"user_after":6,"remaining":2,"elapsed_ns":961725500}
+{"ordinal":4,"lane":1,"tid":7508,"operation":"accelerator_create","slot":4,"handle":1638975,"result":1638975,"valid":true,"probe":1,"user_before":6,"user_after":7,"remaining":2,"elapsed_ns":964856500}
+{"ordinal":5,"lane":1,"tid":7508,"operation":"menu_destroy","slot":2,"handle":6881579,"result":1,"valid":false,"probe":-1,"user_before":7,"user_after":6,"remaining":1,"elapsed_ns":967501500}
+{"ordinal":6,"lane":0,"tid":1372,"operation":"accelerator_destroy","slot":3,"handle":458957,"result":1,"valid":false,"probe":0,"user_before":6,"user_after":5,"remaining":1,"elapsed_ns":970592400}
+{"ordinal":7,"lane":0,"tid":1372,"operation":"menu_destroy","slot":1,"handle":655997,"result":1,"valid":false,"probe":-1,"user_before":5,"user_after":4,"remaining":0,"elapsed_ns":972917700}
+{"ordinal":8,"lane":1,"tid":7508,"operation":"accelerator_destroy","slot":4,"handle":1638975,"result":1,"valid":false,"probe":0,"user_before":4,"user_after":3,"remaining":0,"elapsed_ns":975559000}
+{"ordinal":9,"lane":1,"tid":7508,"operation":"menu_create","slot":5,"handle":1704511,"result":1704511,"valid":true,"probe":1,"user_before":3,"user_after":4,"remaining":1,"elapsed_ns":978116200}
+{"ordinal":10,"lane":1,"tid":7508,"operation":"menu_destroy","slot":5,"handle":1704511,"result":1,"valid":false,"probe":-1,"user_before":4,"user_after":3,"remaining":0,"elapsed_ns":981087200}
+{"ordinal":11,"lane":0,"tid":1372,"operation":"menu_invalid","slot":0,"handle":0,"result":0,"valid":false,"probe":0,"user_before":3,"user_after":3,"remaining":0,"elapsed_ns":983963200}
+{"ordinal":12,"lane":1,"tid":7508,"operation":"accelerator_invalid","slot":0,"handle":0,"result":0,"valid":false,"probe":0,"user_before":3,"user_after":3,"remaining":0,"elapsed_ns":986604500}
+{"done":true,"operations":12,"owners_joined":2,"user_before_join":3,"user_after_join":1}

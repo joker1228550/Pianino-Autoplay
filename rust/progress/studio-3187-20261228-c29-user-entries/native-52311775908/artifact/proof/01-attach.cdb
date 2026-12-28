@@ -1,0 +1,8 @@
+.echo PN_USER_dc7613f364e185754c79fd83982ece38_BEGIN 1
+.expr /s masm
+.inline 0
+version
+.reload /f t34_user_fixture.exe
+lm m t34_user_fixture
+.printf "PN_USER_dc7613f364e185754c79fd83982ece38_ATTACHED %x\n", @$tpid
+.echo PN_USER_dc7613f364e185754c79fd83982ece38_END 1

@@ -1,0 +1,129 @@
+name: Pianino T34 narrow Studio USER entry window
+on:
+  push:
+    branches:
+      - implementation/neon-studio-20261207
+      - verification/c29-user-boundary-20261228
+    paths:
+      - '.github/workflows/pianino-t34-user-boundary.yml'
+      - 'rust/baseline/tools/t34_user_boundary_*.py'
+      - 'rust/baseline/tools/t34_user_boundary_input.json'
+      - 'rust/baseline/tools/test_t34_user_boundary_receipt.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+# Uses a specific already completed matrix artifact; no product build or new package.
+concurrency:
+  group: pianino-t34-user-boundary-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Boundary, module, thread, command and unchanged strict controls
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_t34_user*.py' -v
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_cycle_receipt.py -v
+
+  native:
+    needs: controls
+    if: github.ref == 'refs/heads/verification/c29-user-boundary-20261228' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download only the pinned completed 97ab Windows matrix
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52307798879'
+          name: pianino-rust-windows-2022-52307798879-1
+          path: ${{ runner.temp }}/t34-boundary-matrix
+      - name: Verify retained matrix PE/source identity and current source-only assets
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 't34-user-boundary'
+          $matrix = Join-Path $env:RUNNER_TEMP 't34-boundary-matrix'
+          python -B -m unittest discover -s Release3180 -p test_source_only_prepare.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Source-only isolation failed' }
+          python -B Release3187/native.py prepare-source-only --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned source-only assets unavailable' }
+          python -B rust/baseline/tools/t34_user_boundary_inputs.py $matrix "$root/proof" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned matrix identity differs; no rebuild fallback' }
+          $bin = Join-Path $root 'proof/bin'
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact source-only input binding failed' }
+          Copy-Item -LiteralPath "$root/piano.bin" -Destination "$root/proof/bin/piano.bin"
+      - name: Original fifty cycles with one aggregate client-boundary entry observation
+        shell: pwsh
+        timeout-minutes: 7
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 't34-user-boundary'
+          python -B rust/baseline/tools/t34_user_boundary_window.py "$root/proof/bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/window" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Original strict workload failed; aggregate raw entry observation retained' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34-user-boundary-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/t34-user-boundary/proof/bin/pianino-neon.exe
+            ${{ runner.temp }}/t34-user-boundary/proof/bin/pianino-profile.exe
+            ${{ runner.temp }}/t34-user-boundary/proof/window/**
+            ${{ runner.temp }}/t34-user-boundary/proof/binary-origin.json
+            ${{ runner.temp }}/t34-user-boundary/proof/matrix-*.json
+            ${{ runner.temp }}/t34-user-boundary/proof/matrix-*.txt
+            ${{ runner.temp }}/t34-user-boundary/proof/inputs.json
+            ${{ runner.temp }}/t34-user-boundary/Evidence/input-scope.json
+            ${{ runner.temp }}/t34-user-boundary/Evidence/source-identity.json
+          retention-days: 14
+          if-no-files-found: error
+
+  readback:
+    needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t34-user-boundary-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifact
+      - name: Independent limited entry-window and actual strict-refusal readback
+        run: |
+          python -B rust/baseline/tools/t34_user_boundary_receipt.py artifact/proof/window/diagnostic-export "$GITHUB_SHA" artifact/proof/bin/pianino-neon.exe > user-boundary-readback.json
+          cat user-boundary-readback.json
+      - name: Enforce the original unchanged strict resource screen separately
+        if: always()
+        run: python -B rust/baseline/tools/diagnostic_cycle_receipt.py artifact/proof/window/diagnostic-export "$GITHUB_SHA" artifact/proof/bin/pianino-neon.exe
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34-user-boundary-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: user-boundary-readback.json
+          retention-days: 14
+          if-no-files-found: warn

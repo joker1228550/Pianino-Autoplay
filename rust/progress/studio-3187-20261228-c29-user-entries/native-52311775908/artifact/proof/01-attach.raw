@@ -1,0 +1,109 @@
+
+************* Preparing the environment for Debugger Extensions Gallery repositories **************
+   ExtensionRepository : Implicit
+   UseExperimentalFeatureForNugetShare : true
+   AllowNugetExeUpdate : true
+   NonInteractiveNuget : true
+   AllowNugetMSCredentialProviderInstall : true
+   AllowParallelInitializationOfLocalRepositories : true
+
+   EnableRedirectToV8JsProvider : false
+
+   -- Configuring repositories
+      ----> Repository : LocalInstalled, Enabled: true
+      ----> Repository : UserExtensions, Enabled: true
+
+>>>>>>>>>>>>> Preparing the environment for Debugger Extensions Gallery repositories completed, duration 0.016 seconds
+
+************* Waiting for Debugger Extensions Gallery to Initialize **************
+
+>>>>>>>>>>>>> Waiting for Debugger Extensions Gallery to Initialize completed, duration 0.188 seconds
+   ----> Repository : UserExtensions, Enabled: true, Packages count: 0
+   ----> Repository : LocalInstalled, Enabled: true, Packages count: 29
+
+Microsoft (R) Windows Debugger Version 10.0.26100.4202 AMD64
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+*** wait with pending attach
+
+************* Path validation summary **************
+Response                         Time (ms)     Location
+OK                                             D:\a\_temp\t34-user-entries\proof\symbols
+Symbol search path is: D:\a\_temp\t34-user-entries\proof\symbols
+Executable search path is: 
+
++------------------------------------------------------------------------+
+| This target supports Hardware-enforced Stack Protection. A HW based    |
+| "Shadow Stack" may be available to assist in debugging and analysis.   |
+| See aka.ms/userhsp for more info.                                      |
+|                                                                        |
+| dps @ssp                                                               |
+|                                                                        |
++------------------------------------------------------------------------+
+
+ModLoad: 00007ff7`c97e0000 00007ff7`c986d000   D:\a\_temp\t34-user-entries\bin\t34_user_fixture.exe
+ModLoad: 00007ff8`27a60000 00007ff8`27c64000   C:\Windows\SYSTEM32\ntdll.dll
+ModLoad: 00007ff8`26ff0000 00007ff8`270ae000   C:\Windows\System32\KERNEL32.DLL
+ModLoad: 00007ff8`25350000 00007ff8`256c1000   C:\Windows\System32\KERNELBASE.dll
+ModLoad: 00007ff8`22db0000 00007ff8`22e42000   C:\Windows\SYSTEM32\apphelp.dll
+ModLoad: 00007ff8`26ab0000 00007ff8`26c56000   C:\Windows\System32\USER32.dll
+ModLoad: 00007ff8`25940000 00007ff8`25966000   C:\Windows\System32\win32u.dll
+ModLoad: 00007ff8`26fc0000 00007ff8`26fec000   C:\Windows\System32\GDI32.dll
+ModLoad: 00007ff8`257f0000 00007ff8`2590f000   C:\Windows\System32\gdi32full.dll
+ModLoad: 00007ff8`256d0000 00007ff8`25770000   C:\Windows\System32\msvcp_win.dll
+ModLoad: 00007ff8`251c0000 00007ff8`252d0000   C:\Windows\System32\ucrtbase.dll
+ModLoad: 00007ff8`19cc0000 00007ff8`19ceb000   C:\Windows\SYSTEM32\VCRUNTIME140.dll
+ModLoad: 00007ff8`271a0000 00007ff8`271d1000   C:\Windows\System32\IMM32.DLL
+(11a4.159c): Break instruction exception - code 80000003 (first chance)
+ntdll!DbgBreakPoint:
+00007ff8`27b03f30 cc              int     3
+0:006> .echo PN_USER_dc7613f364e185754c79fd83982ece38_BEGIN 1
+PN_USER_dc7613f364e185754c79fd83982ece38_BEGIN 1
+0:006> .expr /s masm
+Current expression evaluator: MASM - Microsoft Assembler expressions
+0:006> .inline 0
+Include inline function queries is "disabled".
+0:006> version
+Windows 10 Version 20348 MP (4 procs) Free x64
+Product: Server, suite: TerminalServer DataCenter SingleUserTS
+Edition build lab: 20348.1.amd64fre.fe_release.210507-1500
+Build layer: DesktopEditions -> 20348.1.amd64fre.fe_release.210507-1500
+Build layer: OnecoreUAP -> 20348.2849.amd64fre.fe_release_svc_prod1.241101-1732
+Build layer: ShellCommon -> 20348.6016.amd64fre.fe_release_svc_prod1.261204-1954
+Debug session time: Mon Dec 28 14:09:23.269 2026 (UTC + 0:00)
+System Uptime: 0 days 0:07:06.240
+Process Uptime: 0 days 0:00:00.874
+  Kernel time: 0 days 0:00:00.000
+  User time: 0 days 0:00:00.000
+Live user mode: <Local>
+
+Microsoft (R) Windows Debugger Version 10.0.26100.4202 AMD64
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+command line: '"C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe" -p 4516 -G -noshell -y D:\a\_temp\t34-user-entries\proof\symbols -cf D:\a\_temp\t34-user-entries\proof\01-attach.cdb'  Debugger Process 0xE10 
+dbgeng:  image 10.0.26100.4202, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\dbgeng.dll]
+dbghelp: image 10.0.26100.9457, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\dbghelp.dll]
+        DIA version: 33145
+Extension DLL search Path:
+    C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\WINXP;C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\winext;C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\winext\arcade;C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\pri;C:\Program Files (x86)\Windows Kits\10\Debuggers\x64;C:\Users\runneradmin\AppData\Local\Dbg\EngineExtensions;C:\Program Files (x86)\Windows Kits\10\Debuggers\x64;C:\Program Files\PowerShell\7;C:\Program Files\MongoDB\Server\7.0\bin;C:\aliyun-cli;C:\vcpkg;C:\Program Files (x86)\NSIS\;C:\tools\zstd;C:\Program Files\Mercurial\;C:\hostedtoolcache\windows\stack\3.11.1\x64;C:\cabal\bin;C:\\ghcup\bin;C:\mingw64\bin;C:\Program Files\dotnet;C:\Program Files\MySQL\MySQL Server 8.4\bin;C:\Program Files\R\R-4.6.2\bin\x64;C:\SeleniumWebDrivers\GeckoDriver;C:\SeleniumWebDrivers\EdgeDriver\;C:\SeleniumWebDrivers\ChromeDriver;C:\Program Files (x86)\sbt\bin;C:\Program Files (x86)\GitHub CLI;C:\Program Files\Git\bin;C:\Program Files (x86)\pipx_bin;C:\npm\prefix;C:\hostedtoolcache\windows\go\1.26.12\x64\bin;C:\hostedtoolcache\windows\Python\3.12.10\x64\Scripts;C:\hostedtoolcache\windows\Python\3.12.10\x64;C:\hostedtoolcache\windows\Ruby\3.3.14\x64\bin;C:\Program Files\OpenSSL\bin;C:\tools\kotlinc\bin;C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\8.0.514-1\x64\bin;C:\Program Files\ImageMagick-7.1.2-Q16-HDRI;C:\Program Files\Microsoft SDKs\Azure\CLI2\wbin;C:\ProgramData\kind;C:\ProgramData\Chocolatey\bin;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0\;C:\Windows\System32\OpenSSH\;C:\Program Files\dotnet\;C:\Program Files\PowerShell\7\;C:\Program Files\Microsoft\Web Platform Installer\;C:\Program Files\TortoiseSVN\bin;C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\170\Tools\Binn\;C:\Program Files\Microsoft SQL Server\150\Tools\Binn\;C:\Program Files (x86)\Windows Kits\10\Windows Performance Toolkit\;C:\Program Files (x86)\WiX Toolset v3.14\bin;C:\Program Files\Microsoft SQL Server\130\DTS\Binn\;C:\Program Files\Microsoft SQL Server\140\DTS\Binn\;C:\Program Files\Microsoft SQL Server\150\DTS\Binn\;C:\Program Files\Microsoft SQL Server\160\DTS\Binn\;C:\Program Files\Microsoft SQL Server\170\DTS\Binn\;C:\Strawberry\c\bin;C:\Strawberry\perl\site\bin;C:\Strawberry\perl\bin;C:\ProgramData\chocolatey\lib\pulumi\tools\Pulumi\bin;C:\Program Files\CMake\bin;C:\ProgramData\chocolatey\lib\maven\apache-maven-3.9.16\bin;C:\Program Files\Microsoft Service Fabric\bin\Fabric\Fabric.Code;C:\Program Files\Microsoft SDKs\Service Fabric\Tools\ServiceFabricLocalClusterManager;C:\Program Files\nodejs\;C:\Program Files\Git\cmd;C:\Program Files\Git\ucrt64\bin;C:\Program Files\Git\usr\bin;C:\Program Files\GitHub CLI\;c:\tools\php;C:\Program Files (x86)\sbt\bin;C:\Program Files\Amazon\AWSCLIV2\;C:\Program Files\Amazon\SessionManagerPlugin\bin\;C:\Program Files\Amazon\AWSSAMCLI\bin\;C:\Program Files\Microsoft SQL Server\130\Tools\Binn\;C:\Program Files\mongosh\;C:\Program Files\LLVM\bin;C:\Program Files (x86)\LLVM\bin;C:\Users\runneradmin\.dotnet\tools;C:\Users\runneradmin\.cargo\bin;C:\Users\runneradmin\AppData\Local\Microsoft\WindowsApps
+Extension DLL chain:
+    dbghelp: image 10.0.26100.9457, API 10.0.6, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\dbghelp.dll]
+    exts: image 10.0.26100.4202, API 1.0.0, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\WINXP\exts.dll]
+    uext: image 10.0.26100.4202, API 1.0.0, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\winext\uext.dll]
+    ntsdexts: image 10.0.26100.4202, API 1.0.0, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\WINXP\ntsdexts.dll]
+0:006> .reload /f t34_user_fixture.exe
+*** WARNING: Unable to verify checksum for D:\a\_temp\t34-user-entries\bin\t34_user_fixture.exe
+0:006> lm m t34_user_fixture
+start             end                 module name
+00007ff7`c97e0000 00007ff7`c986d000   t34_user_fixture C (private pdb symbols)  D:\a\_temp\t34-user-entries\bin\t34_user_fixture.pdb
+0:006> .printf "PN_USER_dc7613f364e185754c79fd83982ece38_ATTACHED %x\n", @$tpid
+PN_USER_dc7613f364e185754c79fd83982ece38_ATTACHED 11a4
+0:006> .echo PN_USER_dc7613f364e185754c79fd83982ece38_END 1
+PN_USER_dc7613f364e185754c79fd83982ece38_END 1
+0:006> 

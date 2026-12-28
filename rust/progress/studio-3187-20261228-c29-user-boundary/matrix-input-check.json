@@ -1,0 +1,48 @@
+{
+  "schema": "pianino.t34-user-boundary.local-matrix-input-check.v1",
+  "method": "Actual retained ZIP extraction and prepare, followed by independent verify_origin readback; no PE execution",
+  "verification_commit": "89780ca35fb33aa070c5cbdd05d1aee0a00196eb",
+  "verified": {
+    "product_commit": "97ab9ad115e12b539f5f439b04c9e4e1a8e751a3",
+    "artifact_id": 18056042900,
+    "workflow_run": 52307798879,
+    "binaries": {
+      "pianino-neon.exe": {
+        "bytes": 13910528,
+        "sha256": "3782a83f7d3c7181caeef9eb3d500a262d6fc5cd5eaafd3a00b2193cb1a69b34"
+      },
+      "pianino-profile.exe": {
+        "bytes": 7393792,
+        "sha256": "ab920f0e36d2c1b3cab0c056993bec90fc0101645fa3e67f34be5e67d3900d48"
+      }
+    },
+    "source_files": 916,
+    "m0_binary_identity": false,
+    "delivered_portable_identity": false
+  },
+  "native_execution": false,
+  "strict_t34_accepted": false,
+  "studio_attribution_proven": false,
+  "retained_files": [
+    {
+      "file": "binary-origin.json",
+      "bytes": 1240,
+      "sha256": "ac02d428786953bd0514efcf2cdd20f35452846a23521f0886254cd42511c7b7"
+    },
+    {
+      "file": "matrix-sources.json",
+      "bytes": 104619,
+      "sha256": "4525775f36809f0774aa4a5989fc2a2554dbb665abcbc911fa34b32742848ad5"
+    },
+    {
+      "file": "matrix-commit.txt",
+      "bytes": 41,
+      "sha256": "0e4a91ddadb0a81e86cee0a6f0ea06b3b17b4b1fea4a4bb94e7bd3596f8fcc54"
+    },
+    {
+      "file": "matrix-rustc.txt",
+      "bytes": 194,
+      "sha256": "7623bd31698702803783953d50cce804136f06744db847dcc8721806a5f0c6ff"
+    }
+  ]
+}

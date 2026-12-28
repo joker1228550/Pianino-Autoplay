@@ -1,0 +1,128 @@
+{
+  "schema": "pianino.t34-user-boundary.local-checkpoint.v1",
+  "native_execution": false,
+  "studio_attribution_proven": false,
+  "strict_t34_accepted": false,
+  "scope": "Aggregate before client.finish25 through first cycle26; four qualified API entry bodies, no complete API/new-thread coverage or entry-time module lifetime proof",
+  "source_files": [
+    {
+      "file": "rust/baseline/tools/t34_user_boundary_input.json",
+      "bytes": 3115,
+      "sha256": "684f2d9454a75055ca5d9deaa2f329bcef8666c6561eafbfb0cdfb7d78f5ba9a"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_boundary_inputs.py",
+      "bytes": 6011,
+      "sha256": "b1793ccec9c8caa271add71fc87140b40ff93847f74c606dfa6c2845425d728d"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_boundary_receipt.py",
+      "bytes": 19649,
+      "sha256": "c45d7117d5e24aa17407cb08181b6de48cfd8d2b9428dfd423f6347e28b1414b"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_boundary_window.py",
+      "bytes": 9575,
+      "sha256": "c80c2f0fe25b60baf19284b2ad665dee8b189e5fc058f4c8d3f1b1f23c887750"
+    },
+    {
+      "file": "rust/baseline/tools/test_t34_user_boundary_receipt.py",
+      "bytes": 16430,
+      "sha256": "b9dd4e57c54f7fba50232d375f13cd4316493ccaac60f494104a9be66c34db63"
+    },
+    {
+      "file": ".github/workflows/pianino-t34-user-boundary.yml",
+      "bytes": 6247,
+      "sha256": "82954606411927fc5728b3db719e02144ce5ccbe411150c6213bafdabae5a330"
+    }
+  ],
+  "controls": {
+    "passed": 73,
+    "failed": 0,
+    "boundary_controls": 25,
+    "existing_serial_and_continuous_controls": 48,
+    "synthetic_only": true,
+    "log": {
+      "file": "rust/progress/studio-3187-20261228-c29-user-boundary/controls.txt",
+      "bytes": 11754,
+      "sha256": "99190d6cf8cf721cefbe7c3a64a515a128261940a244ca43deeb383290a19c7b"
+    }
+  },
+  "strict_reader_controls": {
+    "file": "rust/progress/studio-3187-20261228-c29-user-boundary/strict-reader-controls.txt",
+    "bytes": 712,
+    "sha256": "4527314807a0ade311c93be229310dd944fd20056a74e76bc5c0dca84e556fb8"
+  },
+  "original_count": 50,
+  "original_settle_ms": 150,
+  "strict_source_files": [
+    {
+      "file": "rust/baseline/tools/diagnostic_close_cycles.py",
+      "bytes": 10210,
+      "sha256": "7151ee1e91778852992736fd7f6123016ce8297312bf8e67f07a72003d8628d8"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_cycle_receipt.py",
+      "bytes": 13419,
+      "sha256": "2c674fe41b4a34eccf3fd65d3427aa5643cdc5d1587c45d0cb81261bf6961de4"
+    },
+    {
+      "file": "rust/baseline/tools/portable_mixed_soak.py",
+      "bytes": 12870,
+      "sha256": "d395a208709e17cae91804f82731d6b275d10d7ca26f52e1a42cecfdda66f671"
+    }
+  ],
+  "qualified_entry_source_files": [
+    {
+      "file": "rust/baseline/tools/t34_user_fixture.rs",
+      "bytes": 15662,
+      "sha256": "fc759a19585cdc9940ad13b60d9a6495d94681c27c384b351970849a8523d660"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_observer.py",
+      "bytes": 22068,
+      "sha256": "5d81f2c9a7002e2d3f10b99531c6b635db29b30db97729415c0ab600f599cecd"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_receipt.py",
+      "bytes": 21244,
+      "sha256": "c822f980660d55230012ff30db08382b143b09ce98d17038be2ec4ba11134484"
+    },
+    {
+      "file": "rust/baseline/tools/test_t34_user_receipt.py",
+      "bytes": 22983,
+      "sha256": "df157fddc9047f77431acda043a6a5097ad9b84fa2ed4bd5b9605901bde433a3"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_entries_window.py",
+      "bytes": 6284,
+      "sha256": "850052861c149c22bdd7d63e6cd21893ec1baa9fd0c1a828979cfb5b2722b4ca"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_entries_receipt.py",
+      "bytes": 13830,
+      "sha256": "57ff8e29ab834f6bf2078208625c15f0b0f5bd8935a0b9c75ca7c0303b8dca07"
+    },
+    {
+      "file": "rust/baseline/tools/test_t34_user_entries_receipt.py",
+      "bytes": 11237,
+      "sha256": "cacc4643299878c853a3f0ed05535ad833268ce503c9522376c4599c30337762"
+    },
+    {
+      "file": ".github/workflows/pianino-t34-user-entries.yml",
+      "bytes": 4757,
+      "sha256": "691c993d3bb6d77249da64337c502bf9704b3b67b2a6bf7f76a340c02a542121"
+    }
+  ],
+  "pinned_matrix_product_commit": "97ab9ad115e12b539f5f439b04c9e4e1a8e751a3",
+  "pinned_matrix_artifact": 18056042900,
+  "m0_binary_identity": false,
+  "delivered_portable_identity": false,
+  "next_native": "pending",
+  "local_input_provenance_check": {
+    "file": "rust/progress/studio-3187-20261228-c29-user-boundary/matrix-input-check.json",
+    "bytes": 1573,
+    "sha256": "48fd97ef8fd8eac82e174c59426d9acfc92d187e48219c517d324d44b0ab263d",
+    "native_execution": false
+  }
+}

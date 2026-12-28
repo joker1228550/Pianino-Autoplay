@@ -1,0 +1,43 @@
+{
+  "commit": "89780ca35fb33aa070c5cbdd05d1aee0a00196eb",
+  "tree": "653c3128b60c7cfa351092c7bcff4c5698e6a41d",
+  "run_id": 52311775908,
+  "native_artifact": 18057725442,
+  "readback_artifact": 18055864765,
+  "qualified": true,
+  "local_readback_equals_ci": true,
+  "raw_zip_crc_clean": true,
+  "actual_wire_commands": 4,
+  "actual_capture_phases": [
+    "attach",
+    "continuous-arm",
+    "detach"
+  ],
+  "process_exit": 0,
+  "debugger_exit": 0,
+  "cleanup_errors": [],
+  "receipt": {
+    "schema": "pianino.t34-user-entries.control.v1",
+    "commit": "89780ca35fb33aa070c5cbdd05d1aee0a00196eb",
+    "continuous_entry_control_qualified": true,
+    "observed_api_entries": 12,
+    "retained_existing_owner_threads": 2,
+    "continuously_armed_apis": [
+      "CreateMenu",
+      "DestroyMenu",
+      "CreateAcceleratorTableW",
+      "DestroyAcceleratorTable"
+    ],
+    "independently_probed_fixture_objects": 5,
+    "scope": "serialized existing fixture owners; entry events only",
+    "returned_values_observed": false,
+    "allocation_lifetimes_attributed": false,
+    "studio_executed": false,
+    "studio_attribution_proven": false,
+    "strict_t34_accepted": false,
+    "concurrent_capture_qualified": false,
+    "new_thread_capture_qualified": false,
+    "kernel_adapter_qualified": false,
+    "numeric_reuse_qualified": false
+  }
+}

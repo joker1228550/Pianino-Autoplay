@@ -1,0 +1,84 @@
+{
+  "schema": "pianino.t34-user-boundary.pinned-input.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "product_commit": "97ab9ad115e12b539f5f439b04c9e4e1a8e751a3",
+  "workflow_run": 52307798879,
+  "artifact_id": 18056042900,
+  "artifact_name": "pianino-rust-windows-2022-52307798879-1",
+  "artifact_bytes": 13373688,
+  "artifact_sha256": "038731afad7dd9927065142f3e7fb9b7dda9b0696ab98e298be403078c3ace55",
+  "matrix_source_files": 916,
+  "matrix_source_manifest_sha256": "98152a8138e8ee954a7fe01598b713b0809f04e3023d2a636151eca1730c2081",
+  "binaries": {
+    "pianino-neon.exe": {
+      "bytes": 13910528,
+      "sha256": "3782a83f7d3c7181caeef9eb3d500a262d6fc5cd5eaafd3a00b2193cb1a69b34"
+    },
+    "pianino-profile.exe": {
+      "bytes": 7393792,
+      "sha256": "ab920f0e36d2c1b3cab0c056993bec90fc0101645fa3e67f34be5e67d3900d48"
+    }
+  },
+  "build_scope": "Exact completed Windows matrix PE; not M0 or delivered Portable identity",
+  "entry_qualification_commit": "89780ca35fb33aa070c5cbdd05d1aee0a00196eb",
+  "entry_qualification_run": 52311775908,
+  "entry_qualified_sources": [
+    {
+      "file": "rust/baseline/tools/t34_user_fixture.rs",
+      "bytes": 15662,
+      "sha256": "fc759a19585cdc9940ad13b60d9a6495d94681c27c384b351970849a8523d660"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_observer.py",
+      "bytes": 22068,
+      "sha256": "5d81f2c9a7002e2d3f10b99531c6b635db29b30db97729415c0ab600f599cecd"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_receipt.py",
+      "bytes": 21244,
+      "sha256": "c822f980660d55230012ff30db08382b143b09ce98d17038be2ec4ba11134484"
+    },
+    {
+      "file": "rust/baseline/tools/test_t34_user_receipt.py",
+      "bytes": 22983,
+      "sha256": "df157fddc9047f77431acda043a6a5097ad9b84fa2ed4bd5b9605901bde433a3"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_entries_window.py",
+      "bytes": 6284,
+      "sha256": "850052861c149c22bdd7d63e6cd21893ec1baa9fd0c1a828979cfb5b2722b4ca"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_entries_receipt.py",
+      "bytes": 13830,
+      "sha256": "57ff8e29ab834f6bf2078208625c15f0b0f5bd8935a0b9c75ca7c0303b8dca07"
+    },
+    {
+      "file": "rust/baseline/tools/test_t34_user_entries_receipt.py",
+      "bytes": 11237,
+      "sha256": "cacc4643299878c853a3f0ed05535ad833268ce503c9522376c4599c30337762"
+    },
+    {
+      "file": ".github/workflows/pianino-t34-user-entries.yml",
+      "bytes": 4757,
+      "sha256": "691c993d3bb6d77249da64337c502bf9704b3b67b2a6bf7f76a340c02a542121"
+    }
+  ],
+  "strict_workload_sources": [
+    {
+      "file": "rust/baseline/tools/diagnostic_close_cycles.py",
+      "bytes": 10210,
+      "sha256": "7151ee1e91778852992736fd7f6123016ce8297312bf8e67f07a72003d8628d8"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_cycle_receipt.py",
+      "bytes": 13419,
+      "sha256": "2c674fe41b4a34eccf3fd65d3427aa5643cdc5d1587c45d0cb81261bf6961de4"
+    },
+    {
+      "file": "rust/baseline/tools/portable_mixed_soak.py",
+      "bytes": 12870,
+      "sha256": "d395a208709e17cae91804f82731d6b275d10d7ca26f52e1a42cecfdda66f671"
+    }
+  ]
+}

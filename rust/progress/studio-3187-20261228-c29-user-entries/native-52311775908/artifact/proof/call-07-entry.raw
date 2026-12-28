@@ -1,0 +1,17 @@
+PN_USER_dc7613f364e185754c79fd83982ece38_ENTRY 7 DestroyMenu 11a4 55c 00000009433fe988 00007ff826ae45c0 00000000000a027d 00007e7223f8ec2d 0000000000000000 00007ff7c98248b8
+PN_USER_dc7613f364e185754c79fd83982ece38_STACK
+ # Child-SP          RetAddr               Call Site
+00 00000009`433fe988 00007ff7`c98248b8     USER32!DestroyMenu
+01 00000009`433fe990 00007ff7`c98273f7     t34_user_fixture!t34_user_fixture::native::execute+0x5f8
+02 00000009`433ff060 00007ff7`c981caa9     t34_user_fixture!t34_user_fixture::native::main::closure$0+0x187
+03 00000009`433ff2f0 00007ff7`c9814e3e     t34_user_fixture!std::sys::backtrace::__rust_begin_short_backtrace<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x9
+04 00000009`433ff320 00007ff7`c98077a4     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1::closure$0<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x7e
+05 00000009`433ff3e0 00007ff7`c981509c     t34_user_fixture!core::panic::unwind_safe::impl$25::call_once<tuple$<>,std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >+0x24
+06 00000009`433ff480 00007ff7`c9816973     t34_user_fixture!std::panicking::try::do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >,tuple$<> >+0x3c
+07 00000009`433ff530 00007ff7`c9814c01     t34_user_fixture!std::sync::poison::mutex::impl$14::drop<std::sync::mpmc::waker::Waker>+0xa3
+08 00000009`433ff580 00007ff7`c9818abe     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x391
+09 00000009`433ffa00 00007ff7`c9836e2d     t34_user_fixture!core::ops::function::FnOnce::call_once<std::thread::impl$0::spawn_unchecked_::closure_env$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >,tuple$<> >+0xe
+0a 00000009`433ffa40 00007ff8`27004f80     t34_user_fixture!std::sys::pal::windows::thread::impl$0::new::thread_start+0x3d
+0b 00000009`433ffaa0 00007ff8`27adeddb     KERNEL32!BaseThreadInitThunk+0x10
+0c 00000009`433ffad0 00000000`00000000     ntdll!RtlUserThreadStart+0x2b
+PN_USER_dc7613f364e185754c79fd83982ece38_ENTRY_DONE 7

@@ -1,0 +1,320 @@
+{
+  "schema": "pianino.t34-user-entries.control.v1",
+  "commit": "89780ca35fb33aa070c5cbdd05d1aee0a00196eb",
+  "nonce": "dc7613f364e185754c79fd83982ece38",
+  "status": "complete",
+  "entry_control_qualified": true,
+  "execution_completed": true,
+  "capture_kind": "continuous-hardware-api-entries",
+  "captures": [
+    {
+      "ordinal": 1,
+      "label": "attach",
+      "command": {
+        "file": "01-attach.cdb",
+        "bytes": 267,
+        "sha256": "b0f8a6a285798cca7753b2052b2c8db0bc12260ecf0ac24458bb44391dff9b2b"
+      },
+      "reply": {
+        "file": "01-attach.raw",
+        "bytes": 9037,
+        "sha256": "1fa92eea6a58b60adf499d39fe193ef8bf6fe0f9a7be5ea8d6b98225a00e8fc0"
+      },
+      "span": [
+        0,
+        9037
+      ]
+    },
+    {
+      "ordinal": 2,
+      "label": "continuous-arm",
+      "command": {
+        "file": "02-continuous-arm.cdb",
+        "bytes": 1603,
+        "sha256": "a3b1b6b516756e24776e7d499d1e1aba969a4acfece8051dc096af38a6c7774b"
+      },
+      "reply": {
+        "file": "02-continuous-arm.raw",
+        "bytes": 1857,
+        "sha256": "13be72f237897f2052c00be08027c0da8f3da0ccee6c64554b89776fce043a71"
+      },
+      "span": [
+        9037,
+        10894
+      ]
+    },
+    {
+      "ordinal": 3,
+      "label": "detach",
+      "command": {
+        "file": "03-detach.cdb",
+        "bytes": 116,
+        "sha256": "4a2615476f8711e4db2288d96d44345a92462ff7e7a8e15dc1d06d19c3dac06c"
+      },
+      "reply": {
+        "file": "03-detach.raw",
+        "bytes": 267,
+        "sha256": "01009a8e2dda2cb1fdcb679a3f9ff102fbd002fe77f1ee980e0dabbe127c201c"
+      },
+      "span": [
+        38225,
+        38492
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "ordinal": 1,
+      "api": "CreateMenu",
+      "entry": {
+        "file": "call-01-entry.raw",
+        "bytes": 2265,
+        "sha256": "03893616356f914cb87e14b4a59d183f9c4810342a2236756a9a227b7259e75a"
+      },
+      "span": [
+        10894,
+        13159
+      ]
+    },
+    {
+      "ordinal": 2,
+      "api": "CreateMenu",
+      "entry": {
+        "file": "call-02-entry.raw",
+        "bytes": 2266,
+        "sha256": "e5c4db14c22efe4a8516eb9de3cee6fb9bff8d12625591a7889db1f897073cae"
+      },
+      "span": [
+        13159,
+        15425
+      ]
+    },
+    {
+      "ordinal": 3,
+      "api": "CreateAcceleratorTableW",
+      "entry": {
+        "file": "call-03-entry.raw",
+        "bytes": 2291,
+        "sha256": "4e239c4c2548d093773d253109e43cb96e5c753d4cfea2ab087714c82b5c6d97"
+      },
+      "span": [
+        15425,
+        17716
+      ]
+    },
+    {
+      "ordinal": 4,
+      "api": "CreateAcceleratorTableW",
+      "entry": {
+        "file": "call-04-entry.raw",
+        "bytes": 2292,
+        "sha256": "7f4166bacc2fda6023fed77ede3248a9d8ca1693d7f923b97d3b765f80ca8e33"
+      },
+      "span": [
+        17716,
+        20008
+      ]
+    },
+    {
+      "ordinal": 5,
+      "api": "DestroyMenu",
+      "entry": {
+        "file": "call-05-entry.raw",
+        "bytes": 2268,
+        "sha256": "0fada8bb514f05020f9f49278630506a702b8cd4e9d6933da03cf4bb568765d8"
+      },
+      "span": [
+        20008,
+        22276
+      ]
+    },
+    {
+      "ordinal": 6,
+      "api": "DestroyAcceleratorTable",
+      "entry": {
+        "file": "call-06-entry.raw",
+        "bytes": 2291,
+        "sha256": "23872103227a8711778718ce6bf5318b195ddd4755db4273690a18e464a28adc"
+      },
+      "span": [
+        22276,
+        24567
+      ]
+    },
+    {
+      "ordinal": 7,
+      "api": "DestroyMenu",
+      "entry": {
+        "file": "call-07-entry.raw",
+        "bytes": 2267,
+        "sha256": "875d45b7784d2c9e3d2c0e6a35c4e9b56847bd561d70ac6bb1e8567ea575bf93"
+      },
+      "span": [
+        24567,
+        26834
+      ]
+    },
+    {
+      "ordinal": 8,
+      "api": "DestroyAcceleratorTable",
+      "entry": {
+        "file": "call-08-entry.raw",
+        "bytes": 2292,
+        "sha256": "5316bbddb0500b25f748af984d7d90f9fe7bbb7da3836a96ddd888e52bbe956d"
+      },
+      "span": [
+        26834,
+        29126
+      ]
+    },
+    {
+      "ordinal": 9,
+      "api": "CreateMenu",
+      "entry": {
+        "file": "call-09-entry.raw",
+        "bytes": 2266,
+        "sha256": "809cb06173e2a2a4c23e4ec5a189eacc2deda31d12c73594f869e9cdc5b522c2"
+      },
+      "span": [
+        29126,
+        31392
+      ]
+    },
+    {
+      "ordinal": 10,
+      "api": "DestroyMenu",
+      "entry": {
+        "file": "call-10-entry.raw",
+        "bytes": 2270,
+        "sha256": "452ace8669a9a6b58f76502b6f827c6c61a7a80fc2d8a53aa135f27546cf547a"
+      },
+      "span": [
+        31392,
+        33662
+      ]
+    },
+    {
+      "ordinal": 11,
+      "api": "DestroyMenu",
+      "entry": {
+        "file": "call-11-entry.raw",
+        "bytes": 2269,
+        "sha256": "d0889e7a203bcdf4f53f2643806fab54c281815941aada359af75f671f710bdc"
+      },
+      "span": [
+        33662,
+        35931
+      ]
+    },
+    {
+      "ordinal": 12,
+      "api": "DestroyAcceleratorTable",
+      "entry": {
+        "file": "call-12-entry.raw",
+        "bytes": 2294,
+        "sha256": "d254e4a0054e725b5f6e66de4b172860beb1b567c5e19eda17de961349007f55"
+      },
+      "span": [
+        35931,
+        38225
+      ]
+    }
+  ],
+  "cleanup_errors": [],
+  "returned_values_observed": false,
+  "allocation_lifetimes_attributed": false,
+  "studio_executed": false,
+  "studio_attribution_proven": false,
+  "strict_t34_accepted": false,
+  "concurrent_capture_qualified": false,
+  "new_thread_capture_qualified": false,
+  "kernel_adapter_qualified": false,
+  "numeric_reuse_qualified": false,
+  "source_files": [
+    {
+      "file": "rust/baseline/tools/t34_user_fixture.rs",
+      "bytes": 15662,
+      "sha256": "fc759a19585cdc9940ad13b60d9a6495d94681c27c384b351970849a8523d660"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_observer.py",
+      "bytes": 22068,
+      "sha256": "5d81f2c9a7002e2d3f10b99531c6b635db29b30db97729415c0ab600f599cecd"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_receipt.py",
+      "bytes": 21244,
+      "sha256": "c822f980660d55230012ff30db08382b143b09ce98d17038be2ec4ba11134484"
+    },
+    {
+      "file": "rust/baseline/tools/test_t34_user_receipt.py",
+      "bytes": 22983,
+      "sha256": "df157fddc9047f77431acda043a6a5097ad9b84fa2ed4bd5b9605901bde433a3"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_entries_window.py",
+      "bytes": 6284,
+      "sha256": "850052861c149c22bdd7d63e6cd21893ec1baa9fd0c1a828979cfb5b2722b4ca"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_entries_receipt.py",
+      "bytes": 13830,
+      "sha256": "57ff8e29ab834f6bf2078208625c15f0b0f5bd8935a0b9c75ca7c0303b8dca07"
+    },
+    {
+      "file": "rust/baseline/tools/test_t34_user_entries_receipt.py",
+      "bytes": 11237,
+      "sha256": "cacc4643299878c853a3f0ed05535ad833268ce503c9522376c4599c30337762"
+    },
+    {
+      "file": ".github/workflows/pianino-t34-user-entries.yml",
+      "bytes": 4757,
+      "sha256": "691c993d3bb6d77249da64337c502bf9704b3b67b2a6bf7f76a340c02a542121"
+    }
+  ],
+  "debugger": {
+    "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Debuggers\\x64\\cdb.exe",
+    "sha256": "b4cf6696e73f586658c7e4cb22ee2f1546dd13c4066802d2a0d114bbb1a8a06b",
+    "installed_only": true
+  },
+  "fixture_exe": {
+    "file": "t34_user_fixture.exe",
+    "bytes": 558592,
+    "sha256": "cba8baff101ec7bcd5e8bbee97c1ab39281a27ce024bedfd6c72c367d9130654"
+  },
+  "process": {
+    "pid": 4516,
+    "args": [
+      "D:\\a\\_temp\\t34-user-entries\\bin\\t34_user_fixture.exe",
+      "--owned-user-fixture-v1"
+    ],
+    "created_filetime": 134429405623950257,
+    "image_sha256": "cba8baff101ec7bcd5e8bbee97c1ab39281a27ce024bedfd6c72c367d9130654",
+    "debugger_detached": true,
+    "exit_code": 0
+  },
+  "debugger_exit_code": 0,
+  "job_closed": true,
+  "fixture_transcript": {
+    "file": "fixture.jsonl",
+    "bytes": 2757,
+    "sha256": "12c82307a9d45fd632e671ef7aa818fe28f2c3aca9cfe489a711df0599b96d7a"
+  },
+  "supporting_files": [
+    {
+      "file": "debugger-version.txt",
+      "bytes": 28,
+      "sha256": "c3791f65bc4b365b1ebcab7dd8ef2216dfdffa628d0510b4ebc24270fbc8ebce"
+    },
+    {
+      "file": "cdb.stdout.raw",
+      "bytes": 39761,
+      "sha256": "780de59319842cbd2ae30a1e95a5d9ee5f78b35e9ca157049397b79eb2986ecd"
+    },
+    {
+      "file": "cdb.commands.jsonl",
+      "bytes": 1952,
+      "sha256": "e756e38729a2ba63df64e5599ecbaf0a3b2ecbbe85ebfac8127aae9cad28cc2c"
+    }
+  ]
+}
