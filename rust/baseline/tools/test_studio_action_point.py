@@ -8,7 +8,8 @@ import unittest
 
 from accessibility_receipt import tree
 from accessibility_window import Client
-from studio_action_point import SCHEMA, SNAPSHOT_ATTEMPTS, point, verify_preparation
+from studio_action_point import (SCHEMA, SNAPSHOT_ATTEMPTS, bound_point, point,
+                                 reference_path, verify_preparation)
 
 
 def snapshot():
@@ -25,13 +26,16 @@ def snapshot():
     ])
 
 
-def receipt(root, *, requests=None, observations=None):
-    read = snapshot()
-    requests = requests or [dict(op="bind", hwnd=456, pid=123),
+def receipt(root, *, requests=None, observations=None, read=None,
+            target="studio.game", hwnd=456, pid=123):
+    read = read or snapshot()
+    requests = requests or [dict(op="bind", hwnd=hwnd, pid=pid),
                             dict(op="snapshot"), dict(op="quit")]
     observations = observations or [dict(ok=True), dict(ok=True, result=read), dict(ok=True)]
-    evidence = dict(schema=SCHEMA, hwnd=456, pid=123, target="studio.game", input_sent=False,
-                    point=[400, 175], client_bounds=[28, 51, 880, 520], snapshot=read,
+    nodes = tree(read, pid)
+    bounds = nodes["pianino.studio"]["bounds"]
+    evidence = dict(schema=SCHEMA, hwnd=hwnd, pid=pid, target=target, input_sent=False,
+                    point=point(nodes, target, bounds), client_bounds=bounds, snapshot=read,
                     client_exit=0, commands=[])
     data = (json.dumps(Client.ready_message) + "\n").encode()
     for ordinal, (request, response) in enumerate(zip(requests, observations), 1):
@@ -45,7 +49,50 @@ def receipt(root, *, requests=None, observations=None):
     return evidence
 
 
+def bound_fixture(root, row, schema, target="studio.controls", center=(708, 106)):
+    """Synthetic files for exercising the real reader; no native-run claim."""
+    name = reference_path(schema, row["ordinal"], target)
+    path = root / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    read = snapshot()
+    read["process_id"] = row["pid"]
+    for node in read["nodes"]:
+        node["process_id"] = row["pid"]
+    node = read["nodes"][1]
+    node["automation_id"] = node["name"] = target
+    node["bounds"] = [28 + center[0] - 50, 51 + center[1] - 17, 100, 34]
+    evidence = receipt(path.parent, read=read, target=target, hwnd=row["hwnd"], pid=row["pid"])
+    evidence["passed"] = True
+    data = json.dumps(evidence).encode()
+    path.write_bytes(data)
+    row["preparation"] = dict(file=name, bytes=len(data), sha256=sha256(data).hexdigest())
+    return row
+
+
 class StudioPointer(unittest.TestCase):
+    def test_dispatched_pointer_requires_its_exact_owned_retained_read(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            row = dict(ordinal=3, pid=123, hwnd=456, client=[880, 520], point=[708, 106])
+            bound_fixture(root, row, "pianino.settings.native.v1")
+            self.assertEqual(bound_point(row, root, "pianino.settings.native.v1", "studio.controls"),
+                             [708, 106])
+            for key, value in (("ordinal", 4), ("pid", 999), ("hwnd", 999),
+                               ("client", [879, 520]), ("preparation", {})):
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    changed = deepcopy(row)
+                    changed[key] = value
+                    bound_point(changed, root, "pianino.settings.native.v1", "studio.controls")
+            with self.assertRaises(ValueError):
+                bound_point(row, root, "pianino.settings.native.v1", "studio.music")
+            with self.assertRaises(ValueError):
+                bound_point(row, None, "pianino.settings.native.v1", "studio.controls")
+            transcript = root / row["preparation"]["file"]
+            transcript = transcript.parent / "accessibility-client-transcript.jsonl"
+            transcript.write_bytes(b"changed\n")
+            with self.assertRaises(ValueError):
+                bound_point(row, root, "pianino.settings.native.v1", "studio.controls")
+
     def test_transport_uses_visible_r2_bounds_after_rail_and_dpi_reflow(self):
         # The retained 1024x640 stopped frame placed Play at x=212..400;
         # the former x=115 coordinate hit the navigation rail instead.

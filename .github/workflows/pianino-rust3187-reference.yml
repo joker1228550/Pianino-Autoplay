@@ -51,6 +51,7 @@ on:
       - "rust/baseline/tools/update_settings*"
       - "rust/fixtures/attempt-review-short.pnreview"
       - "rust/baseline/tools/acapella_transfer*"
+      - "rust/baseline/tools/test_acapella_transfer_pointer.py"
       - "rust/baseline/tools/native_checkboxes*"
       - "rust/baseline/tools/test_native_checkboxes_receipt.py"
       - "rust/baseline/tools/playback_repeat*"
@@ -175,6 +176,9 @@ jobs:
       - name: Check inherited checkbox dispatch and one-process receipt before building
         shell: pwsh
         run: python -B -m unittest discover -s rust/baseline/tools -p test_native_checkboxes_receipt.py -v
+      - name: Check exact owned library pointers for vocal transfer before building
+        shell: pwsh
+        run: python -B -m unittest discover -s rust/baseline/tools -p test_acapella_transfer_pointer.py -v
       - name: Parse native Windows verification scripts before building
         shell: pwsh
         run: |
@@ -868,6 +872,7 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/accessibility-client-*.jsonl
             ${{ runner.temp }}/reference3187/proof/window/home-pointer/**
             ${{ runner.temp }}/reference3187/proof/window/studio-pointer/**
+            ${{ runner.temp }}/reference3187/proof/window/pianino.*-studio-pointer/**
             ${{ runner.temp }}/reference3187/proof/window/tab-focus/**
             ${{ runner.temp }}/reference3187/proof/window/accessibility-client-*.txt
             ${{ runner.temp }}/reference3187/proof/window/accessibility-*.pnlib

@@ -1,0 +1,72 @@
+{
+  "schema": "pianino.rehearsal.count-in.original-failure.v1",
+  "source_commit": "b71dedc4e57b6bcfa6901bf6fd43f0a5fa19e9a8",
+  "run": 52189288509,
+  "job": 161384932814,
+  "artifact": 18007837334,
+  "artifact_zip_bytes": 237802,
+  "artifact_zip_sha256": "1935ad407aa2c539b8471d83a8c9cb52886ee463b37fb08c19c08cd5de0abf7b",
+  "receipt_sha256": "2899bd2596f5913e393afff0ba372e6ff652b98d740b86d9ee69b219b747c9a0",
+  "failure": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\rehearsal_take_window.py\", line 634, in main\n    proof.run()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\rehearsal_take_window.py\", line 470, in run\n    self.ownership_cancellation()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\rehearsal_take_window.py\", line 175, in ownership_cancellation\n    require(self.rehearsal_metric(75) != 0, \"cancellation proof bypassed the count-in\")\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\accessibility_receipt.py\", line 93, in require\n    raise ValueError(reason)\nValueError: cancellation proof bypassed the count-in\n",
+  "failure_state": {
+    "step": "explicit cancellable count-in",
+    "expected": {},
+    "child_exit_code": null,
+    "values": {
+      "710": 0,
+      "711": 0,
+      "712": 50,
+      "713": 45,
+      "714": 100,
+      "715": 245,
+      "716": 0,
+      "717": 65,
+      "718": 0,
+      "719": 0,
+      "720": 0,
+      "721": 0,
+      "722": -1
+    },
+    "frame": 5513,
+    "audition": 0,
+    "sound_open": 0,
+    "sound_phase": 0,
+    "rehearsal": {
+      "60": 2,
+      "61": 0,
+      "62": 3,
+      "63": 1,
+      "64": 0,
+      "65": 0,
+      "66": 0,
+      "67": 0,
+      "68": 0,
+      "69": 0,
+      "70": 0,
+      "71": 1,
+      "72": 1,
+      "73": 0,
+      "74": 0,
+      "75": 3,
+      "76": -1,
+      "78": 0,
+      "83": -1,
+      "84": 0,
+      "85": 0
+    },
+    "notice_fingerprint": 1449310910991872227
+  },
+  "last_command": {
+    "ordinal": 30,
+    "label": "explicit cancellable count-in",
+    "request": {
+      "op": "invoke",
+      "id": "rehearsal.record",
+      "text": "",
+      "number": 0
+    },
+    "response_bytes": 59,
+    "response_sha256": "7a488c3b9cdb6c71d53c1f1355f7ebf34d7089881d6d000c9ce99d7028546da2"
+  },
+  "original_failure_retained": true
+}

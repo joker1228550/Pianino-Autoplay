@@ -20,6 +20,7 @@ import time
 from browser_window import MAIN_CLASS, Win32
 from browser_receipt import require
 import recognition_window as native
+from studio_action_point import prepare_reference
 from preparation_settings_receipt import (
     DESKTOP, EXPECTED, FILES, FRAMES, MAIN_EXPECTED, SCHEMA, SOURCE_FILES,
     legacy_bytes, settings_bytes, verify,
@@ -136,10 +137,15 @@ class Proof:
         self.ui.message(self.hwnd, 0x100, key, 1)
         self.ui.message(self.hwnd, 0x101, key, 1 | (1 << 30) | (1 << 31))
 
-    def click(self, action, x, y):
+    def click(self, action, x=None, y=None):
         require(self.process is not None and self.process.poll() is None
                 and self.ui.find(self.process, MAIN_CLASS) == [self.hwnd],
                 "preparation pointer left its owned Studio")
+        preparation = None
+        if action == "shortcuts":
+            require(x is None and y is None, "Studio controls must use their current published bounds")
+            (x, y), preparation = prepare_reference(int(self.hwnd), self.process.pid,
+                "studio.controls", self.output, self.evidence["schema"], len(self.evidence["pointers"]) + 1)
         pid, client, klass = W.DWORD(), W.RECT(), C.create_unicode_buffer(128)
         require(self.ui.is_window(self.hwnd) and self.ui.visible(self.hwnd) and self.ui.enabled(self.hwnd)
                 and self.ui.pid(self.hwnd, C.byref(pid)) and pid.value == self.process.pid
@@ -154,6 +160,8 @@ class Proof:
             pid=pid.value, hwnd=int(self.hwnd), **{"class":klass.value}, client=[880, 520], dpi=96,
             visible=True, enabled=True, frame=0, audition=0, point=[x, y],
             dispatch="PostMessageW", physical=False, messages=[])
+        if preparation is not None:
+            row["preparation"] = preparation
         self.evidence["pointers"].append(row)
         # The preceding native HWND can disappear inside DestroyWindow before
         # its Panel is retired. Queued ordinary input returns through the outer
@@ -189,7 +197,7 @@ class Proof:
 
     def open(self):
         if not self.metric(120):
-            self.click("shortcuts", 497, 106)
+            self.click("shortcuts")
             self.wait(lambda: self.metric(120) == 1, "Управление")
         # Ordinary wheel navigation to the existing Данные group; no command
         # injection, no internal state setter and no external keyboard input.

@@ -7,6 +7,7 @@ import re
 import struct
 
 from browser_receipt import png_pixels, require
+from studio_action_point import bound_point
 from preparation_settings_receipt import FIELDS, DESKTOP
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -34,6 +35,14 @@ SOURCE_FILES = (
     "rust/baseline/tools/preparation_settings_receipt.py",
     "rust/baseline/tools/browser_window.py", "rust/baseline/tools/browser_receipt.py",
     "rust/baseline/tools/recognition_window.py",
+    "rust/baseline/tools/studio_action_point.py",
+    "rust/baseline/tools/test_studio_action_point.py",
+    "rust/baseline/tools/accessibility_client.ps1",
+    "rust/baseline/tools/accessibility_client.cs",
+    "rust/baseline/tools/accessibility_fixture.py",
+    "rust/baseline/tools/accessibility_window.py",
+    "rust/baseline/tools/accessibility_receipt.py",
+    "rust/baseline/tools/midi_output_receipt.py",
 )
 FRAMES = {
     "midi-import-settings-review.png": (680, 490),
@@ -49,10 +58,10 @@ POINTER_SEQUENCE = (
     (2, "shortcuts"), (2, "midi-import"),
     (3, "shortcuts"), (3, "midi-import"), (3, "midi-import"),
 )
-POINTER_POINTS = {"shortcuts": [497, 106], "midi-import": [415, 357]}
+POINTER_POINTS = {"shortcuts": "studio.controls", "midi-import": [415, 357]}
 
 
-def owned_pointer_contract(rows, processes, sequence, points):
+def owned_pointer_contract(rows, processes, sequence, points, root=None, schema=SCHEMA):
     """Shared MIDI/timing owner contract; each reader supplies its exact route."""
     launches = tuple(dict.fromkeys(launch for launch, _ in sequence))
     require(launches and launches == tuple(range(1, len(launches) + 1)),
@@ -77,11 +86,13 @@ def owned_pointer_contract(rows, processes, sequence, points):
                 "settings pointer owner or geometry differs")
         require(owners.setdefault(launch, row["hwnd"]) == row["hwnd"],
                 "settings pointer changed HWND within a launch")
-        require(row.get("point") == points[action]
+        expected = (bound_point(row, root, schema, points[action])
+                    if isinstance(points[action], str) else points[action])
+        require(row.get("point") == expected
                 and all(type(value) is int for value in row["point"])
                 and row.get("dispatch") == "PostMessageW" and row.get("physical") is False,
                 "settings pointer dispatch differs")
-        x, y = points[action]
+        x, y = expected
         point = x | y << 16
         messages = row.get("messages")
         require(isinstance(messages, list) and len(messages) == 3,
@@ -95,8 +106,8 @@ def owned_pointer_contract(rows, processes, sequence, points):
     return len(rows)
 
 
-def pointer_contract(rows, processes):
-    return owned_pointer_contract(rows, processes, POINTER_SEQUENCE, POINTER_POINTS)
+def pointer_contract(rows, processes, root=None):
+    return owned_pointer_contract(rows, processes, POINTER_SEQUENCE, POINTER_POINTS, root, SCHEMA)
 
 
 EXPECTED = (
@@ -237,7 +248,7 @@ def verify(path, exe, commit):
     processes = report.get("processes", [])
     require(isinstance(processes, list) and len(processes) == 3 and len(set(processes)) == 3
             and all(type(pid) is int and pid > 0 for pid in processes), "MIDI-import owned processes differ")
-    pointers = pointer_contract(report.get("pointers"), processes)
+    pointers = pointer_contract(report.get("pointers"), processes, receipt.parent)
     captures = report.get("captures", [])
     require([row.get("file") for row in captures] == list(FRAMES), "MIDI-import capture inventory differs")
     for row in captures:

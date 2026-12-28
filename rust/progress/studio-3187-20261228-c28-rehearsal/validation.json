@@ -1,0 +1,29 @@
+{
+  "schema": "pianino.rehearsal.count-in.local-validation.v1",
+  "base_commit": "b71dedc4e57b6bcfa6901bf6fd43f0a5fa19e9a8",
+  "command": [
+    "python3",
+    "-B",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "rust/baseline/tools",
+    "-p",
+    "test_rehearsal_count_in.py",
+    "-v"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 0.22041809700021986,
+  "passed_controls": 8,
+  "python_syntax": "PASS",
+  "sources": {
+    "rust/baseline/tools/rehearsal_take_window.py": "9dd08010554e46b728b7c07fa3768fc7ac06778828e34cba800bb20f70a0aa0d",
+    "rust/baseline/tools/test_rehearsal_count_in.py": "7b5a9ab05e3217e50cfb94aa857c54a3fffef4265199f642d1ea8fc551d1e74e",
+    ".github/workflows/pianino-rehearsal-take.yml": "fa8b17b8e2e0a7cfa6d45041e254026f652c73ec4c091cd139a6d919119800f0"
+  },
+  "native_execution": "pending",
+  "physical_midi": false,
+  "physical_sound": false,
+  "full_acceptance": false
+}

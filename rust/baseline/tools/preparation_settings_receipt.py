@@ -7,6 +7,7 @@ import re
 import struct
 
 from browser_receipt import png_pixels, require
+from studio_action_point import bound_point
 
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.preparation-settings.native.v1"
@@ -26,6 +27,14 @@ SOURCE_FILES = (
     "rust/baseline/tools/test_preparation_settings_receipt.py",
     "rust/baseline/tools/browser_window.py", "rust/baseline/tools/browser_receipt.py",
     "rust/baseline/tools/recognition_window.py",
+    "rust/baseline/tools/studio_action_point.py",
+    "rust/baseline/tools/test_studio_action_point.py",
+    "rust/baseline/tools/accessibility_client.ps1",
+    "rust/baseline/tools/accessibility_client.cs",
+    "rust/baseline/tools/accessibility_fixture.py",
+    "rust/baseline/tools/accessibility_window.py",
+    "rust/baseline/tools/accessibility_receipt.py",
+    "rust/baseline/tools/midi_output_receipt.py",
 )
 FRAMES = ("preparation-settings-review.png", "preparation-settings-saved.png",
           "preparation-settings-source-changed.png", "preparation-settings-corrupt.png")
@@ -35,10 +44,10 @@ POINTER_SEQUENCE = (
     (3, "shortcuts"), (3, "preparation"), (3, "preparation"),
     (3, "shortcuts"), (3, "preparation"),
 )
-POINTER_POINTS = {"shortcuts": [497, 106], "preparation": [415, 313]}
+POINTER_POINTS = {"shortcuts": "studio.controls", "preparation": [415, 313]}
 
 
-def pointer_contract(rows):
+def pointer_contract(rows, root=None):
     """Each owned action enters the outer queue once, never a sent-message retry."""
     require(isinstance(rows, list) and len(rows) == len(POINTER_SEQUENCE),
             "preparation pointer sequence incomplete or repeated")
@@ -56,10 +65,13 @@ def pointer_contract(rows):
                 "preparation pointer owner or geometry differs")
         owner = (row["pid"], row["hwnd"])
         require(owners.setdefault(launch, owner) == owner, "preparation pointer changed owner within a launch")
-        require(row.get("point") == POINTER_POINTS[action]
+        expected = (bound_point(row, root, SCHEMA, POINTER_POINTS[action])
+                    if action == "shortcuts" else POINTER_POINTS[action])
+        require(row.get("point") == expected
+                and all(type(value) is int for value in row["point"])
                 and row.get("dispatch") == "PostMessageW" and row.get("physical") is False,
                 "preparation pointer dispatch differs")
-        x, y = POINTER_POINTS[action]
+        x, y = expected
         point = x | y << 16
         messages = row.get("messages")
         require(isinstance(messages, list) and len(messages) == 3,
@@ -159,7 +171,7 @@ def verify(path, exe, commit):
     require(all(report.get(key) == main.get(key) for key in
                 ("commit", "exe_sha256", "bank_sha256", "midi_sha256")), "preparation main proof identity differs")
     require(report.get("passed") is True and report.get("clean_exits") == 3, "preparation scenario incomplete")
-    pointer_count = pointer_contract(report.get("pointers"))
+    pointer_count = pointer_contract(report.get("pointers"), receipt.parent)
     require(all(report.get(key) is False for key in ("physical_input", "physical_sound", "physical_game", "production_acceptance")), "preparation claim exceeds scope")
     count = 0
     for field, expected, keys in (("observations", EXPECTED, range(1, 12)),

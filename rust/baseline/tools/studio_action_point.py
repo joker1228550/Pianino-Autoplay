@@ -10,6 +10,7 @@ from ctypes import wintypes as W
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 import time
 
 from accessibility_receipt import parse_json, require, tree
@@ -135,6 +136,50 @@ def prepare(hwnd, pid, target, output):
         (output / "studio-action.json").write_text(
             json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
     return {key: evidence[key] for key in ("hwnd", "pid", "target", "point")}
+
+
+def reference_path(schema, ordinal, target):
+    """Give each dispatched action its own retained read within its proof."""
+    require(isinstance(schema, str) and re.fullmatch(r"[a-z0-9.-]+", schema)
+            and type(ordinal) is int and 0 < ordinal < 1000 and target in TARGETS,
+            "invalid Studio pointer reference identity")
+    return f"{schema}-studio-pointer/{ordinal:03d}-{target}/studio-action.json"
+
+
+def prepare_reference(hwnd, pid, target, root, schema, ordinal):
+    name = reference_path(schema, ordinal, target)
+    path = Path(root) / name
+    result = prepare(hwnd, pid, target, path.parent)
+    data = path.read_bytes()
+    return result["point"], dict(file=name, bytes=len(data), sha256=sha256(data).hexdigest())
+
+
+def bound_point(row, root, schema, target):
+    """Bind a queued click to its exact no-input read, including PID and HWND."""
+    require(root is not None, "Studio pointer read requires its retained directory")
+    name = reference_path(schema, row["ordinal"], target)
+    reference = row.get("preparation", {})
+    require(isinstance(reference, dict) and reference.get("file") == name,
+            "Studio pointer reference path or action differs")
+    root = Path(root)
+    path = root / name
+    require(all(not parent.is_symlink() for parent in (path, path.parent, path.parent.parent))
+            and path.is_file() and path.stat().st_size <= 1024 * 1024,
+            "Studio pointer read is missing, redirected or excessive")
+    data = path.read_bytes()
+    require(type(reference.get("bytes")) is int and reference["bytes"] == len(data)
+            and reference.get("sha256") == sha256(data).hexdigest(),
+            "Studio pointer retained read bytes differ")
+    evidence = parse_json(data)
+    transcript = path.parent / "accessibility-client-transcript.jsonl"
+    require(transcript.is_file() and not transcript.is_symlink()
+            and transcript.stat().st_size <= 1024 * 1024,
+            "Studio pointer transcript is missing, redirected or excessive")
+    require(evidence.get("passed") is True and evidence.get("target") == target
+            and evidence.get("pid") == row.get("pid") and evidence.get("hwnd") == row.get("hwnd")
+            and evidence.get("client_bounds", [])[2:] == row.get("client"),
+            "Studio pointer read differs from its dispatched owner or geometry")
+    return verify_preparation(evidence, path.parent)
 
 
 def main():

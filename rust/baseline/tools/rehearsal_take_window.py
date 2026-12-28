@@ -49,6 +49,7 @@ SOURCES = (
     "rust/crates/midi/src/take.rs",
     "rust/crates/midi/src/take/smf.rs",
     "rust/baseline/tools/rehearsal_take_window.py",
+    "rust/baseline/tools/test_rehearsal_count_in.py",
     "rust/baseline/tools/attempt_review_receipt.py",
     "rust/baseline/tools/library_dialog.ps1",
 )
@@ -154,6 +155,34 @@ class Proof(OwnerProof):
                     "closing idle Data changed the MIDI state: " + step)
             self.retained_source(step + " returned")
 
+    def begin_count_in(self, step):
+        require(self.rehearsal_metric(60) == 2 and self.rehearsal_metric(63) == 1
+                and self.rehearsal_metric(75) == 0,
+                "count-in requires a verified idle monitor: " + step)
+        started = time.monotonic()
+        receipt = dict(step=step, reads=[], acknowledged=False)
+        self.evidence["count_in_checks"].append(receipt)
+        # Invoke reports that the ordinary action was queued. It does not
+        # promise that the owner has dispatched its posted WAKE yet. Read
+        # the destination without repeating the action or moving its clock.
+        self.invoke("rehearsal.record", step)
+        receipt["invoke_returned_ms"] = (time.monotonic() - started) * 1000
+
+        def acknowledged():
+            state, count = self.rehearsal_metric(60), self.rehearsal_metric(75)
+            receipt["reads"].append(dict(step=state, count=count,
+                elapsed_ms=(time.monotonic() - started) * 1000))
+            require(state == 2 and 0 <= count <= 3,
+                    "record left its monitor without an observed count-in: " + step)
+            return count != 0
+
+        self.wait(acknowledged, step + " actual count-in acknowledgement", 3)
+        receipt["acknowledged"] = True
+        # This observation is after the real origin was assigned. Waiting
+        # another 3.25 s after Stop therefore passes even a delayed origin's
+        # original deadline; the Invoke request time alone would not.
+        return time.monotonic()
+
     def ownership_cancellation(self):
         self.data_gate("idle setup permits Data", True)
         self.invoke("rehearsal.verify", "monitor owns input before a control note")
@@ -170,9 +199,7 @@ class Proof(OwnerProof):
         self.invoke("rehearsal.verify", "start input for count-in cancellation")
         self.wait(lambda: self.rehearsal_metric(60) == 2, "count-in cancellation monitor")
         self.packet("count-in ownership control note", 0, 0x92, 60, 83)
-        self.invoke("rehearsal.record", "explicit cancellable count-in")
-        started = time.monotonic()
-        require(self.rehearsal_metric(75) != 0, "cancellation proof bypassed the count-in")
+        started = self.begin_count_in("explicit cancellable count-in")
         self.data_gate("count-in refuses Data", False)
         self.updates_gate("count-in refuses the synchronous Updates dialog", False)
         self.key(0x73)
@@ -339,8 +366,7 @@ class Proof(OwnerProof):
         self.monitor_state(label + " pedal released sounding keys", 1, 0, 0, 0)
         self.packet(label + " leave control key held", 5, 0x92, 67, 83)
         self.packet(label + " leave control pedal held", 6, 0xb2, 64, 64)
-        self.invoke("rehearsal.record", label + " explicit record")
-        require(self.rehearsal_metric(75) != 0, "record bypassed the explicit count-in")
+        self.begin_count_in(label + " explicit record")
         self.monitor_state(label + " count-in cleared monitor state", 1, -1, 0, 0)
         self.packet(label + " count-in note excluded", 7, 0x92, 72, 87, expected=0)
         self.packet(label + " count-in pedal excluded", 8, 0xb2, 64, 127, expected=0)
@@ -400,7 +426,7 @@ class Proof(OwnerProof):
     def run(self):
         self.evidence.update(schema="pianino.rehearsal-take.native.v4",
             scope="P05 live MIDI ownership, count-in cancellation, selected channel, saved-take chooser, retained source and common-position paused A/B",
-            picker_calls=[], input_packets=[], source_files=[], ownership_checks=[], physical_midi=False,
+            picker_calls=[], input_packets=[], source_files=[], ownership_checks=[], count_in_checks=[], physical_midi=False,
             physical_sound=False, full_acceptance=False)
         for name in SOURCES:
             data = (ROOT / name).read_bytes()

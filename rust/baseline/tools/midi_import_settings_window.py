@@ -21,6 +21,7 @@ import time
 from browser_window import MAIN_CLASS, Win32
 from browser_receipt import require
 import recognition_window as native
+from studio_action_point import prepare_reference
 from midi_import_settings_receipt import (
     DESKTOP, EXPECTED, FILES, FRAMES, MAIN_EXPECTED, MAIN_KEYS, MIDI, OVERFLOW, SCHEMA, SOURCE_FILES,
     legacy_bytes, settings_bytes, verify,
@@ -33,12 +34,18 @@ CONTROLS = tuple(range(201, 211)) + tuple(range(1001, 1007)) + tuple(range(1011,
 draw_text = native.api("DrawTextW", C.c_int, W.HDC, W.LPCWSTR, C.c_int, C.POINTER(W.RECT), W.UINT)
 
 
-def queued_main_click(self, action, x, y):
+def queued_main_click(self, action, x=None, y=None):
     """One ordinary pointer action for the identical MIDI/timing Studio owner."""
     require(self.process is not None and self.process.poll() is None
             and self.ui.find(self.process, MAIN_CLASS) == [self.hwnd]
             and self.evidence["processes"][-1:] == [self.process.pid],
             "settings pointer left its owned Studio")
+    preparation = None
+    target = {"shortcuts": "studio.controls", "library": "studio.music"}.get(action)
+    if target is not None:
+        require(x is None and y is None, "Studio action must use its current published bounds")
+        (x, y), preparation = prepare_reference(int(self.hwnd), self.process.pid,
+            target, self.output, self.evidence["schema"], len(self.evidence["pointers"]) + 1)
     pid, client, klass = W.DWORD(), W.RECT(), C.create_unicode_buffer(128)
     require(self.ui.is_window(self.hwnd) and self.ui.visible(self.hwnd) and self.ui.enabled(self.hwnd)
             and self.ui.pid(self.hwnd, C.byref(pid)) and pid.value == self.process.pid
@@ -54,6 +61,8 @@ def queued_main_click(self, action, x, y):
         pid=pid.value, hwnd=int(self.hwnd), **{"class":klass.value}, client=[880, 520], dpi=96,
         visible=True, enabled=True, frame=0, audition=0, point=[x, y],
         dispatch="PostMessageW", physical=False, messages=[])
+    if preparation is not None:
+        row["preparation"] = preparation
     self.evidence["pointers"].append(row)
     # A cancelled native HWND may disappear inside DestroyWindow before its
     # Panel is retired. Queued ordinary input returns through the outer pump;
@@ -261,7 +270,7 @@ class Proof:
 
     def open(self):
         if not self.metric(120):
-            self.click("shortcuts", 497, 106)
+            self.click("shortcuts")
             self.wait(lambda: self.metric(120) == 1, "Управление")
         # Ordinary wheel navigation to the existing Данные group; no command
         # injection, no internal state setter and no external keyboard input.

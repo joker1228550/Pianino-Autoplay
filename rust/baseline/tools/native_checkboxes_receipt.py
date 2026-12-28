@@ -37,11 +37,11 @@ POINTER_SEQUENCE = (
     (1, "shortcuts"), (1, "keyboard-timing"),
     (1, "keyboard-timing"), (1, "keyboard-timing"),
 )
-POINTER_POINTS = {"shortcuts": [497, 106], "keyboard-timing": [415, 401]}
+POINTER_POINTS = {"shortcuts": "studio.controls", "keyboard-timing": [415, 401]}
 
 
-def pointer_contract(rows, processes):
-    return owned_pointer_contract(rows, processes, POINTER_SEQUENCE, POINTER_POINTS)
+def pointer_contract(rows, processes, root=None):
+    return owned_pointer_contract(rows, processes, POINTER_SEQUENCE, POINTER_POINTS, root, SCHEMA)
 
 
 EXPECTED = (
@@ -157,7 +157,7 @@ def verify(path, exe, commit):
     processes = report.get("processes", [])
     require(len(processes) == 1 and type(processes[0]) is int and processes[0] > 0
             and report.get("process_exits") == [dict(pid=processes[0], code=0)], "checkbox process differs")
-    pointers = pointer_contract(report.get("pointers"), processes)
+    pointers = pointer_contract(report.get("pointers"), processes, root)
     sources = report.get("source_files", [])
     require([row.get("file") for row in sources] == list(SOURCE_FILES), "checkbox source closure differs")
     for row in sources:

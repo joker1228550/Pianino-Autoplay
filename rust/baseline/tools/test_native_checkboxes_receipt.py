@@ -8,6 +8,7 @@ import re
 import tempfile
 import time
 from types import SimpleNamespace
+from unittest.mock import Mock
 import unittest
 
 from browser_receipt import require
@@ -51,7 +52,9 @@ class CheckboxInheritedDispatch(unittest.TestCase):
             proof.hwnd = 1001
             proof.evidence["processes"].append(4241)
             proof.metric = lambda key: 0
-            load_dispatch()(proof, "shortcuts", 497, 106)
+            prepare = Mock(return_value=([708, 106], {"file": "fixture-only-read"}))
+            load_dispatch(prepare)(proof, "shortcuts")
+            prepare.assert_called_once_with(1001, 4241, "studio.controls", proof.output, SCHEMA, 1)
             self.assertEqual(len(proof.ui.posted), 3)
             self.assertEqual(len(proof.evidence["pointers"]), 1)
             row = proof.evidence["pointers"][0]
@@ -60,22 +63,27 @@ class CheckboxInheritedDispatch(unittest.TestCase):
 
 
 class CheckboxPointerReceipt(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+
     def test_one_process_has_three_owned_panel_opens(self):
-        rows = fixture(POINTER_SEQUENCE, POINTER_POINTS)
-        self.assertEqual(pointer_contract(rows, [4241]), 4)
+        rows = fixture(POINTER_SEQUENCE, POINTER_POINTS, self.root, SCHEMA)
+        self.assertEqual(pointer_contract(rows, [4241], self.root), 4)
         self.assertEqual(sum(row["action"] == "keyboard-timing" for row in rows), 3)
 
     def test_route_still_rejects_extra_processes_and_missing_or_repeated_actions(self):
-        rows = fixture(POINTER_SEQUENCE, POINTER_POINTS)
+        rows = fixture(POINTER_SEQUENCE, POINTER_POINTS, self.root, SCHEMA)
         for processes in ([], [4241, 4242], [4241, 4242, 4243], [True], [0], [9999]):
             with self.subTest(processes=processes), self.assertRaises(ValueError):
-                pointer_contract(rows, processes)
+                pointer_contract(rows, processes, self.root)
         for changed in (None, rows[:-1], rows + [rows[-1]], [rows[1], rows[0], *rows[2:]]):
             with self.subTest(changed=changed is None), self.assertRaises(ValueError):
-                pointer_contract(changed, [4241])
+                pointer_contract(changed, [4241], self.root)
 
     def test_each_reopen_retains_owner_activity_geometry_and_complete_queued_pair(self):
-        original = fixture(POINTER_SEQUENCE, POINTER_POINTS)
+        original = fixture(POINTER_SEQUENCE, POINTER_POINTS, self.root, SCHEMA)
         changes = (("pid", 9999), ("hwnd", 9999), ("launch", 2),
                    ("point", [415, 357]), ("dispatch", "SendMessageW"),
                    ("enabled", False), ("dpi", 120), ("frame", 1), ("audition", 1),
@@ -84,11 +92,11 @@ class CheckboxPointerReceipt(unittest.TestCase):
             rows = deepcopy(original)
             rows[2][key] = value
             with self.subTest(key=key), self.assertRaises(ValueError):
-                pointer_contract(rows, [4241])
+                pointer_contract(rows, [4241], self.root)
         rows = deepcopy(original)
         rows[2]["messages"][1]["queued"] = False
         with self.assertRaises(ValueError):
-            pointer_contract(rows, [4241])
+            pointer_contract(rows, [4241], self.root)
 
 
 if __name__ == "__main__":

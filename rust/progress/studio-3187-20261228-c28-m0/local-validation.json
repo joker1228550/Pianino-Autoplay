@@ -1,0 +1,10 @@
+{
+  "schema": "pianino.c28.m0-route.local.v1",
+  "tests": 37,
+  "failures": 0,
+  "errors": 0,
+  "passed": true,
+  "parsed_modules": 16,
+  "physical_windows_executed": false,
+  "native_repair_result": "awaiting exact new Windows CI"
+}

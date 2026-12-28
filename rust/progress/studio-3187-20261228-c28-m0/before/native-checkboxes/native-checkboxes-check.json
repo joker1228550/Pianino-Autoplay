@@ -1,0 +1,403 @@
+{
+  "schema": "pianino.native-checkboxes.v1",
+  "commit": "b71dedc4e57b6bcfa6901bf6fd43f0a5fa19e9a8",
+  "exe_sha256": "9fc42d38e5593113df51a4d11bba56fcd946d46de0b46712f3c347ce22ecf50c",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "narrator_manual": false,
+  "os_high_contrast_changed": false,
+  "monitor_dpi_changed": false,
+  "passed": false,
+  "clean_exits": 0,
+  "processes": [
+    2296
+  ],
+  "process_exits": [],
+  "pointers": [
+    {
+      "ordinal": 1,
+      "launch": 1,
+      "action": "shortcuts",
+      "pid": 2296,
+      "hwnd": 1245900,
+      "class": "Pianino.Neon.Preview.M1",
+      "client": [
+        880,
+        520
+      ],
+      "dpi": 96,
+      "visible": true,
+      "enabled": true,
+      "frame": 0,
+      "audition": 0,
+      "point": [
+        497,
+        106
+      ],
+      "dispatch": "PostMessageW",
+      "physical": false,
+      "messages": [
+        {
+          "message": 512,
+          "wp": 0,
+          "lp": 6947313,
+          "queued": true
+        },
+        {
+          "message": 513,
+          "wp": 1,
+          "lp": 6947313,
+          "queued": true
+        },
+        {
+          "message": 514,
+          "wp": 0,
+          "lp": 6947313,
+          "queued": true
+        }
+      ]
+    }
+  ],
+  "source_files": [
+    {
+      "file": "rust/crates/neon/src/win/native_checkboxes.rs",
+      "sha256": "dad7e15b03288f894215504b366bbdb1c36408c1c3ec4403fcb2833ad9158d41"
+    },
+    {
+      "file": "rust/crates/neon/src/main.rs",
+      "sha256": "79185630a1a8d7e10998e63efe4cfb01bc3d95937b29a26df2d5e3f652e9da21"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "sha256": "80f71d02bc7cf17b51d8a05007080b8b493199adc48614468636c3b68c6ab70e"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas.rs",
+      "sha256": "245c8efc36a4c96eab69c4907e30a03d6b8fc8f596744e041901e028de61a0af"
+    },
+    {
+      "file": "rust/crates/neon/src/layer.rs",
+      "sha256": "7984f79096bff85e2bd9ffabfa76fa8cd3524938c599f1b96f83126c2a4d870f"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/pianino-profile.rs",
+      "sha256": "6594155077c22cea79d308adac0fc5e8acee2e4143345db6b7f5d970b6f80039"
+    },
+    {
+      "file": "rust/crates/neon/src/legacy_settings.rs",
+      "sha256": "f665207c50afb25098290b5142ad7b45b1a00bfa89704ef5c6033c42fbce4fed"
+    },
+    {
+      "file": "rust/crates/neon/src/desktop_settings.rs",
+      "sha256": "fad9dc96b27095d9f73e913efb7b998ddf9410f558a83f9adfa945a826ab3f2f"
+    },
+    {
+      "file": "rust/crates/neon/src/desktop_settings/disk.rs",
+      "sha256": "a9b92aeedb24147ecffe9392e894abd2f0de34352c75e91bbaeba6266cd1e789"
+    },
+    {
+      "file": "rust/crates/neon/src/midi_import_settings.rs",
+      "sha256": "a3d2e45006f2ee70bafc6a11551fc1c4084cbf99174ac1d081199081173821f7"
+    },
+    {
+      "file": "rust/crates/neon/src/midi_import_settings/tests.rs",
+      "sha256": "00b7919661ad6837cfc217bd530324eebb6d0135adbbed552cdac8c5dc5aa85e"
+    },
+    {
+      "file": "rust/crates/neon/src/notes.rs",
+      "sha256": "fb3a613fd604e56709d89983ddef4c3a35766dc70dbda2caefe4c1ba0acd1306"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/loading.rs",
+      "sha256": "6f9047da008897a85d384f1d06eb1359ed75e25375953c42fb9574a5781a883c"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/loading/selection.rs",
+      "sha256": "77d4519712c5e0525c70de17604a3ffc718f8d913cdf651f759bbb594fb77dbe"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/tracks.rs",
+      "sha256": "665c1992e2443b36b63f4fdfb2f6bd6f61b6c3e72ceddb2a95be663c68c1cd7a"
+    },
+    {
+      "file": "rust/crates/neon/src/notes/writing.rs",
+      "sha256": "f3a1b52634b4e3ef43ba26d17925a124b90466f058d3c9065d5f0719601482f6"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document/loading.rs",
+      "sha256": "c4b8ff6be68b1bd6e50001395ed4ba961c1e42355d0d355778a5eaf8e3e200fd"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "sha256": "b908f25d7be847c5ad8c2c1eefb48cc50b3a8b10455f375a4aafd5a4819772d2"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source.rs",
+      "sha256": "58fd4e9e035cc9b077701d7f75ead7f4b0b62d778a8ea5e52f20d4a3de611b1a"
+    },
+    {
+      "file": "rust/crates/neon/src/shortcuts.rs",
+      "sha256": "80ca543c6eb9937099d21cea7cae7c7f7cfe827b860b7f980be6e45e033d2257"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/shortcuts.rs",
+      "sha256": "27962c3eb8c29e9dff73b5fa0e5a4d41ac822d2d48e6985238bcb4d226f8c225"
+    },
+    {
+      "file": "rust/crates/neon/src/win/shortcuts.rs",
+      "sha256": "bf874d28509f348a3c10697b4b0aa8c97a2375d68d57363b2d89bcb3513cfda5"
+    },
+    {
+      "file": "rust/crates/neon/src/win/midi_import_settings.rs",
+      "sha256": "2a4a79a166a59f7b4eb7f99c05cbc46dc73399a8a1c31e9349eaf230f237e299"
+    },
+    {
+      "file": "rust/crates/neon/src/win/settings_lifetime.rs",
+      "sha256": "79288143c5e4677d880db65da3a443d2a4e79fa72945c41369cee479261b75f9"
+    },
+    {
+      "file": "rust/crates/neon/src/win/midi_import_settings/theme.rs",
+      "sha256": "c848e2bc06497a12c60e85bce090da4149acb41445bbaadd3ac57da083fdb498"
+    },
+    {
+      "file": "rust/crates/midi/src/editor.rs",
+      "sha256": "b930abd08f44ff51e053b7ddece23c78fc96bc3f61dbcd541d948b7fcdb95eaf"
+    },
+    {
+      "file": "rust/crates/midi/src/mix.rs",
+      "sha256": "54d3c7f1d288d2e36264119de25f70a6a7d47b50a406818be189cdb6f5ccb090"
+    },
+    {
+      "file": "rust/crates/midi/src/tracks.rs",
+      "sha256": "138479ba690963e07caed295de17a6ac18b01ab9180afbd78dcfe9767d442d16"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file.rs",
+      "sha256": "e76089457537abe17402a325070f4f55130d65621b8b045dbd7167b091d42526"
+    },
+    {
+      "file": "rust/crates/midi/src/project_file/mixer.rs",
+      "sha256": "16fd9ee2f37501e6501f7f5e323b28c53d1de1232460e2fe86cb95b1c4c4c221"
+    },
+    {
+      "file": "rust/baseline/tools/midi_import_settings_window.py",
+      "sha256": "bd90a6c297a56c21a0a6d9c7017bff542de235329095e7d6dbf0603769f79b6f"
+    },
+    {
+      "file": "rust/baseline/tools/midi_import_settings_receipt.py",
+      "sha256": "8a1d0107fc3980ce7ecc7e8a44ee35d6d6b035cb18c013e5b1cf5f96bd56a4ba"
+    },
+    {
+      "file": "rust/baseline/tools/test_midi_import_settings_receipt.py",
+      "sha256": "1e603b3a80ed500cae04b5e0a6711f720a914819b2a1e12b6cb5f3aadd60f323"
+    },
+    {
+      "file": "rust/baseline/tools/preparation_settings_receipt.py",
+      "sha256": "fdec93455adfcbf7f39821abee71e345334a2bf6878bdee08ba0c27446f00069"
+    },
+    {
+      "file": "rust/baseline/tools/browser_window.py",
+      "sha256": "3876997f9dfb88b81180c609b3ba2702f5c02e3b85e62e84380d2b525b225705"
+    },
+    {
+      "file": "rust/baseline/tools/browser_receipt.py",
+      "sha256": "a7f2bfc190dd07014b4087ca371fe0a810c7faf21962897c4b7bdd32cd199769"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_window.py",
+      "sha256": "8d8d6ee9b9adf467971fe30050652ba1fea4992d334561e99a9ab5c498044e81"
+    },
+    {
+      "file": "rust/crates/neon/src/keyboard_timing_settings.rs",
+      "sha256": "9426fcf45cabc90d40d6159b422afa6e9ff417825dda5d946abe980d51b62110"
+    },
+    {
+      "file": "rust/crates/neon/src/keyboard_timing_settings/tests.rs",
+      "sha256": "dcddd3ae7ee483bc0bcc4bdc7a87dc5d37d20a402d94b82c90ad089efb79ee33"
+    },
+    {
+      "file": "rust/crates/neon/src/win/keyboard_timing_settings.rs",
+      "sha256": "73cfd7acc54ba28849ad125ac6f9ba8b795e504df277688903f20d6d75315a83"
+    },
+    {
+      "file": "rust/crates/neon/src/win/keyboard_timing_settings/theme.rs",
+      "sha256": "7e19182b2386425bbe31e3477d5cc765e8b052da4db9466b1d16e0121d8840be"
+    },
+    {
+      "file": "rust/crates/neon/src/win/game.rs",
+      "sha256": "6b87602e24e1f3f903c04d64e758e81f2a77bcce4070c83cd67ac81f0ac9670d"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/game.rs",
+      "sha256": "ddbba7c346832937f93eca53272a54f8718fe9a205fae62996d0f3ad8d4cf4af"
+    },
+    {
+      "file": "rust/crates/neon/src/preparation_settings.rs",
+      "sha256": "bf0f645d82b20edb922c223f361febd62cf8fe457c72d037a7c0b9cd04a4b0c2"
+    },
+    {
+      "file": "rust/crates/neon/src/win/preparation_settings.rs",
+      "sha256": "1df7aa430f5dae53f7ec5c63f4f3f3b291cad793dd3839aea71e4fee621d6cc5"
+    },
+    {
+      "file": "rust/crates/neon/src/keys.rs",
+      "sha256": "cb7840933c584a7793c264a6ffe0f12e0992fc9e61019667474c708a53179425"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/scheduler.rs",
+      "sha256": "9176ca8b1393e35742964f2cd9e62da271b4210c037416d3917ecd9dc5f3adf7"
+    },
+    {
+      "file": "rust/crates/assist/src/majestic.rs",
+      "sha256": "4e3688a6648d19ab92e5d6b60ca4549a72699f984d06ebd422a8b37e318d994c"
+    },
+    {
+      "file": "rust/crates/assist/src/majestic/timing.rs",
+      "sha256": "f626ebd067346fceb2b87fe0b4453f03917c7ce0773429aeaaa5bdda0f954d7c"
+    },
+    {
+      "file": "rust/crates/assist/src/majestic/timing/dispatch.rs",
+      "sha256": "139e8fb0cf04b4cdb69cab07307a25ba50a620c05986cd34402b0429bb59900c"
+    },
+    {
+      "file": "rust/crates/assist/src/majestic/file.rs",
+      "sha256": "4970fd12ccb7d478089e09abe1ecaafd37d107fb4b83eb0b94330133cf71fb97"
+    },
+    {
+      "file": "rust/crates/assist/src/majestic/projection.rs",
+      "sha256": "f9095d97925833a2b16912be480a02beacf12b66ac3eec9c342006eadf324b7a"
+    },
+    {
+      "file": "rust/crates/assist/src/majestic/sustain.rs",
+      "sha256": "179845f01df662d519363c16f36283e6ba08c93c2f52cd45edd11ac310e97da0"
+    },
+    {
+      "file": "rust/crates/assist/tests/manual_timing.rs",
+      "sha256": "c53adf5064e456f6a9c7e5818780a8bffe74cabab9a39aaec6c671e585f4cd22"
+    },
+    {
+      "file": "rust/crates/assist/tests/execution.rs",
+      "sha256": "c24b3495459139b5a6e49353111fe67606132ed2e415478b957001020103d08e"
+    },
+    {
+      "file": "rust/fixtures/neon-etude.mid",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    },
+    {
+      "file": "rust/baseline/tools/keyboard_timing_settings_window.py",
+      "sha256": "131c2e761ccb30e0885502df0f37674ebf3c48e76c75fc62de5a5bc4691c6e86"
+    },
+    {
+      "file": "rust/baseline/tools/keyboard_timing_settings_receipt.py",
+      "sha256": "cd6d4b93fddd714071eac9c30a81f0390c3b879cc8f4c7f652d8f4f881179c99"
+    },
+    {
+      "file": "rust/baseline/tools/test_keyboard_timing_settings_receipt.py",
+      "sha256": "414777433629b6b490e9c48de7a637734ffa3d0a6afbcf94624923208111d171"
+    },
+    {
+      "file": "rust/baseline/tools/keyboard_timing_legacy.ps1",
+      "sha256": "9055514d53b47005e00fab8fb364578898be612a0d150aff151417c0d3f27371"
+    },
+    {
+      "file": "Release3178/Overlay/files/Tower Unite Instrument Autoplayer/Core/KeyboardPlaybackPlan.cs",
+      "sha256": "8b21699330059fd1dae1f8dedb30a5fe5718474d3b770e6eb2edbe60020cae00"
+    },
+    {
+      "file": "rust/crates/neon/src/win/native_checkboxes/tests.rs",
+      "sha256": "72f76b66846778147a9238fc6f2ef7036ad36cb3a46325328c3696437627b591"
+    },
+    {
+      "file": "rust/crates/neon/src/win/preparation_settings/theme.rs",
+      "sha256": "4845879fa5cc1dce48f0944d39355957139b71562556b5507e48b8d40465b3c1"
+    },
+    {
+      "file": "rust/crates/neon/src/win/recognition/theme.rs",
+      "sha256": "dd00caf97529f29a5336cc03e3662ccf47d1cea9b032bf56d9098cd5661b23c9"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "sha256": "96a3cdee84303f79e43b286fb7268522e2e97cd10b2f67b7c1e52bd808c7330c"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.ps1",
+      "sha256": "bf97699eeb744094b7963d4d4ca96df575c376122c6d7cbb1c9b6f1a320d42d8"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_window.py",
+      "sha256": "9f800aa276936bb781174a4d28b3356a46a68d2732d157ad7302ad6b989238a5"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_receipt.py",
+      "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3"
+    },
+    {
+      "file": "rust/baseline/tools/native_checkboxes_window.py",
+      "sha256": "a42fa2fb15d38ee43b1556c7aaa77dd87d891d099826fc88281255325c94328f"
+    },
+    {
+      "file": "rust/baseline/tools/native_checkboxes_receipt.py",
+      "sha256": "e173afadac9b4d329ffaf65a201dba0401b75e00323b3d170e243944394bbcd3"
+    },
+    {
+      "file": "rust/baseline/tools/test_native_checkboxes_receipt.py",
+      "sha256": "686e3744328eb227f7f987f31793fcbf8d120bf8fbcb020a99409ba5a78e124a"
+    }
+  ],
+  "commands": [],
+  "observations": [],
+  "keyboard": [],
+  "captures": [],
+  "control_captures": [],
+  "render_scales": [],
+  "failure": "AssertionError: timeout: Управление",
+  "failure_state": {
+    "waiting_for": "Управление",
+    "expected": {},
+    "exit_code": null,
+    "main_values": {
+      "100": 0,
+      "101": 0,
+      "102": -1,
+      "104": -1,
+      "105": 0,
+      "106": 0,
+      "108": 0,
+      "109": 0,
+      "110": 0,
+      "111": 83,
+      "114": 0,
+      "115": 0,
+      "116": -1,
+      "117": -1,
+      "118": -1,
+      "150": -1,
+      "350": 1,
+      "351": -1,
+      "352": -1,
+      "353": -1,
+      "354": -1,
+      "355": -1,
+      "356": -1,
+      "357": -1,
+      "358": -1,
+      "359": -1
+    },
+    "studio_values": {
+      "0": 0,
+      "43": 0,
+      "120": 0,
+      "134": -1
+    },
+    "owner": {
+      "pid": 2296,
+      "hwnd": 1245900,
+      "enabled": true,
+      "visible": true
+    }
+  },
+  "duration_ms": 12047
+}

@@ -61,11 +61,11 @@ POINTER_SEQUENCE = (
     (3, "shortcuts"), (3, "keyboard-timing"), (3, "keyboard-timing"),
     (3, "keyboard-timing"), (3, "keyboard-timing"),
 )
-POINTER_POINTS = {"shortcuts": [497, 106], "keyboard-timing": [415, 401], "reliable": [470, 99]}
+POINTER_POINTS = {"shortcuts": "studio.controls", "keyboard-timing": [415, 401], "reliable": [470, 99]}
 
 
-def pointer_contract(rows, processes):
-    return owned_pointer_contract(rows, processes, POINTER_SEQUENCE, POINTER_POINTS)
+def pointer_contract(rows, processes, root=None):
+    return owned_pointer_contract(rows, processes, POINTER_SEQUENCE, POINTER_POINTS, root, SCHEMA)
 
 
 DEFAULT = (True, (25, 8, 5, 15))
@@ -298,7 +298,7 @@ def verify(path, exe, commit):
     processes = report.get("processes",[])
     require(len(processes) == len(set(processes)) == 3 and all(type(p) is int and p>0 for p in processes), "timing owned processes differ")
     require(report.get("process_exits") == [dict(pid=p,code=0) for p in processes], "timing process exits incomplete")
-    pointers = pointer_contract(report.get("pointers"), processes)
+    pointers = pointer_contract(report.get("pointers"), processes, receipt.parent)
     sources = report.get("source_files",[])
     require([r.get("file") for r in sources] == list(SOURCE_FILES), "timing source closure differs")
     for row in sources:

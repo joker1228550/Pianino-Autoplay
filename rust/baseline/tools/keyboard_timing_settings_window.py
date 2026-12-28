@@ -170,7 +170,7 @@ class Proof:
 
     def open(self):
         if not self.metric(120):
-            self.click("shortcuts", 497, 106)
+            self.click("shortcuts")
             self.wait(lambda: self.metric(120) == 1, "Управление")
         # Ordinary wheel navigation to the existing Данные group; no command
         # injection, no internal state setter and no external keyboard input.

@@ -21,6 +21,7 @@ from accessibility_window import Client
 from browser_receipt import require
 from browser_window import MAIN_CLASS, Win32
 from desktop_settings_window import Proof as NativeProof
+from midi_import_settings_window import queued_main_click
 from acapella_transfer_receipt import (FILES, FRAMES, PENDING, PENDING_ENTRY, PRACTICE, ROOT, SCHEMA,
                                       SOUND, SOURCE_FILES, STATUS, SUBDIR, binding, index_song,
                                       profile_bytes, verify, wav_bytes)
@@ -60,7 +61,7 @@ class Proof(NativeProof):
             midi_sha256=sha256(self.midi.read_bytes()).hexdigest(),
             physical_input=False, physical_sound=False, physical_game=False,
             passed=False, clean_exits=0, source_files=[], observations=[], captures=[], files=[],
-            protected=[], processes=[], process_exits=[], audio_paths={}, commands=[])
+            protected=[], processes=[], process_exits=[], audio_paths={}, commands=[], pointers=[])
         main = parse_json((parent / "window-check.json").read_bytes())
         for key in ("commit", "exe_sha256", "bank_sha256", "midi_sha256"):
             require(main[key] == self.evidence[key], f"main/transfer proof {key} differs")
@@ -146,7 +147,7 @@ class Proof(NativeProof):
             source_audio_absent=not self.source_audio.exists(), target_binding=current))
 
     def library(self):
-        self.click(512, 175)
+        queued_main_click(self, "library")
         self.wait(lambda: self.metric(190) == 1 and self.metric(198) == 0, "transfer library")
 
     def archive(self, importing):

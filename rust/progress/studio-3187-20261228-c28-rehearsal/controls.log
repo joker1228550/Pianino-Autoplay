@@ -1,0 +1,13 @@
+test_a_real_remaining_count_in_is_accepted_after_a_slow_invoke (test_rehearsal_count_in.CountInAcknowledgement.test_a_real_remaining_count_in_is_accepted_after_a_slow_invoke) ... ok
+test_already_recording_cannot_replace_count_in_observation (test_rehearsal_count_in.CountInAcknowledgement.test_already_recording_cannot_replace_count_in_observation) ... ok
+test_deadline_is_measured_after_the_actual_count_in_observation (test_rehearsal_count_in.CountInAcknowledgement.test_deadline_is_measured_after_the_actual_count_in_observation) ... ok
+test_existing_count_in_cannot_be_mistaken_for_the_requested_one (test_rehearsal_count_in.CountInAcknowledgement.test_existing_count_in_cannot_be_mistaken_for_the_requested_one) ... ok
+test_missing_dispatch_times_out_without_reinvoking_record (test_rehearsal_count_in.CountInAcknowledgement.test_missing_dispatch_times_out_without_reinvoking_record) ... ok
+test_queued_invoke_is_not_a_count_in_acknowledgement (test_rehearsal_count_in.CountInAcknowledgement.test_queued_invoke_is_not_a_count_in_acknowledgement) ... ok
+test_stopped_owner_cannot_pass_as_an_unstarted_count_in (test_rehearsal_count_in.CountInAcknowledgement.test_stopped_owner_cannot_pass_as_an_unstarted_count_in) ... ok
+test_verified_note_is_required_before_any_action (test_rehearsal_count_in.CountInAcknowledgement.test_verified_note_is_required_before_any_action) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.001s
+
+OK

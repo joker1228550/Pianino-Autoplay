@@ -1,0 +1,178 @@
+{
+  "schema": "pianino.c28.m0-route-before.v1",
+  "source_commit": "b71dedc4e57b6bcfa6901bf6fd43f0a5fa19e9a8",
+  "run": 52189288497,
+  "job": 161384932940,
+  "artifact": {
+    "id": 18008907436,
+    "bytes": 53945853,
+    "sha256": "86d22015e139ecc13b95c576d79b61d976b7727c583082b66f468d1334c887fa"
+  },
+  "failures": [
+    {
+      "file": "before/preparation-settings-check.json",
+      "bytes": 5920,
+      "sha256": "ae9a8d35c1ec1b160a5dcb0ffc3ec1c5ddff67fdb1b9b8345a79b8cf5e7c04f7",
+      "failure": "AssertionError: timeout: Управление",
+      "failure_state": {
+        "waiting_for": "Управление",
+        "expected": {},
+        "exit_code": null,
+        "main_values": {
+          "100": 0,
+          "101": 0,
+          "106": 1,
+          "108": 0,
+          "109": 0,
+          "111": 83,
+          "114": 0,
+          "115": 0,
+          "150": 0
+        },
+        "studio_values": {
+          "0": 0,
+          "43": 0,
+          "120": 0,
+          "134": -1
+        },
+        "owner": {
+          "pid": 5884,
+          "hwnd": 5309126,
+          "enabled": true,
+          "visible": true
+        }
+      }
+    },
+    {
+      "file": "before/native-checkboxes/native-checkboxes-check.json",
+      "bytes": 13992,
+      "sha256": "dde1d8d52966506b147e4770206cff5d20353b80d4916b34a4ca7dc3c79b0d68",
+      "failure": "AssertionError: timeout: Управление",
+      "failure_state": {
+        "waiting_for": "Управление",
+        "expected": {},
+        "exit_code": null,
+        "main_values": {
+          "100": 0,
+          "101": 0,
+          "102": -1,
+          "104": -1,
+          "105": 0,
+          "106": 0,
+          "108": 0,
+          "109": 0,
+          "110": 0,
+          "111": 83,
+          "114": 0,
+          "115": 0,
+          "116": -1,
+          "117": -1,
+          "118": -1,
+          "150": -1,
+          "350": 1,
+          "351": -1,
+          "352": -1,
+          "353": -1,
+          "354": -1,
+          "355": -1,
+          "356": -1,
+          "357": -1,
+          "358": -1,
+          "359": -1
+        },
+        "studio_values": {
+          "0": 0,
+          "43": 0,
+          "120": 0,
+          "134": -1
+        },
+        "owner": {
+          "pid": 2296,
+          "hwnd": 1245900,
+          "enabled": true,
+          "visible": true
+        }
+      }
+    },
+    {
+      "file": "before/acapella-transfer/check.json",
+      "bytes": 9417,
+      "sha256": "10bc764b2c45acc8cc5c58f20e474e506ec98d8e70318494e1b2db6e6012ec31",
+      "failure": "AssertionError: timeout: transfer library",
+      "failure_state": {
+        "step": "transfer library",
+        "expected": {},
+        "child_exit_code": null,
+        "practice": {
+          "0": 0,
+          "43": 0,
+          "190": 0,
+          "191": -1,
+          "198": -1,
+          "250": -1,
+          "251": -1,
+          "252": -1,
+          "253": -1,
+          "254": -1,
+          "255": -1,
+          "257": -1,
+          "260": -1,
+          "287": -1
+        },
+        "sound": {
+          "100": 0,
+          "101": 0,
+          "129": -1,
+          "130": -1,
+          "131": -1,
+          "132": -1,
+          "133": -1,
+          "134": -1,
+          "137": -1,
+          "138": -1,
+          "139": -1,
+          "140": -1,
+          "141": -1,
+          "142": -1,
+          "143": -1,
+          "144": -1,
+          "145": -1,
+          "147": -1
+        }
+      }
+    }
+  ],
+  "readbacks": [
+    {
+      "file": "before/studio-pointer/001-studio.music/studio-action.json",
+      "target": "studio.music",
+      "point": [
+        588,
+        175
+      ],
+      "client_bounds": [
+        8,
+        69,
+        880,
+        520
+      ],
+      "separate_owned_process": true
+    },
+    {
+      "file": "before/studio-pointer/010-studio.controls/studio-action.json",
+      "target": "studio.controls",
+      "point": [
+        708,
+        106
+      ],
+      "client_bounds": [
+        8,
+        57,
+        880,
+        520
+      ],
+      "separate_owned_process": true
+    }
+  ],
+  "native_repair_executed": false
+}

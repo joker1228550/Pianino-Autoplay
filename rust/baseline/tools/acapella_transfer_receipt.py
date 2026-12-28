@@ -14,6 +14,7 @@ import zipfile
 
 from accessibility_receipt import parse_json, tree
 from browser_receipt import png_pixels, require
+from midi_import_settings_receipt import owned_pointer_contract
 
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.acapella-transfer.native.v1"
@@ -61,7 +62,23 @@ SOURCE_FILES = (
     ".github/scripts/rust_candidate_receipt.py",
     "rust/baseline/tools/acapella_transfer_window.py",
     "rust/baseline/tools/acapella_transfer_receipt.py",
+    "rust/baseline/tools/midi_import_settings_window.py",
+    "rust/baseline/tools/midi_import_settings_receipt.py",
+    "rust/baseline/tools/preparation_settings_receipt.py",
+    "rust/baseline/tools/recognition_window.py",
+    "rust/baseline/tools/studio_action_point.py",
+    "rust/baseline/tools/test_studio_action_point.py",
+    "rust/baseline/tools/midi_output_receipt.py",
+    "rust/baseline/tools/test_acapella_transfer_pointer.py",
 )
+POINTER_SEQUENCE = tuple((launch, "library") for launch in (1, 2, 3, 4, 4))
+POINTER_POINTS = {"library": "studio.music"}
+
+
+def pointer_contract(rows, processes, root):
+    return owned_pointer_contract(rows, processes, POINTER_SEQUENCE, POINTER_POINTS, root, SCHEMA)
+
+
 PRACTICE = (0, 43, 190, 191, 198, 250, 251, 252, 253, 254, 255, 257, 260, 287)
 SOUND = (100, 101, 129, 130, 131, 132, 133, 134, 137, 138, 139, 140, 141, 142, 143, 144, 145, 147)
 FRAMES = ("export-preview.png", "pending-file-choice.png", "wrong-audio-refused.png", "relinked-saved.png")
@@ -248,6 +265,7 @@ def verify(window_dir, exe, commit):
     processes = report.get("processes", [])
     require(len(processes) == 4 and all(type(pid) is int and pid > 0 for pid in processes)
             and report.get("process_exits") == [dict(pid=pid, code=0) for pid in processes], "transfer processes differ")
+    pointers = pointer_contract(report.get("pointers"), processes, root)
     sources = report.get("source_files", [])
     require([row.get("file") for row in sources] == list(SOURCE_FILES), "transfer source closure differs")
     for row in sources:
@@ -370,7 +388,7 @@ def verify(window_dir, exe, commit):
     return dict(schema=SCHEMA, commit=commit, exe_sha256=report["exe_sha256"], passed=True,
                 observations=len(EXPECTED), checked_values=count, captures=len(FRAMES), archives=3,
                 uia_status_reads=len(STATUS), uia_commands=len(commands),
-                metadata_only=True, remapped_ids=[41, 1], clean_exits=4, protected_checkpoints=len(PROTECTED),
+                pointers=pointers, metadata_only=True, remapped_ids=[41, 1], clean_exits=4, protected_checkpoints=len(PROTECTED),
                 receipt_sha256=sha256(receipt.read_bytes()).hexdigest())
 
 

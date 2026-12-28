@@ -21,6 +21,7 @@ on:
       - 'rust/crates/midi/src/take*'
       - 'rust/crates/midi/src/take/**'
       - 'rust/baseline/tools/rehearsal_take_window.py'
+      - 'rust/baseline/tools/test_rehearsal_count_in.py'
       - 'rust/baseline/tools/library_dialog.ps1'
       - 'Release3180/native_validation3180.py'
       - 'Release3180/runtime_cache_lock3180.py'
@@ -57,6 +58,11 @@ jobs:
         run: |
           python -B Release3187/native.py prepare-source-only --root "$env:RUNNER_TEMP/rehearsal-take"
           if ($LASTEXITCODE -ne 0) { throw 'Pinned application assets unavailable' }
+      - name: Check queued count-in acknowledgement and refusal controls
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_rehearsal_count_in.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Count-in acknowledgement controls failed' }
       - name: Check source-bound take files and atomic panel replacement
         working-directory: rust
         shell: pwsh
