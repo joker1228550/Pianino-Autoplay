@@ -62,14 +62,29 @@ def commands(nonce):
 
 
 def modules(raw):
+    physical = lines(raw)
+    require(not any("unloaded modules" in line.lower() for line in physical), "inventory is not loaded-only")
+    headers = [i for i, line in enumerate(physical) if re.fullmatch(r"start\s+end\s+module name", line)]
+    require(len(headers) == 1, "unique loaded module table header required")
+    row_pattern = r"(" + HEX + r")\s+(" + HEX + r")\s+([A-Za-z0-9_.-]{1,128})(?:\s+.*)?"
     result = []
-    require(not any("unloaded modules" in line.lower() for line in lines(raw)), "inventory is not loaded-only")
-    for line in lines(raw):
-        match = re.fullmatch(r"(" + HEX + r")\s+(" + HEX + r")\s+([A-Za-z0-9_.-]{1,128})(?:\s+.*)?", line)
-        if match:
-            start, end = number(match[1]), number(match[2])
-            require(0 < start < end < 1 << 63 and len(result) < 512, "bounded loaded module range")
-            result.append(dict(start=start, end=end, module=match[3]))
+    tail = physical[headers[0] + 1:]
+    ended = False
+    for index, line in enumerate(tail):
+        # The attach frame includes CDB's startup break/disassembly before
+        # lm o. Only its actual table is module evidence. Both echoed and
+        # non-echoed command modes end that table at the thread inventory.
+        if line == "~" or re.match(r"[.#]?\s*[0-9]+\s+Id:\s*", line, re.I):
+            require(not any(re.fullmatch(row_pattern, value) for value in tail[index:]),
+                    "loaded module row outside its table")
+            ended = True
+            break
+        match = re.fullmatch(row_pattern, line)
+        require(match is not None, "malformed loaded module table row")
+        start, end = number(match[1]), number(match[2])
+        require(0 < start < end < 1 << 63 and len(result) < 512, "bounded loaded module range")
+        result.append(dict(start=start, end=end, module=match[3]))
+    require(ended, "loaded module table lacks thread boundary")
     require(result and len({row["start"] for row in result}) == len(result), "loaded module inventory absent/duplicated")
     result.sort(key=lambda row: row["start"])
     require(all(a["end"] <= b["start"] for a, b in zip(result, result[1:])), "loaded module ranges overlap")

@@ -1,0 +1,10 @@
+.echo PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_BEGIN 2
+.expr /s masm
+bc *
+r @$t0 = 0
+ba0 e1 user32!CreateMenu "r @$t0 = @$t0 + 1; .printf \"PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_ENTRY %u CreateMenu %x %x %p %p %p %p %p %p\\n\", @$t0, @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_STACK; knL 0x40; .printf \"PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_ENTRY_DONE %u\\n\", @$t0; gc"
+ba1 e1 user32!DestroyMenu "r @$t0 = @$t0 + 1; .printf \"PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_ENTRY %u DestroyMenu %x %x %p %p %p %p %p %p\\n\", @$t0, @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_STACK; knL 0x40; .printf \"PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_ENTRY_DONE %u\\n\", @$t0; gc"
+ba2 e1 user32!CreateAcceleratorTableW "r @$t0 = @$t0 + 1; .printf \"PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_ENTRY %u CreateAcceleratorTableW %x %x %p %p %p %p %p %p\\n\", @$t0, @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_STACK; knL 0x40; .printf \"PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_ENTRY_DONE %u\\n\", @$t0; gc"
+ba3 e1 user32!DestroyAcceleratorTable "r @$t0 = @$t0 + 1; .printf \"PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_ENTRY %u DestroyAcceleratorTable %x %x %p %p %p %p %p %p\\n\", @$t0, @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_STACK; knL 0x40; .printf \"PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_ENTRY_DONE %u\\n\", @$t0; gc"
+bl
+.echo PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_END 2

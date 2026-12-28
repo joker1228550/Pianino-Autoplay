@@ -1,0 +1,13 @@
+.echo PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_BEGIN 1
+.expr /s masm
+.inline 0
+version
+.reload /f pianino-neon.exe
+lm o
+~
+x user32!CreateMenu
+x user32!DestroyMenu
+x user32!CreateAcceleratorTableW
+x user32!DestroyAcceleratorTable
+.printf "PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_ATTACHED %x\n", @$tpid
+.echo PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_END 1

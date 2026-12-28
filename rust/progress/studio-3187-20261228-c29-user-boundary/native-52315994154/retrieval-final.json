@@ -1,0 +1,42 @@
+{
+  "artifacts": [
+    {
+      "id": 18058931209,
+      "name": "t34-user-boundary-native-52315994154-1",
+      "size_in_bytes": 8847479,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/18058931209",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/18058931209/zip",
+      "expired": false,
+      "created_at": "2026-12-28T14:33:19Z",
+      "expires_at": "2027-01-11T14:33:17Z",
+      "updated_at": "2026-12-28T14:33:19Z",
+      "digest": "sha256:106862330f61ec88e9e0f4296725f4bc1b2a7cab21c0cc2cf903b54dfa086f9b",
+      "workflow_run": {
+        "id": 52315994154,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "verification/c29-user-boundary-20261228",
+        "head_sha": "3d9fd611555780e7429a8908e1cd640302c909e7"
+      }
+    },
+    {
+      "id": 18058796671,
+      "name": "t34-user-boundary-readback-52315994154-1",
+      "size_in_bytes": 170,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/18058796671",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/18058796671/zip",
+      "expired": false,
+      "created_at": "2026-12-28T14:33:36Z",
+      "expires_at": "2027-01-11T14:33:35Z",
+      "updated_at": "2026-12-28T14:33:36Z",
+      "digest": "sha256:92be2c797170d5458a05abdb9f109dc019a5fec0a99fc6d55b371df9511aa149",
+      "workflow_run": {
+        "id": 52315994154,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "verification/c29-user-boundary-20261228",
+        "head_sha": "3d9fd611555780e7429a8908e1cd640302c909e7"
+      }
+    }
+  ]
+}

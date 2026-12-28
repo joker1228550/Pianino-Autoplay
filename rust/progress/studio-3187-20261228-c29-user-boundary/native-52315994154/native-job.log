@@ -1,0 +1,392 @@
+﻿2026-12-28T14:32:14.6566731Z Current runner version: '2.338.2'
+2026-12-28T14:32:14.6600137Z ##[group]Runner Image Provisioner
+2026-12-28T14:32:14.6600938Z Hosted Compute Agent
+2026-12-28T14:32:14.6601518Z Version: 20261207.648
+2026-12-28T14:32:14.6602067Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-28T14:32:14.6602701Z Build Date: 2026-12-07T12:11:09Z
+2026-12-28T14:32:14.6604018Z Worker ID: {da7ff1b5-a0da-4aa5-b797-c62a0beb4122}
+2026-12-28T14:32:14.6604674Z Region: eastus
+2026-12-28T14:32:14.6605156Z Cloud: Azure
+2026-12-28T14:32:14.6605793Z ##[endgroup]
+2026-12-28T14:32:14.6607333Z ##[group]Operating System
+2026-12-28T14:32:14.6607975Z Microsoft Windows Server 2022
+2026-12-28T14:32:14.6608516Z 10.0.20348
+2026-12-28T14:32:14.6609300Z Datacenter
+2026-12-28T14:32:14.6610021Z ##[endgroup]
+2026-12-28T14:32:14.6610509Z ##[group]Runner Image
+2026-12-28T14:32:14.6611070Z Image: windows-2022
+2026-12-28T14:32:14.6611593Z Version: 20261213.394.1
+2026-12-28T14:32:14.6612893Z Included Software: https://github.com/actions/runner-images/blob/win22/20261213.394/images/windows/Windows2022-Readme.md
+2026-12-28T14:32:14.6614331Z Image Release: https://github.com/actions/runner-images/releases/tag/win22%2F20261213.394
+2026-12-28T14:32:14.6615749Z ##[endgroup]
+2026-12-28T14:32:14.6616872Z ##[group]GITHUB_TOKEN Permissions
+2026-12-28T14:32:14.6618739Z Actions: read
+2026-12-28T14:32:14.6619294Z Contents: read
+2026-12-28T14:32:14.6619796Z Metadata: read
+2026-12-28T14:32:14.6620337Z ##[endgroup]
+2026-12-28T14:32:14.6623160Z Secret source: Actions
+2026-12-28T14:32:14.6624042Z Cache mode: write
+2026-12-28T14:32:14.6624685Z Prepare workflow directory
+2026-12-28T14:32:14.7057285Z Prepare all required actions
+2026-12-28T14:32:14.7105351Z Getting action download info
+2026-12-28T14:32:14.9669796Z Download action repository 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683' (SHA:11bd71901bbe5b1630ceea73d27597364c9af683)
+2026-12-28T14:32:15.0926059Z Download action repository 'actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093' (SHA:d3f86a106a0bac45b974a628896c90dbdf5c8093)
+2026-12-28T14:32:15.3371857Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-28T14:32:15.6559979Z Complete job name: native
+2026-12-28T14:32:15.8267417Z ##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+2026-12-28T14:32:15.8268736Z with:
+2026-12-28T14:32:15.8269198Z   persist-credentials: false
+2026-12-28T14:32:15.8269771Z   repository: joker1228550/Pianino-Autoplay
+2026-12-28T14:32:15.8273882Z   token: ***
+2026-12-28T14:32:15.8274323Z   ssh-strict: true
+2026-12-28T14:32:15.8274774Z   ssh-user: git
+2026-12-28T14:32:15.8275193Z   clean: true
+2026-12-28T14:32:15.8275636Z   sparse-checkout-cone-mode: true
+2026-12-28T14:32:15.8276172Z   fetch-depth: 1
+2026-12-28T14:32:15.8276613Z   fetch-tags: false
+2026-12-28T14:32:15.8277053Z   show-progress: true
+2026-12-28T14:32:15.8277497Z   lfs: false
+2026-12-28T14:32:15.8278011Z   submodules: false
+2026-12-28T14:32:15.8278473Z   set-safe-directory: true
+2026-12-28T14:32:15.8279188Z env:
+2026-12-28T14:32:15.8279604Z   GIT_CONFIG_COUNT: 3
+2026-12-28T14:32:15.8280087Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-28T14:32:15.8280623Z   GIT_CONFIG_VALUE_0: false
+2026-12-28T14:32:15.8281165Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-28T14:32:15.8281661Z   GIT_CONFIG_VALUE_1: lf
+2026-12-28T14:32:15.8282161Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-28T14:32:15.8282724Z   GIT_CONFIG_VALUE_2: true
+2026-12-28T14:32:15.8283204Z   PYTHONUTF8: 1
+2026-12-28T14:32:15.8283659Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-28T14:32:15.8284160Z ##[endgroup]
+2026-12-28T14:32:15.9699521Z Syncing repository: joker1228550/Pianino-Autoplay
+2026-12-28T14:32:15.9701443Z ##[group]Getting Git version info
+2026-12-28T14:32:15.9702249Z Working directory is 'D:\a\Pianino-Autoplay\Pianino-Autoplay'
+2026-12-28T14:32:16.0757346Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-28T14:32:16.3914992Z git version 2.56.1.windows.2
+2026-12-28T14:32:16.3962918Z ##[endgroup]
+2026-12-28T14:32:16.3981785Z Temporarily overriding HOME='D:\a\_temp\7c4a03c7-3faf-4adf-9adf-461a02d20507' before making global git config changes
+2026-12-28T14:32:16.3983453Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-28T14:32:16.3992900Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Pianino-Autoplay\Pianino-Autoplay
+2026-12-28T14:32:16.4563005Z Deleting the contents of 'D:\a\Pianino-Autoplay\Pianino-Autoplay'
+2026-12-28T14:32:16.4567888Z ##[group]Initializing the repository
+2026-12-28T14:32:16.4577126Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\Pianino-Autoplay\Pianino-Autoplay
+2026-12-28T14:32:16.5285703Z Initialized empty Git repository in D:/a/Pianino-Autoplay/Pianino-Autoplay/.git/
+2026-12-28T14:32:16.5327188Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/joker1228550/Pianino-Autoplay
+2026-12-28T14:32:16.5952034Z ##[endgroup]
+2026-12-28T14:32:16.5952898Z ##[group]Disabling automatic garbage collection
+2026-12-28T14:32:16.5960323Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+2026-12-28T14:32:16.6255852Z ##[endgroup]
+2026-12-28T14:32:16.6256726Z ##[group]Setting up auth
+2026-12-28T14:32:16.6268000Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-28T14:32:16.6677839Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-28T14:32:17.9946895Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-28T14:32:18.0234859Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-28T14:32:18.5297727Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+2026-12-28T14:32:18.5574642Z ##[endgroup]
+2026-12-28T14:32:18.5577655Z ##[group]Fetching the repository
+2026-12-28T14:32:18.5587667Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +3d9fd611555780e7429a8908e1cd640302c909e7:refs/remotes/origin/verification/c29-user-boundary-20261228
+2026-12-28T14:32:23.3518083Z From https://github.com/joker1228550/Pianino-Autoplay
+2026-12-28T14:32:23.3519208Z  * [new ref]         3d9fd611555780e7429a8908e1cd640302c909e7 -> origin/verification/c29-user-boundary-20261228
+2026-12-28T14:32:23.3550631Z ##[endgroup]
+2026-12-28T14:32:23.3553614Z ##[group]Determining the checkout info
+2026-12-28T14:32:23.3554154Z ##[endgroup]
+2026-12-28T14:32:23.3567431Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+2026-12-28T14:32:23.4130537Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+2026-12-28T14:32:23.4410576Z ##[group]Checking out the ref
+2026-12-28T14:32:23.4420055Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B verification/c29-user-boundary-20261228 refs/remotes/origin/verification/c29-user-boundary-20261228
+2026-12-28T14:32:24.5493315Z Updating files:  22% (3221/14461)
+2026-12-28T14:32:24.6140124Z Updating files:  23% (3327/14461)
+2026-12-28T14:32:24.6785577Z Updating files:  24% (3471/14461)
+2026-12-28T14:32:24.7369868Z Updating files:  25% (3616/14461)
+2026-12-28T14:32:24.7777937Z Updating files:  26% (3760/14461)
+2026-12-28T14:32:24.8088204Z Updating files:  27% (3905/14461)
+2026-12-28T14:32:24.8545307Z Updating files:  28% (4050/14461)
+2026-12-28T14:32:24.9057810Z Updating files:  29% (4194/14461)
+2026-12-28T14:32:24.9581267Z Updating files:  30% (4339/14461)
+2026-12-28T14:32:25.0004328Z Updating files:  31% (4483/14461)
+2026-12-28T14:32:25.0294332Z Updating files:  32% (4628/14461)
+2026-12-28T14:32:25.0650035Z Updating files:  33% (4773/14461)
+2026-12-28T14:32:25.1163262Z Updating files:  34% (4917/14461)
+2026-12-28T14:32:25.1454772Z Updating files:  35% (5062/14461)
+2026-12-28T14:32:25.1737876Z Updating files:  36% (5206/14461)
+2026-12-28T14:32:25.2059969Z Updating files:  37% (5351/14461)
+2026-12-28T14:32:25.2317350Z Updating files:  38% (5496/14461)
+2026-12-28T14:32:25.2630131Z Updating files:  39% (5640/14461)
+2026-12-28T14:32:25.2892892Z Updating files:  40% (5785/14461)
+2026-12-28T14:32:25.3274922Z Updating files:  41% (5930/14461)
+2026-12-28T14:32:25.3582352Z Updating files:  42% (6074/14461)
+2026-12-28T14:32:25.3902451Z Updating files:  43% (6219/14461)
+2026-12-28T14:32:25.4186929Z Updating files:  44% (6363/14461)
+2026-12-28T14:32:25.4492495Z Updating files:  45% (6508/14461)
+2026-12-28T14:32:25.4798168Z Updating files:  46% (6653/14461)
+2026-12-28T14:32:25.4997309Z Updating files:  47% (6797/14461)
+2026-12-28T14:32:25.5188348Z Updating files:  47% (6880/14461)
+2026-12-28T14:32:25.5536707Z Updating files:  48% (6942/14461)
+2026-12-28T14:32:25.5864065Z Updating files:  49% (7086/14461)
+2026-12-28T14:32:25.6198659Z Updating files:  50% (7231/14461)
+2026-12-28T14:32:25.6577835Z Updating files:  51% (7376/14461)
+2026-12-28T14:32:25.7195539Z Updating files:  52% (7520/14461)
+2026-12-28T14:32:25.7778327Z Updating files:  53% (7665/14461)
+2026-12-28T14:32:25.8603756Z Updating files:  54% (7809/14461)
+2026-12-28T14:32:25.8901314Z Updating files:  55% (7954/14461)
+2026-12-28T14:32:25.9178750Z Updating files:  56% (8099/14461)
+2026-12-28T14:32:25.9518067Z Updating files:  57% (8243/14461)
+2026-12-28T14:32:25.9823312Z Updating files:  58% (8388/14461)
+2026-12-28T14:32:26.0071159Z Updating files:  59% (8532/14461)
+2026-12-28T14:32:26.0334337Z Updating files:  60% (8677/14461)
+2026-12-28T14:32:26.0555306Z Updating files:  61% (8822/14461)
+2026-12-28T14:32:26.1037192Z Updating files:  62% (8966/14461)
+2026-12-28T14:32:26.1308473Z Updating files:  63% (9111/14461)
+2026-12-28T14:32:26.1635403Z Updating files:  64% (9256/14461)
+2026-12-28T14:32:26.1926356Z Updating files:  65% (9400/14461)
+2026-12-28T14:32:26.2196103Z Updating files:  66% (9545/14461)
+2026-12-28T14:32:26.2477397Z Updating files:  67% (9689/14461)
+2026-12-28T14:32:26.2798953Z Updating files:  68% (9834/14461)
+2026-12-28T14:32:26.3092509Z Updating files:  69% (9979/14461)
+2026-12-28T14:32:26.3415263Z Updating files:  70% (10123/14461)
+2026-12-28T14:32:26.3695141Z Updating files:  71% (10268/14461)
+2026-12-28T14:32:26.3923731Z Updating files:  72% (10412/14461)
+2026-12-28T14:32:26.4252488Z Updating files:  73% (10557/14461)
+2026-12-28T14:32:26.4594688Z Updating files:  74% (10702/14461)
+2026-12-28T14:32:26.4946494Z Updating files:  75% (10846/14461)
+2026-12-28T14:32:26.5013361Z Updating files:  76% (10991/14461)
+2026-12-28T14:32:26.5267103Z Updating files:  76% (11024/14461)
+2026-12-28T14:32:26.5588043Z Updating files:  77% (11135/14461)
+2026-12-28T14:32:26.5890797Z Updating files:  78% (11280/14461)
+2026-12-28T14:32:26.6212420Z Updating files:  79% (11425/14461)
+2026-12-28T14:32:26.6499763Z Updating files:  80% (11569/14461)
+2026-12-28T14:32:26.6809937Z Updating files:  81% (11714/14461)
+2026-12-28T14:32:26.7059982Z Updating files:  82% (11859/14461)
+2026-12-28T14:32:26.7423313Z Updating files:  83% (12003/14461)
+2026-12-28T14:32:26.7714791Z Updating files:  84% (12148/14461)
+2026-12-28T14:32:26.8038517Z Updating files:  85% (12292/14461)
+2026-12-28T14:32:26.8368688Z Updating files:  86% (12437/14461)
+2026-12-28T14:32:26.8699474Z Updating files:  87% (12582/14461)
+2026-12-28T14:32:26.9044075Z Updating files:  88% (12726/14461)
+2026-12-28T14:32:26.9427414Z Updating files:  89% (12871/14461)
+2026-12-28T14:32:26.9814637Z Updating files:  90% (13015/14461)
+2026-12-28T14:32:27.0768743Z Updating files:  91% (13160/14461)
+2026-12-28T14:32:27.1912524Z Updating files:  92% (13305/14461)
+2026-12-28T14:32:27.2161458Z Updating files:  93% (13449/14461)
+2026-12-28T14:32:27.2469293Z Updating files:  94% (13594/14461)
+2026-12-28T14:32:27.2832637Z Updating files:  95% (13738/14461)
+2026-12-28T14:32:27.3090630Z Updating files:  96% (13883/14461)
+2026-12-28T14:32:27.3323450Z Updating files:  97% (14028/14461)
+2026-12-28T14:32:27.3642842Z Updating files:  98% (14172/14461)
+2026-12-28T14:32:27.3975044Z Updating files:  99% (14317/14461)
+2026-12-28T14:32:27.3975619Z Updating files: 100% (14461/14461)
+2026-12-28T14:32:27.3976132Z Updating files: 100% (14461/14461), done.
+2026-12-28T14:32:27.4322152Z Switched to a new branch 'verification/c29-user-boundary-20261228'
+2026-12-28T14:32:27.4336504Z branch 'verification/c29-user-boundary-20261228' set up to track 'origin/verification/c29-user-boundary-20261228'.
+2026-12-28T14:32:27.4474565Z ##[endgroup]
+2026-12-28T14:32:27.4771643Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+2026-12-28T14:32:27.5024437Z 3d9fd611555780e7429a8908e1cd640302c909e7
+2026-12-28T14:32:27.5063740Z ##[group]Removing auth
+2026-12-28T14:32:27.5074639Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-28T14:32:27.5354719Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-28T14:32:27.9849211Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-28T14:32:28.0098502Z http.https://github.com/.extraheader
+2026-12-28T14:32:28.0130437Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+2026-12-28T14:32:28.0420578Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-28T14:32:28.5455994Z ##[endgroup]
+2026-12-28T14:32:28.5810036Z ##[group]Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+2026-12-28T14:32:28.5810493Z with:
+2026-12-28T14:32:28.5813073Z   github-token: ***
+2026-12-28T14:32:28.5813354Z   run-id: 52307798879
+2026-12-28T14:32:28.5813597Z   name: pianino-rust-windows-2022-52307798879-1
+2026-12-28T14:32:28.5813903Z   path: D:\a\_temp/t34-boundary-matrix
+2026-12-28T14:32:28.5814151Z   merge-multiple: false
+2026-12-28T14:32:28.5814385Z   repository: joker1228550/Pianino-Autoplay
+2026-12-28T14:32:28.5814639Z env:
+2026-12-28T14:32:28.5814799Z   GIT_CONFIG_COUNT: 3
+2026-12-28T14:32:28.5814993Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-28T14:32:28.5815223Z   GIT_CONFIG_VALUE_0: false
+2026-12-28T14:32:28.5815443Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-28T14:32:28.5815652Z   GIT_CONFIG_VALUE_1: lf
+2026-12-28T14:32:28.5815875Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-28T14:32:28.5816099Z   GIT_CONFIG_VALUE_2: true
+2026-12-28T14:32:28.5816299Z   PYTHONUTF8: 1
+2026-12-28T14:32:28.5816519Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-28T14:32:28.5817125Z ##[endgroup]
+2026-12-28T14:32:28.7501110Z Downloading single artifact
+2026-12-28T14:32:28.7591666Z (node:4228) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-28T14:32:28.7592380Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-28T14:32:28.8042443Z (node:4228) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-28T14:32:29.0198840Z Preparing to download the following artifacts:
+2026-12-28T14:32:29.0200513Z - pianino-rust-windows-2022-52307798879-1 (ID: 18056042900, Size: 13373688, Expected Digest: sha256:038731afad7dd9927065142f3e7fb9b7dda9b0696ab98e298be403078c3ace55)
+2026-12-28T14:32:29.0252834Z Downloading artifact '18056042900' from 'joker1228550/Pianino-Autoplay'
+2026-12-28T14:32:29.3719084Z Redirecting to blob download url: https://productionresultssa1.blob.core.windows.net/actions-results/54913fe7-d086-8d72-abc1-85eeb301e066/workflow-job-run-29df88aa-8628-530e-8a77-2e1666c07997/artifacts/f064c93ea27a8ec356992ba0af8358a9e0d99acaf53e06655fedc63cf887c662.zip
+2026-12-28T14:32:29.3720759Z Starting download of artifact to: D:\a\_temp\t34-boundary-matrix
+2026-12-28T14:32:29.4424817Z (node:4228) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-28T14:32:30.5134311Z SHA256 digest of downloaded artifact is 038731afad7dd9927065142f3e7fb9b7dda9b0696ab98e298be403078c3ace55
+2026-12-28T14:32:30.5135453Z Artifact download completed successfully.
+2026-12-28T14:32:30.5135934Z Total of 1 artifact(s) downloaded
+2026-12-28T14:32:30.5144111Z Download artifact has finished successfully
+2026-12-28T14:32:30.5512091Z ##[group]Run $root = Join-Path $env:RUNNER_TEMP 't34-user-boundary'
+2026-12-28T14:32:30.5512670Z [36;1m$root = Join-Path $env:RUNNER_TEMP 't34-user-boundary'[0m
+2026-12-28T14:32:30.5513101Z [36;1m$matrix = Join-Path $env:RUNNER_TEMP 't34-boundary-matrix'[0m
+2026-12-28T14:32:30.5513624Z [36;1mpython -B -m unittest discover -s Release3180 -p test_source_only_prepare.py -v[0m
+2026-12-28T14:32:30.5514152Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Source-only isolation failed' }[0m
+2026-12-28T14:32:30.5514635Z [36;1mpython -B Release3187/native.py prepare-source-only --root $root[0m
+2026-12-28T14:32:30.5515136Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Pinned source-only assets unavailable' }[0m
+2026-12-28T14:32:30.5515754Z [36;1mpython -B rust/baseline/tools/t34_user_boundary_inputs.py $matrix "$root/proof" $env:GITHUB_SHA[0m
+2026-12-28T14:32:30.5516389Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Pinned matrix identity differs; no rebuild fallback' }[0m
+2026-12-28T14:32:30.5516894Z [36;1m$bin = Join-Path $root 'proof/bin'[0m
+2026-12-28T14:32:30.5517229Z [36;1mpython -B rust/baseline/tools/webview2_loader.py $bin[0m
+2026-12-28T14:32:30.5517646Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }[0m
+2026-12-28T14:32:30.5518256Z [36;1mpython -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA[0m
+2026-12-28T14:32:30.5518897Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Exact source-only input binding failed' }[0m
+2026-12-28T14:32:30.5519449Z [36;1mCopy-Item -LiteralPath "$root/piano.bin" -Destination "$root/proof/bin/piano.bin"[0m
+2026-12-28T14:32:30.5756927Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-28T14:32:30.5757281Z env:
+2026-12-28T14:32:30.5757453Z   GIT_CONFIG_COUNT: 3
+2026-12-28T14:32:30.5757664Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-28T14:32:30.5757918Z   GIT_CONFIG_VALUE_0: false
+2026-12-28T14:32:30.5758137Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-28T14:32:30.5758359Z   GIT_CONFIG_VALUE_1: lf
+2026-12-28T14:32:30.5758573Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-28T14:32:30.5758804Z   GIT_CONFIG_VALUE_2: true
+2026-12-28T14:32:30.5759016Z   PYTHONUTF8: 1
+2026-12-28T14:32:30.5759212Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-28T14:32:30.5759446Z ##[endgroup]
+2026-12-28T14:32:33.3095575Z test_default_full_preparation_preserves_both_pinned_inputs (test_source_only_prepare.PreparationScopeTests.test_default_full_preparation_preserves_both_pinned_inputs) ... ok
+2026-12-28T14:32:33.3141599Z test_existing_root_is_preserved_before_any_request (test_source_only_prepare.PreparationScopeTests.test_existing_root_is_preserved_before_any_request) ... ok
+2026-12-28T14:32:33.3188038Z test_missing_full_playlist_fails_instead_of_becoming_source_only (test_source_only_prepare.PreparationScopeTests.test_missing_full_playlist_fails_instead_of_becoming_source_only) ... ok
+2026-12-28T14:32:33.3230898Z test_scope_is_boolean_and_refuses_before_any_request (test_source_only_prepare.PreparationScopeTests.test_scope_is_boolean_and_refuses_before_any_request) ... ok
+2026-12-28T14:32:33.3701842Z test_source_only_cache_hit_needs_no_downloader_and_preserves_cache (test_source_only_prepare.PreparationScopeTests.test_source_only_cache_hit_needs_no_downloader_and_preserves_cache) ... ok
+2026-12-28T14:32:33.3898930Z test_source_only_keeps_source_identity_without_requesting_playlist (test_source_only_prepare.PreparationScopeTests.test_source_only_keeps_source_identity_without_requesting_playlist) ... ok
+2026-12-28T14:32:33.3969037Z test_source_only_still_refuses_wrong_baseline_tree (test_source_only_prepare.PreparationScopeTests.test_source_only_still_refuses_wrong_baseline_tree) ... ok
+2026-12-28T14:32:33.4028871Z test_source_only_still_refuses_wrong_source_archive (test_source_only_prepare.PreparationScopeTests.test_source_only_still_refuses_wrong_source_archive) ... ok
+2026-12-28T14:32:33.4432512Z test_cli_exposes_separate_source_only_stage_without_changing_prepare (test_source_only_prepare.Release3187ScopeTests.test_cli_exposes_separate_source_only_stage_without_changing_prepare) ... ok
+2026-12-28T14:32:33.4435633Z test_explicit_scope_reaches_oldest_prepare_through_every_overlay (test_source_only_prepare.Release3187ScopeTests.test_explicit_scope_reaches_oldest_prepare_through_every_overlay) ... ok
+2026-12-28T14:32:33.4436967Z 
+2026-12-28T14:32:33.4437182Z ----------------------------------------------------------------------
+2026-12-28T14:32:33.4437724Z Ran 10 tests in 0.312s
+2026-12-28T14:32:33.4437958Z 
+2026-12-28T14:32:33.4438413Z OK
+2026-12-28T14:32:48.6803896Z {"prepared": true, "source_files": 1001, "changed_files": 115}
+2026-12-28T14:32:48.6804852Z {"prepared": true, "version": "3.18.1.0", "patch_files": 20, "source_tree_sha256": "235a40827dd731f97b03094c34417a2ca640a98e25246e71bcc24f541f6bd0c3"}
+2026-12-28T14:32:48.6806253Z {"prepared": true, "version": "3.18.2.0", "patch_files": 24, "source_tree_sha256": "b1dc14ff83489a4636581bcf369d2bc0576650f91e4fe4ef1c27ce37f5c7aed6"}
+2026-12-28T14:32:48.6807496Z {"prepared": true, "version": "3.18.3.0", "patch_files": 11, "source_tree_sha256": "9dbc317192f92e93b465cb78b4bef1c108fe0073ff08adbe2bb3e6fec328d2a1"}
+2026-12-28T14:32:48.6808710Z {"prepared": true, "version": "3.18.4.0", "patch_files": 11, "source_tree_sha256": "d7236f5d8d547f6e7b551de221462cefdf4876220039d114fe7de5bc6cc22c39"}
+2026-12-28T14:32:48.6809917Z {"prepared": true, "version": "3.18.5.0", "patch_files": 13, "source_tree_sha256": "5984b4440cc634d0cc4174d85911094b99e813c26b2b58cf3ec31ae27a403720"}
+2026-12-28T14:32:48.6811184Z {"prepared": true, "version": "3.18.6.0", "patch_files": 13, "source_tree_sha256": "e891561c8d86f8bfa36eacbf51dcd4cf2b9ae5b30d126ccf055ecb886f2fa9df"}
+2026-12-28T14:32:48.6812378Z {"prepared": true, "version": "3.18.7.0", "patch_files": 42, "source_tree_sha256": "0a8b1616f51b79963863b196d41e4084b274f76728786f52c0f69063b36b0909"}
+2026-12-28T14:32:49.7646519Z {
+2026-12-28T14:32:49.7647154Z   "product_commit": "97ab9ad115e12b539f5f439b04c9e4e1a8e751a3",
+2026-12-28T14:32:49.7647840Z   "artifact_id": 18056042900,
+2026-12-28T14:32:49.7648241Z   "workflow_run": 52307798879,
+2026-12-28T14:32:49.7648563Z   "binaries": {
+2026-12-28T14:32:49.7648835Z     "pianino-neon.exe": {
+2026-12-28T14:32:49.7649134Z       "bytes": 13910528,
+2026-12-28T14:32:49.7649641Z       "sha256": "3782a83f7d3c7181caeef9eb3d500a262d6fc5cd5eaafd3a00b2193cb1a69b34"
+2026-12-28T14:32:49.7650217Z     },
+2026-12-28T14:32:49.7650471Z     "pianino-profile.exe": {
+2026-12-28T14:32:49.7650791Z       "bytes": 7393792,
+2026-12-28T14:32:49.7651275Z       "sha256": "ab920f0e36d2c1b3cab0c056993bec90fc0101645fa3e67f34be5e67d3900d48"
+2026-12-28T14:32:49.7651827Z     }
+2026-12-28T14:32:49.7652047Z   },
+2026-12-28T14:32:49.7652278Z   "source_files": 916,
+2026-12-28T14:32:49.7652580Z   "m0_binary_identity": false,
+2026-12-28T14:32:49.7652930Z   "delivered_portable_identity": false
+2026-12-28T14:32:49.7653594Z }
+2026-12-28T14:32:49.8268942Z WEBVIEW2_LOADER_VERIFIED sdk=1.0.4402.50 sha256=aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3; installed runtime only
+2026-12-28T14:32:50.1786016Z {"bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6", "commit": "3d9fd611555780e7429a8908e1cd640302c909e7", "exe_sha256": "3782a83f7d3c7181caeef9eb3d500a262d6fc5cd5eaafd3a00b2193cb1a69b34", "fonts": {"Manrope-Bold.ttf": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c", "Manrope-OFL.txt": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b", "Manrope-Regular.ttf": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1", "Manrope-SemiBold.ttf": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7", "Unbounded-Medium.ttf": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831", "Unbounded-OFL.txt": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23", "font-provenance.json": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"}, "full_corpus": false, "loader_sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3", "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403", "physical_game": false, "physical_input": false, "physical_sound": false, "portable_built": false, "production_acceptance": false, "schema": "pianino.draft-transfer.focused-inputs.v1", "source_asset_tree_sha256": "0a8b1616f51b79963863b196d41e4084b274f76728786f52c0f69063b36b0909", "user_playlist": false, "worker_sha256": "ab920f0e36d2c1b3cab0c056993bec90fc0101645fa3e67f34be5e67d3900d48"}
+2026-12-28T14:32:50.2352935Z ##[group]Run $root = Join-Path $env:RUNNER_TEMP 't34-user-boundary'
+2026-12-28T14:32:50.2353484Z [36;1m$root = Join-Path $env:RUNNER_TEMP 't34-user-boundary'[0m
+2026-12-28T14:32:50.2354210Z [36;1mpython -B rust/baseline/tools/t34_user_boundary_window.py "$root/proof/bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/window" $env:GITHUB_SHA[0m
+2026-12-28T14:32:50.2355123Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Original strict workload failed; aggregate raw entry observation retained' }[0m
+2026-12-28T14:32:50.2393726Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-28T14:32:50.2394063Z env:
+2026-12-28T14:32:50.2394235Z   GIT_CONFIG_COUNT: 3
+2026-12-28T14:32:50.2394450Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-28T14:32:50.2394681Z   GIT_CONFIG_VALUE_0: false
+2026-12-28T14:32:50.2394904Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-28T14:32:50.2395113Z   GIT_CONFIG_VALUE_1: lf
+2026-12-28T14:32:50.2395323Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-28T14:32:50.2395595Z   GIT_CONFIG_VALUE_2: true
+2026-12-28T14:32:50.2395796Z   PYTHONUTF8: 1
+2026-12-28T14:32:50.2395988Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-28T14:32:50.2396218Z ##[endgroup]
+2026-12-28T14:33:17.4744096Z Traceback (most recent call last):
+2026-12-28T14:33:17.4745177Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\t34_user_boundary_window.py", line 166, in <module>
+2026-12-28T14:33:17.4746820Z     print(json.dumps(BoundaryCycles(args.exe, args.bank, args.output, args.commit).run_cycles(), sort_keys=True))
+2026-12-28T14:33:17.4748417Z                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-28T14:33:17.4749549Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\t34_user_boundary_window.py", line 140, in run_cycles
+2026-12-28T14:33:17.4750573Z     return super().run_cycles()
+2026-12-28T14:33:17.4750983Z            ^^^^^^^^^^^^^^^^^^^^
+2026-12-28T14:33:17.4751929Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\diagnostic_close_cycles.py", line 152, in run_cycles
+2026-12-28T14:33:17.4752944Z     self.cycles()
+2026-12-28T14:33:17.4754480Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\t34_user_boundary_window.py", line 128, in cycles
+2026-12-28T14:33:17.4755377Z     return super().cycles()
+2026-12-28T14:33:17.4756322Z            ^^^^^^^^^^^^^^^^
+2026-12-28T14:33:17.4757452Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\diagnostic_close_cycles.py", line 143, in cycles
+2026-12-28T14:33:17.4758617Z     require(self.evidence["resources"]["private_growth_within_10_percent"] and
+2026-12-28T14:33:17.4759797Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\accessibility_receipt.py", line 93, in require
+2026-12-28T14:33:17.4760741Z     raise ValueError(reason)
+2026-12-28T14:33:17.4761311Z ValueError: T34 short repeated-close resource screen exceeded limits
+2026-12-28T14:33:17.7114692Z [31;1mException: [0mD:\a\_temp\67ab862f-4a4b-40df-972c-7fdedee67807.ps1:4[0m
+2026-12-28T14:33:17.7116114Z [31;1m[0m[36;1mLine |[0m
+2026-12-28T14:33:17.7117242Z [31;1m[0m[36;1m[36;1m   4 | [0m … DE -ne 0) { [36;1mthrow 'Original strict workload failed; aggregate raw ent[0m …[0m
+2026-12-28T14:33:17.7118451Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m     | [31;1m               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+2026-12-28T14:33:17.7119881Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m[31;1m[31;1m[36;1m     | [31;1mOriginal strict workload failed; aggregate raw entry observation retained[0m
+2026-12-28T14:33:17.7290699Z ##[error]Process completed with exit code 1.
+2026-12-28T14:33:17.7477319Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-28T14:33:17.7477783Z with:
+2026-12-28T14:33:17.7478005Z   name: t34-user-boundary-native-52315994154-1
+2026-12-28T14:33:17.7479814Z   path: D:\a\_temp/t34-user-boundary/proof/bin/pianino-neon.exe
+D:\a\_temp/t34-user-boundary/proof/bin/pianino-profile.exe
+D:\a\_temp/t34-user-boundary/proof/window/**
+D:\a\_temp/t34-user-boundary/proof/binary-origin.json
+D:\a\_temp/t34-user-boundary/proof/matrix-*.json
+D:\a\_temp/t34-user-boundary/proof/matrix-*.txt
+D:\a\_temp/t34-user-boundary/proof/inputs.json
+D:\a\_temp/t34-user-boundary/Evidence/input-scope.json
+D:\a\_temp/t34-user-boundary/Evidence/source-identity.json
+
+2026-12-28T14:33:17.7481568Z   retention-days: 14
+2026-12-28T14:33:17.7481771Z   if-no-files-found: error
+2026-12-28T14:33:17.7481983Z   compression-level: 6
+2026-12-28T14:33:17.7482178Z   overwrite: false
+2026-12-28T14:33:17.7482368Z   include-hidden-files: false
+2026-12-28T14:33:17.7482614Z env:
+2026-12-28T14:33:17.7482776Z   GIT_CONFIG_COUNT: 3
+2026-12-28T14:33:17.7482974Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-28T14:33:17.7483207Z   GIT_CONFIG_VALUE_0: false
+2026-12-28T14:33:17.7483415Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-28T14:33:17.7483620Z   GIT_CONFIG_VALUE_1: lf
+2026-12-28T14:33:17.7483829Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-28T14:33:17.7484069Z   GIT_CONFIG_VALUE_2: true
+2026-12-28T14:33:17.7484279Z   PYTHONUTF8: 1
+2026-12-28T14:33:17.7484478Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-28T14:33:17.7484691Z ##[endgroup]
+2026-12-28T14:33:17.9328798Z (node:3500) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-28T14:33:17.9329733Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-28T14:33:17.9683358Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-28T14:33:17.9687009Z The least common ancestor is D:\a\_temp\t34-user-boundary. This will be the root directory of the artifact
+2026-12-28T14:33:17.9688036Z With the provided path, there will be 30 files uploaded
+2026-12-28T14:33:17.9694359Z Artifact name is valid!
+2026-12-28T14:33:17.9696672Z Root directory input is valid!
+2026-12-28T14:33:18.1806367Z Beginning upload of artifact content to blob storage
+2026-12-28T14:33:18.9671581Z (node:3500) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-28T14:33:19.0955711Z Uploaded bytes 8388608
+2026-12-28T14:33:19.1231413Z Uploaded bytes 8847479
+2026-12-28T14:33:19.1352465Z Finished uploading artifact content to blob storage!
+2026-12-28T14:33:19.1354812Z SHA256 digest of uploaded artifact zip is 106862330f61ec88e9e0f4296725f4bc1b2a7cab21c0cc2cf903b54dfa086f9b
+2026-12-28T14:33:19.1357057Z Finalizing artifact upload
+2026-12-28T14:33:19.4281227Z Artifact t34-user-boundary-native-52315994154-1.zip successfully finalized. Artifact ID 18058931209
+2026-12-28T14:33:19.4282410Z Artifact t34-user-boundary-native-52315994154-1 has been successfully uploaded! Final size is 8847479 bytes. Artifact ID is 18058931209
+2026-12-28T14:33:19.4290250Z Artifact download URL: https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52315994154/artifacts/18058931209
+2026-12-28T14:33:19.4591585Z Post job cleanup.
+2026-12-28T14:33:19.6454317Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-28T14:33:19.6710744Z git version 2.56.1.windows.2
+2026-12-28T14:33:19.6783908Z Temporarily overriding HOME='D:\a\_temp\aba6bf95-9bf7-440f-b9ed-def4bbe84dad' before making global git config changes
+2026-12-28T14:33:19.6785206Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-28T14:33:19.6796977Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Pianino-Autoplay\Pianino-Autoplay
+2026-12-28T14:33:19.7216745Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-28T14:33:19.7576064Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-28T14:33:20.1901495Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-28T14:33:20.2180007Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-28T14:33:20.6982871Z Cleaning up orphan processes
+2026-12-28T14:33:20.7080361Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683, actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

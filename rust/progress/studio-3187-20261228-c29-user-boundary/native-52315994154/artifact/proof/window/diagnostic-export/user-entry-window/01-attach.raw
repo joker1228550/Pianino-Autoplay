@@ -1,0 +1,216 @@
+
+************* Preparing the environment for Debugger Extensions Gallery repositories **************
+   ExtensionRepository : Implicit
+   UseExperimentalFeatureForNugetShare : true
+   AllowNugetExeUpdate : true
+   NonInteractiveNuget : true
+   AllowNugetMSCredentialProviderInstall : true
+   AllowParallelInitializationOfLocalRepositories : true
+
+   EnableRedirectToV8JsProvider : false
+
+   -- Configuring repositories
+      ----> Repository : LocalInstalled, Enabled: true
+      ----> Repository : UserExtensions, Enabled: true
+
+>>>>>>>>>>>>> Preparing the environment for Debugger Extensions Gallery repositories completed, duration 0.016 seconds
+
+************* Waiting for Debugger Extensions Gallery to Initialize **************
+
+>>>>>>>>>>>>> Waiting for Debugger Extensions Gallery to Initialize completed, duration 0.204 seconds
+   ----> Repository : UserExtensions, Enabled: true, Packages count: 0
+   ----> Repository : LocalInstalled, Enabled: true, Packages count: 29
+
+Microsoft (R) Windows Debugger Version 10.0.26100.4202 AMD64
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+*** wait with pending attach
+
+************* Path validation summary **************
+Response                         Time (ms)     Location
+OK                                             D:\a\_temp\t34-user-boundary\proof\window\diagnostic-export\user-entry-window\symbols
+Symbol search path is: D:\a\_temp\t34-user-boundary\proof\window\diagnostic-export\user-entry-window\symbols
+Executable search path is: 
+
++------------------------------------------------------------------------+
+| This target supports Hardware-enforced Stack Protection. A HW based    |
+| "Shadow Stack" may be available to assist in debugging and analysis.   |
+| See aka.ms/userhsp for more info.                                      |
+|                                                                        |
+| dps @ssp                                                               |
+|                                                                        |
++------------------------------------------------------------------------+
+
+ModLoad: 00007ff6`9aea0000 00007ff6`9bbe8000   D:\a\_temp\t34-user-boundary\proof\bin\pianino-neon.exe
+ModLoad: 00007ff9`27820000 00007ff9`27a24000   C:\Windows\SYSTEM32\ntdll.dll
+ModLoad: 00007ff9`25fb0000 00007ff9`2606e000   C:\Windows\System32\KERNEL32.DLL
+ModLoad: 00007ff9`253b0000 00007ff9`25721000   C:\Windows\System32\KERNELBASE.dll
+ModLoad: 00007ff9`20f10000 00007ff9`20fa2000   C:\Windows\SYSTEM32\apphelp.dll
+ModLoad: 00007ff9`27650000 00007ff9`2767c000   C:\Windows\System32\GDI32.dll
+ModLoad: 00007ff9`24f00000 00007ff9`24f26000   C:\Windows\System32\win32u.dll
+ModLoad: 00007ff9`25160000 00007ff9`2527f000   C:\Windows\System32\gdi32full.dll
+ModLoad: 00007ff9`24d50000 00007ff9`24df0000   C:\Windows\System32\msvcp_win.dll
+ModLoad: 00007ff9`24df0000 00007ff9`24f00000   C:\Windows\System32\ucrtbase.dll
+ModLoad: 00007ff9`260f0000 00007ff9`26296000   C:\Windows\System32\USER32.dll
+ModLoad: 00007ff9`26a60000 00007ff9`26a68000   C:\Windows\System32\PSAPI.DLL
+ModLoad: 00007ff9`26670000 00007ff9`266ea000   C:\Windows\System32\WS2_32.dll
+ModLoad: 00007ff9`26390000 00007ff9`264b0000   C:\Windows\System32\RPCRT4.dll
+ModLoad: 00007ff9`0dc20000 00007ff9`0dc47000   C:\Windows\SYSTEM32\WINMM.dll
+ModLoad: 00007ff9`25750000 00007ff9`2582a000   C:\Windows\System32\OLEAUT32.dll
+ModLoad: 00007ff9`19320000 00007ff9`1932c000   C:\Windows\SYSTEM32\Secur32.dll
+ModLoad: 00007ff9`25830000 00007ff9`258d3000   C:\Windows\System32\msvcrt.dll
+ModLoad: 00007ff9`266f0000 00007ff9`26a60000   C:\Windows\System32\combase.dll
+ModLoad: 00007ff8`fdb40000 00007ff8`fdf4c000   C:\Windows\SYSTEM32\UIAutomationCore.DLL
+ModLoad: 00007ff9`25bb0000 00007ff9`25ce5000   C:\Windows\System32\ole32.dll
+ModLoad: 00007ff9`25280000 00007ff9`252a7000   C:\Windows\System32\bcrypt.dll
+ModLoad: 00007ff9`26ef0000 00007ff9`2764b000   C:\Windows\System32\SHELL32.dll
+ModLoad: 00007ff9`262a0000 00007ff9`26383000   C:\Windows\System32\COMDLG32.dll
+ModLoad: 00007ff9`276f0000 00007ff9`277da000   C:\Windows\System32\shcore.dll
+ModLoad: 00007ff9`25d30000 00007ff9`25d8f000   C:\Windows\System32\SHLWAPI.dll
+ModLoad: 00007ff9`25cf0000 00007ff9`25d21000   C:\Windows\System32\IMM32.dll
+ModLoad: 00007ff8`fa7d0000 00007ff8`fa882000   C:\Windows\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_5.82.20348.5139_none_37738d8d16612594\COMCTL32.dll
+ModLoad: 00007ff9`258e0000 00007ff9`25993000   C:\Windows\System32\ADVAPI32.dll
+ModLoad: 00007ff9`252b0000 00007ff9`2532f000   C:\Windows\System32\bcryptprimitives.dll
+ModLoad: 00007ff9`25ae0000 00007ff9`25b87000   C:\Windows\System32\sechost.dll
+ModLoad: 00007ff9`23320000 00007ff9`2334f000   C:\Windows\SYSTEM32\dwmapi.dll
+ModLoad: 00007ff9`22cc0000 00007ff9`22e70000   C:\Windows\SYSTEM32\WindowsCodecs.dll
+ModLoad: 00007ff9`1a810000 00007ff9`1a83b000   C:\Windows\SYSTEM32\VCRUNTIME140.dll
+ModLoad: 00007ff9`246e0000 00007ff9`2472c000   C:\Windows\SYSTEM32\SSPICLI.DLL
+ModLoad: 00007ff9`23590000 00007ff9`235a7000   C:\Windows\SYSTEM32\kernel.appcore.dll
+ModLoad: 00007ff9`22f10000 00007ff9`22fb4000   C:\Windows\system32\uxtheme.dll
+ModLoad: 00007ff9`25da0000 00007ff9`25ebe000   C:\Windows\System32\MSCTF.dll
+ModLoad: 00007ff9`16c60000 00007ff9`16d75000   C:\Windows\SYSTEM32\textinputframework.dll
+ModLoad: 00007ff9`20330000 00007ff9`2045f000   C:\Windows\SYSTEM32\CoreMessaging.dll
+ModLoad: 00007ff9`19960000 00007ff9`19cc6000   C:\Windows\SYSTEM32\CoreUIComponents.dll
+ModLoad: 00007ff9`026c0000 00007ff9`02760000   C:\Windows\SYSTEM32\TextShaping.dll
+ModLoad: 00007ff9`25a00000 00007ff9`25ab7000   C:\Windows\System32\clbcatq.dll
+ModLoad: 00007ff9`0ce70000 00007ff9`0cf41000   C:\Windows\System32\OneCoreCommonProxyStub.dll
+ModLoad: 00007ff9`24ac0000 00007ff9`24b64000   C:\Windows\SYSTEM32\sxs.dll
+ModLoad: 00007ff9`0b870000 00007ff9`0bb15000   C:\Windows\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.20348.5756_none_9477ce29eef08e7a\comctl32.DLL
+(3ac.f40): Break instruction exception - code 80000003 (first chance)
+ntdll!DbgBreakPoint:
+00007ff9`278c3f30 cc              int     3
+0:012> .echo PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_BEGIN 1
+PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_BEGIN 1
+0:012> .expr /s masm
+Current expression evaluator: MASM - Microsoft Assembler expressions
+0:012> .inline 0
+Include inline function queries is "disabled".
+0:012> version
+Windows 10 Version 20348 MP (4 procs) Free x64
+Product: Server, suite: TerminalServer DataCenter SingleUserTS
+Edition build lab: 20348.1.amd64fre.fe_release.210507-1500
+Build layer: DesktopEditions -> 20348.1.amd64fre.fe_release.210507-1500
+Build layer: OnecoreUAP -> 20348.2849.amd64fre.fe_release_svc_prod1.241101-1732
+Build layer: ShellCommon -> 20348.6016.amd64fre.fe_release_svc_prod1.261204-1954
+Debug session time: Mon Dec 28 14:33:09.135 2026 (UTC + 0:00)
+System Uptime: 0 days 0:03:47.884
+Process Uptime: 0 days 0:00:16.670
+  Kernel time: 0 days 0:00:01.453
+  User time: 0 days 0:00:00.812
+Live user mode: <Local>
+
+Microsoft (R) Windows Debugger Version 10.0.26100.4202 AMD64
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+command line: '"C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe" -p 940 -G -noshell -y D:\a\_temp\t34-user-boundary\proof\window\diagnostic-export\user-entry-window\symbols -cf D:\a\_temp\t34-user-boundary\proof\window\diagnostic-export\user-entry-window\01-attach.cdb'  Debugger Process 0x14A0 
+dbgeng:  image 10.0.26100.4202, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\dbgeng.dll]
+dbghelp: image 10.0.26100.9457, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\dbghelp.dll]
+        DIA version: 33145
+Extension DLL search Path:
+    C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\WINXP;C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\winext;C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\winext\arcade;C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\pri;C:\Program Files (x86)\Windows Kits\10\Debuggers\x64;C:\Users\runneradmin\AppData\Local\Dbg\EngineExtensions;C:\Program Files (x86)\Windows Kits\10\Debuggers\x64;C:\Program Files\PowerShell\7;C:\Program Files\MongoDB\Server\7.0\bin;C:\aliyun-cli;C:\vcpkg;C:\Program Files (x86)\NSIS\;C:\tools\zstd;C:\Program Files\Mercurial\;C:\hostedtoolcache\windows\stack\3.11.1\x64;C:\cabal\bin;C:\\ghcup\bin;C:\mingw64\bin;C:\Program Files\dotnet;C:\Program Files\MySQL\MySQL Server 8.4\bin;C:\Program Files\R\R-4.6.2\bin\x64;C:\SeleniumWebDrivers\GeckoDriver;C:\SeleniumWebDrivers\EdgeDriver\;C:\SeleniumWebDrivers\ChromeDriver;C:\Program Files (x86)\sbt\bin;C:\Program Files (x86)\GitHub CLI;C:\Program Files\Git\bin;C:\Program Files (x86)\pipx_bin;C:\npm\prefix;C:\hostedtoolcache\windows\go\1.26.12\x64\bin;C:\hostedtoolcache\windows\Python\3.12.10\x64\Scripts;C:\hostedtoolcache\windows\Python\3.12.10\x64;C:\hostedtoolcache\windows\Ruby\3.3.14\x64\bin;C:\Program Files\OpenSSL\bin;C:\tools\kotlinc\bin;C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\8.0.514-1\x64\bin;C:\Program Files\ImageMagick-7.1.2-Q16-HDRI;C:\Program Files\Microsoft SDKs\Azure\CLI2\wbin;C:\ProgramData\kind;C:\ProgramData\Chocolatey\bin;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0\;C:\Windows\System32\OpenSSH\;C:\Program Files\dotnet\;C:\Program Files\PowerShell\7\;C:\Program Files\Microsoft\Web Platform Installer\;C:\Program Files\TortoiseSVN\bin;C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\170\Tools\Binn\;C:\Program Files\Microsoft SQL Server\150\Tools\Binn\;C:\Program Files (x86)\Windows Kits\10\Windows Performance Toolkit\;C:\Program Files (x86)\WiX Toolset v3.14\bin;C:\Program Files\Microsoft SQL Server\130\DTS\Binn\;C:\Program Files\Microsoft SQL Server\140\DTS\Binn\;C:\Program Files\Microsoft SQL Server\150\DTS\Binn\;C:\Program Files\Microsoft SQL Server\160\DTS\Binn\;C:\Program Files\Microsoft SQL Server\170\DTS\Binn\;C:\Strawberry\c\bin;C:\Strawberry\perl\site\bin;C:\Strawberry\perl\bin;C:\ProgramData\chocolatey\lib\pulumi\tools\Pulumi\bin;C:\Program Files\CMake\bin;C:\ProgramData\chocolatey\lib\maven\apache-maven-3.9.16\bin;C:\Program Files\Microsoft Service Fabric\bin\Fabric\Fabric.Code;C:\Program Files\Microsoft SDKs\Service Fabric\Tools\ServiceFabricLocalClusterManager;C:\Program Files\nodejs\;C:\Program Files\Git\cmd;C:\Program Files\Git\ucrt64\bin;C:\Program Files\Git\usr\bin;C:\Program Files\GitHub CLI\;c:\tools\php;C:\Program Files (x86)\sbt\bin;C:\Program Files\Amazon\AWSCLIV2\;C:\Program Files\Amazon\SessionManagerPlugin\bin\;C:\Program Files\Amazon\AWSSAMCLI\bin\;C:\Program Files\Microsoft SQL Server\130\Tools\Binn\;C:\Program Files\mongosh\;C:\Program Files\LLVM\bin;C:\Program Files (x86)\LLVM\bin;C:\Users\runneradmin\.dotnet\tools;C:\Users\runneradmin\.cargo\bin;C:\Users\runneradmin\AppData\Local\Microsoft\WindowsApps
+Extension DLL chain:
+    dbghelp: image 10.0.26100.9457, API 10.0.6, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\dbghelp.dll]
+    exts: image 10.0.26100.4202, API 1.0.0, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\WINXP\exts.dll]
+    uext: image 10.0.26100.4202, API 1.0.0, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\winext\uext.dll]
+    ntsdexts: image 10.0.26100.4202, API 1.0.0, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\WINXP\ntsdexts.dll]
+0:012> .reload /f pianino-neon.exe
+*** WARNING: Unable to verify checksum for D:\a\_temp\t34-user-boundary\proof\bin\pianino-neon.exe
+
+************* Symbol Loading Error Summary **************
+Module name            Error
+pianino-neon           The system cannot find the file specified
+
+You can troubleshoot most symbol related issues by turning on symbol loading diagnostics (!sym noisy) and repeating the command that caused symbols to be loaded.
+You should also verify that your symbol search path (.sympath) is correct.
+0:012> lm o
+start             end                 module name
+00007ff6`9aea0000 00007ff6`9bbe8000   pianino_neon C (no symbols)           
+00007ff8`fa7d0000 00007ff8`fa882000   COMCTL32   (deferred)             
+00007ff8`fdb40000 00007ff8`fdf4c000   UIAutomationCore   (deferred)             
+00007ff9`026c0000 00007ff9`02760000   TextShaping   (deferred)             
+00007ff9`0b870000 00007ff9`0bb15000   comctl32_7ff90b870000   (deferred)             
+00007ff9`0ce70000 00007ff9`0cf41000   OneCoreCommonProxyStub   (deferred)             
+00007ff9`0dc20000 00007ff9`0dc47000   WINMM      (deferred)             
+00007ff9`16c60000 00007ff9`16d75000   textinputframework   (deferred)             
+00007ff9`19320000 00007ff9`1932c000   Secur32    (deferred)             
+00007ff9`19960000 00007ff9`19cc6000   CoreUIComponents   (deferred)             
+00007ff9`1a810000 00007ff9`1a83b000   VCRUNTIME140   (deferred)             
+00007ff9`20330000 00007ff9`2045f000   CoreMessaging   (deferred)             
+00007ff9`20f10000 00007ff9`20fa2000   apphelp    (deferred)             
+00007ff9`22cc0000 00007ff9`22e70000   WindowsCodecs   (deferred)             
+00007ff9`22f10000 00007ff9`22fb4000   uxtheme    (deferred)             
+00007ff9`23320000 00007ff9`2334f000   dwmapi     (deferred)             
+00007ff9`23590000 00007ff9`235a7000   kernel_appcore   (deferred)             
+00007ff9`246e0000 00007ff9`2472c000   SSPICLI    (deferred)             
+00007ff9`24ac0000 00007ff9`24b64000   sxs        (deferred)             
+00007ff9`24d50000 00007ff9`24df0000   msvcp_win   (deferred)             
+00007ff9`24df0000 00007ff9`24f00000   ucrtbase   (deferred)             
+00007ff9`24f00000 00007ff9`24f26000   win32u     (deferred)             
+00007ff9`25160000 00007ff9`2527f000   gdi32full   (deferred)             
+00007ff9`25280000 00007ff9`252a7000   bcrypt     (deferred)             
+00007ff9`252b0000 00007ff9`2532f000   bcryptprimitives   (deferred)             
+00007ff9`253b0000 00007ff9`25721000   KERNELBASE   (deferred)             
+00007ff9`25750000 00007ff9`2582a000   OLEAUT32   (deferred)             
+00007ff9`25830000 00007ff9`258d3000   msvcrt     (deferred)             
+00007ff9`258e0000 00007ff9`25993000   ADVAPI32   (deferred)             
+00007ff9`25a00000 00007ff9`25ab7000   clbcatq    (deferred)             
+00007ff9`25ae0000 00007ff9`25b87000   sechost    (deferred)             
+00007ff9`25bb0000 00007ff9`25ce5000   ole32      (deferred)             
+00007ff9`25cf0000 00007ff9`25d21000   IMM32      (deferred)             
+00007ff9`25d30000 00007ff9`25d8f000   SHLWAPI    (deferred)             
+00007ff9`25da0000 00007ff9`25ebe000   MSCTF      (deferred)             
+00007ff9`25fb0000 00007ff9`2606e000   KERNEL32   (deferred)             
+00007ff9`260f0000 00007ff9`26296000   USER32     (deferred)             
+00007ff9`262a0000 00007ff9`26383000   COMDLG32   (deferred)             
+00007ff9`26390000 00007ff9`264b0000   RPCRT4     (deferred)             
+00007ff9`26670000 00007ff9`266ea000   WS2_32     (deferred)             
+00007ff9`266f0000 00007ff9`26a60000   combase    (deferred)             
+00007ff9`26a60000 00007ff9`26a68000   PSAPI      (deferred)             
+00007ff9`26ef0000 00007ff9`2764b000   SHELL32    (deferred)             
+00007ff9`27650000 00007ff9`2767c000   GDI32      (deferred)             
+00007ff9`276f0000 00007ff9`277da000   shcore     (deferred)             
+00007ff9`27820000 00007ff9`27a24000   ntdll      (export symbols)       C:\Windows\SYSTEM32\ntdll.dll
+0:012> ~
+   0  Id: 3ac.175c Suspend: 1 Teb: 0000001f`30a6f000 Unfrozen "main"
+   1  Id: 3ac.1818 Suspend: 1 Teb: 0000001f`30a71000 Unfrozen
+   2  Id: 3ac.1b88 Suspend: 1 Teb: 0000001f`30a73000 Unfrozen
+   3  Id: 3ac.1654 Suspend: 1 Teb: 0000001f`30a75000 Unfrozen
+   4  Id: 3ac.1e4c Suspend: 1 Teb: 0000001f`30a77000 Unfrozen "Neon audio"
+   5  Id: 3ac.1c58 Suspend: 1 Teb: 0000001f`30a79000 Unfrozen "Pianino diagnostics"
+   6  Id: 3ac.1c20 Suspend: 1 Teb: 0000001f`30a7b000 Unfrozen
+   7  Id: 3ac.970 Suspend: 1 Teb: 0000001f`30a7d000 Unfrozen
+   8  Id: 3ac.1694 Suspend: 1 Teb: 0000001f`30a7f000 Unfrozen
+   9  Id: 3ac.958 Suspend: 1 Teb: 0000001f`30a81000 Unfrozen
+  10  Id: 3ac.f78 Suspend: 1 Teb: 0000001f`30a83000 Unfrozen
+  11  Id: 3ac.1714 Suspend: 1 Teb: 0000001f`30a85000 Unfrozen
+. 12  Id: 3ac.f40 Suspend: 1 Teb: 0000001f`30a87000 Unfrozen
+0:012> x user32!CreateMenu
+00007ff9`26122f00 USER32!CreateMenu (<no parameter info>)
+0:012> x user32!DestroyMenu
+00007ff9`261245c0 USER32!DestroyMenu (<no parameter info>)
+0:012> x user32!CreateAcceleratorTableW
+00007ff9`26124530 USER32!CreateAcceleratorTableW (<no parameter info>)
+0:012> x user32!DestroyAcceleratorTable
+00007ff9`2611aa50 USER32!DestroyAcceleratorTable (<no parameter info>)
+0:012> .printf "PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_ATTACHED %x\n", @$tpid
+PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_ATTACHED 3ac
+0:012> .echo PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_END 1
+PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_END 1
+0:012> 

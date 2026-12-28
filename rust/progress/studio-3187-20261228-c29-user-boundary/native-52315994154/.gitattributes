@@ -1,0 +1,4 @@
+artifact/** -text
+*-job.log -text
+*-stderr.log -text
+readback-artifact/** -text

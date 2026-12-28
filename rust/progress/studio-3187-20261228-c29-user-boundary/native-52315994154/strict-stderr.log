@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/0bc7e44f5ab5/user-boundary-gate/rust/baseline/tools/diagnostic_cycle_receipt.py", line 228, in <module>
+    print(json.dumps(verify(a.folder,a.commit,a.exe,steady=a.steady,diagnose=a.diagnose), sort_keys=True))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/0bc7e44f5ab5/user-boundary-gate/rust/baseline/tools/diagnostic_cycle_receipt.py", line 218, in verify
+    require(passed,"recomputed settled resource limit failed")
+  File "/workspace/scratch/0bc7e44f5ab5/user-boundary-gate/rust/baseline/tools/diagnostic_cycle_receipt.py", line 12, in require
+    raise ValueError(message)
+ValueError: recomputed settled resource limit failed

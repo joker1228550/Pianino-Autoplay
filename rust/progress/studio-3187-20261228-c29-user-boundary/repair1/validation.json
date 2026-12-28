@@ -1,0 +1,29 @@
+{
+  "schema": "pianino.t34-user-boundary.reader-repair.v1",
+  "original_source_commit": "3d9fd611555780e7429a8908e1cd640302c909e7",
+  "original_native_run": 52315994154,
+  "original_readback_passed": false,
+  "original_strict_screen_passed": false,
+  "change": "Scope module evidence to the unique actual lm table; reject missing/duplicate headers, malformed/incomplete rows, missing thread boundary and out-of-table module rows",
+  "source_files": [
+    {
+      "file": "rust/baseline/tools/t34_user_boundary_receipt.py",
+      "bytes": 20549,
+      "sha256": "f7c70aefb34ff4c41b71f0d8b00298f0969ac88e7ed9b8c92f5c4be45a90539e"
+    },
+    {
+      "file": "rust/baseline/tools/test_t34_user_boundary_receipt.py",
+      "bytes": 19273,
+      "sha256": "41786d446322752f67ec49cd1575f3d16ec3a5a04e8ac5b8c673757ec7ea9873"
+    }
+  ],
+  "controls_passed": 79,
+  "new_module_controls": 6,
+  "actual_raw_parser_regression": true,
+  "actual_raw_regression_module_count": 46,
+  "observer_and_qualified_breakpoint_body_unchanged": true,
+  "strict_workload_unchanged": true,
+  "native_repair_execution": false,
+  "strict_t34_accepted": false,
+  "studio_attribution_proven": false
+}

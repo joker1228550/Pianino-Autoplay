@@ -1,0 +1,1 @@
+cookie=PN_PRIVATE_TOKEN https://private.invalid/song

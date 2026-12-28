@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/0bc7e44f5ab5/user-boundary-gate/rust/baseline/tools/t34_user_boundary_receipt.py", line 298, in <module>
+    print(json.dumps(verify(args.folder, args.commit, args.exe), indent=2))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/0bc7e44f5ab5/user-boundary-gate/rust/baseline/tools/t34_user_boundary_receipt.py", line 223, in verify
+    before_modules, after_modules = modules(raw_frames[0]), modules(raw_frames[2])
+                                    ^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/0bc7e44f5ab5/user-boundary-gate/rust/baseline/tools/t34_user_boundary_receipt.py", line 71, in modules
+    require(0 < start < end < 1 << 63 and len(result) < 512, "bounded loaded module range")
+  File "/workspace/scratch/0bc7e44f5ab5/user-boundary-gate/rust/baseline/tools/t34_user_receipt.py", line 42, in require
+    raise ValueError(reason)
+ValueError: bounded loaded module range

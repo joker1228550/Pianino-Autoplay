@@ -1,0 +1,217 @@
+{
+  "schema": "pianino.t34-user-boundary.native-retention.v1",
+  "source_commit": "3d9fd611555780e7429a8908e1cd640302c909e7",
+  "run": 52315994154,
+  "native_job": 161798401241,
+  "readback_job": 161799108824,
+  "full_local_archive": "/workspace/scratch/0bc7e44f5ab5/user-boundary-native-52315994154/native.zip",
+  "full_local_extraction": "/workspace/scratch/0bc7e44f5ab5/user-boundary-native-52315994154/artifact",
+  "large_files_retained_externally": [
+    {
+      "file": "artifact/proof/bin/pianino-neon.exe",
+      "bytes": 13910528,
+      "sha256": "3782a83f7d3c7181caeef9eb3d500a262d6fc5cd5eaafd3a00b2193cb1a69b34"
+    },
+    {
+      "file": "artifact/proof/bin/pianino-profile.exe",
+      "bytes": 7393792,
+      "sha256": "ab920f0e36d2c1b3cab0c056993bec90fc0101645fa3e67f34be5e67d3900d48"
+    },
+    {
+      "file": "native.zip",
+      "bytes": 8847479,
+      "sha256": "106862330f61ec88e9e0f4296725f4bc1b2a7cab21c0cc2cf903b54dfa086f9b"
+    }
+  ],
+  "retained_files": [
+    {
+      "file": "artifact/Evidence/input-scope.json",
+      "bytes": 295,
+      "sha256": "ff5022d0990a888808f714c262f125d1fe4a1d30c5705060be501dffc43fe104"
+    },
+    {
+      "file": "artifact/Evidence/source-identity.json",
+      "bytes": 181624,
+      "sha256": "76ae22ac35fb184658a3379b5f1cdc93d92b108363ef9bf5543496aa41191a0c"
+    },
+    {
+      "file": "artifact/proof/binary-origin.json",
+      "bytes": 1277,
+      "sha256": "a0c973e6c08d855f97cdd6969c0dcad01a6dcc3e3954e7c6527753ebac63e0d3"
+    },
+    {
+      "file": "artifact/proof/inputs.json",
+      "bytes": 1508,
+      "sha256": "ac0576cadb36fba823a578d0e01fe7e4de689e9f67542909f49308d6902d4bc9"
+    },
+    {
+      "file": "artifact/proof/matrix-commit.txt",
+      "bytes": 41,
+      "sha256": "0e4a91ddadb0a81e86cee0a6f0ea06b3b17b4b1fea4a4bb94e7bd3596f8fcc54"
+    },
+    {
+      "file": "artifact/proof/matrix-rustc.txt",
+      "bytes": 194,
+      "sha256": "7623bd31698702803783953d50cce804136f06744db847dcc8721806a5f0c6ff"
+    },
+    {
+      "file": "artifact/proof/matrix-sources.json",
+      "bytes": 105537,
+      "sha256": "ee90065627b897a368608b38ad4378572bc2ce7bca81b40c91c2e466cf78c1df"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/PN_PRIVATE_SOURCE.wav",
+      "bytes": 48,
+      "sha256": "023b8ddb8dc481d0ef38b07fffff2e72226e756f4d87d692c942ac5c7fca4f6c"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/accessibility-client-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/accessibility-client-transcript.jsonl",
+      "bytes": 36258,
+      "sha256": "8cd8feb4f7c359b0053e31709e8ca1cbc6f143946d6242ead22c60874ef307eb"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/cycle-progress.jsonl",
+      "bytes": 37913,
+      "sha256": "997c4353983ee3e3de876d1cd8acf6b619ce94c9dd527915fb116b9161a0537e"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/cycle-uia-2/accessibility-client-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/cycle-uia-2/accessibility-client-transcript.jsonl",
+      "bytes": 29776,
+      "sha256": "ca932e07d8fd370bbadc856356e83d016994a941114852629dffcf3325c4f55d"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/cycles.json",
+      "bytes": 345247,
+      "sha256": "761ad8804dd663b6cf1715de734284870ca9cec7f194a371bbf781e92e9f7891"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/owned-runtime/session-000000000000000018f57174cec16d90-000003ac-00.pndiag",
+      "bytes": 457,
+      "sha256": "7cedec8535d323468e6630ff8c31457b4d9b4fba1606694781bf55739c3d3d10"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/source-profile/logs/PN_PRIVATE_LOG.txt",
+      "bytes": 53,
+      "sha256": "fbcfa2a744ac22798a0b95ee2cc4c49ce102ecde09110ac5b7281c1ceda385ae"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/studio.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/studio.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/user-entry-window/01-attach.cdb",
+      "bytes": 355,
+      "sha256": "c39b8989425842b7fad551789a6d5d056ef2face1fa01c691d2439b83245544b"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/user-entry-window/01-attach.raw",
+      "bytes": 17034,
+      "sha256": "bf07b2c7dced268dfb5a2252a2c575d9084bcc73cfc4b40d53801f0cd1608fb3"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/user-entry-window/02-continuous-arm.cdb",
+      "bytes": 1603,
+      "sha256": "f8e91e07d5bf2ffa3ac2c8f5fb61105e954add67331058a5894ed91d51522d1a"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/user-entry-window/02-continuous-arm.raw",
+      "bytes": 1857,
+      "sha256": "0beb870f05bee0fef717a0f91cdb940d1b23127e0887d2ef985470f22956a650"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/user-entry-window/03-detach.cdb",
+      "bytes": 195,
+      "sha256": "f7886f4b672ad1d0ea6f32116a5fe28828c1cc03f0d5c905828c6ee93ee51a84"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/user-entry-window/03-detach.raw",
+      "bytes": 4670,
+      "sha256": "ac948fe5bb2fd650850264b52ab2d275bca8ef96d659fc21bfc6cbe81e0072ec"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/user-entry-window/cdb.commands.jsonl",
+      "bytes": 2037,
+      "sha256": "93aba3c569fff23551d95e5508f10f13870ba6ad429b154c81b286e7c746e569"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/user-entry-window/cdb.stdout.raw",
+      "bytes": 24965,
+      "sha256": "2c825a7d4d42fb6a0bf87e387857ffa93e50be4c2ee61015b2cf80a25d167b7f"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/user-entry-window/check.json",
+      "bytes": 14533,
+      "sha256": "d1a51d13a55659c9c4c661a257bc99804e66d5d49cd1a8059b293d5696c106ba"
+    },
+    {
+      "file": "artifact/proof/window/diagnostic-export/user-entry-window/debugger-version.txt",
+      "bytes": 28,
+      "sha256": "c3791f65bc4b365b1ebcab7dd8ef2216dfdffa628d0510b4ebc24270fbc8ebce"
+    },
+    {
+      "file": "independent-stderr.log",
+      "bytes": 991,
+      "sha256": "e1329e8356af61b2b7ee7198398dc8b689be663399d20b1ea87114261aab041e"
+    },
+    {
+      "file": "independent-stdout.json",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "jobs-initial.json",
+      "bytes": 4280,
+      "sha256": "b49e0db2408f3b3a53a93692d48286858b52de51d1d5ae5e68163dd5d3ff3c5d"
+    },
+    {
+      "file": "native-job.log",
+      "bytes": 35437,
+      "sha256": "bfc89feb237e1f0a591310617098d11e1e1bea110ecce7e566999b2861806f3d"
+    },
+    {
+      "file": "retrieval.json",
+      "bytes": 895,
+      "sha256": "b23a211780ba065ee13ac3249cbd4329f1f8e2663e15d14faeef7fe5c57647d7"
+    },
+    {
+      "file": "strict-diagnose-stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "strict-diagnose-stdout.json",
+      "bytes": 4102,
+      "sha256": "941d0b96a55790b315d513d97998ed0fbbbe2c01c4bf1e37f200401cd059cd00"
+    },
+    {
+      "file": "strict-stderr.log",
+      "bytes": 766,
+      "sha256": "a189781cf7bf57a22c1a2eff520d2055a1cf56463dd7df195d481cf595f46bc1"
+    },
+    {
+      "file": "strict-stdout.json",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "original_readback_passed": false,
+  "original_strict_screen_passed": false,
+  "original_error": "bounded loaded module range: startup disassembly falsely treated as loaded module row",
+  "qualification": false
+}

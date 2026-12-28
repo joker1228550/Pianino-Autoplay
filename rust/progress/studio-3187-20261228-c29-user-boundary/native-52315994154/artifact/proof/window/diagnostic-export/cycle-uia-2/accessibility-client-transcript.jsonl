@@ -1,0 +1,152 @@
+{"ready":true,"apartment":"MTA","api":"System.Windows.Automation"}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":61.1054}
+{"ok":true,"result":true,"elapsed_ms":17.4398}
+{"ok":true,"result":true,"elapsed_ms":9.2155}
+{"ok":true,"result":true,"elapsed_ms":8.241}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[26,26,776,599],"runtime_id":[42,1835598],"framework":"Win32","native_window_handle":1835598,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":10.9815}
+{"ok":true,"result":true,"elapsed_ms":57.194500000000005}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.0501}
+{"ok":true,"result":true,"elapsed_ms":5.5333000000000006}
+{"ok":true,"result":true,"elapsed_ms":12.2873}
+{"ok":true,"result":true,"elapsed_ms":10.402800000000001}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[52,52,776,599],"runtime_id":[42,2228500],"framework":"Win32","native_window_handle":2228500,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":11.449300000000001}
+{"ok":true,"result":true,"elapsed_ms":53.271800000000006}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":9.8537}
+{"ok":true,"result":true,"elapsed_ms":5.4909}
+{"ok":true,"result":true,"elapsed_ms":8.0022}
+{"ok":true,"result":true,"elapsed_ms":8.1885000000000012}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[78,78,776,599],"runtime_id":[42,2294036],"framework":"Win32","native_window_handle":2294036,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":7.3025}
+{"ok":true,"result":true,"elapsed_ms":95.0192}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.219700000000001}
+{"ok":true,"result":true,"elapsed_ms":5.4319000000000006}
+{"ok":true,"result":true,"elapsed_ms":8.5248}
+{"ok":true,"result":true,"elapsed_ms":7.4439}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[104,104,776,599],"runtime_id":[42,2359572],"framework":"Win32","native_window_handle":2359572,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":9.0881}
+{"ok":true,"result":true,"elapsed_ms":60.393}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.0486}
+{"ok":true,"result":true,"elapsed_ms":5.4231000000000007}
+{"ok":true,"result":true,"elapsed_ms":8.919}
+{"ok":true,"result":true,"elapsed_ms":6.9257}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[130,130,776,599],"runtime_id":[42,2425108],"framework":"Win32","native_window_handle":2425108,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":7.6928}
+{"ok":true,"result":true,"elapsed_ms":48.604600000000005}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.1523}
+{"ok":true,"result":true,"elapsed_ms":5.4761000000000006}
+{"ok":true,"result":true,"elapsed_ms":8.7048}
+{"ok":true,"result":true,"elapsed_ms":6.745}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[156,156,776,599],"runtime_id":[42,2490644],"framework":"Win32","native_window_handle":2490644,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":9.2735}
+{"ok":true,"result":true,"elapsed_ms":48.035900000000005}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":9.7262}
+{"ok":true,"result":true,"elapsed_ms":5.5753}
+{"ok":true,"result":true,"elapsed_ms":8.9155}
+{"ok":true,"result":true,"elapsed_ms":7.0248}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[26,26,776,599],"runtime_id":[42,2556180],"framework":"Win32","native_window_handle":2556180,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":8.2095}
+{"ok":true,"result":true,"elapsed_ms":47.3233}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":9.7622}
+{"ok":true,"result":true,"elapsed_ms":5.4495000000000005}
+{"ok":true,"result":true,"elapsed_ms":8.7512}
+{"ok":true,"result":true,"elapsed_ms":7.1149000000000004}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[26,26,776,599],"runtime_id":[42,2621716],"framework":"Win32","native_window_handle":2621716,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":8.629}
+{"ok":true,"result":true,"elapsed_ms":47.949400000000004}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.9807}
+{"ok":true,"result":true,"elapsed_ms":5.9658000000000007}
+{"ok":true,"result":true,"elapsed_ms":10.179400000000001}
+{"ok":true,"result":true,"elapsed_ms":7.439}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[52,52,776,599],"runtime_id":[42,2687252],"framework":"Win32","native_window_handle":2687252,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":10.0532}
+{"ok":true,"result":true,"elapsed_ms":59.1783}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.0576}
+{"ok":true,"result":true,"elapsed_ms":5.6039}
+{"ok":true,"result":true,"elapsed_ms":9.0991}
+{"ok":true,"result":true,"elapsed_ms":7.5469}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[78,78,776,599],"runtime_id":[42,2752788],"framework":"Win32","native_window_handle":2752788,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":7.2947000000000006}
+{"ok":true,"result":true,"elapsed_ms":47.656400000000005}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.1105}
+{"ok":true,"result":true,"elapsed_ms":5.5775000000000006}
+{"ok":true,"result":true,"elapsed_ms":9.3341000000000012}
+{"ok":true,"result":true,"elapsed_ms":7.6434000000000006}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[104,104,776,599],"runtime_id":[42,2818324],"framework":"Win32","native_window_handle":2818324,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":9.1643}
+{"ok":true,"result":true,"elapsed_ms":60.1186}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.167900000000001}
+{"ok":true,"result":true,"elapsed_ms":5.7548}
+{"ok":true,"result":true,"elapsed_ms":9.1896}
+{"ok":true,"result":true,"elapsed_ms":7.7585000000000006}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[130,130,776,599],"runtime_id":[42,2883860],"framework":"Win32","native_window_handle":2883860,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":8.9423000000000012}
+{"ok":true,"result":true,"elapsed_ms":60.083800000000004}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.045}
+{"ok":true,"result":true,"elapsed_ms":5.6222}
+{"ok":true,"result":true,"elapsed_ms":9.0385}
+{"ok":true,"result":true,"elapsed_ms":6.942}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[156,156,776,599],"runtime_id":[42,2949396],"framework":"Win32","native_window_handle":2949396,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":9.031600000000001}
+{"ok":true,"result":true,"elapsed_ms":60.759}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.4847}
+{"ok":true,"result":true,"elapsed_ms":5.6037}
+{"ok":true,"result":true,"elapsed_ms":10.559000000000001}
+{"ok":true,"result":true,"elapsed_ms":7.0177000000000005}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[26,26,776,599],"runtime_id":[42,3014932],"framework":"Win32","native_window_handle":3014932,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":9.6706}
+{"ok":true,"result":true,"elapsed_ms":45.5276}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":9.9453000000000014}
+{"ok":true,"result":true,"elapsed_ms":5.5154000000000005}
+{"ok":true,"result":true,"elapsed_ms":7.9401}
+{"ok":true,"result":true,"elapsed_ms":7.7036000000000007}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[26,26,776,599],"runtime_id":[42,3080468],"framework":"Win32","native_window_handle":3080468,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":8.8134}
+{"ok":true,"result":true,"elapsed_ms":62.6233}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.1944}
+{"ok":true,"result":true,"elapsed_ms":5.5151}
+{"ok":true,"result":true,"elapsed_ms":8.7858}
+{"ok":true,"result":true,"elapsed_ms":7.1933000000000007}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[52,52,776,599],"runtime_id":[42,3146004],"framework":"Win32","native_window_handle":3146004,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":9.2375}
+{"ok":true,"result":true,"elapsed_ms":61.6595}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.5031}
+{"ok":true,"result":true,"elapsed_ms":5.7759}
+{"ok":true,"result":true,"elapsed_ms":9.3185}
+{"ok":true,"result":true,"elapsed_ms":7.6881}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[78,78,776,599],"runtime_id":[42,3211540],"framework":"Win32","native_window_handle":3211540,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":9.7551}
+{"ok":true,"result":true,"elapsed_ms":59.9061}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.226600000000001}
+{"ok":true,"result":true,"elapsed_ms":5.4392000000000005}
+{"ok":true,"result":true,"elapsed_ms":8.218300000000001}
+{"ok":true,"result":true,"elapsed_ms":7.2648}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[104,104,776,599],"runtime_id":[42,3277076],"framework":"Win32","native_window_handle":3277076,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":7.2851}
+{"ok":true,"result":true,"elapsed_ms":49.505700000000004}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.5241}
+{"ok":true,"result":true,"elapsed_ms":5.6349}
+{"ok":true,"result":true,"elapsed_ms":8.0549}
+{"ok":true,"result":true,"elapsed_ms":6.905}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[130,130,776,599],"runtime_id":[42,3342612],"framework":"Win32","native_window_handle":3342612,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":9.3814000000000011}
+{"ok":true,"result":true,"elapsed_ms":62.731}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.1884}
+{"ok":true,"result":true,"elapsed_ms":5.8441}
+{"ok":true,"result":true,"elapsed_ms":8.318}
+{"ok":true,"result":true,"elapsed_ms":7.6467}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[156,156,776,599],"runtime_id":[42,3408148],"framework":"Win32","native_window_handle":3408148,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":10.0076}
+{"ok":true,"result":true,"elapsed_ms":61.9669}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.288300000000001}
+{"ok":true,"result":true,"elapsed_ms":5.6531}
+{"ok":true,"result":true,"elapsed_ms":7.9256}
+{"ok":true,"result":true,"elapsed_ms":7.3971}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[26,26,776,599],"runtime_id":[42,3473684],"framework":"Win32","native_window_handle":3473684,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":7.4846}
+{"ok":true,"result":true,"elapsed_ms":47.264300000000006}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.4777}
+{"ok":true,"result":true,"elapsed_ms":5.6201}
+{"ok":true,"result":true,"elapsed_ms":8.7537}
+{"ok":true,"result":true,"elapsed_ms":7.477}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[26,26,776,599],"runtime_id":[42,3539220],"framework":"Win32","native_window_handle":3539220,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":6.5953}
+{"ok":true,"result":true,"elapsed_ms":50.978300000000004}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.087}
+{"ok":true,"result":true,"elapsed_ms":5.6559}
+{"ok":true,"result":true,"elapsed_ms":9.7507}
+{"ok":true,"result":true,"elapsed_ms":7.4504}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[52,52,776,599],"runtime_id":[42,3604756],"framework":"Win32","native_window_handle":3604756,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":9.5924}
+{"ok":true,"result":true,"elapsed_ms":45.0432}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":10.576400000000001}
+{"ok":true,"result":true,"elapsed_ms":5.657}
+{"ok":true,"result":true,"elapsed_ms":8.4963}
+{"ok":true,"result":true,"elapsed_ms":7.4216000000000006}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[78,78,776,599],"runtime_id":[42,3670292],"framework":"Win32","native_window_handle":3670292,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":7.3385000000000007}
+{"ok":true,"result":true,"elapsed_ms":78.68780000000001}
+{"ok":true,"result":{"automation_id":"pianino.studio","name":"Pianino Studio","control_type":50033,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[8,69,1144,691],"runtime_id":[42,196808],"framework":"Pianino.Win32","native_window_handle":196808,"class_name":"Pianino.Semantic","help":"Нет открытой композиции","parent":"","patterns":[10009,10016]},"elapsed_ms":9.9921}
+{"ok":true,"result":true,"elapsed_ms":5.5993}
+{"ok":true,"result":true,"elapsed_ms":7.9810000000000008}
+{"ok":true,"result":true,"elapsed_ms":6.9976}
+{"ok":true,"result":{"automation_id":"","name":"Pianino Studio · Диагностика и отчёт","control_type":50032,"enabled":true,"focusable":false,"focused":false,"offscreen":false,"control":true,"content":true,"process_id":940,"bounds_empty":false,"bounds":[104,104,776,599],"runtime_id":[42,3735828],"framework":"Win32","native_window_handle":3735828,"class_name":"Pianino.Neon.Diagnostics","help":"","parent":"pianino.studio","patterns":[10009,10016]},"elapsed_ms":8.732800000000001}
+{"ok":true,"result":true,"elapsed_ms":46.3371}
+{"ok":true,"result":true,"elapsed_ms":1.6213000000000002}

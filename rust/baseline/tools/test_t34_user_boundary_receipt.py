@@ -17,7 +17,8 @@ APIS = {api: USER + 0x1000 + i * 0x100 for i, api in enumerate(R.API_ORDER)}
 
 
 def inventory(after=False):
-    raw = (f"{IMAGE[0]:x} {IMAGE[1]:x} pianino_neon (deferred)\r\n"
+    raw = ("start             end                 module name\r\n"
+        f"{IMAGE[0]:x} {IMAGE[1]:x} pianino_neon (deferred)\r\n"
         f"{USER:x} {USER + 0x100000:x} USER32 (export symbols)\r\n"
         f"{COM:x} {COM + 0x100000:x} combase (deferred)\r\n"
         f"{NTDLL:x} {NTDLL + 0x100000:x} ntdll (export symbols)\r\n"
@@ -255,6 +256,51 @@ class NativeBlockRefusals(unittest.TestCase):
         self.assertEqual(R.threads(old, PID), [WORKER])
         for raw in (old.replace(b"Unfrozen", b"Frozen"), old.replace(b"42.", b"99.")):
             with self.assertRaises(ValueError): R.threads(raw, PID)
+
+
+class ModuleTableRefusals(unittest.TestCase):
+    def test_actual_retained_cdb_tables_exclude_startup_disassembly(self):
+        root = R.ROOT / ("rust/progress/studio-3187-20261228-c29-user-boundary/"
+            "native-52315994154/artifact/proof/window/diagnostic-export/user-entry-window")
+        attach = (root / "01-attach.raw").read_bytes()
+        detach = (root / "03-detach.raw").read_bytes()
+        self.assertEqual(R.digest(attach), "bf07b2c7dced268dfb5a2252a2c575d9084bcc73cfc4b40d53801f0cd1608fb3")
+        self.assertEqual(R.digest(detach), "ac948fe5bb2fd650850264b52ab2d275bca8ef96d659fc21bfc6cbe81e0072ec")
+        self.assertIn(b"00007ff9`278c3f30 cc              int     3", attach)
+        before, after = R.modules(attach), R.modules(detach)
+        self.assertEqual(len(before), 46)
+        self.assertEqual(before, after)
+        self.assertEqual([row for row in before if row["module"] == "pianino_neon"],
+            [dict(start=0x7ff69aea0000, end=0x7ff69bbe8000, module="pianino_neon")])
+        # This parser regression neither changes the old raw nor promotes
+        # that run's original failed reader or failed strict resource screen.
+
+    def test_pre_table_break_disassembly_is_not_a_module(self):
+        disassembly = b"ntdll!DbgBreakPoint:\r\n00007ff9`278c3f30 cc              int     3\r\n"
+        self.assertEqual(R.modules(disassembly + inventory()), R.modules(inventory()))
+
+    def test_missing_or_duplicate_actual_table_header_refused(self):
+        raw = inventory()
+        for broken in (raw.split(b"\r\n", 1)[1], raw + raw.split(b"\r\n", 1)[0] + b"\r\n"):
+            with self.subTest(broken=broken[:70]), self.assertRaisesRegex(ValueError, "table header"):
+                R.modules(broken)
+
+    def test_partial_or_foreign_row_cannot_truncate_a_loaded_table(self):
+        row = f"{COM:x} {COM + 0x100000:x} combase (deferred)".encode()
+        for replacement in (f"{COM:x} combase (deferred)".encode(), b"unexpected diagnostic output"):
+            with self.subTest(replacement=replacement), self.assertRaisesRegex(ValueError, "malformed loaded module"):
+                R.modules(inventory().replace(row, replacement))
+
+    def test_table_must_end_at_the_observed_thread_boundary(self):
+        with self.assertRaisesRegex(ValueError, "lacks thread boundary"):
+            R.modules(inventory().split(b". 0 Id:", 1)[0])
+
+    def test_invalid_or_out_of_table_module_row_cannot_be_ignored(self):
+        raw = inventory()
+        with self.assertRaisesRegex(ValueError, "bounded loaded module range"):
+            R.modules(raw.replace(f"{USER + 0x100000:x}".encode(), b"cc"))
+        with self.assertRaisesRegex(ValueError, "outside its table"):
+            R.modules(raw + f"{USER:x} {USER + 500:x} alias\r\n".encode())
 
 
 class InputPreservation(unittest.TestCase):

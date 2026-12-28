@@ -1,0 +1,37 @@
+{
+  "schema": "pianino.t34-user-boundary.binary-origin.v1",
+  "pin_sha256": "684f2d9454a75055ca5d9deaa2f329bcef8666c6561eafbfb0cdfb7d78f5ba9a",
+  "observer_commit": "3d9fd611555780e7429a8908e1cd640302c909e7",
+  "product_commit": "97ab9ad115e12b539f5f439b04c9e4e1a8e751a3",
+  "artifact_id": 18056042900,
+  "workflow_run": 52307798879,
+  "binaries": {
+    "pianino-neon.exe": {
+      "file": "pianino-neon.exe",
+      "bytes": 13910528,
+      "sha256": "3782a83f7d3c7181caeef9eb3d500a262d6fc5cd5eaafd3a00b2193cb1a69b34"
+    },
+    "pianino-profile.exe": {
+      "file": "pianino-profile.exe",
+      "bytes": 7393792,
+      "sha256": "ab920f0e36d2c1b3cab0c056993bec90fc0101645fa3e67f34be5e67d3900d48"
+    }
+  },
+  "sources": {
+    "file": "matrix-sources.json",
+    "bytes": 105537,
+    "sha256": "ee90065627b897a368608b38ad4378572bc2ce7bca81b40c91c2e466cf78c1df"
+  },
+  "compiler": {
+    "file": "matrix-rustc.txt",
+    "bytes": 194,
+    "sha256": "7623bd31698702803783953d50cce804136f06744db847dcc8721806a5f0c6ff"
+  },
+  "commit": {
+    "file": "matrix-commit.txt",
+    "bytes": 41,
+    "sha256": "0e4a91ddadb0a81e86cee0a6f0ea06b3b17b4b1fea4a4bb94e7bd3596f8fcc54"
+  },
+  "m0_binary_identity": false,
+  "delivered_portable_identity": false
+}

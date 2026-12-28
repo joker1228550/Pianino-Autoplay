@@ -1,0 +1,7 @@
+.echo PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_BEGIN 3
+bc *
+bl
+.printf "PN_BOUNDARY_d5db7fe5ba189443bf8a5f03f5a18c30_COUNT %u\n", @$t0
+lm o
+~
+.echo PN_USER_d5db7fe5ba189443bf8a5f03f5a18c30_END 3
