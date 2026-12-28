@@ -107,7 +107,9 @@ class Proof(SelectionLearning, OwnerProof):
         work = self.output / "work"
         work.mkdir()
         self.practice = work / "Practice"
-        self.extra_environment = {"PIANINO_PRACTICE_DIR": str(self.practice)}
+        self.assist_preference = work / "assist-settings.v1"
+        self.extra_environment = {"PIANINO_PRACTICE_DIR": str(self.practice),
+                                  "PIANINO_ASSIST_PROFILE": str(self.assist_preference)}
         source = fixture_bytes()
         self.midi = work / "Original-nine-note-exercise.mid"
         self.midi.write_bytes(source)
@@ -224,6 +226,10 @@ class Proof(SelectionLearning, OwnerProof):
         saved_source = self.source_snapshot()
         self.quiet("original cue before nested saved visit", source=saved_source)
 
+        damaged_choice = b"PNASST9\0retained damaged Assist choice for read-only Learning"
+        self.assist_preference.write_bytes(damaged_choice)
+        self.retain(self.assist_preference, "damaged-assist-choice-before.bin")
+
         self.learning("direct existing saved review without Assist")
         history, rows = saved_history("read saved reviews from an ordinary source", 1)
         require(rows["1013"]["enabled"], "matching source lost the existing saved-repeat route")
@@ -252,8 +258,15 @@ class Proof(SelectionLearning, OwnerProof):
         require(details[0].read_bytes() == original_detail, "saved repeat rewrote its receipt")
         self.quiet("nested return kept the idle owner")
         self.invoke("review.current", "leave saved detail")
-        self.until("outer setup restored", lambda n: "review.back" in n and self.review(0) == 0)
+        rows = self.until("outer setup restored", lambda n: "review.back" in n and self.review(0) == 0)
+        require("выбор повреждён" in rows.get("screen.status", {}).get("name", "")
+                and rows.get("lesson.command.13", {}).get("enabled") is True,
+                "Damaged choice must remain a visible nonfatal Learning notice")
+        self.capture("damaged-choice-learning-setup.png")
         self.back_to_source("leave outer Learning owner", saved_source)
+        require(self.assist_preference.read_bytes() == damaged_choice,
+                "History or Learning cancellation rewrote damaged Assist preferences")
+        self.retain(self.assist_preference, "damaged-assist-choice-after.bin")
         require(self.midi.read_bytes() == source, "Learning changed the original MIDI")
         require(details[0].read_bytes() == original_detail, "Learning changed saved detail")
         self.capture("source-restored.png")

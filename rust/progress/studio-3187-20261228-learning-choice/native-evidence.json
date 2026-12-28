@@ -1,0 +1,487 @@
+{
+  "schema": "pianino.c31.learning.native-evidence.v1",
+  "commit": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+  "baseline": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+  "runs": [
+    {
+      "id": 52388323017,
+      "name": "Pianino direct Learning entry and nested source return",
+      "head_sha": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+      "head_branch": "verification/c31-learning-choice-20261228",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52388323017",
+      "created_at": "2026-12-28T21:22:20Z",
+      "updated_at": "2026-12-28T21:29:53Z"
+    },
+    {
+      "id": 52388323040,
+      "name": "Pianino remembered Assist choices and explicit recovery",
+      "head_sha": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+      "head_branch": "verification/c31-learning-choice-20261228",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52388323040",
+      "created_at": "2026-12-28T21:22:20Z",
+      "updated_at": "2026-12-28T21:28:36Z"
+    },
+    {
+      "id": 52388323166,
+      "name": "Pianino direct Learning accepted choice before and after",
+      "head_sha": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+      "head_branch": "verification/c31-learning-choice-20261228",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52388323166",
+      "created_at": "2026-12-28T21:22:20Z",
+      "updated_at": "2026-12-28T21:26:07Z"
+    }
+  ],
+  "actual_windows_execution": true,
+  "ab": {
+    "baseline": {
+      "product_commit": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+      "harness_commit": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+      "exe_sha256": "b0797ea4d606c54ebd22f258365216654a2f517482d3cc2fa50ab1685ed4eac6",
+      "cases": [
+        {
+          "case": "fixed-easy-85",
+          "expected": [
+            true,
+            1,
+            85
+          ],
+          "actual": [
+            true,
+            2,
+            100
+          ],
+          "prepared": {
+            "choice": [
+              true,
+              2,
+              100
+            ],
+            "desk_speed": 100,
+            "frame": 0,
+            "run_id": 0,
+            "phase": 0,
+            "training": 1,
+            "audition": 0,
+            "game": -1
+          },
+          "source_before": [
+            5513,
+            238140,
+            0,
+            0,
+            0
+          ],
+          "source_after": [
+            5513,
+            238140,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "adaptive-hard-70",
+          "expected": [
+            false,
+            3,
+            70
+          ],
+          "actual": [
+            true,
+            2,
+            100
+          ],
+          "prepared": {
+            "choice": [
+              true,
+              2,
+              100
+            ],
+            "desk_speed": 100,
+            "frame": 0,
+            "run_id": 0,
+            "phase": 0,
+            "training": 1,
+            "audition": 0,
+            "game": -1
+          },
+          "source_before": [
+            5513,
+            238140,
+            0,
+            0,
+            0
+          ],
+          "source_after": [
+            5513,
+            238140,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "commands": 76,
+      "native_clean_exits": 4,
+      "independent_readback": {
+        "schema": "pianino.learning-choice.readback.v1",
+        "passed": true,
+        "mode": "baseline",
+        "product_commit": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+        "harness_commit": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+        "cases": 2,
+        "baseline_defect_reproduced": true,
+        "physical_input": false,
+        "physical_sound": false,
+        "full_tz_accepted": false
+      }
+    },
+    "candidate": {
+      "product_commit": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+      "harness_commit": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+      "exe_sha256": "1aa2e5452fc940c37907a9848981a6c2109bab87b3f175d75c0702f2efd1cdd4",
+      "cases": [
+        {
+          "case": "fixed-easy-85",
+          "expected": [
+            true,
+            1,
+            85
+          ],
+          "actual": [
+            true,
+            1,
+            85
+          ],
+          "prepared": {
+            "choice": [
+              true,
+              1,
+              85
+            ],
+            "desk_speed": 85,
+            "frame": 0,
+            "run_id": 0,
+            "phase": 0,
+            "training": 1,
+            "audition": 0,
+            "game": -1
+          },
+          "source_before": [
+            5513,
+            238140,
+            0,
+            0,
+            0
+          ],
+          "source_after": [
+            5513,
+            238140,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "adaptive-hard-70",
+          "expected": [
+            false,
+            3,
+            70
+          ],
+          "actual": [
+            false,
+            3,
+            70
+          ],
+          "prepared": {
+            "choice": [
+              false,
+              3,
+              70
+            ],
+            "desk_speed": 70,
+            "frame": 0,
+            "run_id": 0,
+            "phase": 0,
+            "training": 1,
+            "audition": 0,
+            "game": -1
+          },
+          "source_before": [
+            5513,
+            238140,
+            0,
+            0,
+            0
+          ],
+          "source_after": [
+            5513,
+            238140,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "commands": 76,
+      "native_clean_exits": 4,
+      "independent_readback": {
+        "schema": "pianino.learning-choice.readback.v1",
+        "passed": true,
+        "mode": "candidate",
+        "product_commit": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+        "harness_commit": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+        "cases": 2,
+        "baseline_defect_reproduced": false,
+        "physical_input": false,
+        "physical_sound": false,
+        "full_tz_accepted": false
+      }
+    }
+  },
+  "full_routes": {
+    "schema": "pianino.c31.downloaded-native-audit.v1",
+    "commit": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+    "preferences": {
+      "commands": 257,
+      "retained_files": 11,
+      "captures": 10,
+      "native_clean_exits": 13,
+      "source_files_verified": 952,
+      "tested_exe_sha256": "1aa2e5452fc940c37907a9848981a6c2109bab87b3f175d75c0702f2efd1cdd4",
+      "direct_learning_cases": 3,
+      "current_training_preserved": true,
+      "game_preferences_preserved": true,
+      "damaged_original_preserved": true
+    },
+    "learning": {
+      "commands": 152,
+      "retained_files": 3,
+      "captures": 17,
+      "native_clean_exits": 1,
+      "source_files_verified": null,
+      "tested_exe_sha256": "1aa2e5452fc940c37907a9848981a6c2109bab87b3f175d75c0702f2efd1cdd4",
+      "nonfatal_warning_visible": true,
+      "damaged_preferences_unchanged": true,
+      "saved_detail_unchanged": true,
+      "direct_and_nested_source_preserved": true,
+      "completed_and_stopped_local_returns_preserved": true
+    },
+    "history": {
+      "commands": 54,
+      "retained_files": 0,
+      "captures": 5,
+      "native_clean_exits": 2,
+      "source_files_verified": null,
+      "tested_exe_sha256": "1aa2e5452fc940c37907a9848981a6c2109bab87b3f175d75c0702f2efd1cdd4",
+      "seed_stores_preserved": true,
+      "corrupt_primary_preserved": true,
+      "home_and_saved_detail_routes_completed": true
+    },
+    "passed": true,
+    "physical_input": false,
+    "physical_sound": false,
+    "physical_game": false,
+    "production_acceptance": false,
+    "full_tz_accepted": false
+  },
+  "source_and_frames": [
+    {
+      "mode": "baseline",
+      "source_manifests_verified_against_git": true,
+      "captures_verified": 4,
+      "product_files": 13,
+      "harness_files": 953
+    },
+    {
+      "mode": "candidate",
+      "source_manifests_verified_against_git": true,
+      "captures_verified": 4,
+      "product_files": 13,
+      "harness_files": 953
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 18088607916,
+      "name": "pianino-assist-preferences-52388323040-1",
+      "size_in_bytes": 751091,
+      "digest": "sha256:5ee0de4720a6585b233c1f2c59620af22bda9bb84be70381fe8e1d1cd42e8013",
+      "downloaded_sha256": "5ee0de4720a6585b233c1f2c59620af22bda9bb84be70381fe8e1d1cd42e8013",
+      "zip_crc_valid": true,
+      "safe_members": 116,
+      "workflow_run": {
+        "id": 52388323040,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "verification/c31-learning-choice-20261228",
+        "head_sha": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379"
+      }
+    },
+    {
+      "id": 18088343125,
+      "name": "pianino-learning-choice-baseline-52388323166-1",
+      "size_in_bytes": 9583059,
+      "digest": "sha256:c0806c9abd089fa69d15c0a4409e637597daac25c63fdfa830654957fa9a77ef",
+      "downloaded_sha256": "c0806c9abd089fa69d15c0a4409e637597daac25c63fdfa830654957fa9a77ef",
+      "zip_crc_valid": true,
+      "safe_members": 57,
+      "workflow_run": {
+        "id": 52388323166,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "verification/c31-learning-choice-20261228",
+        "head_sha": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379"
+      }
+    },
+    {
+      "id": 18089826247,
+      "name": "pianino-learning-choice-candidate-52388323166-1",
+      "size_in_bytes": 9576659,
+      "digest": "sha256:b6c024d52575049b9a2d28148f64bc06ec1bafc37dad8ebe43f61cf0ac33dfed",
+      "downloaded_sha256": "b6c024d52575049b9a2d28148f64bc06ec1bafc37dad8ebe43f61cf0ac33dfed",
+      "zip_crc_valid": true,
+      "safe_members": 57,
+      "workflow_run": {
+        "id": 52388323166,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "verification/c31-learning-choice-20261228",
+        "head_sha": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379"
+      }
+    },
+    {
+      "id": 18088529121,
+      "name": "pianino-learning-entry-52388323017-1",
+      "size_in_bytes": 1342482,
+      "digest": "sha256:cfc5d5af705235f94767a2c23bff4153cd122f57ab89cef63783186957ddde92",
+      "downloaded_sha256": "cfc5d5af705235f94767a2c23bff4153cd122f57ab89cef63783186957ddde92",
+      "zip_crc_valid": true,
+      "safe_members": 55,
+      "workflow_run": {
+        "id": 52388323017,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "verification/c31-learning-choice-20261228",
+        "head_sha": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379"
+      }
+    }
+  ],
+  "inspected_frames": [
+    {
+      "file": "pianino-learning-choice-baseline-52388323166-1/proof/choice/fixed-easy-85-choice.png",
+      "sha256": "b4321ec42ef59c7e293e675ebe7c677877c09777891f0abf86bb88718cc4e713",
+      "finding": "Accepted Easy85 restored as Medium100; readable actual native controls."
+    },
+    {
+      "file": "pianino-learning-choice-baseline-52388323166-1/proof/choice/adaptive-hard-70-choice.png",
+      "sha256": "b4321ec42ef59c7e293e675ebe7c677877c09777891f0abf86bb88718cc4e713",
+      "finding": "Accepted AdaptiveHard70 restored as Medium100; exact original defect."
+    },
+    {
+      "file": "pianino-learning-choice-candidate-52388323166-1/proof/choice/fixed-easy-85-choice.png",
+      "sha256": "703b21dcfa4d9f27012400a8c830ca2bd082cd8536f79a603671928212b00915",
+      "finding": "Easy and 85% retained; visible Start and Cancel; no clipping."
+    },
+    {
+      "file": "pianino-learning-choice-candidate-52388323166-1/proof/choice/adaptive-hard-70-choice.png",
+      "sha256": "6596ad16edc3c554d937b38c90d48cf8372f6a541a906270fc7ce21f0a130103",
+      "finding": "Adaptive, Hard ceiling and 70% retained; ceiling visible; no clipping."
+    },
+    {
+      "file": "pianino-assist-preferences-52388323040-1/proof/assist-preferences/learning-virtual-local-from-game-choice.png",
+      "sha256": "db9da87db61ebcbf9443c7f43ad3c1ae167db44dd38985a7da97641e9e663194",
+      "finding": "Local Virtual Easy85 preserved after leaving actual Game setup."
+    },
+    {
+      "file": "pianino-learning-entry-52388323017-1/proof/learning/damaged-choice-learning-setup.png",
+      "sha256": "a5ff04045cfbdd033eb0686cf97bb172e2d6f0bd74691f1b3bf1d75e60e1a40a",
+      "finding": "Full nonfatal Medium100 damaged-choice notice fits footer beside enabled Start."
+    },
+    {
+      "file": "pianino-learning-entry-52388323017-1/proof/learning/source-restored.png",
+      "sha256": "3c6f9960fd74f5ba9b3fe022592e40088dbf86a66f4f71ae87706c5089d6540b",
+      "finding": "Returned actual Studio source with enabled Listen and original cue."
+    },
+    {
+      "file": "pianino-learning-entry-52388323017-1/proof/practice-history/history-backup.png",
+      "sha256": "30148b1996fe124ce2b5fbbb3a70cfac7e17d799258137d0ac6ae1b7fbda0ef8",
+      "finding": "History shows verified-backup provenance and retains read-only source files."
+    }
+  ],
+  "windows_focused_rust": {
+    "preferences": 9,
+    "saved_authority": 1,
+    "learning_and_listening": 37,
+    "failed": 0,
+    "ignored": 0
+  },
+  "companion_diagnostics": {
+    "run_id": 52388322977,
+    "conclusion": "success",
+    "independent_readback": {
+      "commands": 22,
+      "commit": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+      "frames": 4,
+      "independent_dependency_failures": 3,
+      "musical_acceptance": false,
+      "native": true,
+      "negative_controls": 25,
+      "objects": 3,
+      "pages": 2,
+      "passed": true,
+      "plan_sha256": "8fdc846dbb848f9f8a7a471ab13d40196f9a572589bf686fed4e8a8b3930d41b",
+      "schema": "pianino.migration-diagnostics.readback.v1",
+      "source_files": 943,
+      "source_preserved": true,
+      "staging_blocked": true,
+      "valid": 1
+    },
+    "artifacts": [
+      {
+        "id": 18089101971,
+        "name": "pianino-migration-diagnostics-readback-52388322977-1",
+        "size_in_bytes": 461,
+        "sha256": "sha256:0a861d17412a9a41fa4398d9c8f1fd065a864415dcc59f574a654ba821e44ac3",
+        "head_sha": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+        "raw_zip_downloaded": true,
+        "size_and_sha256_verified": true,
+        "zip_crc_and_member_safety_verified": true
+      },
+      {
+        "id": 18086979976,
+        "name": "pianino-migration-diagnostics-52388322977-1",
+        "size_in_bytes": 31733526,
+        "sha256": "sha256:ac70057534d0f2c045437af256c94d3156367ccd4fe3e1ca17115272bd4a2fad",
+        "head_sha": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+        "raw_zip_downloaded": true,
+        "size_and_sha256_verified": true,
+        "zip_crc_and_member_safety_verified": true
+      }
+    ]
+  },
+  "bundle": {
+    "file": "native-evidence.zip",
+    "bytes": 1050683,
+    "sha256": "1f91245073943bc6cbec11ea9822358b2b3a9ce0ac598c70a784fd49c744bd4a",
+    "members": 234,
+    "application_binaries_included": false
+  },
+  "local_validation": "local-validation.json",
+  "passed": true,
+  "production_acceptance": false,
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "full_tz_accepted": false
+}

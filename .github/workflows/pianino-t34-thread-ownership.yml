@@ -1,0 +1,165 @@
+name: Pianino T34 owned thread and GUI state attribution
+on:
+  push:
+    branches:
+      - implementation/neon-studio-20261207
+      - verification/c31-thread-ownership-20261228
+    paths:
+      - '.github/workflows/pianino-t34-thread-ownership.yml'
+      - 'rust/baseline/tools/diagnostic_threads.py'
+      - 'rust/baseline/tools/diagnostic_thread_ownership.py'
+      - 'rust/baseline/tools/diagnostic_thread_ownership_window.py'
+      - 'rust/baseline/tools/t34_thread_fixture.rs'
+      - 'rust/baseline/tools/t34_thread_qualification.py'
+      - 'rust/baseline/tools/test_diagnostic_threads.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-t34-thread-ownership-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Native-identity, retirement, GUI and unchanged workload refusal controls
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_threads.py -v
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_window_ownership.py -v
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_cycle_receipt.py -v
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_search.py -v
+
+  native:
+    needs: controls
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [short, steady]
+    runs-on: windows-2022
+    timeout-minutes: 40
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+      CYCLE_MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile the explicit owned-thread fixture with frozen Rust 1.88.0
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 't34-owned-threads'
+          New-Item -ItemType Directory -Force "$root/fixture" | Out-Null
+          Push-Location rust
+          try {
+            $version = rustc --version
+            if ($LASTEXITCODE -ne 0 -or $version -notmatch '^rustc 1\.88\.0 ') { throw 'Frozen Rust toolchain differs' }
+            $version | Set-Content -LiteralPath "$root/rustc-version.txt" -Encoding utf8
+            rustc --edition=2024 --target x86_64-pc-windows-msvc -D warnings -C opt-level=0 -C debuginfo=2 --crate-name t34_thread_fixture baseline/tools/t34_thread_fixture.rs -o "$root/fixture/t34_thread_fixture.exe" 2>&1 | Tee-Object -FilePath "$root/fixture-compile.txt"
+            if ($LASTEXITCODE -ne 0) { throw 'Owned thread fixture build failed' }
+          } finally { Pop-Location }
+      - name: Recover exact source-only assets and build unchanged Studio
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 't34-owned-threads'
+          python -B -m unittest discover -s Release3180 -p test_source_only_prepare.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Source-only isolation failed' }
+          python -B Release3187/native.py prepare-source-only --root "$root/source"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned diagnostic assets unavailable' }
+          Push-Location rust
+          try {
+            cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+            if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
+          } finally { Pop-Location }
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py "$root/source" $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact input binding failed' }
+          Copy-Item -LiteralPath "$root/source/piano.bin" -Destination "$root/source/proof/bin/piano.bin"
+      - name: Qualify this run then observe the original 50 or 1000 cycles
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 't34-owned-threads'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          New-Item -ItemType Directory -Force "$root/source/proof/window" | Out-Null
+          $opts = @()
+          if ($env:CYCLE_MODE -eq 'steady') { $opts += '--steady' }
+          python -B rust/baseline/tools/diagnostic_thread_ownership_window.py "$bin/pianino-neon.exe" "$root/source/piano.bin" "$root/source/proof/window" $env:GITHUB_SHA "$root/fixture/t34_thread_fixture.exe" @opts
+          if ($LASTEXITCODE -ne 0) { throw 'Qualification or original strict gate failed; raw observations retained' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34-owned-threads-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/t34-owned-threads/source/proof/bin/pianino-neon.exe
+            ${{ runner.temp }}/t34-owned-threads/source/proof/window/**
+            ${{ runner.temp }}/t34-owned-threads/source/proof/inputs.json
+            ${{ runner.temp }}/t34-owned-threads/source/Evidence/input-scope.json
+            ${{ runner.temp }}/t34-owned-threads/source/Evidence/source-identity.json
+            ${{ runner.temp }}/t34-owned-threads/rustc-version.txt
+            ${{ runner.temp }}/t34-owned-threads/fixture-compile.txt
+          retention-days: 14
+          if-no-files-found: error
+
+  readback:
+    needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [short, steady]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      CYCLE_MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t34-owned-threads-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifact
+      - name: Independently read the actual same-run native qualification
+        run: |
+          python -B rust/baseline/tools/diagnostic_thread_ownership.py qualification artifact/source/proof/window/diagnostic-export/thread-qualification "$GITHUB_SHA" > owned-thread-qualification-readback.json
+          cat owned-thread-qualification-readback.json
+      - name: Bind exact thread observations to all original workload phases
+        if: always()
+        run: |
+          opts=()
+          if [ "$CYCLE_MODE" = steady ]; then opts+=(--steady); fi
+          python -B rust/baseline/tools/diagnostic_thread_ownership.py studio artifact/source/proof/window/diagnostic-export artifact/source/proof/window/diagnostic-export/thread-qualification "$GITHUB_SHA" artifact/source/proof/bin/pianino-neon.exe "${opts[@]}" > owned-thread-readback.json
+          cat owned-thread-readback.json
+      - name: Enforce the original unchanged strict resource screen
+        if: always()
+        run: |
+          opts=()
+          if [ "$CYCLE_MODE" = steady ]; then opts+=(--steady); fi
+          python -B rust/baseline/tools/diagnostic_cycle_receipt.py artifact/source/proof/window/diagnostic-export "$GITHUB_SHA" artifact/source/proof/bin/pianino-neon.exe "${opts[@]}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34-owned-threads-readback-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            owned-thread-qualification-readback.json
+            owned-thread-readback.json
+          retention-days: 14
+          if-no-files-found: warn

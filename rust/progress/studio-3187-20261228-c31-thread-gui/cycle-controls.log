@@ -1,0 +1,9 @@
+test_completed_failed_resource_screen_is_not_pass (test_diagnostic_cycle_receipt.FailedReceiptTests.test_completed_failed_resource_screen_is_not_pass) ... ok
+test_forged_counter_or_status_fails (test_diagnostic_cycle_receipt.FailedReceiptTests.test_forged_counter_or_status_fails) ... ok
+test_native_idle_flush_counters_and_negative_controls (test_diagnostic_cycle_receipt.FailedReceiptTests.test_native_idle_flush_counters_and_negative_controls) ... ok
+test_unavailable_histogram_does_not_fabricate_type (test_diagnostic_cycle_receipt.FailedReceiptTests.test_unavailable_histogram_does_not_fabricate_type) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK

@@ -626,6 +626,8 @@ impl Canvas<'_> {
             &t.reviews.status
         } else if let Some(status) = t.history_status {
             status
+        } else if let Some(notice) = t.notice {
+            notice
         } else if review {
             "↑ ↓  Участок       ← →  Нота"
         } else if d.target.is_some() {

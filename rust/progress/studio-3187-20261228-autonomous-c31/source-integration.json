@@ -1,0 +1,27 @@
+{
+  "schema": "pianino.c31.integration.v1",
+  "base_commit": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+  "learning_product_commit": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+  "diagnostic_observer_commit": "580668e2529ea6ed813ce27204d2e6a3ae1169cb",
+  "rust_cargo_inputs": 960,
+  "all_inputs_match_native_learning_candidate": true,
+  "all_inputs_match_full_local_test_manifest": true,
+  "local_manifest_sha256": "05461246ef666c311737bcb404de3b11d04be5932f81b733247bbb78544c871c",
+  "diagnostic_original_readback_reproduced": {
+    "short": true,
+    "steady": true
+  },
+  "known_strict_t34_failure_preserved": true,
+  "full_acceptance_claimed": false,
+  "m0_change": {
+    "scope": "whole verify job only",
+    "minutes_before": 35,
+    "minutes_after": 45,
+    "evidence_run": 52384575277,
+    "evidence_job": 162033435970,
+    "last_successful_native_step": 54,
+    "cancelled_step": 55,
+    "operation_budgets_changed": false,
+    "criteria_changed": false
+  }
+}

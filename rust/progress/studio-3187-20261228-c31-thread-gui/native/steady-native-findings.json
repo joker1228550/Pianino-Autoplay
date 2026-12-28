@@ -1,0 +1,3849 @@
+{
+  "cleanup_errors": [],
+  "close_ms_max": 110,
+  "commit": "580668e2529ea6ed813ce27204d2e6a3ae1169cb",
+  "event_count": 30976,
+  "event_tids": [
+    4580
+  ],
+  "limitation": "Start PC is a contemporaneous image mapping, not the allocating callsite; disappearance is not observed exit; GUI query failure is not no-queue proof. Original counters and observer reads are non-atomic.",
+  "mode": "steady",
+  "native_first_failure": "ValueError: T34 short repeated-close resource screen exceeded limits",
+  "native_fixture_phase_counts": [
+    {
+      "counters_after": {
+        "gdi": 0,
+        "handles": 63,
+        "user_objects": 1
+      },
+      "counters_before": {
+        "gdi": 0,
+        "handles": 63,
+        "user_objects": 1
+      },
+      "phase": "threads-ready",
+      "thread_handles": [
+        248,
+        260
+      ],
+      "user_objects": 1
+    },
+    {
+      "counters_after": {
+        "gdi": 0,
+        "handles": 65,
+        "user_objects": 2
+      },
+      "counters_before": {
+        "gdi": 0,
+        "handles": 65,
+        "user_objects": 2
+      },
+      "phase": "queue-a",
+      "thread_handles": [
+        248,
+        260
+      ],
+      "user_objects": 2
+    },
+    {
+      "counters_after": {
+        "gdi": 0,
+        "handles": 67,
+        "user_objects": 3
+      },
+      "counters_before": {
+        "gdi": 0,
+        "handles": 67,
+        "user_objects": 3
+      },
+      "phase": "queue-b",
+      "thread_handles": [
+        248,
+        260
+      ],
+      "user_objects": 3
+    },
+    {
+      "counters_after": {
+        "gdi": 0,
+        "handles": 65,
+        "user_objects": 2
+      },
+      "counters_before": {
+        "gdi": 0,
+        "handles": 65,
+        "user_objects": 2
+      },
+      "phase": "exit-a",
+      "thread_handles": [
+        248,
+        260
+      ],
+      "user_objects": 2
+    },
+    {
+      "counters_after": {
+        "gdi": 0,
+        "handles": 63,
+        "user_objects": 1
+      },
+      "counters_before": {
+        "gdi": 0,
+        "handles": 63,
+        "user_objects": 1
+      },
+      "phase": "both-exited",
+      "thread_handles": [
+        248,
+        260
+      ],
+      "user_objects": 1
+    },
+    {
+      "counters_after": null,
+      "counters_before": null,
+      "phase": "handles-closed",
+      "thread_handles": [
+        0,
+        0
+      ],
+      "user_objects": 1
+    }
+  ],
+  "observed_thread_snapshot_status_counts": {
+    "observed": 1003
+  },
+  "observer": {
+    "closed_threads": 9543,
+    "opened_threads": 9543,
+    "process": {
+      "created_filetime": 134429666046865560,
+      "image_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+      "pid": 1072
+    },
+    "process_handle_closed": true,
+    "samples": 1003,
+    "scope": {
+      "gui": "GetGUIThreadInfo; exact live TID; no target messages",
+      "inject": false,
+      "loaded_image_bytes_verified": false,
+      "modules": "Toolhelp reported ranges plus disk image identity",
+      "start_pc": "NtQueryInformationThread class 9; dynamically resolved",
+      "suspend": false,
+      "target_handle_duplication": false,
+      "target_messages": false,
+      "thread_handles": "query-and-synchronize; one sample only",
+      "thread_inventory": "Toolhelp; owner PID filter before OpenThread",
+      "uia": false
+    },
+    "session": {
+      "created_filetime": 134429666031170603,
+      "nonce": "de8926b5b7df0bb355e2d586f9d45d35",
+      "origin_ns": 337060975900,
+      "pid": 7928
+    },
+    "thread_handles_retained_between_samples": false
+  },
+  "original_guard_count": 100,
+  "original_strict_resource_screen": {
+    "baseline": {
+      "gdi": 50,
+      "handles": 263,
+      "private_bytes": 53030912,
+      "user_objects": 14,
+      "working_set_bytes": 72036352
+    },
+    "final": {
+      "gdi": 50,
+      "handles": 274,
+      "private_bytes": 56717312,
+      "user_objects": 15,
+      "working_set_bytes": 23400448
+    },
+    "handle_medians_not_increased": false,
+    "measured_process_cpu_seconds": 46.984375,
+    "private_growth": 0.06951417316752916,
+    "private_growth_within_10_percent": true,
+    "warmup_cycles": 3
+  },
+  "process": {
+    "ci": true,
+    "hwnd": 131240,
+    "image_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+    "pid": 1072
+  },
+  "process_exit": 0,
+  "root_cause_proven": false,
+  "run_id": 52387935155,
+  "same_run_known_types": {
+    "status": "observed",
+    "types": {
+      "Event": 18,
+      "File": 39,
+      "IoCompletion": 37,
+      "Job": 6,
+      "Mutant": 19,
+      "Process": 7,
+      "Section": 44,
+      "Semaphore": 21,
+      "Thread": 8,
+      "Timer": 22
+    }
+  },
+  "same_run_qualification": {
+    "commit": "580668e2529ea6ed813ce27204d2e6a3ae1169cb",
+    "ended_ns": 338034060100,
+    "fixture_process": {
+      "created_filetime": 134429666043910131,
+      "image_sha256": "2985a63e350686975365a82c00d541a3f80e4c80aaa4ab7f544710e849d92acf",
+      "pid": 1824
+    },
+    "numeric_tid_reuse_qualified": false,
+    "observed_queue_transitions": 2,
+    "qualified_native_threads": 2,
+    "root_cause_proven": false,
+    "sample_count": 5,
+    "schema": "pianino.t34-thread-qualification.v1",
+    "session": {
+      "created_filetime": 134429666031170603,
+      "nonce": "de8926b5b7df0bb355e2d586f9d45d35",
+      "origin_ns": 337060975900,
+      "pid": 7928
+    },
+    "started_ns": 337963416800,
+    "strict_t34_accepted": false,
+    "studio_executed": false,
+    "thread_handles_retained_between_samples": false,
+    "thread_type_index": 8
+  },
+  "sample_duration_ms": {
+    "max": 62.0356,
+    "median": 11.4721,
+    "min": 10.0506
+  },
+  "schema": "pianino.c31.native-phase-observations.v1",
+  "settled_windows": [
+    {
+      "class_name": "MSCTFIME UI",
+      "hwnd": 131234,
+      "kind": "desktop",
+      "owner": 589990,
+      "parent": 65552,
+      "pid": 1072,
+      "tid": 4580,
+      "visible": false
+    },
+    {
+      "class_name": "Pianino.Neon.Preview.M1",
+      "hwnd": 131240,
+      "kind": "desktop",
+      "owner": 0,
+      "parent": 65552,
+      "pid": 1072,
+      "tid": 4580,
+      "visible": true
+    },
+    {
+      "class_name": "OleMainThreadWndClass",
+      "hwnd": 131246,
+      "kind": "message",
+      "owner": 0,
+      "parent": 65554,
+      "pid": 1072,
+      "tid": 4580,
+      "visible": false
+    },
+    {
+      "class_name": "SystemUserAdapterWindowClass",
+      "hwnd": 131306,
+      "kind": "message",
+      "owner": 0,
+      "parent": 65554,
+      "pid": 1072,
+      "tid": 4580,
+      "visible": false
+    },
+    {
+      "class_name": "CicMarshalWndClass",
+      "hwnd": 197092,
+      "kind": "message",
+      "owner": 0,
+      "parent": 65554,
+      "pid": 1072,
+      "tid": 4580,
+      "visible": false
+    },
+    {
+      "class_name": "IME",
+      "hwnd": 589990,
+      "kind": "desktop",
+      "owner": 131240,
+      "parent": 65552,
+      "pid": 1072,
+      "tid": 4580,
+      "visible": false
+    }
+  ],
+  "settled_windows_unchanged": true,
+  "stable_counter_brackets": 1002,
+  "strict_median_source_cycles": [
+    {
+      "index": 4,
+      "original_resources": {
+        "gdi": 50,
+        "handles": 263,
+        "user_objects": 14
+      },
+      "phase": "cycle",
+      "snapshot_status": "observed",
+      "threads": [
+        {
+          "created_filetime": 134429666113723634,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 356
+        },
+        {
+          "created_filetime": 134429666048822073,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140695681211344,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1188
+        },
+        {
+          "created_filetime": 134429666046899856,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1448
+        },
+        {
+          "created_filetime": 134429666046901238,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1452
+        },
+        {
+          "created_filetime": 134429666046900431,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1740
+        },
+        {
+          "created_filetime": 134429666113724580,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4204
+        },
+        {
+          "created_filetime": 134429666046865566,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 131240,
+              "capture": 0,
+              "caret": 0,
+              "focus": 131240,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10728384
+          },
+          "start": {
+            "pc": 140695681348544,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4580
+        },
+        {
+          "created_filetime": 134429666113720395,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4932
+        },
+        {
+          "created_filetime": 134429666123456550,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 5416
+        },
+        {
+          "created_filetime": 134429666048748588,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140695681211344,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7648
+        },
+        {
+          "created_filetime": 134429666113780694,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "2b1ea113ebe23c8fda36926f912891a85cab28632cafe5d255905bf66cb149c8",
+            "name": "UIAutomationCore.DLL",
+            "rva": 214336
+          },
+          "start": {
+            "pc": 140720994469184,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7772
+        },
+        {
+          "created_filetime": 134429666113722196,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7852
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "original_resources": {
+        "gdi": 50,
+        "handles": 263,
+        "user_objects": 14
+      },
+      "phase": "cycle",
+      "snapshot_status": "observed",
+      "threads": [
+        {
+          "created_filetime": 134429666113723634,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 356
+        },
+        {
+          "created_filetime": 134429666048822073,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140695681211344,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1188
+        },
+        {
+          "created_filetime": 134429666046899856,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1448
+        },
+        {
+          "created_filetime": 134429666046901238,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1452
+        },
+        {
+          "created_filetime": 134429666046900431,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1740
+        },
+        {
+          "created_filetime": 134429666113724580,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4204
+        },
+        {
+          "created_filetime": 134429666046865566,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 131240,
+              "capture": 0,
+              "caret": 0,
+              "focus": 131240,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10728384
+          },
+          "start": {
+            "pc": 140695681348544,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4580
+        },
+        {
+          "created_filetime": 134429666113720395,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4932
+        },
+        {
+          "created_filetime": 134429666123456550,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 5416
+        },
+        {
+          "created_filetime": 134429666048748588,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140695681211344,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7648
+        },
+        {
+          "created_filetime": 134429666113780694,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "2b1ea113ebe23c8fda36926f912891a85cab28632cafe5d255905bf66cb149c8",
+            "name": "UIAutomationCore.DLL",
+            "rva": 214336
+          },
+          "start": {
+            "pc": 140720994469184,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7772
+        },
+        {
+          "created_filetime": 134429666113722196,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7852
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "original_resources": {
+        "gdi": 50,
+        "handles": 263,
+        "user_objects": 14
+      },
+      "phase": "cycle",
+      "snapshot_status": "observed",
+      "threads": [
+        {
+          "created_filetime": 134429666113723634,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 356
+        },
+        {
+          "created_filetime": 134429666048822073,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140695681211344,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1188
+        },
+        {
+          "created_filetime": 134429666046899856,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1448
+        },
+        {
+          "created_filetime": 134429666046901238,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1452
+        },
+        {
+          "created_filetime": 134429666046900431,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1740
+        },
+        {
+          "created_filetime": 134429666113724580,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4204
+        },
+        {
+          "created_filetime": 134429666046865566,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 131240,
+              "capture": 0,
+              "caret": 0,
+              "focus": 131240,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10728384
+          },
+          "start": {
+            "pc": 140695681348544,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4580
+        },
+        {
+          "created_filetime": 134429666113720395,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4932
+        },
+        {
+          "created_filetime": 134429666123456550,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 5416
+        },
+        {
+          "created_filetime": 134429666048748588,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140695681211344,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7648
+        },
+        {
+          "created_filetime": 134429666113780694,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "2b1ea113ebe23c8fda36926f912891a85cab28632cafe5d255905bf66cb149c8",
+            "name": "UIAutomationCore.DLL",
+            "rva": 214336
+          },
+          "start": {
+            "pc": 140720994469184,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7772
+        },
+        {
+          "created_filetime": 134429666113722196,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7852
+        }
+      ]
+    },
+    {
+      "index": 998,
+      "original_resources": {
+        "gdi": 50,
+        "handles": 274,
+        "user_objects": 15
+      },
+      "phase": "cycle",
+      "snapshot_status": "observed",
+      "threads": [
+        {
+          "created_filetime": 134429666048822073,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140695681211344,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1188
+        },
+        {
+          "created_filetime": 134429666113724580,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4204
+        },
+        {
+          "created_filetime": 134429666046865566,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 131240,
+              "capture": 0,
+              "caret": 0,
+              "focus": 131240,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10728384
+          },
+          "start": {
+            "pc": 140695681348544,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4580
+        },
+        {
+          "created_filetime": 134429666113720395,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4932
+        },
+        {
+          "created_filetime": 134429666123456550,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 5416
+        },
+        {
+          "created_filetime": 134429668475013404,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 5828
+        },
+        {
+          "created_filetime": 134429666048748588,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140695681211344,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7648
+        },
+        {
+          "created_filetime": 134429666113780694,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "2b1ea113ebe23c8fda36926f912891a85cab28632cafe5d255905bf66cb149c8",
+            "name": "UIAutomationCore.DLL",
+            "rva": 214336
+          },
+          "start": {
+            "pc": 140720994469184,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7772
+        }
+      ]
+    },
+    {
+      "index": 999,
+      "original_resources": {
+        "gdi": 50,
+        "handles": 274,
+        "user_objects": 15
+      },
+      "phase": "cycle",
+      "snapshot_status": "observed",
+      "threads": [
+        {
+          "created_filetime": 134429666048822073,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140695681211344,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1188
+        },
+        {
+          "created_filetime": 134429666113724580,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4204
+        },
+        {
+          "created_filetime": 134429666046865566,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 131240,
+              "capture": 0,
+              "caret": 0,
+              "focus": 131240,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10728384
+          },
+          "start": {
+            "pc": 140695681348544,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4580
+        },
+        {
+          "created_filetime": 134429666113720395,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4932
+        },
+        {
+          "created_filetime": 134429666123456550,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 5416
+        },
+        {
+          "created_filetime": 134429668475013404,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 5828
+        },
+        {
+          "created_filetime": 134429666048748588,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140695681211344,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7648
+        },
+        {
+          "created_filetime": 134429666113780694,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "2b1ea113ebe23c8fda36926f912891a85cab28632cafe5d255905bf66cb149c8",
+            "name": "UIAutomationCore.DLL",
+            "rva": 214336
+          },
+          "start": {
+            "pc": 140720994469184,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7772
+        }
+      ]
+    },
+    {
+      "index": 1000,
+      "original_resources": {
+        "gdi": 50,
+        "handles": 274,
+        "user_objects": 15
+      },
+      "phase": "cycle",
+      "snapshot_status": "observed",
+      "threads": [
+        {
+          "created_filetime": 134429666048822073,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140695681211344,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1188
+        },
+        {
+          "created_filetime": 134429666113724580,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4204
+        },
+        {
+          "created_filetime": 134429666046865566,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 131240,
+              "capture": 0,
+              "caret": 0,
+              "focus": 131240,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10728384
+          },
+          "start": {
+            "pc": 140695681348544,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4580
+        },
+        {
+          "created_filetime": 134429666113720395,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4932
+        },
+        {
+          "created_filetime": 134429666123456550,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 5416
+        },
+        {
+          "created_filetime": 134429668475013404,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 5828
+        },
+        {
+          "created_filetime": 134429666048748588,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140695681211344,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7648
+        },
+        {
+          "created_filetime": 134429666113780694,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "2b1ea113ebe23c8fda36926f912891a85cab28632cafe5d255905bf66cb149c8",
+            "name": "UIAutomationCore.DLL",
+            "rva": 214336
+          },
+          "start": {
+            "pc": 140720994469184,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7772
+        }
+      ]
+    }
+  ],
+  "strict_t34_accepted": false,
+  "thread_row_status_counts": {
+    "observed": 9543
+  },
+  "timeline": [
+    {
+      "after": {
+        "index": 1,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 0,
+        "phase": "baseline"
+      },
+      "disappeared": [],
+      "gui_changes": [
+        {
+          "after": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 131240,
+              "capture": 0,
+              "caret": 0,
+              "focus": 131240,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "before": {
+            "flags": 1,
+            "status": "observed",
+            "windows": {
+              "active": 262308,
+              "capture": 0,
+              "caret": 131634,
+              "focus": 131634,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "created_filetime": 134429666046865566,
+          "tid": 4580
+        }
+      ],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 140000,
+          "label": "close_1",
+          "operation": "invoke",
+          "ordinal": 1,
+          "start_us": 78000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "39": 1
+      },
+      "provider_instances_after": {
+        "created": 57,
+        "disconnect_failed": 0,
+        "disconnected": 44,
+        "dropped": 44,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 57,
+        "disconnect_failed": 0,
+        "disconnected": 44,
+        "dropped": 44,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": -1,
+        "handles": 1,
+        "user_objects": -34
+      },
+      "sampling_clock_ns": {
+        "after": [
+          346640162300,
+          346651669200
+        ],
+        "before": [
+          346340159000,
+          346402194600
+        ]
+      },
+      "stable_counter_brackets": false,
+      "windows_unchanged": false
+    },
+    {
+      "after": {
+        "index": 2,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 1,
+        "phase": "cycle"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 344000,
+          "label": "owner_bind_2",
+          "operation": "bind",
+          "ordinal": 2,
+          "start_us": 344000,
+          "succeeded": true
+        },
+        {
+          "end_us": 359000,
+          "label": "find_2",
+          "operation": "invoke",
+          "ordinal": 3,
+          "start_us": 344000,
+          "succeeded": true
+        },
+        {
+          "end_us": 359000,
+          "label": "query_2",
+          "operation": "set-value",
+          "ordinal": 4,
+          "start_us": 359000,
+          "succeeded": true
+        },
+        {
+          "end_us": 375000,
+          "label": "open_2",
+          "operation": "invoke",
+          "ordinal": 5,
+          "start_us": 359000,
+          "succeeded": true
+        },
+        {
+          "end_us": 390000,
+          "label": "panel_bind_2",
+          "operation": "bind-native-settings",
+          "ordinal": 6,
+          "start_us": 390000,
+          "succeeded": true
+        },
+        {
+          "end_us": 437000,
+          "label": "close_2",
+          "operation": "invoke",
+          "ordinal": 7,
+          "start_us": 390000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "18": 1
+      },
+      "provider_instances_after": {
+        "created": 90,
+        "disconnect_failed": 0,
+        "disconnected": 77,
+        "dropped": 77,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 57,
+        "disconnect_failed": 0,
+        "disconnected": 44,
+        "dropped": 44,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 1,
+        "user_objects": 0
+      },
+      "sampling_clock_ns": {
+        "after": [
+          346921626500,
+          346933229100
+        ],
+        "before": [
+          346640162300,
+          346651669200
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 47,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 46,
+        "phase": "cycle"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 13109000,
+          "label": "owner_bind_47",
+          "operation": "bind",
+          "ordinal": 272,
+          "start_us": 13109000,
+          "succeeded": true
+        },
+        {
+          "end_us": 13109000,
+          "label": "find_47",
+          "operation": "invoke",
+          "ordinal": 273,
+          "start_us": 13109000,
+          "succeeded": true
+        },
+        {
+          "end_us": 13125000,
+          "label": "query_47",
+          "operation": "set-value",
+          "ordinal": 274,
+          "start_us": 13109000,
+          "succeeded": true
+        },
+        {
+          "end_us": 13125000,
+          "label": "open_47",
+          "operation": "invoke",
+          "ordinal": 275,
+          "start_us": 13125000,
+          "succeeded": true
+        },
+        {
+          "end_us": 13156000,
+          "label": "panel_bind_47",
+          "operation": "bind-native-settings",
+          "ordinal": 276,
+          "start_us": 13156000,
+          "succeeded": true
+        },
+        {
+          "end_us": 13203000,
+          "label": "close_47",
+          "operation": "invoke",
+          "ordinal": 277,
+          "start_us": 13156000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "18": 1
+      },
+      "provider_instances_after": {
+        "created": 1575,
+        "disconnect_failed": 0,
+        "disconnected": 1562,
+        "dropped": 1562,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 1542,
+        "disconnect_failed": 0,
+        "disconnected": 1529,
+        "dropped": 1529,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 1,
+        "user_objects": 0
+      },
+      "sampling_clock_ns": {
+        "after": [
+          359689165900,
+          359700766000
+        ],
+        "before": [
+          359406300000,
+          359417679800
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 78,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 77,
+        "phase": "cycle"
+      },
+      "disappeared": [
+        {
+          "created_filetime": 134429666046899856,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1448
+        },
+        {
+          "created_filetime": 134429666046900431,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1740
+        }
+      ],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 21859000,
+          "label": "owner_bind_78",
+          "operation": "bind",
+          "ordinal": 458,
+          "start_us": 21859000,
+          "succeeded": true
+        },
+        {
+          "end_us": 21859000,
+          "label": "find_78",
+          "operation": "invoke",
+          "ordinal": 459,
+          "start_us": 21859000,
+          "succeeded": true
+        },
+        {
+          "end_us": 21875000,
+          "label": "query_78",
+          "operation": "set-value",
+          "ordinal": 460,
+          "start_us": 21859000,
+          "succeeded": true
+        },
+        {
+          "end_us": 21875000,
+          "label": "open_78",
+          "operation": "invoke",
+          "ordinal": 461,
+          "start_us": 21875000,
+          "succeeded": true
+        },
+        {
+          "end_us": 21906000,
+          "label": "panel_bind_78",
+          "operation": "bind-native-settings",
+          "ordinal": 462,
+          "start_us": 21906000,
+          "succeeded": true
+        },
+        {
+          "end_us": 21953000,
+          "label": "close_78",
+          "operation": "invoke",
+          "ordinal": 463,
+          "start_us": 21906000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {},
+      "provider_instances_after": {
+        "created": 2598,
+        "disconnect_failed": 0,
+        "disconnected": 2585,
+        "dropped": 2585,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 2565,
+        "disconnect_failed": 0,
+        "disconnected": 2552,
+        "dropped": 2552,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 0,
+        "user_objects": 0
+      },
+      "sampling_clock_ns": {
+        "after": [
+          368443311400,
+          368454535500
+        ],
+        "before": [
+          368160094000,
+          368171518400
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 85,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 84,
+        "phase": "cycle"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 23875000,
+          "label": "owner_bind_85",
+          "operation": "bind",
+          "ordinal": 500,
+          "start_us": 23875000,
+          "succeeded": true
+        },
+        {
+          "end_us": 23890000,
+          "label": "find_85",
+          "operation": "invoke",
+          "ordinal": 501,
+          "start_us": 23875000,
+          "succeeded": true
+        },
+        {
+          "end_us": 23890000,
+          "label": "query_85",
+          "operation": "set-value",
+          "ordinal": 502,
+          "start_us": 23890000,
+          "succeeded": true
+        },
+        {
+          "end_us": 23906000,
+          "label": "open_85",
+          "operation": "invoke",
+          "ordinal": 503,
+          "start_us": 23890000,
+          "succeeded": true
+        },
+        {
+          "end_us": 23937000,
+          "label": "panel_bind_85",
+          "operation": "bind-native-settings",
+          "ordinal": 504,
+          "start_us": 23937000,
+          "succeeded": true
+        },
+        {
+          "end_us": 23984000,
+          "label": "close_85",
+          "operation": "invoke",
+          "ordinal": 505,
+          "start_us": 23937000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "18": 1
+      },
+      "provider_instances_after": {
+        "created": 2829,
+        "disconnect_failed": 0,
+        "disconnected": 2816,
+        "dropped": 2816,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 2796,
+        "disconnect_failed": 0,
+        "disconnected": 2783,
+        "dropped": 2783,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 1,
+        "user_objects": 0
+      },
+      "sampling_clock_ns": {
+        "after": [
+          370472164400,
+          370483533500
+        ],
+        "before": [
+          370173419300,
+          370184778300
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 135,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [
+        {
+          "created_filetime": 134429666509962840,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 3820
+        }
+      ],
+      "before": {
+        "index": 134,
+        "phase": "cycle"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 38219000,
+          "label": "owner_bind_135",
+          "operation": "bind",
+          "ordinal": 800,
+          "start_us": 38219000,
+          "succeeded": true
+        },
+        {
+          "end_us": 38234000,
+          "label": "find_135",
+          "operation": "invoke",
+          "ordinal": 801,
+          "start_us": 38219000,
+          "succeeded": true
+        },
+        {
+          "end_us": 38234000,
+          "label": "query_135",
+          "operation": "set-value",
+          "ordinal": 802,
+          "start_us": 38234000,
+          "succeeded": true
+        },
+        {
+          "end_us": 38234000,
+          "label": "open_135",
+          "operation": "invoke",
+          "ordinal": 803,
+          "start_us": 38234000,
+          "succeeded": true
+        },
+        {
+          "end_us": 38281000,
+          "label": "panel_bind_135",
+          "operation": "bind-native-settings",
+          "ordinal": 804,
+          "start_us": 38281000,
+          "succeeded": true
+        },
+        {
+          "end_us": 38312000,
+          "label": "close_135",
+          "operation": "invoke",
+          "ordinal": 805,
+          "start_us": 38281000,
+          "succeeded": true
+        },
+        {
+          "end_us": 38515000,
+          "label": "owner_bind_136",
+          "operation": "bind",
+          "ordinal": 806,
+          "start_us": 38500000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "18": 3,
+        "22": 1,
+        "37": 1,
+        "8": 1
+      },
+      "provider_instances_after": {
+        "created": 4479,
+        "disconnect_failed": 0,
+        "disconnected": 4466,
+        "dropped": 4466,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 4446,
+        "disconnect_failed": 0,
+        "disconnected": 4433,
+        "dropped": 4433,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 6,
+        "user_objects": 1
+      },
+      "sampling_clock_ns": {
+        "after": [
+          384808145500,
+          384824638700
+        ],
+        "before": [
+          384521731700,
+          384533305500
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 146,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 145,
+        "phase": "cycle"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 41344000,
+          "label": "owner_bind_146",
+          "operation": "bind",
+          "ordinal": 866,
+          "start_us": 41344000,
+          "succeeded": true
+        },
+        {
+          "end_us": 41359000,
+          "label": "find_146",
+          "operation": "invoke",
+          "ordinal": 867,
+          "start_us": 41344000,
+          "succeeded": true
+        },
+        {
+          "end_us": 41359000,
+          "label": "query_146",
+          "operation": "set-value",
+          "ordinal": 868,
+          "start_us": 41359000,
+          "succeeded": true
+        },
+        {
+          "end_us": 41359000,
+          "label": "open_146",
+          "operation": "invoke",
+          "ordinal": 869,
+          "start_us": 41359000,
+          "succeeded": true
+        },
+        {
+          "end_us": 41406000,
+          "label": "panel_bind_146",
+          "operation": "bind-native-settings",
+          "ordinal": 870,
+          "start_us": 41406000,
+          "succeeded": true
+        },
+        {
+          "end_us": 41437000,
+          "label": "close_146",
+          "operation": "invoke",
+          "ordinal": 871,
+          "start_us": 41406000,
+          "succeeded": true
+        },
+        {
+          "end_us": 41625000,
+          "label": "owner_bind_147",
+          "operation": "bind",
+          "ordinal": 872,
+          "start_us": 41625000,
+          "succeeded": true
+        },
+        {
+          "end_us": 41640000,
+          "label": "find_147",
+          "operation": "invoke",
+          "ordinal": 873,
+          "start_us": 41625000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "18": 2
+      },
+      "provider_instances_after": {
+        "created": 4842,
+        "disconnect_failed": 0,
+        "disconnected": 4829,
+        "dropped": 4829,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 4809,
+        "disconnect_failed": 0,
+        "disconnected": 4796,
+        "dropped": 4796,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 2,
+        "user_objects": 0
+      },
+      "sampling_clock_ns": {
+        "after": [
+          387932101200,
+          387943749700
+        ],
+        "before": [
+          387649682500,
+          387661305400
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 162,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 161,
+        "phase": "cycle"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 45875000,
+          "label": "owner_bind_162",
+          "operation": "bind",
+          "ordinal": 962,
+          "start_us": 45875000,
+          "succeeded": true
+        },
+        {
+          "end_us": 45875000,
+          "label": "find_162",
+          "operation": "invoke",
+          "ordinal": 963,
+          "start_us": 45875000,
+          "succeeded": true
+        },
+        {
+          "end_us": 45890000,
+          "label": "query_162",
+          "operation": "set-value",
+          "ordinal": 964,
+          "start_us": 45875000,
+          "succeeded": true
+        },
+        {
+          "end_us": 45890000,
+          "label": "open_162",
+          "operation": "invoke",
+          "ordinal": 965,
+          "start_us": 45890000,
+          "succeeded": true
+        },
+        {
+          "end_us": 45922000,
+          "label": "panel_bind_162",
+          "operation": "bind-native-settings",
+          "ordinal": 966,
+          "start_us": 45922000,
+          "succeeded": true
+        },
+        {
+          "end_us": 45969000,
+          "label": "close_162",
+          "operation": "invoke",
+          "ordinal": 967,
+          "start_us": 45922000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "18": 1
+      },
+      "provider_instances_after": {
+        "created": 5370,
+        "disconnect_failed": 0,
+        "disconnected": 5357,
+        "dropped": 5357,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 5337,
+        "disconnect_failed": 0,
+        "disconnected": 5324,
+        "dropped": 5324,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 1,
+        "user_objects": 0
+      },
+      "sampling_clock_ns": {
+        "after": [
+          392457944700,
+          392469492800
+        ],
+        "before": [
+          392174812200,
+          392186381600
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 183,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 182,
+        "phase": "cycle"
+      },
+      "disappeared": [
+        {
+          "created_filetime": 134429666046901238,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 1452
+        }
+      ],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 51812000,
+          "label": "owner_bind_183",
+          "operation": "bind",
+          "ordinal": 1088,
+          "start_us": 51812000,
+          "succeeded": true
+        },
+        {
+          "end_us": 51828000,
+          "label": "find_183",
+          "operation": "invoke",
+          "ordinal": 1089,
+          "start_us": 51812000,
+          "succeeded": true
+        },
+        {
+          "end_us": 51828000,
+          "label": "query_183",
+          "operation": "set-value",
+          "ordinal": 1090,
+          "start_us": 51828000,
+          "succeeded": true
+        },
+        {
+          "end_us": 51844000,
+          "label": "open_183",
+          "operation": "invoke",
+          "ordinal": 1091,
+          "start_us": 51828000,
+          "succeeded": true
+        },
+        {
+          "end_us": 51875000,
+          "label": "panel_bind_183",
+          "operation": "bind-native-settings",
+          "ordinal": 1092,
+          "start_us": 51875000,
+          "succeeded": true
+        },
+        {
+          "end_us": 51906000,
+          "label": "close_183",
+          "operation": "invoke",
+          "ordinal": 1093,
+          "start_us": 51875000,
+          "succeeded": true
+        },
+        {
+          "end_us": 52094000,
+          "label": "owner_bind_184",
+          "operation": "bind",
+          "ordinal": 1094,
+          "start_us": 52094000,
+          "succeeded": true
+        },
+        {
+          "end_us": 52109000,
+          "label": "find_184",
+          "operation": "invoke",
+          "ordinal": 1095,
+          "start_us": 52094000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {},
+      "provider_instances_after": {
+        "created": 6063,
+        "disconnect_failed": 0,
+        "disconnected": 6050,
+        "dropped": 6050,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 6030,
+        "disconnect_failed": 0,
+        "disconnected": 6017,
+        "dropped": 6017,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 0,
+        "user_objects": 0
+      },
+      "sampling_clock_ns": {
+        "after": [
+          398400823700,
+          398415517000
+        ],
+        "before": [
+          398118977200,
+          398133876500
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 219,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 218,
+        "phase": "cycle"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 62015000,
+          "label": "owner_bind_219",
+          "operation": "bind",
+          "ordinal": 1304,
+          "start_us": 62015000,
+          "succeeded": true
+        },
+        {
+          "end_us": 62031000,
+          "label": "find_219",
+          "operation": "invoke",
+          "ordinal": 1305,
+          "start_us": 62015000,
+          "succeeded": true
+        },
+        {
+          "end_us": 62031000,
+          "label": "query_219",
+          "operation": "set-value",
+          "ordinal": 1306,
+          "start_us": 62031000,
+          "succeeded": true
+        },
+        {
+          "end_us": 62047000,
+          "label": "open_219",
+          "operation": "invoke",
+          "ordinal": 1307,
+          "start_us": 62031000,
+          "succeeded": true
+        },
+        {
+          "end_us": 62078000,
+          "label": "panel_bind_219",
+          "operation": "bind-native-settings",
+          "ordinal": 1308,
+          "start_us": 62078000,
+          "succeeded": true
+        },
+        {
+          "end_us": 62109000,
+          "label": "close_219",
+          "operation": "invoke",
+          "ordinal": 1309,
+          "start_us": 62078000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "18": 1,
+        "8": 1
+      },
+      "provider_instances_after": {
+        "created": 7251,
+        "disconnect_failed": 0,
+        "disconnected": 7238,
+        "dropped": 7238,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 7218,
+        "disconnect_failed": 0,
+        "disconnected": 7205,
+        "dropped": 7205,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 2,
+        "user_objects": 0
+      },
+      "sampling_clock_ns": {
+        "after": [
+          408599958200,
+          408614137100
+        ],
+        "before": [
+          408318147400,
+          408332815600
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 290,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 289,
+        "phase": "cycle"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 82094000,
+          "label": "owner_bind_290",
+          "operation": "bind",
+          "ordinal": 1730,
+          "start_us": 82094000,
+          "succeeded": true
+        },
+        {
+          "end_us": 82094000,
+          "label": "find_290",
+          "operation": "invoke",
+          "ordinal": 1731,
+          "start_us": 82094000,
+          "succeeded": true
+        },
+        {
+          "end_us": 82109000,
+          "label": "query_290",
+          "operation": "set-value",
+          "ordinal": 1732,
+          "start_us": 82094000,
+          "succeeded": true
+        },
+        {
+          "end_us": 82109000,
+          "label": "open_290",
+          "operation": "invoke",
+          "ordinal": 1733,
+          "start_us": 82109000,
+          "succeeded": true
+        },
+        {
+          "end_us": 82140000,
+          "label": "panel_bind_290",
+          "operation": "bind-native-settings",
+          "ordinal": 1734,
+          "start_us": 82140000,
+          "succeeded": true
+        },
+        {
+          "end_us": 82187000,
+          "label": "close_290",
+          "operation": "invoke",
+          "ordinal": 1735,
+          "start_us": 82140000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "18": 1,
+        "8": 1
+      },
+      "provider_instances_after": {
+        "created": 9594,
+        "disconnect_failed": 0,
+        "disconnected": 9581,
+        "dropped": 9581,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 9561,
+        "disconnect_failed": 0,
+        "disconnected": 9548,
+        "dropped": 9548,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 2,
+        "user_objects": 0
+      },
+      "sampling_clock_ns": {
+        "after": [
+          428674221700,
+          428685166000
+        ],
+        "before": [
+          428391495600,
+          428402462500
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 445,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 444,
+        "phase": "cycle"
+      },
+      "disappeared": [
+        {
+          "created_filetime": 134429666113722196,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7852
+        }
+      ],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 125953000,
+          "label": "owner_bind_445",
+          "operation": "bind",
+          "ordinal": 2660,
+          "start_us": 125953000,
+          "succeeded": true
+        },
+        {
+          "end_us": 125953000,
+          "label": "find_445",
+          "operation": "invoke",
+          "ordinal": 2661,
+          "start_us": 125953000,
+          "succeeded": true
+        },
+        {
+          "end_us": 125969000,
+          "label": "query_445",
+          "operation": "set-value",
+          "ordinal": 2662,
+          "start_us": 125953000,
+          "succeeded": true
+        },
+        {
+          "end_us": 125969000,
+          "label": "open_445",
+          "operation": "invoke",
+          "ordinal": 2663,
+          "start_us": 125969000,
+          "succeeded": true
+        },
+        {
+          "end_us": 126000000,
+          "label": "panel_bind_445",
+          "operation": "bind-native-settings",
+          "ordinal": 2664,
+          "start_us": 126000000,
+          "succeeded": true
+        },
+        {
+          "end_us": 126047000,
+          "label": "close_445",
+          "operation": "invoke",
+          "ordinal": 2665,
+          "start_us": 126000000,
+          "succeeded": true
+        },
+        {
+          "end_us": 126234000,
+          "label": "owner_bind_446",
+          "operation": "bind",
+          "ordinal": 2666,
+          "start_us": 126219000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "18": -1,
+        "8": -1
+      },
+      "provider_instances_after": {
+        "created": 14709,
+        "disconnect_failed": 0,
+        "disconnected": 14696,
+        "dropped": 14696,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 14676,
+        "disconnect_failed": 0,
+        "disconnected": 14663,
+        "dropped": 14663,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": -2,
+        "user_objects": 0
+      },
+      "sampling_clock_ns": {
+        "after": [
+          472530791600,
+          472541380800
+        ],
+        "before": [
+          472254171200,
+          472265037900
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 470,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 469,
+        "phase": "cycle"
+      },
+      "disappeared": [
+        {
+          "created_filetime": 134429666509962840,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 3820
+        }
+      ],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 133015000,
+          "label": "owner_bind_470",
+          "operation": "bind",
+          "ordinal": 2810,
+          "start_us": 133015000,
+          "succeeded": true
+        },
+        {
+          "end_us": 133015000,
+          "label": "find_470",
+          "operation": "invoke",
+          "ordinal": 2811,
+          "start_us": 133015000,
+          "succeeded": true
+        },
+        {
+          "end_us": 133047000,
+          "label": "query_470",
+          "operation": "set-value",
+          "ordinal": 2812,
+          "start_us": 133015000,
+          "succeeded": true
+        },
+        {
+          "end_us": 133047000,
+          "label": "open_470",
+          "operation": "invoke",
+          "ordinal": 2813,
+          "start_us": 133047000,
+          "succeeded": true
+        },
+        {
+          "end_us": 133078000,
+          "label": "panel_bind_470",
+          "operation": "bind-native-settings",
+          "ordinal": 2814,
+          "start_us": 133078000,
+          "succeeded": true
+        },
+        {
+          "end_us": 133109000,
+          "label": "close_470",
+          "operation": "invoke",
+          "ordinal": 2815,
+          "start_us": 133078000,
+          "succeeded": true
+        },
+        {
+          "end_us": 133297000,
+          "label": "owner_bind_471",
+          "operation": "bind",
+          "ordinal": 2816,
+          "start_us": 133297000,
+          "succeeded": true
+        },
+        {
+          "end_us": 133312000,
+          "label": "find_471",
+          "operation": "invoke",
+          "ordinal": 2817,
+          "start_us": 133297000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "18": -3,
+        "22": -1,
+        "37": -1,
+        "8": -1
+      },
+      "provider_instances_after": {
+        "created": 15534,
+        "disconnect_failed": 0,
+        "disconnected": 15521,
+        "dropped": 15521,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 15501,
+        "disconnect_failed": 0,
+        "disconnected": 15488,
+        "dropped": 15488,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": -6,
+        "user_objects": -1
+      },
+      "sampling_clock_ns": {
+        "after": [
+          479606948800,
+          479617358000
+        ],
+        "before": [
+          479324176900,
+          479334751100
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 608,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [
+        {
+          "created_filetime": 134429667848863012,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7672
+        }
+      ],
+      "before": {
+        "index": 607,
+        "phase": "cycle"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 172094000,
+          "label": "owner_bind_608",
+          "operation": "bind",
+          "ordinal": 3638,
+          "start_us": 172094000,
+          "succeeded": true
+        },
+        {
+          "end_us": 172094000,
+          "label": "find_608",
+          "operation": "invoke",
+          "ordinal": 3639,
+          "start_us": 172094000,
+          "succeeded": true
+        },
+        {
+          "end_us": 172109000,
+          "label": "query_608",
+          "operation": "set-value",
+          "ordinal": 3640,
+          "start_us": 172094000,
+          "succeeded": true
+        },
+        {
+          "end_us": 172109000,
+          "label": "open_608",
+          "operation": "invoke",
+          "ordinal": 3641,
+          "start_us": 172109000,
+          "succeeded": true
+        },
+        {
+          "end_us": 172140000,
+          "label": "panel_bind_608",
+          "operation": "bind-native-settings",
+          "ordinal": 3642,
+          "start_us": 172140000,
+          "succeeded": true
+        },
+        {
+          "end_us": 172187000,
+          "label": "close_608",
+          "operation": "invoke",
+          "ordinal": 3643,
+          "start_us": 172140000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "48": -1
+      },
+      "provider_instances_after": {
+        "created": 20088,
+        "disconnect_failed": 0,
+        "disconnected": 20075,
+        "dropped": 20075,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 20055,
+        "disconnect_failed": 0,
+        "disconnected": 20042,
+        "dropped": 20042,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": -1,
+        "user_objects": 0
+      },
+      "sampling_clock_ns": {
+        "after": [
+          518674460600,
+          518684974600
+        ],
+        "before": [
+          518392134100,
+          518402468100
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 829,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [
+        {
+          "created_filetime": 134429668475013404,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140721738572064,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 5828
+        }
+      ],
+      "before": {
+        "index": 828,
+        "phase": "cycle"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 234703000,
+          "label": "owner_bind_829",
+          "operation": "bind",
+          "ordinal": 4964,
+          "start_us": 234703000,
+          "succeeded": true
+        },
+        {
+          "end_us": 234703000,
+          "label": "find_829",
+          "operation": "invoke",
+          "ordinal": 4965,
+          "start_us": 234703000,
+          "succeeded": true
+        },
+        {
+          "end_us": 234719000,
+          "label": "query_829",
+          "operation": "set-value",
+          "ordinal": 4966,
+          "start_us": 234703000,
+          "succeeded": true
+        },
+        {
+          "end_us": 234719000,
+          "label": "open_829",
+          "operation": "invoke",
+          "ordinal": 4967,
+          "start_us": 234719000,
+          "succeeded": true
+        },
+        {
+          "end_us": 234765000,
+          "label": "panel_bind_829",
+          "operation": "bind-native-settings",
+          "ordinal": 4968,
+          "start_us": 234765000,
+          "succeeded": true
+        },
+        {
+          "end_us": 234797000,
+          "label": "close_829",
+          "operation": "invoke",
+          "ordinal": 4969,
+          "start_us": 234765000,
+          "succeeded": true
+        },
+        {
+          "end_us": 234984000,
+          "label": "owner_bind_830",
+          "operation": "bind",
+          "ordinal": 4970,
+          "start_us": 234984000,
+          "succeeded": true
+        },
+        {
+          "end_us": 234984000,
+          "label": "find_830",
+          "operation": "invoke",
+          "ordinal": 4971,
+          "start_us": 234984000,
+          "succeeded": true
+        },
+        {
+          "end_us": 235000000,
+          "label": "query_830",
+          "operation": "set-value",
+          "ordinal": 4972,
+          "start_us": 234984000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "18": 3,
+        "22": 1,
+        "37": 1,
+        "8": 1
+      },
+      "provider_instances_after": {
+        "created": 27381,
+        "disconnect_failed": 0,
+        "disconnected": 27368,
+        "dropped": 27368,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 27348,
+        "disconnect_failed": 0,
+        "disconnected": 27335,
+        "dropped": 27335,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 6,
+        "user_objects": 1
+      },
+      "sampling_clock_ns": {
+        "after": [
+          581288593700,
+          581299055800
+        ],
+        "before": [
+          581005936500,
+          581016242300
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 918,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 917,
+        "phase": "cycle"
+      },
+      "disappeared": [
+        {
+          "created_filetime": 134429666113723634,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 356
+        },
+        {
+          "created_filetime": 134429667848863012,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7672
+        }
+      ],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 259969000,
+          "label": "owner_bind_918",
+          "operation": "bind",
+          "ordinal": 5498,
+          "start_us": 259969000,
+          "succeeded": true
+        },
+        {
+          "end_us": 259984000,
+          "label": "find_918",
+          "operation": "invoke",
+          "ordinal": 5499,
+          "start_us": 259969000,
+          "succeeded": true
+        },
+        {
+          "end_us": 259984000,
+          "label": "query_918",
+          "operation": "set-value",
+          "ordinal": 5500,
+          "start_us": 259984000,
+          "succeeded": true
+        },
+        {
+          "end_us": 260000000,
+          "label": "open_918",
+          "operation": "invoke",
+          "ordinal": 5501,
+          "start_us": 259984000,
+          "succeeded": true
+        },
+        {
+          "end_us": 260031000,
+          "label": "panel_bind_918",
+          "operation": "bind-native-settings",
+          "ordinal": 5502,
+          "start_us": 260031000,
+          "succeeded": true
+        },
+        {
+          "end_us": 260062000,
+          "label": "close_918",
+          "operation": "invoke",
+          "ordinal": 5503,
+          "start_us": 260031000,
+          "succeeded": true
+        },
+        {
+          "end_us": 260250000,
+          "label": "owner_bind_919",
+          "operation": "bind",
+          "ordinal": 5504,
+          "start_us": 260250000,
+          "succeeded": true
+        },
+        {
+          "end_us": 260250000,
+          "label": "find_919",
+          "operation": "invoke",
+          "ordinal": 5505,
+          "start_us": 260250000,
+          "succeeded": true
+        },
+        {
+          "end_us": 260265000,
+          "label": "query_919",
+          "operation": "set-value",
+          "ordinal": 5506,
+          "start_us": 260250000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "18": -1,
+        "8": -1
+      },
+      "provider_instances_after": {
+        "created": 30318,
+        "disconnect_failed": 0,
+        "disconnected": 30305,
+        "dropped": 30305,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 30285,
+        "disconnect_failed": 0,
+        "disconnected": 30272,
+        "dropped": 30272,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": -2,
+        "user_objects": 0
+      },
+      "sampling_clock_ns": {
+        "after": [
+          606553281700,
+          606566916700
+        ],
+        "before": [
+          606271899900,
+          606286081500
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 958,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 957,
+        "phase": "cycle"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 271687000,
+          "label": "owner_bind_958",
+          "operation": "bind",
+          "ordinal": 5738,
+          "start_us": 271672000,
+          "succeeded": true
+        },
+        {
+          "end_us": 271687000,
+          "label": "find_958",
+          "operation": "invoke",
+          "ordinal": 5739,
+          "start_us": 271687000,
+          "succeeded": true
+        },
+        {
+          "end_us": 271687000,
+          "label": "query_958",
+          "operation": "set-value",
+          "ordinal": 5740,
+          "start_us": 271687000,
+          "succeeded": true
+        },
+        {
+          "end_us": 271703000,
+          "label": "open_958",
+          "operation": "invoke",
+          "ordinal": 5741,
+          "start_us": 271687000,
+          "succeeded": true
+        },
+        {
+          "end_us": 271734000,
+          "label": "panel_bind_958",
+          "operation": "bind-native-settings",
+          "ordinal": 5742,
+          "start_us": 271734000,
+          "succeeded": true
+        },
+        {
+          "end_us": 271765000,
+          "label": "close_958",
+          "operation": "invoke",
+          "ordinal": 5743,
+          "start_us": 271734000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "18": 1
+      },
+      "provider_instances_after": {
+        "created": 31638,
+        "disconnect_failed": 0,
+        "disconnected": 31625,
+        "dropped": 31625,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 31605,
+        "disconnect_failed": 0,
+        "disconnected": 31592,
+        "dropped": 31592,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 1,
+        "user_objects": 0
+      },
+      "sampling_clock_ns": {
+        "after": [
+          618266418100,
+          618278254100
+        ],
+        "before": [
+          617974708400,
+          617986336600
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 1000,
+        "phase": "after_final_exit"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [
+        {
+          "created_filetime": 134429668967485519,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140721765528736,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 5568
+        }
+      ],
+      "before": {
+        "index": 1000,
+        "phase": "before_final_exit"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [],
+      "numeric_type_delta": {
+        "19": -1,
+        "23": 2,
+        "32": 1,
+        "37": 2,
+        "38": 2,
+        "39": -1,
+        "8": 1
+      },
+      "provider_instances_after": {
+        "created": 33024,
+        "disconnect_failed": 0,
+        "disconnected": 33011,
+        "dropped": 33011,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 33024,
+        "disconnect_failed": 0,
+        "disconnected": 33011,
+        "dropped": 33011,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 6,
+        "user_objects": 1
+      },
+      "sampling_clock_ns": {
+        "after": [
+          630316358300,
+          630327414800
+        ],
+        "before": [
+          630254999000,
+          630265369300
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    }
+  ]
+}

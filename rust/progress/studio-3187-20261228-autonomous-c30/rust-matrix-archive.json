@@ -1,0 +1,9 @@
+{
+  "run_id": 52384575226,
+  "head_sha": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+  "archive": "rust-matrix-raw-logs.zip",
+  "sha256": "a27b0f61c51e1dc0356ba4b46e4ec10d6252eadc9ab80a93c9a13d74b79a03da",
+  "bytes": 558833,
+  "decoded_job_logs_verified": true,
+  "origin": "Locally packaged decoded GitHub job logs, exact metadata and reproducible parser; not a downloaded Actions artifact ZIP."
+}

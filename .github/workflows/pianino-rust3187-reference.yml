@@ -140,7 +140,10 @@ jobs:
     outputs:
       portable_sha256: ${{ steps.batch-pin.outputs.sha256 }}
     runs-on: windows-2022
-    timeout-minutes: 35
+    # a99 completed the native routes but exhausted 35 minutes at packaging.
+    # Keep every operation's existing deadline and retain time for the actual
+    # extracted-Portable checks, source binding and artifact upload.
+    timeout-minutes: 45
     env:
       GIT_CONFIG_COUNT: '3'
       GIT_CONFIG_KEY_0: core.autocrlf

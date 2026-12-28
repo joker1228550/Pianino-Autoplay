@@ -2317,18 +2317,29 @@
   "implemented_blocks_in_this_cycle": [
     {
       "id": "native-diagnostic-transport",
-      "state": "full_local_validation_pass_native_pending",
-      "evidence": "rust/progress/studio-3187-20261228-native-message-transport/README.md"
+      "state": "focused_and_m0_native_target_pass_m0_package_not_complete",
+      "evidence": "rust/progress/studio-3187-20261228-native-message-transport/README.md",
+      "runs": [
+        52384575389,
+        52384575277
+      ]
     },
     {
       "id": "learning-actual-listening-and-duration",
-      "state": "full_local_validation_pass_native_pending",
-      "evidence": "rust/progress/studio-3187-20261228-autonomous-c30/README.md"
+      "state": "native_windows_rust_and_learning_routes_verified_pass",
+      "evidence": "rust/progress/studio-3187-20261228-autonomous-c30/README.md",
+      "runs": [
+        52384575226,
+        52384575428
+      ]
     },
     {
       "id": "updates-native-lifetime-and-font-owner",
-      "state": "full_local_validation_pass_native_pending",
-      "evidence": "rust/progress/studio-3187-20261228-updates-lifetime/README.md"
+      "state": "exact_native_before_after_pass",
+      "evidence": "rust/progress/studio-3187-20261228-updates-lifetime/README.md",
+      "run_id": 52384575479,
+      "candidate_commit": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+      "artifact_readback": "rust/progress/studio-3187-20261228-autonomous-c30/native-updates-readback.json"
     }
   ],
   "predecessor_results": {
@@ -2361,7 +2372,7 @@
     }
   },
   "remaining_work": [
-    "Exact combined C30 native Windows tests, Learning and Updates before/after proof; read actual artifacts",
+    "C30 current attempts completed:24 SUCCESS, M0 CANCELLED at whole-job35min during packaging; native targets passed, extracted Portable must run on C31",
     "Complete M0/Portable and exact retained source/binary readback on the current candidate",
     "T34 original strict handle/USER budget remains open; establish the actual owner of +12 handles/+1 USER without changing thresholds",
     "Uninterrupted 21000-second acceptance on the final exact candidate; prior source-specific results do not transfer automatically",
@@ -2384,5 +2395,6 @@
     "windows_msvc_all_targets_clippy": "pass",
     "source_unchanged": true,
     "native_windows_execution": false
-  }
+  },
+  "final_ci_summary": "rust/progress/studio-3187-20261228-autonomous-c30/ci-status-summary.json"
 }

@@ -1,0 +1,9 @@
+{
+  "file": "retained-observations.zip",
+  "bytes": 1126931,
+  "sha256": "42ede97e088d0859d6e90a4cee55b1f0849a74c8caefac614bab1c30c441fa9b",
+  "retained_files": 44,
+  "source_archives_verified": true,
+  "executables_included": false,
+  "scope": "Raw original observation/readback inputs; native binaries were verified from original Actions ZIPs and their digests remain in native reports."
+}

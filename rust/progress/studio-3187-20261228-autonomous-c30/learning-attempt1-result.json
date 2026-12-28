@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "repository": "joker1228550/Pianino-Autoplay",
+  "head_sha": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+  "run_id": 52384575428,
+  "run_attempt": 1,
+  "job_id": 162033436471,
+  "job_conclusion": "cancelled",
+  "started_at": "2026-12-28T21:00:35Z",
+  "completed_at": "2026-12-28T21:20:41Z",
+  "steps": [
+    {
+      "name": "Set up job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 1,
+      "started_at": "2026-12-28T21:00:36Z",
+      "completed_at": "2026-12-28T21:00:37Z"
+    },
+    {
+      "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 2,
+      "started_at": "2026-12-28T21:00:37Z",
+      "completed_at": "2026-12-28T21:19:11Z"
+    },
+    {
+      "name": "Check bounded native diagnostic reads and single capture commands",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 3,
+      "started_at": "2026-12-28T21:19:11Z",
+      "completed_at": "2026-12-28T21:19:14Z"
+    },
+    {
+      "name": "Recover pinned application source without a playlist or corpus",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 4,
+      "started_at": "2026-12-28T21:19:14Z",
+      "completed_at": "2026-12-28T21:19:29Z"
+    },
+    {
+      "name": "Check direct Learning guards and build exact native app",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "number": 5,
+      "started_at": "2026-12-28T21:19:29Z",
+      "completed_at": "2026-12-28T21:20:35Z"
+    },
+    {
+      "name": "Verify ordinary Learning entries and nested source restoration",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 6,
+      "started_at": "2026-12-28T21:20:35Z",
+      "completed_at": "2026-12-28T21:20:35Z"
+    },
+    {
+      "name": "Verify history from Home and exact saved-detail Learning navigation",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 7,
+      "started_at": "2026-12-28T21:20:35Z",
+      "completed_at": "2026-12-28T21:20:35Z"
+    },
+    {
+      "name": "Retain actual frames and original invocation receipts",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 8,
+      "started_at": "2026-12-28T21:20:35Z",
+      "completed_at": "2026-12-28T21:20:37Z"
+    },
+    {
+      "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 16,
+      "started_at": "2026-12-28T21:20:37Z",
+      "completed_at": "2026-12-28T21:20:38Z"
+    },
+    {
+      "name": "Complete job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 17,
+      "started_at": "2026-12-28T21:20:38Z",
+      "completed_at": "2026-12-28T21:20:38Z"
+    }
+  ],
+  "classification": "Incomplete functional proof dominated by checkout time; no application failure is evidenced.",
+  "timeout_evidence": {
+    "configured_job_timeout_minutes": 20,
+    "cancellation_at": "2026-12-28T21:20:35.7217907Z",
+    "first_actual_error": "The operation was canceled.",
+    "checkout_seconds": 1114,
+    "build_before_cancellation_seconds": 66,
+    "cause_status": "Timing matches the original 20 minute job timeout. Check-run annotations were unavailable through the GitHub connector, so the cancellation reason is not independently asserted from an annotation."
+  },
+  "completed_controls": {
+    "native_message_transport": 20,
+    "source_only_prepare": 10
+  },
+  "functional_learning_steps_executed": false,
+  "artifact": {
+    "name": "pianino-learning-entry-52384575428-1",
+    "id": 18087528374,
+    "bytes": 64386,
+    "sha256": "36750e9ed119fc45173e41d4b0b3d66e4efa94933c4e84d1d031c77c505e4f9a",
+    "source": "upload-artifact log",
+    "download_verified": false,
+    "files_uploaded": 2
+  },
+  "rerun": {
+    "initiated_by_auditor": false,
+    "recommendation": "One targeted rerun of cancelled job at the identical SHA, preserving all workloads and original deadline, subject to parent approval."
+  },
+  "log": {
+    "filename": "learning-native-162033436471-attempt1.log",
+    "bytes": 60460,
+    "sha256": "9909b6438ed28cce4278976720ba4943f9ad2939a27bfadb900072e7b48f688b",
+    "format": "Full decoded GitHub Actions job log, UTF-8 with original line endings retained"
+  }
+}

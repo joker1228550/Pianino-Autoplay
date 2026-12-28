@@ -1,0 +1,2290 @@
+{
+  "schema": 1,
+  "repository": "joker1228550/Pianino-Autoplay",
+  "run_id": 52384575226,
+  "head_sha": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+  "method": "Read full decoded job logs; partition at exact GitHub Run group markers for workspace debug and release steps, then sum each Cargo test result once. Later focused probes and numeric measurements are excluded from workspace totals. Group count includes zero-test targets and doc tests.",
+  "limits": [
+    "A passed Rust test records that named test execution, not blanket native acceptance.",
+    "Ignored tests remain ignored in these workspace totals.",
+    "This summary does not establish Learning workflow completion, M0 completion, strict T34, physical hardware acceptance, or full specification completion."
+  ],
+  "jobs": [
+    {
+      "job_id": 162033435607,
+      "name": "rust (windows-2022)",
+      "head_sha": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+      "conclusion": "success",
+      "started_at": "2026-12-28T21:00:34Z",
+      "completed_at": "2026-12-28T21:14:24Z",
+      "log": {
+        "filename": "rust-windows-162033435607.log",
+        "bytes": 1286198,
+        "sha256": "510213ca377415e2cabe61f18e6c3c84b3021834ba743a8ac51d3dc989b14e36",
+        "lines": 11084,
+        "format": "Full decoded GitHub Actions job log, encoded as UTF-8; original line endings retained. This is not an artifact ZIP."
+      },
+      "toolchain_lines": [
+        "2026-12-28T21:01:07.7596992Z rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "2026-12-28T21:01:08.6615409Z cargo 1.88.0 (873a06493 2025-05-10)"
+      ],
+      "build_and_test_step_conclusions": {
+        "Check pinned toolchain and offline dependency graph": "success",
+        "Run unit, integration and doc tests": "success",
+        "Build independent release profile": "success",
+        "Lint all targets": "success"
+      },
+      "workspace_profiles": {
+        "debug": {
+          "group_count": 51,
+          "nonempty_group_count": 45,
+          "counts": {
+            "passed": 3538,
+            "failed": 0,
+            "ignored": 116,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "command": "cargo test --workspace --frozen",
+          "start_line": "2026-12-28T21:01:08.7746145Z ##[group]Run mkdir -p evidence",
+          "last_test_result_at": "2026-12-28T21:05:42.6632448Z",
+          "cargo_finished_lines": [
+            "2026-12-28T21:03:14.3668478Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 05s"
+          ],
+          "named_tests": {
+            "runtime::tests::temporary_learning_inherits_audible_choices_without_source_or_transport_authority": {
+              "status": "passed",
+              "line": "2026-12-28T21:03:48.4596325Z test runtime::tests::temporary_learning_inherits_audible_choices_without_source_or_transport_authority ... ok"
+            },
+            "win::lesson::tests::nested_learning_returns_each_owners_sound_and_only_shares_the_volume_choice": {
+              "status": "passed",
+              "line": "2026-12-28T21:03:50.1365099Z test win::lesson::tests::nested_learning_returns_each_owners_sound_and_only_shares_the_volume_choice ... ok"
+            },
+            "win::source::preparation_tests::direct_learning_prepares_actual_tone_before_freezing_duration_and_rejects_stale_gain": {
+              "status": "passed",
+              "line": "2026-12-28T21:03:50.7133566Z test win::source::preparation_tests::direct_learning_prepares_actual_tone_before_freezing_duration_and_rejects_stale_gain ... ok"
+            },
+            "win::source::preparation_tests::direct_learning_prepares_the_selected_builtin_bank_and_its_real_pedal_tail": {
+              "status": "passed",
+              "line": "2026-12-28T21:03:50.7134750Z test win::source::preparation_tests::direct_learning_prepares_the_selected_builtin_bank_and_its_real_pedal_tail ... ok"
+            },
+            "win::updates::activity_tests::native_updates_own_modal_activity_tracks_exact_owner_and_phase": {
+              "status": "passed",
+              "line": "2026-12-28T21:03:50.7256956Z test win::updates::activity_tests::native_updates_own_modal_activity_tracks_exact_owner_and_phase ... ok"
+            }
+          },
+          "groups": [
+            {
+              "name": "Running unittests src\\lib.rs (target\\debug\\deps\\pianino_assist-1905274783adc5ee.exe)",
+              "at": "2026-12-28T21:03:15.0683821Z",
+              "passed": 65,
+              "failed": 0,
+              "ignored": 2,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.68s"
+            },
+            {
+              "name": "Running tests\\arrangements.rs (target\\debug\\deps\\arrangements-43299e613c7e0ee2.exe)",
+              "at": "2026-12-28T21:03:15.0809929Z",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\contracts.rs (target\\debug\\deps\\contracts-3798001f4846646e.exe)",
+              "at": "2026-12-28T21:03:15.0885427Z",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\execution.rs (target\\debug\\deps\\execution-62e845e1e956c940.exe)",
+              "at": "2026-12-28T21:03:15.1099161Z",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests\\legacy_sustain.rs (target\\debug\\deps\\legacy_sustain-e1e8f7e9f2c03d00.exe)",
+              "at": "2026-12-28T21:03:15.1693160Z",
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.05s"
+            },
+            {
+              "name": "Running tests\\manual_timing.rs (target\\debug\\deps\\manual_timing-14d26fbe15df1d89.exe)",
+              "at": "2026-12-28T21:03:15.1791292Z",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\matrix.rs (target\\debug\\deps\\matrix-378a871fb6affc33.exe)",
+              "at": "2026-12-28T21:03:15.3521855Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.17s"
+            },
+            {
+              "name": "Running tests\\repeats.rs (target\\debug\\deps\\repeats-c1c6a2060539c9cd.exe)",
+              "at": "2026-12-28T21:03:16.1682958Z",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.81s"
+            },
+            {
+              "name": "Running tests\\sheets.rs (target\\debug\\deps\\sheets-d8d3b057944f4d76.exe)",
+              "at": "2026-12-28T21:03:16.1811621Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running unittests src\\lib.rs (target\\debug\\deps\\pianino_midi-7ade45027150fee4.exe)",
+              "at": "2026-12-28T21:03:16.5530319Z",
+              "passed": 64,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.36s"
+            },
+            {
+              "name": "Running tests\\bookmarks.rs (target\\debug\\deps\\bookmarks-75b90ee921aacc1b.exe)",
+              "at": "2026-12-28T21:03:16.6369966Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.08s"
+            },
+            {
+              "name": "Running tests\\edited_sustain.rs (target\\debug\\deps\\edited_sustain-1d150d7837036772.exe)",
+              "at": "2026-12-28T21:03:16.6774424Z",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.03s"
+            },
+            {
+              "name": "Running tests\\editor.rs (target\\debug\\deps\\editor-13bf0a583abaac96.exe)",
+              "at": "2026-12-28T21:03:16.6904718Z",
+              "passed": 10,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests\\import.rs (target\\debug\\deps\\import-02ef0e4fe1df7216.exe)",
+              "at": "2026-12-28T21:03:16.8663562Z",
+              "passed": 16,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.17s"
+            },
+            {
+              "name": "Running tests\\instrument_state.rs (target\\debug\\deps\\instrument_state-4dc08148c10af0d9.exe)",
+              "at": "2026-12-28T21:03:16.8748827Z",
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\legacy_export.rs (target\\debug\\deps\\legacy_export-f63af91e51518fda.exe)",
+              "at": "2026-12-28T21:03:16.8959208Z",
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests\\legacy_stream.rs (target\\debug\\deps\\legacy_stream-3a9b6ada5bc09ad2.exe)",
+              "at": "2026-12-28T21:03:16.9175503Z",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.02s"
+            },
+            {
+              "name": "Running tests\\legacy_timing_writing.rs (target\\debug\\deps\\legacy_timing_writing-a316c1b8eb90451d.exe)",
+              "at": "2026-12-28T21:03:16.9839790Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.06s"
+            },
+            {
+              "name": "Running tests\\mix_projection.rs (target\\debug\\deps\\mix_projection-314f4440b76099dd.exe)",
+              "at": "2026-12-28T21:03:16.9931239Z",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\mix_storage.rs (target\\debug\\deps\\mix_storage-bdc0f84bc1d69b2d.exe)",
+              "at": "2026-12-28T21:03:17.1017464Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.10s"
+            },
+            {
+              "name": "Running tests\\notation.rs (target\\debug\\deps\\notation-da851c72a23e3c47.exe)",
+              "at": "2026-12-28T21:03:17.4317018Z",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.32s"
+            },
+            {
+              "name": "Running tests\\plain_notation.rs (target\\debug\\deps\\plain_notation-d68f141cd961a168.exe)",
+              "at": "2026-12-28T21:03:17.5291647Z",
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.09s"
+            },
+            {
+              "name": "Running tests\\project_file.rs (target\\debug\\deps\\project_file-dfe2286c3ddeb3a7.exe)",
+              "at": "2026-12-28T21:03:17.6047575Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.07s"
+            },
+            {
+              "name": "Running tests\\reference.rs (target\\debug\\deps\\reference-196a8162c9f63341.exe)",
+              "at": "2026-12-28T21:03:17.6129475Z",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\sheets.rs (target\\debug\\deps\\sheets-fb4f97d9a5a8ae41.exe)",
+              "at": "2026-12-28T21:03:17.6986044Z",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.08s"
+            },
+            {
+              "name": "Running tests\\tracks.rs (target\\debug\\deps\\tracks-61e6823ea976d85b.exe)",
+              "at": "2026-12-28T21:03:17.7089360Z",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\writing.rs (target\\debug\\deps\\writing-e5bb817c6fb9705c.exe)",
+              "at": "2026-12-28T21:03:17.9462081Z",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.23s"
+            },
+            {
+              "name": "Running unittests src\\lib.rs (target\\debug\\deps\\pianino_neon-6717bfbf99638952.exe)",
+              "at": "2026-12-28T21:03:29.2420418Z",
+              "passed": 787,
+              "failed": 0,
+              "ignored": 15,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "11.28s"
+            },
+            {
+              "name": "Running unittests src\\main.rs (target\\debug\\deps\\pianino_neon-e4afef5c3ed91c54.exe)",
+              "at": "2026-12-28T21:03:50.8885576Z",
+              "passed": 1258,
+              "failed": 0,
+              "ignored": 46,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "21.56s"
+            },
+            {
+              "name": "Running unittests src\\bin\\pianino-profile.rs (target\\debug\\deps\\pianino_profile-c386f207bb5ee0c8.exe)",
+              "at": "2026-12-28T21:05:06.4560435Z",
+              "passed": 743,
+              "failed": 0,
+              "ignored": 20,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "75.54s"
+            },
+            {
+              "name": "Running tests\\catalog_sequence_legacy.rs (target\\debug\\deps\\catalog_sequence_legacy-35d48c7993c71855.exe)",
+              "at": "2026-12-28T21:05:06.4685912Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\p09_fixture.rs (target\\debug\\deps\\p09_fixture-195e7a3f6ae9ec39.exe)",
+              "at": "2026-12-28T21:05:06.6618076Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.18s"
+            },
+            {
+              "name": "Running tests\\p09_helper_dispatch.rs (target\\debug\\deps\\p09_helper_dispatch-95083c51306b2984.exe)",
+              "at": "2026-12-28T21:05:07.1032157Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.43s"
+            },
+            {
+              "name": "Running unittests src\\lib.rs (target\\debug\\deps\\pianino_output-47609637e5a98f43.exe)",
+              "at": "2026-12-28T21:05:07.2077215Z",
+              "passed": 40,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.09s"
+            },
+            {
+              "name": "Running tests\\transport.rs (target\\debug\\deps\\transport-52510deda52cb350.exe)",
+              "at": "2026-12-28T21:05:14.2909127Z",
+              "passed": 29,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "7.07s"
+            },
+            {
+              "name": "Running unittests src\\lib.rs (target\\debug\\deps\\pianino_preview-7dcd9911b2a92909.exe)",
+              "at": "2026-12-28T21:05:19.4134226Z",
+              "passed": 112,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "5.11s"
+            },
+            {
+              "name": "Running unittests src\\main.rs (target\\debug\\deps\\pianino_probe-e9f49d8a9ea99749.exe)",
+              "at": "2026-12-28T21:05:19.4224356Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\legacy_sound.rs (target\\debug\\deps\\legacy_sound-84ba6e03f86bda24.exe)",
+              "at": "2026-12-28T21:05:19.4303740Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 2,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\manual_sound.rs (target\\debug\\deps\\manual_sound-2977c5d18c59c5f4.exe)",
+              "at": "2026-12-28T21:05:19.4370964Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running unittests src\\lib.rs (target\\debug\\deps\\pianino_recognition-4426f69ee7251f0c.exe)",
+              "at": "2026-12-28T21:05:38.2145941Z",
+              "passed": 225,
+              "failed": 0,
+              "ignored": 25,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "18.77s"
+            },
+            {
+              "name": "Running unittests src\\main.rs (target\\debug\\deps\\pianino_recognize-294c70da141522b5.exe)",
+              "at": "2026-12-28T21:05:39.1836660Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.95s"
+            },
+            {
+              "name": "Running tests\\command.rs (target\\debug\\deps\\command-decea9be98404ad6.exe)",
+              "at": "2026-12-28T21:05:39.2261036Z",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.03s"
+            },
+            {
+              "name": "Running tests\\fifo_playback.rs (target\\debug\\deps\\fifo_playback-84862d70fc09662e.exe)",
+              "at": "2026-12-28T21:05:40.2688139Z",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "1.04s"
+            },
+            {
+              "name": "Running tests\\writer.rs (target\\debug\\deps\\writer-4d211a1aab74338c.exe)",
+              "at": "2026-12-28T21:05:41.4282561Z",
+              "passed": 15,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "1.15s"
+            },
+            {
+              "name": "Running tests\\writer_ulp.rs (target\\debug\\deps\\writer_ulp-961df7d2eae11363.exe)",
+              "at": "2026-12-28T21:05:41.4370875Z",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_assist",
+              "at": "2026-12-28T21:05:41.5308610Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_midi",
+              "at": "2026-12-28T21:05:41.6530968Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_neon",
+              "at": "2026-12-28T21:05:42.2468687Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_output",
+              "at": "2026-12-28T21:05:42.3121438Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_preview",
+              "at": "2026-12-28T21:05:42.3912210Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_recognition",
+              "at": "2026-12-28T21:05:42.6632448Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            }
+          ]
+        },
+        "release": {
+          "group_count": 51,
+          "nonempty_group_count": 45,
+          "counts": {
+            "passed": 3538,
+            "failed": 0,
+            "ignored": 116,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "command": "cargo test --workspace --release --frozen",
+          "start_line": "2026-12-28T21:05:43.2012255Z ##[group]Run cargo build --workspace --release --frozen",
+          "last_test_result_at": "2026-12-28T21:13:23.5304846Z",
+          "cargo_finished_lines": [
+            "2026-12-28T21:07:41.9826920Z     Finished `release` profile [optimized] target(s) in 1m 58s",
+            "2026-12-28T21:11:44.4964261Z     Finished `release` profile [optimized] target(s) in 4m 02s"
+          ],
+          "named_tests": {
+            "runtime::tests::temporary_learning_inherits_audible_choices_without_source_or_transport_authority": {
+              "status": "passed",
+              "line": "2026-12-28T21:12:13.5518413Z test runtime::tests::temporary_learning_inherits_audible_choices_without_source_or_transport_authority ... ok"
+            },
+            "win::lesson::tests::nested_learning_returns_each_owners_sound_and_only_shares_the_volume_choice": {
+              "status": "passed",
+              "line": "2026-12-28T21:12:15.1664941Z test win::lesson::tests::nested_learning_returns_each_owners_sound_and_only_shares_the_volume_choice ... ok"
+            },
+            "win::source::preparation_tests::direct_learning_prepares_actual_tone_before_freezing_duration_and_rejects_stale_gain": {
+              "status": "passed",
+              "line": "2026-12-28T21:12:15.5534300Z test win::source::preparation_tests::direct_learning_prepares_actual_tone_before_freezing_duration_and_rejects_stale_gain ... ok"
+            },
+            "win::source::preparation_tests::direct_learning_prepares_the_selected_builtin_bank_and_its_real_pedal_tail": {
+              "status": "passed",
+              "line": "2026-12-28T21:12:15.5538738Z test win::source::preparation_tests::direct_learning_prepares_the_selected_builtin_bank_and_its_real_pedal_tail ... ok"
+            },
+            "win::updates::activity_tests::native_updates_own_modal_activity_tracks_exact_owner_and_phase": {
+              "status": "passed",
+              "line": "2026-12-28T21:12:15.5653111Z test win::updates::activity_tests::native_updates_own_modal_activity_tracks_exact_owner_and_phase ... ok"
+            }
+          },
+          "groups": [
+            {
+              "name": "Running unittests src\\lib.rs (target\\release\\deps\\pianino_assist-35bc29fee22dc877.exe)",
+              "at": "2026-12-28T21:11:44.6113417Z",
+              "passed": 65,
+              "failed": 0,
+              "ignored": 2,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.09s"
+            },
+            {
+              "name": "Running tests\\arrangements.rs (target\\release\\deps\\arrangements-3d68107a78367442.exe)",
+              "at": "2026-12-28T21:11:44.6206862Z",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\contracts.rs (target\\release\\deps\\contracts-5a010c505e8de19a.exe)",
+              "at": "2026-12-28T21:11:44.6281208Z",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\execution.rs (target\\release\\deps\\execution-0d932f04e9260def.exe)",
+              "at": "2026-12-28T21:11:44.6367592Z",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\legacy_sustain.rs (target\\release\\deps\\legacy_sustain-9f778d41878148b5.exe)",
+              "at": "2026-12-28T21:11:44.6748796Z",
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.03s"
+            },
+            {
+              "name": "Running tests\\manual_timing.rs (target\\release\\deps\\manual_timing-5e6c5e9397105b16.exe)",
+              "at": "2026-12-28T21:11:44.6837275Z",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\matrix.rs (target\\release\\deps\\matrix-19078fe37a72b5d0.exe)",
+              "at": "2026-12-28T21:11:44.7078633Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.02s"
+            },
+            {
+              "name": "Running tests\\repeats.rs (target\\release\\deps\\repeats-dd27d23c95ea775a.exe)",
+              "at": "2026-12-28T21:11:44.8202059Z",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.11s"
+            },
+            {
+              "name": "Running tests\\sheets.rs (target\\release\\deps\\sheets-fe63bb9acceadf6c.exe)",
+              "at": "2026-12-28T21:11:44.8294290Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running unittests src\\lib.rs (target\\release\\deps\\pianino_midi-91603db9fe3115cc.exe)",
+              "at": "2026-12-28T21:11:44.8788292Z",
+              "passed": 64,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.04s"
+            },
+            {
+              "name": "Running tests\\bookmarks.rs (target\\release\\deps\\bookmarks-dc2e30a090bbb703.exe)",
+              "at": "2026-12-28T21:11:44.9640405Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.08s"
+            },
+            {
+              "name": "Running tests\\edited_sustain.rs (target\\release\\deps\\edited_sustain-07526a4530661b22.exe)",
+              "at": "2026-12-28T21:11:44.9753696Z",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\editor.rs (target\\release\\deps\\editor-a566dc011d404e91.exe)",
+              "at": "2026-12-28T21:11:44.9836822Z",
+              "passed": 10,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\import.rs (target\\release\\deps\\import-538d27c22cd8ac0f.exe)",
+              "at": "2026-12-28T21:11:45.0163692Z",
+              "passed": 16,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.03s"
+            },
+            {
+              "name": "Running tests\\instrument_state.rs (target\\release\\deps\\instrument_state-95c74267ff6e74b1.exe)",
+              "at": "2026-12-28T21:11:45.0246517Z",
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\legacy_export.rs (target\\release\\deps\\legacy_export-69f09240e542970e.exe)",
+              "at": "2026-12-28T21:11:45.0438995Z",
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests\\legacy_stream.rs (target\\release\\deps\\legacy_stream-b34b122bb7aea949.exe)",
+              "at": "2026-12-28T21:11:45.0638049Z",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests\\legacy_timing_writing.rs (target\\release\\deps\\legacy_timing_writing-40b6b207ddee2598.exe)",
+              "at": "2026-12-28T21:11:45.1342583Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.06s"
+            },
+            {
+              "name": "Running tests\\mix_projection.rs (target\\release\\deps\\mix_projection-8460dbc517760161.exe)",
+              "at": "2026-12-28T21:11:45.1438233Z",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\mix_storage.rs (target\\release\\deps\\mix_storage-2382913b35a6f144.exe)",
+              "at": "2026-12-28T21:11:45.2196515Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.07s"
+            },
+            {
+              "name": "Running tests\\notation.rs (target\\release\\deps\\notation-83d8e77038c8d737.exe)",
+              "at": "2026-12-28T21:11:45.2708459Z",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.04s"
+            },
+            {
+              "name": "Running tests\\plain_notation.rs (target\\release\\deps\\plain_notation-72451e5b61ad20c6.exe)",
+              "at": "2026-12-28T21:11:45.2853865Z",
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests\\project_file.rs (target\\release\\deps\\project_file-2da785de51383963.exe)",
+              "at": "2026-12-28T21:11:45.3752001Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.08s"
+            },
+            {
+              "name": "Running tests\\reference.rs (target\\release\\deps\\reference-d2575436cce5b0fe.exe)",
+              "at": "2026-12-28T21:11:45.3835250Z",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\sheets.rs (target\\release\\deps\\sheets-d7424969c810bf7f.exe)",
+              "at": "2026-12-28T21:11:45.4623166Z",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.07s"
+            },
+            {
+              "name": "Running tests\\tracks.rs (target\\release\\deps\\tracks-bf3c18f28c07dec5.exe)",
+              "at": "2026-12-28T21:11:45.4710714Z",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\writing.rs (target\\release\\deps\\writing-f9e21edbe8245018.exe)",
+              "at": "2026-12-28T21:11:45.6202995Z",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.14s"
+            },
+            {
+              "name": "Running unittests src\\lib.rs (target\\release\\deps\\pianino_neon-ff1dde80d4f2fcfb.exe)",
+              "at": "2026-12-28T21:11:55.9368060Z",
+              "passed": 787,
+              "failed": 0,
+              "ignored": 15,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "10.31s"
+            },
+            {
+              "name": "Running unittests src\\main.rs (target\\release\\deps\\pianino_neon-2109bcbd2abe3345.exe)",
+              "at": "2026-12-28T21:12:15.7615467Z",
+              "passed": 1258,
+              "failed": 0,
+              "ignored": 46,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "19.81s"
+            },
+            {
+              "name": "Running unittests src\\bin\\pianino-profile.rs (target\\release\\deps\\pianino_profile-9238583b62a24373.exe)",
+              "at": "2026-12-28T21:13:15.4000832Z",
+              "passed": 743,
+              "failed": 0,
+              "ignored": 20,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "59.62s"
+            },
+            {
+              "name": "Running tests\\catalog_sequence_legacy.rs (target\\release\\deps\\catalog_sequence_legacy-4d3cbabd285235a8.exe)",
+              "at": "2026-12-28T21:13:15.4111388Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\p09_fixture.rs (target\\release\\deps\\p09_fixture-5abb3b19ca1e6fda.exe)",
+              "at": "2026-12-28T21:13:15.4656707Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.05s"
+            },
+            {
+              "name": "Running tests\\p09_helper_dispatch.rs (target\\release\\deps\\p09_helper_dispatch-9036473e499647f4.exe)",
+              "at": "2026-12-28T21:13:15.8319410Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.36s"
+            },
+            {
+              "name": "Running unittests src\\lib.rs (target\\release\\deps\\pianino_output-7d8ab44ff638ea58.exe)",
+              "at": "2026-12-28T21:13:15.8607603Z",
+              "passed": 40,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.02s"
+            },
+            {
+              "name": "Running tests\\transport.rs (target\\release\\deps\\transport-e2ceec2ec9466f2a.exe)",
+              "at": "2026-12-28T21:13:18.0964234Z",
+              "passed": 29,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "2.23s"
+            },
+            {
+              "name": "Running unittests src\\lib.rs (target\\release\\deps\\pianino_preview-a1f8bac7654fd5b1.exe)",
+              "at": "2026-12-28T21:13:19.5146614Z",
+              "passed": 112,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "1.41s"
+            },
+            {
+              "name": "Running unittests src\\main.rs (target\\release\\deps\\pianino_probe-c4c8ce09679994be.exe)",
+              "at": "2026-12-28T21:13:19.5231715Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\legacy_sound.rs (target\\release\\deps\\legacy_sound-366d70dedf091b1f.exe)",
+              "at": "2026-12-28T21:13:19.5304279Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 2,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests\\manual_sound.rs (target\\release\\deps\\manual_sound-a96bfbd61804e090.exe)",
+              "at": "2026-12-28T21:13:19.5371610Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running unittests src\\lib.rs (target\\release\\deps\\pianino_recognition-70ea498bda24883b.exe)",
+              "at": "2026-12-28T21:13:21.6424760Z",
+              "passed": 225,
+              "failed": 0,
+              "ignored": 25,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "2.10s"
+            },
+            {
+              "name": "Running unittests src\\main.rs (target\\release\\deps\\pianino_recognize-a7b964828b7cbd93.exe)",
+              "at": "2026-12-28T21:13:21.7396075Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.09s"
+            },
+            {
+              "name": "Running tests\\command.rs (target\\release\\deps\\command-d8a052750941532c.exe)",
+              "at": "2026-12-28T21:13:21.7765726Z",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.03s"
+            },
+            {
+              "name": "Running tests\\fifo_playback.rs (target\\release\\deps\\fifo_playback-7c0b783704c8eee9.exe)",
+              "at": "2026-12-28T21:13:22.0983015Z",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.32s"
+            },
+            {
+              "name": "Running tests\\writer.rs (target\\release\\deps\\writer-86e026a8715f21ff.exe)",
+              "at": "2026-12-28T21:13:22.2520147Z",
+              "passed": 15,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.15s"
+            },
+            {
+              "name": "Running tests\\writer_ulp.rs (target\\release\\deps\\writer_ulp-70e952f9d518da2f.exe)",
+              "at": "2026-12-28T21:13:22.2601056Z",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_assist",
+              "at": "2026-12-28T21:13:22.3472395Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_midi",
+              "at": "2026-12-28T21:13:22.4566377Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_neon",
+              "at": "2026-12-28T21:13:23.0676331Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_output",
+              "at": "2026-12-28T21:13:23.1384122Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_preview",
+              "at": "2026-12-28T21:13:23.2238921Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_recognition",
+              "at": "2026-12-28T21:13:23.5304846Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            }
+          ]
+        }
+      },
+      "lint": {
+        "command": "cargo clippy --workspace --all-targets --frozen -- -D warnings",
+        "step_conclusion": "success",
+        "start_line": "2026-12-28T21:13:34.5875046Z ##[group]Run cargo clippy --workspace --all-targets --frozen -- -D warnings",
+        "cargo_finished_lines": [
+          "2026-12-28T21:14:20.0546343Z     Finished `dev` profile [unoptimized + debuginfo] target(s) in 44.87s"
+        ],
+        "error_lines": []
+      },
+      "skipped_steps": []
+    },
+    {
+      "job_id": 162033435625,
+      "name": "rust (ubuntu-24.04)",
+      "head_sha": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+      "conclusion": "success",
+      "started_at": "2026-12-28T21:04:57Z",
+      "completed_at": "2026-12-28T21:12:58Z",
+      "log": {
+        "filename": "rust-linux-162033435625.log",
+        "bytes": 1126767,
+        "sha256": "2425506d3cdd9a0943820ba43d4fe7cda256820235c077177a378ba410cb6be0",
+        "lines": 9759,
+        "format": "Full decoded GitHub Actions job log, encoded as UTF-8; original line endings retained. This is not an artifact ZIP."
+      },
+      "toolchain_lines": [
+        "2026-12-28T21:05:18.0724628Z rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "2026-12-28T21:05:18.0985100Z cargo 1.88.0 (873a06493 2025-05-10)"
+      ],
+      "build_and_test_step_conclusions": {
+        "Check pinned toolchain and offline dependency graph": "success",
+        "Run unit, integration and doc tests": "success",
+        "Build independent release profile": "success",
+        "Lint all targets": "success"
+      },
+      "workspace_profiles": {
+        "debug": {
+          "group_count": 51,
+          "nonempty_group_count": 44,
+          "counts": {
+            "passed": 3156,
+            "failed": 0,
+            "ignored": 83,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "command": "cargo test --workspace --frozen",
+          "start_line": "2026-12-28T21:05:18.1533653Z ##[group]Run mkdir -p evidence",
+          "last_test_result_at": "2026-12-28T21:08:39.3084578Z",
+          "cargo_finished_lines": [
+            "2026-12-28T21:06:27.9667430Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 09s"
+          ],
+          "named_tests": {
+            "runtime::tests::temporary_learning_inherits_audible_choices_without_source_or_transport_authority": {
+              "status": "passed",
+              "line": "2026-12-28T21:06:48.4480964Z test runtime::tests::temporary_learning_inherits_audible_choices_without_source_or_transport_authority ... ok"
+            },
+            "win::lesson::tests::nested_learning_returns_each_owners_sound_and_only_shares_the_volume_choice": {
+              "status": "not present in this platform log"
+            },
+            "win::source::preparation_tests::direct_learning_prepares_actual_tone_before_freezing_duration_and_rejects_stale_gain": {
+              "status": "not present in this platform log"
+            },
+            "win::source::preparation_tests::direct_learning_prepares_the_selected_builtin_bank_and_its_real_pedal_tail": {
+              "status": "not present in this platform log"
+            },
+            "win::updates::activity_tests::native_updates_own_modal_activity_tracks_exact_owner_and_phase": {
+              "status": "not present in this platform log"
+            }
+          },
+          "groups": [
+            {
+              "name": "Running unittests src/lib.rs (target/debug/deps/pianino_assist-7c8fcb33339746f4)",
+              "at": "2026-12-28T21:06:28.8952662Z",
+              "passed": 65,
+              "failed": 0,
+              "ignored": 2,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.92s"
+            },
+            {
+              "name": "Running tests/arrangements.rs (target/debug/deps/arrangements-1ff3e275bea5bdb2)",
+              "at": "2026-12-28T21:06:28.9014519Z",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/contracts.rs (target/debug/deps/contracts-f064e657e27bf05b)",
+              "at": "2026-12-28T21:06:28.9033397Z",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/execution.rs (target/debug/deps/execution-82f2ebb852faf060)",
+              "at": "2026-12-28T21:06:28.9159271Z",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests/legacy_sustain.rs (target/debug/deps/legacy_sustain-87807d1f98235bfd)",
+              "at": "2026-12-28T21:06:28.9329224Z",
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.02s"
+            },
+            {
+              "name": "Running tests/manual_timing.rs (target/debug/deps/manual_timing-1e3f3ba1c2ac24cc)",
+              "at": "2026-12-28T21:06:28.9353311Z",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/matrix.rs (target/debug/deps/matrix-577c807f8045c1b7)",
+              "at": "2026-12-28T21:06:29.1758022Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.24s"
+            },
+            {
+              "name": "Running tests/repeats.rs (target/debug/deps/repeats-06857499dcdfbebc)",
+              "at": "2026-12-28T21:06:30.4646915Z",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "1.29s"
+            },
+            {
+              "name": "Running tests/sheets.rs (target/debug/deps/sheets-f064b0001b114246)",
+              "at": "2026-12-28T21:06:30.4686658Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running unittests src/lib.rs (target/debug/deps/pianino_midi-b5b017771387a6e0)",
+              "at": "2026-12-28T21:06:31.1419372Z",
+              "passed": 64,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.67s"
+            },
+            {
+              "name": "Running tests/bookmarks.rs (target/debug/deps/bookmarks-e90f04885bbef524)",
+              "at": "2026-12-28T21:06:31.1862502Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.04s"
+            },
+            {
+              "name": "Running tests/edited_sustain.rs (target/debug/deps/edited_sustain-c3581a04a3dbe946)",
+              "at": "2026-12-28T21:06:31.2320348Z",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.04s"
+            },
+            {
+              "name": "Running tests/editor.rs (target/debug/deps/editor-53c8664065a32b83)",
+              "at": "2026-12-28T21:06:31.2388379Z",
+              "passed": 10,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests/import.rs (target/debug/deps/import-d7036ca5563b42b1)",
+              "at": "2026-12-28T21:06:31.5023083Z",
+              "passed": 16,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.26s"
+            },
+            {
+              "name": "Running tests/instrument_state.rs (target/debug/deps/instrument_state-685c8dbc15b1b77f)",
+              "at": "2026-12-28T21:06:31.5052182Z",
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/legacy_export.rs (target/debug/deps/legacy_export-1e2aa6d2b5339508)",
+              "at": "2026-12-28T21:06:31.5152463Z",
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests/legacy_stream.rs (target/debug/deps/legacy_stream-bde00125d180d5a1)",
+              "at": "2026-12-28T21:06:31.5196768Z",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/legacy_timing_writing.rs (target/debug/deps/legacy_timing_writing-b1b8c6cd2f2d7bbc)",
+              "at": "2026-12-28T21:06:31.5263974Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests/mix_projection.rs (target/debug/deps/mix_projection-1589dfba656334a8)",
+              "at": "2026-12-28T21:06:31.5287409Z",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/mix_storage.rs (target/debug/deps/mix_storage-e51500f019a3df3b)",
+              "at": "2026-12-28T21:06:31.5964618Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.07s"
+            },
+            {
+              "name": "Running tests/notation.rs (target/debug/deps/notation-d5d8405453dc189e)",
+              "at": "2026-12-28T21:06:32.0711743Z",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.47s"
+            },
+            {
+              "name": "Running tests/plain_notation.rs (target/debug/deps/plain_notation-4f316eae9fcdca05)",
+              "at": "2026-12-28T21:06:32.2244249Z",
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.15s"
+            },
+            {
+              "name": "Running tests/project_file.rs (target/debug/deps/project_file-e6938b8c35edec73)",
+              "at": "2026-12-28T21:06:32.3011306Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.07s"
+            },
+            {
+              "name": "Running tests/reference.rs (target/debug/deps/reference-5def2073b68114e5)",
+              "at": "2026-12-28T21:06:32.3031155Z",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/sheets.rs (target/debug/deps/sheets-4a3ce65e6f1dc280)",
+              "at": "2026-12-28T21:06:32.3262545Z",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.02s"
+            },
+            {
+              "name": "Running tests/tracks.rs (target/debug/deps/tracks-36d39a717ec9d033)",
+              "at": "2026-12-28T21:06:32.3287823Z",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/writing.rs (target/debug/deps/writing-f132ad11ff087be4)",
+              "at": "2026-12-28T21:06:32.6536238Z",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.32s"
+            },
+            {
+              "name": "Running unittests src/lib.rs (target/debug/deps/pianino_neon-e0ae3d3df468f479)",
+              "at": "2026-12-28T21:06:37.4618613Z",
+              "passed": 721,
+              "failed": 0,
+              "ignored": 8,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "4.81s"
+            },
+            {
+              "name": "Running unittests src/main.rs (target/debug/deps/pianino_neon-0b97d437102ea4d4)",
+              "at": "2026-12-28T21:06:48.9982818Z",
+              "passed": 948,
+              "failed": 0,
+              "ignored": 21,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "11.52s"
+            },
+            {
+              "name": "Running unittests src/bin/pianino-profile.rs (target/debug/deps/pianino_profile-ced71bd66901c529)",
+              "at": "2026-12-28T21:07:45.5784650Z",
+              "passed": 753,
+              "failed": 0,
+              "ignored": 19,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "56.56s"
+            },
+            {
+              "name": "Running tests/catalog_sequence_legacy.rs (target/debug/deps/catalog_sequence_legacy-adfff97d99408eb5)",
+              "at": "2026-12-28T21:07:45.5852724Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/p09_fixture.rs (target/debug/deps/p09_fixture-719cbc08eec98c8c)",
+              "at": "2026-12-28T21:07:45.5948348Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests/p09_helper_dispatch.rs (target/debug/deps/p09_helper_dispatch-1a99929d1013c5a1)",
+              "at": "2026-12-28T21:07:45.5961307Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running unittests src/lib.rs (target/debug/deps/pianino_output-95ab0ae972f16b14)",
+              "at": "2026-12-28T21:07:45.7321463Z",
+              "passed": 29,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.13s"
+            },
+            {
+              "name": "Running tests/transport.rs (target/debug/deps/transport-87ab7728f4155c79)",
+              "at": "2026-12-28T21:07:57.5170302Z",
+              "passed": 29,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "11.78s"
+            },
+            {
+              "name": "Running unittests src/lib.rs (target/debug/deps/pianino_preview-79a4f5db64ad0c7d)",
+              "at": "2026-12-28T21:08:05.1162903Z",
+              "passed": 112,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "7.60s"
+            },
+            {
+              "name": "Running unittests src/main.rs (target/debug/deps/pianino_probe-2a0ed697ab3beb8a)",
+              "at": "2026-12-28T21:08:05.1203866Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/legacy_sound.rs (target/debug/deps/legacy_sound-fc5d58b51b504058)",
+              "at": "2026-12-28T21:08:05.1224686Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 2,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/manual_sound.rs (target/debug/deps/manual_sound-be9cf8c3251a8965)",
+              "at": "2026-12-28T21:08:05.1237815Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running unittests src/lib.rs (target/debug/deps/pianino_recognition-3e8c2ef2c3be5a8e)",
+              "at": "2026-12-28T21:08:33.8671221Z",
+              "passed": 225,
+              "failed": 0,
+              "ignored": 25,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "28.74s"
+            },
+            {
+              "name": "Running unittests src/main.rs (target/debug/deps/pianino_recognize-4d1ed2f147f5e3fd)",
+              "at": "2026-12-28T21:08:35.4008122Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "1.52s"
+            },
+            {
+              "name": "Running tests/command.rs (target/debug/deps/command-8da0c60ad277b21c)",
+              "at": "2026-12-28T21:08:35.4117099Z",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests/fifo_playback.rs (target/debug/deps/fifo_playback-71047823f3cbb9b3)",
+              "at": "2026-12-28T21:08:36.8712655Z",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "1.46s"
+            },
+            {
+              "name": "Running tests/writer.rs (target/debug/deps/writer-2896e520f176b53f)",
+              "at": "2026-12-28T21:08:38.5653458Z",
+              "passed": 15,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "1.69s"
+            },
+            {
+              "name": "Running tests/writer_ulp.rs (target/debug/deps/writer_ulp-16497bf69078d629)",
+              "at": "2026-12-28T21:08:38.5695427Z",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_assist",
+              "at": "2026-12-28T21:08:38.6252918Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_midi",
+              "at": "2026-12-28T21:08:38.7033239Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_neon",
+              "at": "2026-12-28T21:08:39.0254464Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_output",
+              "at": "2026-12-28T21:08:39.0562396Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_preview",
+              "at": "2026-12-28T21:08:39.1144797Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_recognition",
+              "at": "2026-12-28T21:08:39.3084578Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            }
+          ]
+        },
+        "release": {
+          "group_count": 51,
+          "nonempty_group_count": 44,
+          "counts": {
+            "passed": 3156,
+            "failed": 0,
+            "ignored": 83,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "command": "cargo test --workspace --release --frozen",
+          "start_line": "2026-12-28T21:08:39.3171325Z ##[group]Run cargo build --workspace --release --frozen",
+          "last_test_result_at": "2026-12-28T21:12:14.0836951Z",
+          "cargo_finished_lines": [
+            "2026-12-28T21:09:24.9005629Z     Finished `release` profile [optimized] target(s) in 45.54s",
+            "2026-12-28T21:11:49.3102290Z     Finished `release` profile [optimized] target(s) in 2m 24s"
+          ],
+          "named_tests": {
+            "runtime::tests::temporary_learning_inherits_audible_choices_without_source_or_transport_authority": {
+              "status": "passed",
+              "line": "2026-12-28T21:11:55.1975311Z test runtime::tests::temporary_learning_inherits_audible_choices_without_source_or_transport_authority ... ok"
+            },
+            "win::lesson::tests::nested_learning_returns_each_owners_sound_and_only_shares_the_volume_choice": {
+              "status": "not present in this platform log"
+            },
+            "win::source::preparation_tests::direct_learning_prepares_actual_tone_before_freezing_duration_and_rejects_stale_gain": {
+              "status": "not present in this platform log"
+            },
+            "win::source::preparation_tests::direct_learning_prepares_the_selected_builtin_bank_and_its_real_pedal_tail": {
+              "status": "not present in this platform log"
+            },
+            "win::updates::activity_tests::native_updates_own_modal_activity_tracks_exact_owner_and_phase": {
+              "status": "not present in this platform log"
+            }
+          },
+          "groups": [
+            {
+              "name": "Running unittests src/lib.rs (target/release/deps/pianino_assist-906b4e449004083b)",
+              "at": "2026-12-28T21:11:49.3940021Z",
+              "passed": 65,
+              "failed": 0,
+              "ignored": 2,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.07s"
+            },
+            {
+              "name": "Running tests/arrangements.rs (target/release/deps/arrangements-e591291c3510613f)",
+              "at": "2026-12-28T21:11:49.3971219Z",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/contracts.rs (target/release/deps/contracts-4e8599640fdf86e3)",
+              "at": "2026-12-28T21:11:49.3988771Z",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/execution.rs (target/release/deps/execution-a7e05b38a26a7612)",
+              "at": "2026-12-28T21:11:49.4019718Z",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/legacy_sustain.rs (target/release/deps/legacy_sustain-b71b989087fdab62)",
+              "at": "2026-12-28T21:11:49.4804643Z",
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.08s"
+            },
+            {
+              "name": "Running tests/manual_timing.rs (target/release/deps/manual_timing-dcc4e47e859fbaef)",
+              "at": "2026-12-28T21:11:49.4828007Z",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/matrix.rs (target/release/deps/matrix-70f86d616b6619f6)",
+              "at": "2026-12-28T21:11:49.5034525Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.02s"
+            },
+            {
+              "name": "Running tests/repeats.rs (target/release/deps/repeats-3fd3782e841eb238)",
+              "at": "2026-12-28T21:11:49.6096343Z",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.10s"
+            },
+            {
+              "name": "Running tests/sheets.rs (target/release/deps/sheets-9ae4f22ced232197)",
+              "at": "2026-12-28T21:11:49.6115466Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running unittests src/lib.rs (target/release/deps/pianino_midi-5de33dcfa53255f8)",
+              "at": "2026-12-28T21:11:49.6678895Z",
+              "passed": 64,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.06s"
+            },
+            {
+              "name": "Running tests/bookmarks.rs (target/release/deps/bookmarks-a69e7429a04e0e23)",
+              "at": "2026-12-28T21:11:49.6772830Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests/edited_sustain.rs (target/release/deps/edited_sustain-20a60db9a7c3011c)",
+              "at": "2026-12-28T21:11:49.6816010Z",
+              "passed": 11,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/editor.rs (target/release/deps/editor-f6ae793d6917e1a9)",
+              "at": "2026-12-28T21:11:49.6842390Z",
+              "passed": 10,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/import.rs (target/release/deps/import-c9e7cda01fc7b6cb)",
+              "at": "2026-12-28T21:11:49.7183289Z",
+              "passed": 16,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.03s"
+            },
+            {
+              "name": "Running tests/instrument_state.rs (target/release/deps/instrument_state-484840b9f67555f1)",
+              "at": "2026-12-28T21:11:49.7207165Z",
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/legacy_export.rs (target/release/deps/legacy_export-5f407aa4f0d943d0)",
+              "at": "2026-12-28T21:11:49.7236860Z",
+              "passed": 8,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/legacy_stream.rs (target/release/deps/legacy_stream-b6c252f80d015ff4)",
+              "at": "2026-12-28T21:11:49.7265484Z",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/legacy_timing_writing.rs (target/release/deps/legacy_timing_writing-062d8a56a16fb59b)",
+              "at": "2026-12-28T21:11:49.7316870Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/mix_projection.rs (target/release/deps/mix_projection-fe91d35cc685a048)",
+              "at": "2026-12-28T21:11:49.7334763Z",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/mix_storage.rs (target/release/deps/mix_storage-6268e8c96b1ec994)",
+              "at": "2026-12-28T21:11:49.7433857Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests/notation.rs (target/release/deps/notation-a0d3ca0d8acef999)",
+              "at": "2026-12-28T21:11:49.8010825Z",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.06s"
+            },
+            {
+              "name": "Running tests/plain_notation.rs (target/release/deps/plain_notation-c230eb81162b02c0)",
+              "at": "2026-12-28T21:11:49.8159369Z",
+              "passed": 4,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests/project_file.rs (target/release/deps/project_file-80a6b5bd6a923586)",
+              "at": "2026-12-28T21:11:49.8515149Z",
+              "passed": 5,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.03s"
+            },
+            {
+              "name": "Running tests/reference.rs (target/release/deps/reference-487de8fbedc61a90)",
+              "at": "2026-12-28T21:11:49.8531276Z",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/sheets.rs (target/release/deps/sheets-5ff7c06af36f432e)",
+              "at": "2026-12-28T21:11:49.8606642Z",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests/tracks.rs (target/release/deps/tracks-ada428b9273978dc)",
+              "at": "2026-12-28T21:11:49.8624913Z",
+              "passed": 7,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/writing.rs (target/release/deps/writing-d6133719da69cbd6)",
+              "at": "2026-12-28T21:11:49.8972427Z",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.03s"
+            },
+            {
+              "name": "Running unittests src/lib.rs (target/release/deps/pianino_neon-a734982ecb61a977)",
+              "at": "2026-12-28T21:11:53.0549415Z",
+              "passed": 721,
+              "failed": 0,
+              "ignored": 8,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "3.16s"
+            },
+            {
+              "name": "Running unittests src/main.rs (target/release/deps/pianino_neon-dec2f66b1b5b5658)",
+              "at": "2026-12-28T21:11:56.0234103Z",
+              "passed": 948,
+              "failed": 0,
+              "ignored": 21,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "2.96s"
+            },
+            {
+              "name": "Running unittests src/bin/pianino-profile.rs (target/release/deps/pianino_profile-02e0bb6436c3a218)",
+              "at": "2026-12-28T21:12:02.7990407Z",
+              "passed": 753,
+              "failed": 0,
+              "ignored": 19,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "6.76s"
+            },
+            {
+              "name": "Running tests/catalog_sequence_legacy.rs (target/release/deps/catalog_sequence_legacy-b0afe6ccdb26c0aa)",
+              "at": "2026-12-28T21:12:02.8071130Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/p09_fixture.rs (target/release/deps/p09_fixture-3cab742c1c9aab5a)",
+              "at": "2026-12-28T21:12:02.8093538Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/p09_helper_dispatch.rs (target/release/deps/p09_helper_dispatch-7f07ddb7f36391a4)",
+              "at": "2026-12-28T21:12:02.8104394Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running unittests src/lib.rs (target/release/deps/pianino_output-ad14b7a2ef1cedf0)",
+              "at": "2026-12-28T21:12:02.8223129Z",
+              "passed": 29,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests/transport.rs (target/release/deps/transport-92a682b67fd01e35)",
+              "at": "2026-12-28T21:12:07.0479241Z",
+              "passed": 29,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "4.22s"
+            },
+            {
+              "name": "Running unittests src/lib.rs (target/release/deps/pianino_preview-1524671d7d6e26f0)",
+              "at": "2026-12-28T21:12:09.5127833Z",
+              "passed": 112,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "2.46s"
+            },
+            {
+              "name": "Running unittests src/main.rs (target/release/deps/pianino_probe-202224fe0f2e336e)",
+              "at": "2026-12-28T21:12:09.5170349Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/legacy_sound.rs (target/release/deps/legacy_sound-15a32c454252abf6)",
+              "at": "2026-12-28T21:12:09.5186561Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 2,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running tests/manual_sound.rs (target/release/deps/manual_sound-440300aa89afde15)",
+              "at": "2026-12-28T21:12:09.5196108Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Running unittests src/lib.rs (target/release/deps/pianino_recognition-957c4155a3ebf54c)",
+              "at": "2026-12-28T21:12:12.6737697Z",
+              "passed": 225,
+              "failed": 0,
+              "ignored": 25,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "3.15s"
+            },
+            {
+              "name": "Running unittests src/main.rs (target/release/deps/pianino_recognize-18fc8ce2ac6b8882)",
+              "at": "2026-12-28T21:12:12.8023947Z",
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.12s"
+            },
+            {
+              "name": "Running tests/command.rs (target/release/deps/command-379f88855a88876a)",
+              "at": "2026-12-28T21:12:12.8117181Z",
+              "passed": 6,
+              "failed": 0,
+              "ignored": 1,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.01s"
+            },
+            {
+              "name": "Running tests/fifo_playback.rs (target/release/deps/fifo_playback-e8355650f29cdd3f)",
+              "at": "2026-12-28T21:12:13.1824731Z",
+              "passed": 9,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.37s"
+            },
+            {
+              "name": "Running tests/writer.rs (target/release/deps/writer-fb2c680333e24d18)",
+              "at": "2026-12-28T21:12:13.3137232Z",
+              "passed": 15,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.13s"
+            },
+            {
+              "name": "Running tests/writer_ulp.rs (target/release/deps/writer_ulp-372be75543ca54f9)",
+              "at": "2026-12-28T21:12:13.3164748Z",
+              "passed": 3,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_assist",
+              "at": "2026-12-28T21:12:13.3799433Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_midi",
+              "at": "2026-12-28T21:12:13.4783691Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_neon",
+              "at": "2026-12-28T21:12:13.8069463Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_output",
+              "at": "2026-12-28T21:12:13.8379853Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_preview",
+              "at": "2026-12-28T21:12:13.8925653Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            },
+            {
+              "name": "Doc-tests pianino_recognition",
+              "at": "2026-12-28T21:12:14.0836951Z",
+              "passed": 0,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 0,
+              "duration": "0.00s"
+            }
+          ]
+        }
+      },
+      "lint": {
+        "command": "cargo clippy --workspace --all-targets --frozen -- -D warnings",
+        "step_conclusion": "success",
+        "start_line": "2026-12-28T21:12:24.8933924Z ##[group]Run cargo clippy --workspace --all-targets --frozen -- -D warnings",
+        "cargo_finished_lines": [
+          "2026-12-28T21:12:55.2341131Z     Finished `dev` profile [unoptimized + debuginfo] target(s) in 30.28s"
+        ],
+        "error_lines": []
+      },
+      "skipped_steps": [
+        "Check Windows endpoint availability without starting audio",
+        "Report P09 native MP3 and original fixture probes",
+        "Verify actual portable Windows CPU planning without inference"
+      ]
+    }
+  ]
+}

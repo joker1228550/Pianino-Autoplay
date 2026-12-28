@@ -1,0 +1,229 @@
+{
+  "commit": "580668e2529ea6ed813ce27204d2e6a3ae1169cb",
+  "critical_raw_artifact_files": [
+    {
+      "bytes": 345592,
+      "file": "short-native/source/proof/window/diagnostic-export/cycles.json",
+      "sha256": "dc3961f7e0676261377ce88aea0d315381b63582adeb277279907a4c1bc05487"
+    },
+    {
+      "bytes": 3572,
+      "file": "short-native/source/proof/window/diagnostic-export/thread-ownership.json",
+      "sha256": "7e2c3bb62683dd7b4bfb66a5040f4a92c6175a963d0315942667c443ee94d318"
+    },
+    {
+      "bytes": 434834,
+      "file": "short-native/source/proof/window/diagnostic-export/thread-samples.jsonl",
+      "sha256": "f586b0e8b5c93d5afa262b60ba37bd2451349ceb79289af3fd545311ca26b314"
+    },
+    {
+      "bytes": 60014,
+      "file": "short-native/source/proof/window/diagnostic-export/window-ownership.json",
+      "sha256": "f8d4634784379097c6cfdc69bc3e9da41129c6e1241f14d297321a676bf28150"
+    },
+    {
+      "bytes": 93274,
+      "file": "short-native/source/proof/window/diagnostic-export/window-samples.jsonl",
+      "sha256": "caee11447c766cb81de642f5416854c0547a3ea6a7400415921357cf630509f5"
+    },
+    {
+      "bytes": 185144,
+      "file": "short-native/source/proof/window/diagnostic-export/window-events.jsonl",
+      "sha256": "e92d70d1b40d84ffde712eb7e7689f8df45e8c90071d28b488ca6612655fd5e6"
+    },
+    {
+      "bytes": 5279,
+      "file": "short-native/source/proof/window/diagnostic-export/thread-qualification/thread-qualification.json",
+      "sha256": "d6291d0ca59973cbd8ef172c9fd5e9f2e70cf9918093a1babc58f480b5995d9e"
+    },
+    {
+      "bytes": 4601,
+      "file": "short-native/source/proof/window/diagnostic-export/thread-qualification/thread-fixture.jsonl",
+      "sha256": "462b64949c27db1ddb6180c0956c5175d61b7e728caa17fa5f6b5bc6a671d064"
+    },
+    {
+      "bytes": 17285,
+      "file": "short-native/source/proof/window/diagnostic-export/thread-qualification/thread-samples.jsonl",
+      "sha256": "22884c632c9f3a5a6d2c6b149cee9d365aefd6b25f44909be447d6decb2ea78d"
+    },
+    {
+      "bytes": 227328,
+      "file": "short-native/source/proof/window/diagnostic-export/thread-qualification/t34_thread_fixture.exe",
+      "sha256": "28aa8a11c06cc3de24752526db99dfa2efee548a0cde4e43d0c95e56bfeedfd3"
+    },
+    {
+      "bytes": 13959680,
+      "file": "short-native/source/proof/bin/pianino-neon.exe",
+      "sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07"
+    },
+    {
+      "bytes": 1508,
+      "file": "short-native/source/proof/inputs.json",
+      "sha256": "8c39525c56b4401704863cb3a273a8ced13f3db74d825ef6057b353c799ab19e"
+    },
+    {
+      "bytes": 295,
+      "file": "short-native/source/Evidence/input-scope.json",
+      "sha256": "ff5022d0990a888808f714c262f125d1fe4a1d30c5705060be501dffc43fe104"
+    },
+    {
+      "bytes": 181624,
+      "file": "short-native/source/Evidence/source-identity.json",
+      "sha256": "94bfeca9220bfee7ff7a9d009a8bf370dd158abd9981944f7b963787ac0d9255"
+    },
+    {
+      "bytes": 37,
+      "file": "short-native/rustc-version.txt",
+      "sha256": "786085a06600ff8074c86bff661e8b6eb6b91e74fc9daaaef408a1a973cfc0b6"
+    },
+    {
+      "bytes": 3344391,
+      "file": "steady-native/source/proof/window/diagnostic-export/cycles.json",
+      "sha256": "7bfc4aa21a2e5963557863fd83a9c123991b534d582e32e1c044ba2916090be8"
+    },
+    {
+      "bytes": 3576,
+      "file": "steady-native/source/proof/window/diagnostic-export/thread-ownership.json",
+      "sha256": "71bb219eb65654612a3ac0df91df38c27c8abd3bba67cf55d6f5caf80698fe9d"
+    },
+    {
+      "bytes": 6103515,
+      "file": "steady-native/source/proof/window/diagnostic-export/thread-samples.jsonl",
+      "sha256": "af9cf102979bfecd16b0e8057d30a34ac2faf4b778ca2eba73596d2c19d3222c"
+    },
+    {
+      "bytes": 1200108,
+      "file": "steady-native/source/proof/window/diagnostic-export/window-ownership.json",
+      "sha256": "6fb3e7cdbb498e0a95bfe0f1d781f1f8129f56c6a964b3f244b273e4985fa26f"
+    },
+    {
+      "bytes": 1611630,
+      "file": "steady-native/source/proof/window/diagnostic-export/window-samples.jsonl",
+      "sha256": "d9da318217bc40467d425ee2b8dcc9e00696770cefd859ab18e0a776197351b9"
+    },
+    {
+      "bytes": 3873578,
+      "file": "steady-native/source/proof/window/diagnostic-export/window-events.jsonl",
+      "sha256": "dd6eb409dcc639346b52c0e9b233b905dd63436fe82364e94becfb933e66f305"
+    },
+    {
+      "bytes": 5279,
+      "file": "steady-native/source/proof/window/diagnostic-export/thread-qualification/thread-qualification.json",
+      "sha256": "5058453a2be3adc5bc1f94a3cbd507343ebf8ee27816d960bfca8b34c946cfa1"
+    },
+    {
+      "bytes": 4601,
+      "file": "steady-native/source/proof/window/diagnostic-export/thread-qualification/thread-fixture.jsonl",
+      "sha256": "e163be3a8ed36456e9b892d323026747a3d184c44b2675a4ae37a5210c643a1e"
+    },
+    {
+      "bytes": 17285,
+      "file": "steady-native/source/proof/window/diagnostic-export/thread-qualification/thread-samples.jsonl",
+      "sha256": "b2a70b8e6f897337034ee3f1a0a9bdb3abc9a9ac7e491ed554031a177da9ca8d"
+    },
+    {
+      "bytes": 227328,
+      "file": "steady-native/source/proof/window/diagnostic-export/thread-qualification/t34_thread_fixture.exe",
+      "sha256": "2985a63e350686975365a82c00d541a3f80e4c80aaa4ab7f544710e849d92acf"
+    },
+    {
+      "bytes": 13959680,
+      "file": "steady-native/source/proof/bin/pianino-neon.exe",
+      "sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07"
+    },
+    {
+      "bytes": 1508,
+      "file": "steady-native/source/proof/inputs.json",
+      "sha256": "8c39525c56b4401704863cb3a273a8ced13f3db74d825ef6057b353c799ab19e"
+    },
+    {
+      "bytes": 295,
+      "file": "steady-native/source/Evidence/input-scope.json",
+      "sha256": "ff5022d0990a888808f714c262f125d1fe4a1d30c5705060be501dffc43fe104"
+    },
+    {
+      "bytes": 181624,
+      "file": "steady-native/source/Evidence/source-identity.json",
+      "sha256": "94bfeca9220bfee7ff7a9d009a8bf370dd158abd9981944f7b963787ac0d9255"
+    },
+    {
+      "bytes": 37,
+      "file": "steady-native/rustc-version.txt",
+      "sha256": "786085a06600ff8074c86bff661e8b6eb6b91e74fc9daaaef408a1a973cfc0b6"
+    }
+  ],
+  "native_qualification_passed": {
+    "short": true,
+    "steady": true
+  },
+  "optional_stdout_logs_not_created_for_silent_successful_compile": [
+    "short-native/fixture-compile.txt",
+    "steady-native/fixture-compile.txt"
+  ],
+  "product_base": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+  "product_crates_diff": [],
+  "root_cause_proven": false,
+  "schema": "pianino.c31.source-and-proof-manifest.v1",
+  "source_files": [
+    {
+      "bytes": 18422,
+      "file": "rust/baseline/tools/diagnostic_threads.py",
+      "sha256": "650e1e973efa26bd1f6c1262e923d82781da57d547c7e66b46bffeb327822118"
+    },
+    {
+      "bytes": 22117,
+      "file": "rust/baseline/tools/diagnostic_thread_ownership.py",
+      "sha256": "5e4132e00b05ec968cca694b43b1a8ce49aa0f4516cbeb38438bddb3dc1a53d4"
+    },
+    {
+      "bytes": 2674,
+      "file": "rust/baseline/tools/diagnostic_thread_ownership_window.py",
+      "sha256": "f1961d1f61ca98d966034294a6879ffc123b1d1d2a86be624bcba03ad0aa1522"
+    },
+    {
+      "bytes": 18239,
+      "file": "rust/baseline/tools/t34_thread_fixture.rs",
+      "sha256": "02b34718f7c87fcb7b41f5fbf15dfcff57d6d89e030acddfa2eea6ef70511b80"
+    },
+    {
+      "bytes": 7706,
+      "file": "rust/baseline/tools/t34_thread_qualification.py",
+      "sha256": "763e36b17c1aff20f45cb56ad5dc070b3fabfbb7c2429508e6dd3a90d94060bb"
+    },
+    {
+      "bytes": 18409,
+      "file": "rust/baseline/tools/test_diagnostic_threads.py",
+      "sha256": "d1a14b17f78b0d557e878723015c1f5fe9a09d0a4d10f3ff77ea2d3873f21bf5"
+    },
+    {
+      "bytes": 5373,
+      "file": "rust/baseline/tools/diagnostic_handle_types.py",
+      "sha256": "0e3a45b676b33469176bcac21c581f3ef09d10065d5b3593854265df79fb749c"
+    },
+    {
+      "bytes": 21763,
+      "file": "rust/baseline/tools/t34_user_observer.py",
+      "sha256": "b5f59fc944e8f447a81f5cbdc52e967f2412a092a0b9ddf1492e26e5d5a58900"
+    },
+    {
+      "bytes": 21186,
+      "file": "rust/baseline/tools/t34_user_receipt.py",
+      "sha256": "fbfb2c3e0f95af5ce8565194ca96511be2aa93c0b09a197ac8d5b806b4e07fa4"
+    },
+    {
+      "bytes": 8214,
+      "file": ".github/workflows/pianino-t34-thread-ownership.yml",
+      "sha256": "dca4ab2c4a1bc0381f579ce44302d5825e89c1f5df035934f740d4f04c6dd4ca"
+    }
+  ],
+  "source_worktree_clean_at_capture": true,
+  "strict_t34_accepted": false,
+  "tree": "1c5d45dc3d1c7ad4b24e307a36c2474bdc4071c8",
+  "unchanged_strict_source_files": [
+    "rust/baseline/tools/diagnostic_close_cycles.py",
+    "rust/baseline/tools/diagnostic_cycle_receipt.py",
+    "rust/baseline/tools/diagnostic_window_ownership.py",
+    "rust/baseline/tools/diagnostic_window_ownership_window.py",
+    "rust/baseline/tools/diagnostic_windows.py"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "head_sha": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+  "artifact_id": 18088777710,
+  "artifact_size_sha256_crc_and_safe_members_verified": true,
+  "artifact_manifest": "learning-artifact-attempt2/pianino-learning-entry-52384575428-2-download.json",
+  "prepared_identity": {
+    "commit": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+    "exe_sha256": "61e732555775ce58cca5c524348fa0ab8074239158ee42d8d404deba046eea03",
+    "worker_sha256": "ec8c0a6bd2a346464435b507526b64b9bff5b2f66f81a77260f6f6a8af762c4f",
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+  },
+  "receipts": [
+    {
+      "file": "proof/learning/learning-entry.json",
+      "schema": "pianino.learning-entry.native.v3",
+      "receipt_passed": true,
+      "commands": 152,
+      "observations": 25,
+      "frames": 16,
+      "clean_application_exits_reported": 1,
+      "explicit_client_exit": null,
+      "transcript_bytes": 887610,
+      "transcript_sha256": "7439e5820c6fba881ae95f7fdfab2925f160058b5403b0d96cd397230100620c",
+      "single_completed_capture_commands": 15,
+      "scope": "selected notes and direct fragment, retained completed Assist, explicit local retry and Stop, history to exact saved review, nested return"
+    },
+    {
+      "file": "proof/practice-history/practice-history.json",
+      "schema": "pianino.practice-history.native.v1",
+      "receipt_passed": true,
+      "commands": 54,
+      "observations": 7,
+      "frames": 5,
+      "clean_application_exits_reported": 2,
+      "explicit_client_exit": 0,
+      "transcript_bytes": 232870,
+      "transcript_sha256": "e90024cc837b5eee63a39e630b697513ef892996de2a84a87420f872ea5a9a36",
+      "single_completed_capture_commands": 1,
+      "scope": "Read-only Home history, saved details, fixed records and backup restoration"
+    }
+  ],
+  "verified": [
+    "Exact transcript byte counts and per-command response hashes",
+    "All retained capture PNG hashes, dimensions and PNG integrity",
+    "Retained completed review bytes",
+    "Reported source/cue and nested return invariants",
+    "Sixteen recorded single native capture completions use the unchanged bounded eight second transport budget"
+  ],
+  "limits": [
+    "This is read-only artifact integrity checking of an existing native run, with no local Windows execution.",
+    "The artifact does not retain the tested EXE or bank; their hashes are consistently bound across native reports and the input receipt but cannot be independently recomputed from this ZIP.",
+    "The direct Learning receipt has no explicit UIA client exit field; this audit reports it as null rather than inferring an exit code.",
+    "A successful current run does not prove the causal origin of the earlier transport failures and does not establish latency, strict T34, physical sound/input, full user acceptance or the complete specification."
+  ]
+}

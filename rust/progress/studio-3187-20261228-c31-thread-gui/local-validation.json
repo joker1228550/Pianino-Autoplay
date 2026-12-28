@@ -1,0 +1,120 @@
+{
+  "actions_exact_sha": true,
+  "base_commit": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+  "controls": [
+    {
+      "bytes": 3284,
+      "exit_code": 0,
+      "file": "thread-controls.log",
+      "sha256": "2dbcfe57e2d246ad45ca0ca61d1804e4c5ba5dfb96949dedb6a067d64c5a1780",
+      "tests": 17
+    },
+    {
+      "bytes": 2217,
+      "exit_code": 0,
+      "file": "window-controls.log",
+      "sha256": "4f595021cac81f75a553a544730a615c0e429f7cad0b9383e8c089b0df1f06bc",
+      "tests": 10
+    },
+    {
+      "bytes": 712,
+      "exit_code": 0,
+      "file": "cycle-controls.log",
+      "sha256": "4527314807a0ade311c93be229310dd944fd20056a74e76bc5c0dca84e556fb8",
+      "tests": 4
+    },
+    {
+      "bytes": 643,
+      "exit_code": 0,
+      "file": "search-controls.log",
+      "sha256": "4de35b4b521307c60757f305ab241dab50614a09c227dad51bdaefb4a36670ae",
+      "tests": 3
+    }
+  ],
+  "new_thread_observer_native_execution": false,
+  "production_crates_unchanged": true,
+  "python_ast_modules": 5,
+  "root_cause_proven": false,
+  "rust_fixture": {
+    "command": "rustc --edition=2024 --target x86_64-pc-windows-msvc -D warnings --emit=metadata --crate-name t34_thread_fixture baseline/tools/t34_thread_fixture.rs",
+    "edition": "2024",
+    "metadata_exit_code": 0,
+    "native_windows_execution": false,
+    "rustc": "1.88.0",
+    "rustfmt_exit_code": 0,
+    "target": "x86_64-pc-windows-msvc"
+  },
+  "schema": "pianino.c31.thread-observer.local-validation.v1",
+  "sources": [
+    {
+      "bytes": 18422,
+      "file": "rust/baseline/tools/diagnostic_threads.py",
+      "sha256": "650e1e973efa26bd1f6c1262e923d82781da57d547c7e66b46bffeb327822118"
+    },
+    {
+      "bytes": 22117,
+      "file": "rust/baseline/tools/diagnostic_thread_ownership.py",
+      "sha256": "5e4132e00b05ec968cca694b43b1a8ce49aa0f4516cbeb38438bddb3dc1a53d4"
+    },
+    {
+      "bytes": 2674,
+      "file": "rust/baseline/tools/diagnostic_thread_ownership_window.py",
+      "sha256": "f1961d1f61ca98d966034294a6879ffc123b1d1d2a86be624bcba03ad0aa1522"
+    },
+    {
+      "bytes": 7706,
+      "file": "rust/baseline/tools/t34_thread_qualification.py",
+      "sha256": "763e36b17c1aff20f45cb56ad5dc070b3fabfbb7c2429508e6dd3a90d94060bb"
+    },
+    {
+      "bytes": 18409,
+      "file": "rust/baseline/tools/test_diagnostic_threads.py",
+      "sha256": "d1a14b17f78b0d557e878723015c1f5fe9a09d0a4d10f3ff77ea2d3873f21bf5"
+    },
+    {
+      "bytes": 18239,
+      "file": "rust/baseline/tools/t34_thread_fixture.rs",
+      "sha256": "02b34718f7c87fcb7b41f5fbf15dfcff57d6d89e030acddfa2eea6ef70511b80"
+    },
+    {
+      "bytes": 8214,
+      "file": ".github/workflows/pianino-t34-thread-ownership.yml",
+      "sha256": "dca4ab2c4a1bc0381f579ce44302d5825e89c1f5df035934f740d4f04c6dd4ca"
+    }
+  ],
+  "strict_t34_accepted": false,
+  "unchanged_existing_sources": [
+    {
+      "bytes": 13419,
+      "file": "rust/baseline/tools/diagnostic_cycle_receipt.py",
+      "sha256": "2c674fe41b4a34eccf3fd65d3427aa5643cdc5d1587c45d0cb81261bf6961de4"
+    },
+    {
+      "bytes": 13694,
+      "file": "rust/baseline/tools/diagnostic_window_ownership.py",
+      "sha256": "b516186b1949afa67cc646de81ea0a4095b563712110c4df9257f5039fee99a3"
+    },
+    {
+      "bytes": 2715,
+      "file": "rust/baseline/tools/diagnostic_window_ownership_window.py",
+      "sha256": "ecd3cdef355e735aa1b7e9d4e134bcf3c3714936b4c32de2c8e5847e90148ca8"
+    },
+    {
+      "bytes": 5373,
+      "file": "rust/baseline/tools/diagnostic_handle_types.py",
+      "sha256": "0e3a45b676b33469176bcac21c581f3ef09d10065d5b3593854265df79fb749c"
+    },
+    {
+      "bytes": 21763,
+      "file": "rust/baseline/tools/t34_user_observer.py",
+      "sha256": "b5f59fc944e8f447a81f5cbdc52e967f2412a092a0b9ddf1492e26e5d5a58900"
+    },
+    {
+      "bytes": 21186,
+      "file": "rust/baseline/tools/t34_user_receipt.py",
+      "sha256": "fbfb2c3e0f95af5ce8565194ca96511be2aa93c0b09a197ac8d5b806b4e07fa4"
+    }
+  ],
+  "verification_branch_enabled": true,
+  "workflow_parsed": true
+}

@@ -117,6 +117,127 @@ fn accepted_choice_survives_restart_without_crossing_keyboard_or_skill_ownership
 }
 
 #[test]
+fn learning_restores_the_exact_layout_choice_into_real_idle_training_without_writes() {
+    use crate::{model::Chart, training::setup::Options};
+    let root = Root::new();
+    let fixed = Choice {
+        fixed: true,
+        level: Level::Easy,
+        speed: 85,
+    };
+    for (keyboard, choice) in [(Mapping::Studio, adaptive()), (Mapping::Virtual, fixed)] {
+        root.editor().save(&root.path(), keyboard, choice).unwrap();
+    }
+    let retained = fs::read(root.path()).unwrap();
+    let project = super::super::tests::short_native_project();
+    let original = project.bytes().to_vec();
+    let length = project
+        .song()
+        .tempo_map
+        .tick_to_frame(project.song().duration_ticks, pianino_preview::RATE)
+        .unwrap();
+    for (keyboard, expected) in [(Mapping::Studio, adaptive()), (Mapping::Virtual, fixed)] {
+        let (choice, notice) =
+            learning_choice(Editor::new(Store::new(root.path())).map(Some), keyboard);
+        assert_eq!(choice, expected);
+        assert_eq!(notice, None);
+        let mut training = Options {
+            level: choice.name().into(),
+            speed: choice.speed,
+            hints: true,
+            fixed: choice.fixed,
+            keyboard,
+            skill: None,
+        }
+        .prepare(
+            project.song(),
+            &Chart::new(project.song()),
+            length,
+            &project,
+        )
+        .unwrap();
+        training.open_learning_fragment(false, None).unwrap();
+        assert_eq!(Choice::current(&training), expected);
+        assert_eq!(training.layout, keyboard);
+        assert!(training.skill.is_none());
+        assert!(!training.active);
+        assert!(training.session.events().is_empty());
+        assert_eq!(training.session.score(), Default::default());
+        let desk = training.desk.as_ref().unwrap();
+        assert_eq!(desk.speed, expected.speed);
+        assert!(desk.backup.is_none());
+        assert_eq!(desk.target, None);
+        assert_eq!(fs::read(root.path()).unwrap(), retained);
+        assert_eq!(fs::read_dir(&root.0).unwrap().count(), 1);
+        assert_eq!(project.bytes(), original);
+    }
+}
+
+#[test]
+fn learning_without_a_matching_choice_keeps_defaults_without_creating_a_profile() {
+    let root = Root::new();
+    let absent = root.0.join("not-created").join(NAME);
+    assert_eq!(
+        learning_choice(
+            Editor::new(Store::new(absent.clone())).map(Some),
+            Mapping::Studio
+        ),
+        (Choice::default(), None)
+    );
+    assert!(!absent.parent().unwrap().exists());
+    assert_eq!(
+        learning_choice(Ok(None), Mapping::Virtual),
+        (Choice::default(), None)
+    );
+
+    root.editor()
+        .save(&root.path(), Mapping::Studio, adaptive())
+        .unwrap();
+    let retained = fs::read(root.path()).unwrap();
+    assert_eq!(
+        learning_choice(
+            Editor::new(Store::new(root.path())).map(Some),
+            Mapping::Virtual
+        ),
+        (Choice::default(), None)
+    );
+    assert_eq!(fs::read(root.path()).unwrap(), retained);
+    assert_eq!(fs::read_dir(&root.0).unwrap().count(), 1);
+}
+
+#[test]
+fn learning_damaged_or_unavailable_choice_is_nonfatal_and_never_recovers_on_read() {
+    let root = Root::new();
+    for damaged in [
+        b"PNASST9\0unknown accepted settings".to_vec(),
+        b"PNASST1\0\x01\0".to_vec(),
+        vec![0; LIMIT + 1],
+    ] {
+        fs::write(root.path(), &damaged).unwrap();
+        assert_eq!(
+            learning_choice(
+                Editor::new(Store::new(root.path())).map(Some),
+                Mapping::Studio
+            ),
+            (Choice::default(), Some(LEARNING_BAD))
+        );
+        assert_eq!(fs::read(root.path()).unwrap(), damaged);
+        assert_eq!(fs::read_dir(&root.0).unwrap().count(), 1);
+    }
+    let blocked = root.0.join("blocked-parent");
+    fs::write(&blocked, b"unrelated retained file").unwrap();
+    assert_eq!(
+        learning_choice(
+            Editor::new(Store::new(blocked.join(NAME))).map(Some),
+            Mapping::Virtual,
+        ),
+        (Choice::default(), Some(LEARNING_UNAVAILABLE))
+    );
+    assert_eq!(fs::read(blocked).unwrap(), b"unrelated retained file");
+    assert_eq!(fs::read_dir(&root.0).unwrap().count(), 2);
+}
+
+#[test]
 fn corrupt_defaults_and_cancel_leave_the_exact_source_until_explicit_recovery() {
     let root = Root::new();
     let damaged = b"PNASST9\0unrecognized local settings";

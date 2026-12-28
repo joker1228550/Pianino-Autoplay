@@ -1,0 +1,2707 @@
+{
+  "cleanup_errors": [],
+  "close_ms_max": 94,
+  "commit": "580668e2529ea6ed813ce27204d2e6a3ae1169cb",
+  "event_count": 1526,
+  "event_tids": [
+    3032
+  ],
+  "limitation": "Start PC is a contemporaneous image mapping, not the allocating callsite; disappearance is not observed exit; GUI query failure is not no-queue proof. Original counters and observer reads are non-atomic.",
+  "mode": "short",
+  "native_first_failure": "ValueError: T34 short repeated-close resource screen exceeded limits",
+  "native_fixture_phase_counts": [
+    {
+      "counters_after": {
+        "gdi": 0,
+        "handles": 63,
+        "user_objects": 1
+      },
+      "counters_before": {
+        "gdi": 0,
+        "handles": 63,
+        "user_objects": 1
+      },
+      "phase": "threads-ready",
+      "thread_handles": [
+        248,
+        260
+      ],
+      "user_objects": 1
+    },
+    {
+      "counters_after": {
+        "gdi": 0,
+        "handles": 65,
+        "user_objects": 2
+      },
+      "counters_before": {
+        "gdi": 0,
+        "handles": 65,
+        "user_objects": 2
+      },
+      "phase": "queue-a",
+      "thread_handles": [
+        248,
+        260
+      ],
+      "user_objects": 2
+    },
+    {
+      "counters_after": {
+        "gdi": 0,
+        "handles": 67,
+        "user_objects": 3
+      },
+      "counters_before": {
+        "gdi": 0,
+        "handles": 67,
+        "user_objects": 3
+      },
+      "phase": "queue-b",
+      "thread_handles": [
+        248,
+        260
+      ],
+      "user_objects": 3
+    },
+    {
+      "counters_after": {
+        "gdi": 0,
+        "handles": 65,
+        "user_objects": 2
+      },
+      "counters_before": {
+        "gdi": 0,
+        "handles": 65,
+        "user_objects": 2
+      },
+      "phase": "exit-a",
+      "thread_handles": [
+        248,
+        260
+      ],
+      "user_objects": 2
+    },
+    {
+      "counters_after": {
+        "gdi": 0,
+        "handles": 63,
+        "user_objects": 1
+      },
+      "counters_before": {
+        "gdi": 0,
+        "handles": 63,
+        "user_objects": 1
+      },
+      "phase": "both-exited",
+      "thread_handles": [
+        248,
+        260
+      ],
+      "user_objects": 1
+    },
+    {
+      "counters_after": null,
+      "counters_before": null,
+      "phase": "handles-closed",
+      "thread_handles": [
+        0,
+        0
+      ],
+      "user_objects": 1
+    }
+  ],
+  "observed_thread_snapshot_status_counts": {
+    "observed": 56
+  },
+  "observer": {
+    "closed_threads": 723,
+    "opened_threads": 723,
+    "process": {
+      "created_filetime": 134429666039713615,
+      "image_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+      "pid": 5276
+    },
+    "process_handle_closed": true,
+    "samples": 56,
+    "scope": {
+      "gui": "GetGUIThreadInfo; exact live TID; no target messages",
+      "inject": false,
+      "loaded_image_bytes_verified": false,
+      "modules": "Toolhelp reported ranges plus disk image identity",
+      "start_pc": "NtQueryInformationThread class 9; dynamically resolved",
+      "suspend": false,
+      "target_handle_duplication": false,
+      "target_messages": false,
+      "thread_handles": "query-and-synchronize; one sample only",
+      "thread_inventory": "Toolhelp; owner PID filter before OpenThread",
+      "uia": false
+    },
+    "session": {
+      "created_filetime": 134429666023418453,
+      "nonce": "ecbb8ced1b60acd35863aed04010bfdc",
+      "origin_ns": 442627152500,
+      "pid": 1812
+    },
+    "thread_handles_retained_between_samples": false
+  },
+  "original_guard_count": 5,
+  "original_strict_resource_screen": {
+    "baseline": {
+      "gdi": 50,
+      "handles": 265,
+      "private_bytes": 53051392,
+      "user_objects": 14,
+      "working_set_bytes": 72048640
+    },
+    "final": {
+      "gdi": 50,
+      "handles": 284,
+      "private_bytes": 53723136,
+      "user_objects": 16,
+      "working_set_bytes": 72720384
+    },
+    "handle_medians_not_increased": false,
+    "measured_process_cpu_seconds": 2.296875,
+    "private_growth": 0.01266213712168005,
+    "private_growth_within_10_percent": true,
+    "warmup_cycles": 3
+  },
+  "process": {
+    "ci": true,
+    "hwnd": 131260,
+    "image_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+    "pid": 5276
+  },
+  "process_exit": 0,
+  "root_cause_proven": false,
+  "run_id": 52387935155,
+  "same_run_known_types": {
+    "status": "observed",
+    "types": {
+      "Event": 18,
+      "File": 39,
+      "IoCompletion": 37,
+      "Job": 6,
+      "Mutant": 19,
+      "Process": 7,
+      "Section": 44,
+      "Semaphore": 21,
+      "Thread": 8,
+      "Timer": 22
+    }
+  },
+  "same_run_qualification": {
+    "commit": "580668e2529ea6ed813ce27204d2e6a3ae1169cb",
+    "ended_ns": 443599523800,
+    "fixture_process": {
+      "created_filetime": 134429666036727393,
+      "image_sha256": "28aa8a11c06cc3de24752526db99dfa2efee548a0cde4e43d0c95e56bfeedfd3",
+      "pid": 5856
+    },
+    "numeric_tid_reuse_qualified": false,
+    "observed_queue_transitions": 2,
+    "qualified_native_threads": 2,
+    "root_cause_proven": false,
+    "sample_count": 5,
+    "schema": "pianino.t34-thread-qualification.v1",
+    "session": {
+      "created_filetime": 134429666023418453,
+      "nonce": "ecbb8ced1b60acd35863aed04010bfdc",
+      "origin_ns": 442627152500,
+      "pid": 1812
+    },
+    "started_ns": 443530395200,
+    "strict_t34_accepted": false,
+    "studio_executed": false,
+    "thread_handles_retained_between_samples": false,
+    "thread_type_index": 8
+  },
+  "sample_duration_ms": {
+    "max": 237.5768,
+    "median": 11.44105,
+    "min": 10.5815
+  },
+  "schema": "pianino.c31.native-phase-observations.v1",
+  "settled_windows": [
+    {
+      "class_name": "Pianino.Neon.Preview.M1",
+      "hwnd": 131260,
+      "kind": "desktop",
+      "owner": 0,
+      "parent": 65552,
+      "pid": 5276,
+      "tid": 3032,
+      "visible": true
+    },
+    {
+      "class_name": "IME",
+      "hwnd": 131262,
+      "kind": "desktop",
+      "owner": 131260,
+      "parent": 65552,
+      "pid": 5276,
+      "tid": 3032,
+      "visible": false
+    },
+    {
+      "class_name": "MSCTFIME UI",
+      "hwnd": 131302,
+      "kind": "desktop",
+      "owner": 131262,
+      "parent": 65552,
+      "pid": 5276,
+      "tid": 3032,
+      "visible": false
+    },
+    {
+      "class_name": "SystemUserAdapterWindowClass",
+      "hwnd": 131562,
+      "kind": "message",
+      "owner": 0,
+      "parent": 65554,
+      "pid": 5276,
+      "tid": 3032,
+      "visible": false
+    },
+    {
+      "class_name": "CicMarshalWndClass",
+      "hwnd": 196758,
+      "kind": "message",
+      "owner": 0,
+      "parent": 65554,
+      "pid": 5276,
+      "tid": 3032,
+      "visible": false
+    },
+    {
+      "class_name": "OleMainThreadWndClass",
+      "hwnd": 196770,
+      "kind": "message",
+      "owner": 0,
+      "parent": 65554,
+      "pid": 5276,
+      "tid": 3032,
+      "visible": false
+    }
+  ],
+  "settled_windows_unchanged": true,
+  "stable_counter_brackets": 55,
+  "strict_median_source_cycles": [
+    {
+      "index": 4,
+      "original_resources": {
+        "gdi": 50,
+        "handles": 265,
+        "user_objects": 14
+      },
+      "phase": "cycle",
+      "snapshot_status": "observed",
+      "threads": [
+        {
+          "created_filetime": 134429666039749498,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 788
+        },
+        {
+          "created_filetime": 134429666098375938,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2380
+        },
+        {
+          "created_filetime": 134429666041613613,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140699427576784,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2636
+        },
+        {
+          "created_filetime": 134429666098439762,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "2b1ea113ebe23c8fda36926f912891a85cab28632cafe5d255905bf66cb149c8",
+            "name": "UIAutomationCore.DLL",
+            "rva": 214336
+          },
+          "start": {
+            "pc": 140719641085248,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2740
+        },
+        {
+          "created_filetime": 134429666039713625,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 131260,
+              "capture": 0,
+              "caret": 0,
+              "focus": 131260,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10728384
+          },
+          "start": {
+            "pc": 140699427713984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 3032
+        },
+        {
+          "created_filetime": 134429666098374082,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140720383680800,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4440
+        },
+        {
+          "created_filetime": 134429666108545682,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140720383680800,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4856
+        },
+        {
+          "created_filetime": 134429666041547341,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140699427576784,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 6376
+        },
+        {
+          "created_filetime": 134429666039750683,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 6712
+        },
+        {
+          "created_filetime": 134429666098378339,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7152
+        },
+        {
+          "created_filetime": 134429666098377278,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7656
+        },
+        {
+          "created_filetime": 134429666039748895,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 8180
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "original_resources": {
+        "gdi": 50,
+        "handles": 265,
+        "user_objects": 14
+      },
+      "phase": "cycle",
+      "snapshot_status": "observed",
+      "threads": [
+        {
+          "created_filetime": 134429666039749498,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 788
+        },
+        {
+          "created_filetime": 134429666098375938,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2380
+        },
+        {
+          "created_filetime": 134429666041613613,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140699427576784,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2636
+        },
+        {
+          "created_filetime": 134429666098439762,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "2b1ea113ebe23c8fda36926f912891a85cab28632cafe5d255905bf66cb149c8",
+            "name": "UIAutomationCore.DLL",
+            "rva": 214336
+          },
+          "start": {
+            "pc": 140719641085248,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2740
+        },
+        {
+          "created_filetime": 134429666039713625,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 131260,
+              "capture": 0,
+              "caret": 0,
+              "focus": 131260,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10728384
+          },
+          "start": {
+            "pc": 140699427713984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 3032
+        },
+        {
+          "created_filetime": 134429666098374082,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140720383680800,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4440
+        },
+        {
+          "created_filetime": 134429666108545682,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140720383680800,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4856
+        },
+        {
+          "created_filetime": 134429666041547341,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140699427576784,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 6376
+        },
+        {
+          "created_filetime": 134429666039750683,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 6712
+        },
+        {
+          "created_filetime": 134429666098378339,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7152
+        },
+        {
+          "created_filetime": 134429666098377278,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7656
+        },
+        {
+          "created_filetime": 134429666039748895,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 8180
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "original_resources": {
+        "gdi": 50,
+        "handles": 265,
+        "user_objects": 14
+      },
+      "phase": "cycle",
+      "snapshot_status": "observed",
+      "threads": [
+        {
+          "created_filetime": 134429666039749498,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 788
+        },
+        {
+          "created_filetime": 134429666098375938,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2380
+        },
+        {
+          "created_filetime": 134429666041613613,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140699427576784,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2636
+        },
+        {
+          "created_filetime": 134429666098439762,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "2b1ea113ebe23c8fda36926f912891a85cab28632cafe5d255905bf66cb149c8",
+            "name": "UIAutomationCore.DLL",
+            "rva": 214336
+          },
+          "start": {
+            "pc": 140719641085248,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2740
+        },
+        {
+          "created_filetime": 134429666039713625,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 131260,
+              "capture": 0,
+              "caret": 0,
+              "focus": 131260,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10728384
+          },
+          "start": {
+            "pc": 140699427713984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 3032
+        },
+        {
+          "created_filetime": 134429666098374082,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140720383680800,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4440
+        },
+        {
+          "created_filetime": 134429666108545682,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140720383680800,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4856
+        },
+        {
+          "created_filetime": 134429666041547341,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140699427576784,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 6376
+        },
+        {
+          "created_filetime": 134429666039750683,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 6712
+        },
+        {
+          "created_filetime": 134429666098378339,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7152
+        },
+        {
+          "created_filetime": 134429666098377278,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7656
+        },
+        {
+          "created_filetime": 134429666039748895,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 8180
+        }
+      ]
+    },
+    {
+      "index": 48,
+      "original_resources": {
+        "gdi": 50,
+        "handles": 284,
+        "user_objects": 16
+      },
+      "phase": "cycle",
+      "snapshot_status": "observed",
+      "threads": [
+        {
+          "created_filetime": 134429666039749498,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 788
+        },
+        {
+          "created_filetime": 134429666187351002,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 828
+        },
+        {
+          "created_filetime": 134429666206047027,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140720383680800,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2292
+        },
+        {
+          "created_filetime": 134429666098375938,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2380
+        },
+        {
+          "created_filetime": 134429666041613613,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140699427576784,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2636
+        },
+        {
+          "created_filetime": 134429666098439762,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "2b1ea113ebe23c8fda36926f912891a85cab28632cafe5d255905bf66cb149c8",
+            "name": "UIAutomationCore.DLL",
+            "rva": 214336
+          },
+          "start": {
+            "pc": 140719641085248,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2740
+        },
+        {
+          "created_filetime": 134429666039713625,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 131260,
+              "capture": 0,
+              "caret": 0,
+              "focus": 131260,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10728384
+          },
+          "start": {
+            "pc": 140699427713984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 3032
+        },
+        {
+          "created_filetime": 134429666098374082,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140720383680800,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4440
+        },
+        {
+          "created_filetime": 134429666108545682,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140720383680800,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4856
+        },
+        {
+          "created_filetime": 134429666041547341,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140699427576784,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 6376
+        },
+        {
+          "created_filetime": 134429666039750683,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 6712
+        },
+        {
+          "created_filetime": 134429666098378339,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7152
+        },
+        {
+          "created_filetime": 134429666098377278,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7656
+        },
+        {
+          "created_filetime": 134429666039748895,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 8180
+        }
+      ]
+    },
+    {
+      "index": 49,
+      "original_resources": {
+        "gdi": 50,
+        "handles": 284,
+        "user_objects": 16
+      },
+      "phase": "cycle",
+      "snapshot_status": "observed",
+      "threads": [
+        {
+          "created_filetime": 134429666039749498,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 788
+        },
+        {
+          "created_filetime": 134429666187351002,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 828
+        },
+        {
+          "created_filetime": 134429666206047027,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140720383680800,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2292
+        },
+        {
+          "created_filetime": 134429666098375938,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2380
+        },
+        {
+          "created_filetime": 134429666041613613,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140699427576784,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2636
+        },
+        {
+          "created_filetime": 134429666098439762,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "2b1ea113ebe23c8fda36926f912891a85cab28632cafe5d255905bf66cb149c8",
+            "name": "UIAutomationCore.DLL",
+            "rva": 214336
+          },
+          "start": {
+            "pc": 140719641085248,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2740
+        },
+        {
+          "created_filetime": 134429666039713625,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 131260,
+              "capture": 0,
+              "caret": 0,
+              "focus": 131260,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10728384
+          },
+          "start": {
+            "pc": 140699427713984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 3032
+        },
+        {
+          "created_filetime": 134429666098374082,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140720383680800,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4440
+        },
+        {
+          "created_filetime": 134429666108545682,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140720383680800,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4856
+        },
+        {
+          "created_filetime": 134429666041547341,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140699427576784,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 6376
+        },
+        {
+          "created_filetime": 134429666039750683,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 6712
+        },
+        {
+          "created_filetime": 134429666098378339,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7152
+        },
+        {
+          "created_filetime": 134429666098377278,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7656
+        },
+        {
+          "created_filetime": 134429666039748895,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 8180
+        }
+      ]
+    },
+    {
+      "index": 50,
+      "original_resources": {
+        "gdi": 50,
+        "handles": 284,
+        "user_objects": 16
+      },
+      "phase": "cycle",
+      "snapshot_status": "observed",
+      "threads": [
+        {
+          "created_filetime": 134429666039749498,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 788
+        },
+        {
+          "created_filetime": 134429666187351002,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 828
+        },
+        {
+          "created_filetime": 134429666206047027,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140720383680800,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2292
+        },
+        {
+          "created_filetime": 134429666098375938,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2380
+        },
+        {
+          "created_filetime": 134429666041613613,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140699427576784,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2636
+        },
+        {
+          "created_filetime": 134429666098439762,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "2b1ea113ebe23c8fda36926f912891a85cab28632cafe5d255905bf66cb149c8",
+            "name": "UIAutomationCore.DLL",
+            "rva": 214336
+          },
+          "start": {
+            "pc": 140719641085248,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2740
+        },
+        {
+          "created_filetime": 134429666039713625,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 131260,
+              "capture": 0,
+              "caret": 0,
+              "focus": 131260,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10728384
+          },
+          "start": {
+            "pc": 140699427713984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 3032
+        },
+        {
+          "created_filetime": 134429666098374082,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140720383680800,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4440
+        },
+        {
+          "created_filetime": 134429666108545682,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140720383680800,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 4856
+        },
+        {
+          "created_filetime": 134429666041547341,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "0d44a811ad6748c9a5a32248445b8952709309b829cfa2466389d0de14ee7d07",
+            "name": "pianino-neon.exe",
+            "rva": 10591184
+          },
+          "start": {
+            "pc": 140699427576784,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 6376
+        },
+        {
+          "created_filetime": 134429666039750683,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 6712
+        },
+        {
+          "created_filetime": 134429666098378339,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7152
+        },
+        {
+          "created_filetime": 134429666098377278,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 7656
+        },
+        {
+          "created_filetime": 134429666039748895,
+          "gui": {
+            "status": "unavailable",
+            "winerror": 87
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 8180
+        }
+      ]
+    }
+  ],
+  "strict_t34_accepted": false,
+  "thread_row_status_counts": {
+    "observed": 723
+  },
+  "timeline": [
+    {
+      "after": {
+        "index": 1,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 0,
+        "phase": "baseline"
+      },
+      "disappeared": [],
+      "gui_changes": [
+        {
+          "after": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 131260,
+              "capture": 0,
+              "caret": 0,
+              "focus": 131260,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "before": {
+            "flags": 1,
+            "status": "observed",
+            "windows": {
+              "active": 196950,
+              "capture": 0,
+              "caret": 131656,
+              "focus": 131656,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "created_filetime": 134429666039713625,
+          "tid": 3032
+        }
+      ],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 313000,
+          "label": "close_1",
+          "operation": "invoke",
+          "ordinal": 1,
+          "start_us": 250000,
+          "succeeded": true
+        },
+        {
+          "end_us": 500000,
+          "label": "owner_bind_2",
+          "operation": "bind",
+          "ordinal": 2,
+          "start_us": 500000,
+          "succeeded": true
+        },
+        {
+          "end_us": 516000,
+          "label": "find_2",
+          "operation": "invoke",
+          "ordinal": 3,
+          "start_us": 500000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "39": 1
+      },
+      "provider_instances_after": {
+        "created": 57,
+        "disconnect_failed": 0,
+        "disconnected": 44,
+        "dropped": 44,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 57,
+        "disconnect_failed": 0,
+        "disconnected": 44,
+        "dropped": 44,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": -1,
+        "handles": 1,
+        "user_objects": -34
+      },
+      "sampling_clock_ns": {
+        "after": [
+          451696810400,
+          451708281400
+        ],
+        "before": [
+          451218629900,
+          451456206700
+        ]
+      },
+      "stable_counter_brackets": false,
+      "windows_unchanged": false
+    },
+    {
+      "after": {
+        "index": 25,
+        "phase": "after_exit"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [
+        {
+          "created_filetime": 134429666187351002,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "b04dd7df9bfa4a346c1741f9eef69cfbfd16db797f39c60b3fba9d6d4db22c96",
+            "name": "ntdll.dll",
+            "rva": 46240
+          },
+          "start": {
+            "pc": 140720413389984,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 828
+        }
+      ],
+      "before": {
+        "index": 25,
+        "phase": "before_exit"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [],
+      "numeric_type_delta": {
+        "18": 1,
+        "19": -1,
+        "23": 2,
+        "32": 1,
+        "37": 2,
+        "38": 2,
+        "39": -1,
+        "8": 1
+      },
+      "provider_instances_after": {
+        "created": 849,
+        "disconnect_failed": 0,
+        "disconnected": 836,
+        "dropped": 836,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 849,
+        "disconnect_failed": 0,
+        "disconnected": 836,
+        "dropped": 836,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 7,
+        "user_objects": 1
+      },
+      "sampling_clock_ns": {
+        "after": [
+          458597179700,
+          458608222900
+        ],
+        "before": [
+          458543638400,
+          458554219900
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 25,
+        "phase": "after_new_client"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 25,
+        "phase": "after_exit"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [],
+      "numeric_type_delta": {},
+      "provider_instances_after": {
+        "created": 849,
+        "disconnect_failed": 0,
+        "disconnected": 836,
+        "dropped": 836,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 849,
+        "disconnect_failed": 0,
+        "disconnected": 836,
+        "dropped": 836,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 0,
+        "user_objects": -1
+      },
+      "sampling_clock_ns": {
+        "after": [
+          458891581600,
+          458902875900
+        ],
+        "before": [
+          458597179700,
+          458608222900
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 26,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 25,
+        "phase": "after_new_client"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 7750000,
+          "label": "owner_bind_26",
+          "operation": "bind",
+          "ordinal": 146,
+          "start_us": 7704000,
+          "succeeded": true
+        },
+        {
+          "end_us": 7766000,
+          "label": "find_26",
+          "operation": "invoke",
+          "ordinal": 147,
+          "start_us": 7750000,
+          "succeeded": true
+        },
+        {
+          "end_us": 7782000,
+          "label": "query_26",
+          "operation": "set-value",
+          "ordinal": 148,
+          "start_us": 7766000,
+          "succeeded": true
+        },
+        {
+          "end_us": 7782000,
+          "label": "open_26",
+          "operation": "invoke",
+          "ordinal": 149,
+          "start_us": 7782000,
+          "succeeded": true
+        },
+        {
+          "end_us": 7813000,
+          "label": "panel_bind_26",
+          "operation": "bind-native-settings",
+          "ordinal": 150,
+          "start_us": 7813000,
+          "succeeded": true
+        },
+        {
+          "end_us": 7860000,
+          "label": "close_26",
+          "operation": "invoke",
+          "ordinal": 151,
+          "start_us": 7813000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "18": 2,
+        "19": 1,
+        "39": 1
+      },
+      "provider_instances_after": {
+        "created": 882,
+        "disconnect_failed": 0,
+        "disconnected": 869,
+        "dropped": 869,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 849,
+        "disconnect_failed": 0,
+        "disconnected": 836,
+        "dropped": 836,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 4,
+        "user_objects": 1
+      },
+      "sampling_clock_ns": {
+        "after": [
+          459237412100,
+          459248863900
+        ],
+        "before": [
+          458891581600,
+          458902875900
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 31,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [
+        {
+          "created_filetime": 134429666206047027,
+          "gui": {
+            "flags": 0,
+            "status": "observed",
+            "windows": {
+              "active": 0,
+              "capture": 0,
+              "caret": 0,
+              "focus": 0,
+              "menu": 0,
+              "move": 0
+            }
+          },
+          "module_at_capture": {
+            "disk_identity_only": true,
+            "disk_sha256": "ca8965a8a62254ecc252ed5998ab10faf495db4b3e775ea030f7ea4a5e827127",
+            "name": "combase.dll",
+            "rva": 876832
+          },
+          "start": {
+            "pc": 140720383680800,
+            "status": "observed"
+          },
+          "status": "observed",
+          "tid": 2292
+        }
+      ],
+      "before": {
+        "index": 30,
+        "phase": "cycle"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 9204000,
+          "label": "owner_bind_31",
+          "operation": "bind",
+          "ordinal": 176,
+          "start_us": 9204000,
+          "succeeded": true
+        },
+        {
+          "end_us": 9219000,
+          "label": "find_31",
+          "operation": "invoke",
+          "ordinal": 177,
+          "start_us": 9204000,
+          "succeeded": true
+        },
+        {
+          "end_us": 9219000,
+          "label": "query_31",
+          "operation": "set-value",
+          "ordinal": 178,
+          "start_us": 9219000,
+          "succeeded": true
+        },
+        {
+          "end_us": 9219000,
+          "label": "open_31",
+          "operation": "invoke",
+          "ordinal": 179,
+          "start_us": 9219000,
+          "succeeded": true
+        },
+        {
+          "end_us": 9266000,
+          "label": "panel_bind_31",
+          "operation": "bind-native-settings",
+          "ordinal": 180,
+          "start_us": 9266000,
+          "succeeded": true
+        },
+        {
+          "end_us": 9297000,
+          "label": "close_31",
+          "operation": "invoke",
+          "ordinal": 181,
+          "start_us": 9266000,
+          "succeeded": true
+        },
+        {
+          "end_us": 9485000,
+          "label": "owner_bind_32",
+          "operation": "bind",
+          "ordinal": 182,
+          "start_us": 9485000,
+          "succeeded": true
+        },
+        {
+          "end_us": 9485000,
+          "label": "find_32",
+          "operation": "invoke",
+          "ordinal": 183,
+          "start_us": 9485000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "18": 4,
+        "22": 1,
+        "37": 1,
+        "8": 1
+      },
+      "provider_instances_after": {
+        "created": 1047,
+        "disconnect_failed": 0,
+        "disconnected": 1034,
+        "dropped": 1034,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 1014,
+        "disconnect_failed": 0,
+        "disconnected": 1001,
+        "dropped": 1001,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 7,
+        "user_objects": 1
+      },
+      "sampling_clock_ns": {
+        "after": [
+          460681990200,
+          460693654700
+        ],
+        "before": [
+          460398954400,
+          460410538300
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 36,
+        "phase": "cycle"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 35,
+        "phase": "cycle"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [
+        {
+          "end_us": 10625000,
+          "label": "owner_bind_36",
+          "operation": "bind",
+          "ordinal": 206,
+          "start_us": 10625000,
+          "succeeded": true
+        },
+        {
+          "end_us": 10641000,
+          "label": "find_36",
+          "operation": "invoke",
+          "ordinal": 207,
+          "start_us": 10625000,
+          "succeeded": true
+        },
+        {
+          "end_us": 10641000,
+          "label": "query_36",
+          "operation": "set-value",
+          "ordinal": 208,
+          "start_us": 10641000,
+          "succeeded": true
+        },
+        {
+          "end_us": 10641000,
+          "label": "open_36",
+          "operation": "invoke",
+          "ordinal": 209,
+          "start_us": 10641000,
+          "succeeded": true
+        },
+        {
+          "end_us": 10672000,
+          "label": "panel_bind_36",
+          "operation": "bind-native-settings",
+          "ordinal": 210,
+          "start_us": 10672000,
+          "succeeded": true
+        },
+        {
+          "end_us": 10719000,
+          "label": "close_36",
+          "operation": "invoke",
+          "ordinal": 211,
+          "start_us": 10672000,
+          "succeeded": true
+        }
+      ],
+      "numeric_type_delta": {
+        "18": 1
+      },
+      "provider_instances_after": {
+        "created": 1212,
+        "disconnect_failed": 0,
+        "disconnected": 1199,
+        "dropped": 1199,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 1179,
+        "disconnect_failed": 0,
+        "disconnected": 1166,
+        "dropped": 1166,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": 1,
+        "user_objects": 0
+      },
+      "sampling_clock_ns": {
+        "after": [
+          462096912200,
+          462108422200
+        ],
+        "before": [
+          461814126200,
+          461825722800
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    },
+    {
+      "after": {
+        "index": 50,
+        "phase": "after_final_exit"
+      },
+      "all_enumerated_threads_observed": true,
+      "appeared": [],
+      "before": {
+        "index": 50,
+        "phase": "before_final_exit"
+      },
+      "disappeared": [],
+      "gui_changes": [],
+      "native_return_actions_in_window_observer_clock": [],
+      "numeric_type_delta": {
+        "18": -2,
+        "19": -1,
+        "39": -1
+      },
+      "provider_instances_after": {
+        "created": 1674,
+        "disconnect_failed": 0,
+        "disconnected": 1661,
+        "dropped": 1661,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "provider_instances_are_not_all_external_com_references": true,
+      "provider_instances_before": {
+        "created": 1674,
+        "disconnect_failed": 0,
+        "disconnected": 1661,
+        "dropped": 1661,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "resource_delta": {
+        "gdi": 0,
+        "handles": -4,
+        "user_objects": 0
+      },
+      "sampling_clock_ns": {
+        "after": [
+          466150394800,
+          466161474000
+        ],
+        "before": [
+          466118670500,
+          466129287900
+        ]
+      },
+      "stable_counter_brackets": true,
+      "windows_unchanged": true
+    }
+  ]
+}

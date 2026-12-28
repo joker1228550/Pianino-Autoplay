@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "repository": "joker1228550/Pianino-Autoplay",
+  "head_sha": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+  "run_id": 52384575428,
+  "run_attempt": 2,
+  "job_id": 162045785356,
+  "job_conclusion": "success",
+  "started_at": "2026-12-28T21:21:46Z",
+  "completed_at": "2026-12-28T21:29:05Z",
+  "steps": [
+    {
+      "name": "Set up job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 1,
+      "started_at": "2026-12-28T21:21:47Z",
+      "completed_at": "2026-12-28T21:21:48Z"
+    },
+    {
+      "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 2,
+      "started_at": "2026-12-28T21:21:48Z",
+      "completed_at": "2026-12-28T21:22:02Z"
+    },
+    {
+      "name": "Check bounded native diagnostic reads and single capture commands",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 3,
+      "started_at": "2026-12-28T21:22:02Z",
+      "completed_at": "2026-12-28T21:22:05Z"
+    },
+    {
+      "name": "Recover pinned application source without a playlist or corpus",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 4,
+      "started_at": "2026-12-28T21:22:05Z",
+      "completed_at": "2026-12-28T21:22:22Z"
+    },
+    {
+      "name": "Check direct Learning guards and build exact native app",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 5,
+      "started_at": "2026-12-28T21:22:22Z",
+      "completed_at": "2026-12-28T21:28:15Z"
+    },
+    {
+      "name": "Verify ordinary Learning entries and nested source restoration",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 6,
+      "started_at": "2026-12-28T21:28:15Z",
+      "completed_at": "2026-12-28T21:28:53Z"
+    },
+    {
+      "name": "Verify history from Home and exact saved-detail Learning navigation",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 7,
+      "started_at": "2026-12-28T21:28:53Z",
+      "completed_at": "2026-12-28T21:29:00Z"
+    },
+    {
+      "name": "Retain actual frames and original invocation receipts",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 8,
+      "started_at": "2026-12-28T21:29:00Z",
+      "completed_at": "2026-12-28T21:29:02Z"
+    },
+    {
+      "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 16,
+      "started_at": "2026-12-28T21:29:02Z",
+      "completed_at": "2026-12-28T21:29:03Z"
+    },
+    {
+      "name": "Complete job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 17,
+      "started_at": "2026-12-28T21:29:03Z",
+      "completed_at": "2026-12-28T21:29:03Z"
+    }
+  ],
+  "completed_controls": {
+    "native_message_transport": 20,
+    "source_only_prepare": 10,
+    "focused_rust_tests_passed": 37,
+    "focused_rust_result_groups": 7,
+    "focused_rust_failed": 0
+  },
+  "artifact": {
+    "id": 18088777710,
+    "name": "pianino-learning-entry-52384575428-2",
+    "bytes": 1297392,
+    "sha256": "sha256:e71019c63ee722db58b93d87c3559647dd2275b992222fd892ea4d93051e9aeb",
+    "download_verified": true,
+    "size_sha256_crc_verified": true,
+    "safe_members": 51,
+    "raw_zip": "learning-artifact-attempt2/pianino-learning-entry-52384575428-2.zip",
+    "audit": "learning-attempt2-artifact-audit.json"
+  },
+  "attempt_history": {
+    "attempt1_job": 162033436471,
+    "attempt1_conclusion": "cancelled",
+    "attempt1_functional_steps": "Both skipped before any native Learning execution; retained separately in learning-attempt1-result.json.",
+    "retry_count": 1,
+    "initiator": "parent/root",
+    "reason": "Documented eighteen minute thirty four second checkout delay consumed the unchanged twenty minute job budget.",
+    "workload_and_deadline_unchanged": true
+  },
+  "limits": [
+    "All original workflow steps succeeded on the second attempt at exactly a99. The earlier cancelled attempt is not relabeled success.",
+    "Native reports and verified artifact integrity do not establish physical user acceptance, full specification completion or strict T34 latency."
+  ],
+  "log": {
+    "filename": "learning-native-162045785356-attempt2.log",
+    "bytes": 250028,
+    "sha256": "b85ad54885794ef4085ae5c3a9a7a1e8a742da36404902a1c11b201c175796c1",
+    "format": "Full decoded GitHub Actions job log with original line endings retained"
+  }
+}

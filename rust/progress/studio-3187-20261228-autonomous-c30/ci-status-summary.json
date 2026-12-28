@@ -1,0 +1,619 @@
+{
+  "schema": 1,
+  "repository": "joker1228550/Pianino-Autoplay",
+  "head_sha": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+  "observed_at": "2026-12-28 21:39:39 UTC",
+  "all_current_attempts_terminal": true,
+  "workflow_counts": {
+    "total": 25,
+    "cancelled": 1,
+    "success": 24
+  },
+  "job_counts": {
+    "total": 48,
+    "cancelled": 1,
+    "skipped": 6,
+    "success": 41
+  },
+  "skipped_steps": [
+    {
+      "run_id": 52384574924,
+      "job_id": 162033433239,
+      "step_number": 8,
+      "name": "Retain pinned source preparation diagnostics",
+      "category": "existing conditional step",
+      "reason": "Failure-only source preparation diagnostics; native Help job succeeded"
+    },
+    {
+      "run_id": 52384575479,
+      "job_id": 162035062625,
+      "step_number": 3,
+      "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+      "category": "existing conditional step",
+      "reason": "Baseline-only checkout excluded from Updates candidate leg"
+    },
+    {
+      "run_id": 52384575226,
+      "job_id": 162033435625,
+      "step_number": 7,
+      "name": "Check Windows endpoint availability without starting audio",
+      "category": "existing conditional step",
+      "reason": "Windows-only step on Linux"
+    },
+    {
+      "run_id": 52384575226,
+      "job_id": 162033435625,
+      "step_number": 8,
+      "name": "Report P09 native MP3 and original fixture probes",
+      "category": "existing conditional step",
+      "reason": "Windows-only step on Linux"
+    },
+    {
+      "run_id": 52384575226,
+      "job_id": 162033435625,
+      "step_number": 11,
+      "name": "Verify actual portable Windows CPU planning without inference",
+      "category": "existing conditional step",
+      "reason": "Windows-only step on Linux"
+    },
+    {
+      "run_id": 52384575277,
+      "job_id": 162033435970,
+      "step_number": 42,
+      "name": "Repeat actual legacy timing and Virtual Piano transfer in fresh isolated profiles",
+      "category": "existing conditional step",
+      "reason": "Extra modal repetitions require verification/native-modal-lifecycle-* branch"
+    },
+    {
+      "run_id": 52384575277,
+      "job_id": 162033435970,
+      "step_number": 56,
+      "name": "Verify the actual extracted Portable and its private fonts",
+      "category": "not executed after M0 cancellation",
+      "reason": "M0 verify cancelled during preceding package step55"
+    },
+    {
+      "run_id": 52384575277,
+      "job_id": 162033435970,
+      "step_number": 57,
+      "name": "Exercise the fixed and adaptive modes in the exact extracted ZIP",
+      "category": "not executed after M0 cancellation",
+      "reason": "M0 verify cancelled during preceding package step55"
+    },
+    {
+      "run_id": 52384575277,
+      "job_id": 162033435970,
+      "step_number": 58,
+      "name": "Check manual feedback on the exact extracted Portable",
+      "category": "not executed after M0 cancellation",
+      "reason": "M0 verify cancelled during preceding package step55"
+    },
+    {
+      "run_id": 52384575277,
+      "job_id": 162033435970,
+      "step_number": 59,
+      "name": "Inventory all real menu, submenu and settings frames",
+      "category": "not executed after M0 cancellation",
+      "reason": "M0 verify cancelled during preceding package step55"
+    },
+    {
+      "run_id": 52384575277,
+      "job_id": 162033435970,
+      "step_number": 60,
+      "name": "Bind this exact verified Portable for dependent acceptance jobs",
+      "category": "not executed after M0 cancellation",
+      "reason": "M0 verify cancelled during preceding package step55"
+    }
+  ],
+  "skipped_jobs": [
+    {
+      "id": 162054913863,
+      "name": "current-pin",
+      "reason": "M0 closure group requires successful verify and explicit closure input or [tz-closure] marker. This push had no marker and verify was cancelled; these jobs are not accepted."
+    },
+    {
+      "id": 162054914553,
+      "name": "current-soak",
+      "reason": "M0 closure group requires successful verify and explicit closure input or [tz-closure] marker. This push had no marker and verify was cancelled; these jobs are not accepted."
+    },
+    {
+      "id": 162054914646,
+      "name": "current-unsigned-update",
+      "reason": "M0 closure group requires successful verify and explicit closure input or [tz-closure] marker. This push had no marker and verify was cancelled; these jobs are not accepted."
+    },
+    {
+      "id": 162054914765,
+      "name": "current-lessons",
+      "reason": "M0 closure group requires successful verify and explicit closure input or [tz-closure] marker. This push had no marker and verify was cancelled; these jobs are not accepted."
+    },
+    {
+      "id": 162054915901,
+      "name": "current-native-update",
+      "reason": "M0 closure group requires successful verify and explicit closure input or [tz-closure] marker. This push had no marker and verify was cancelled; these jobs are not accepted."
+    },
+    {
+      "id": 162054917859,
+      "name": "current-soak-readback",
+      "reason": "M0 closure group requires successful verify and explicit closure input or [tz-closure] marker. This push had no marker and verify was cancelled; these jobs are not accepted."
+    }
+  ],
+  "attempt_history": [
+    {
+      "run_id": 52384575428,
+      "attempt": 1,
+      "job_id": 162033436471,
+      "conclusion": "cancelled",
+      "classification": "The 18m34s checkout dominated the unchanged 20 minute job; both functional Learning steps were skipped.",
+      "evidence": "learning-attempt1-result.json"
+    },
+    {
+      "run_id": 52384575428,
+      "attempt": 2,
+      "job_id": 162045785356,
+      "conclusion": "success",
+      "rerun_count": 1,
+      "approved_by": "parent/root",
+      "unchanged_workload_and_deadlines": true,
+      "evidence": "learning-attempt2-result.json"
+    },
+    {
+      "run_id": 52384575277,
+      "attempt": 1,
+      "job_id": 162033435970,
+      "conclusion": "cancelled",
+      "classification": "The original 35 minute enclosing job deadline interrupted package tests. Native checks through step 54 succeeded; final Portable verification remains incomplete.",
+      "rerun_count": 0,
+      "evidence": "m0-attempt1-result.json"
+    }
+  ],
+  "scope_notes": [
+    "Current-attempt workflow status is 24 success and 1 cancelled. The separately retained earlier Learning cancellation is not hidden or relabeled success.",
+    "The M0 old primary/backup draft-transfer failure target passed on this exact SHA. The incomplete M0 run is not full Portable acceptance.",
+    "Updates baseline success means the intended old production defects were reproduced by identical injected tests. Candidate success means those exact tests passed. Parent owns independently verified before/after artifacts.",
+    "Workspace Rust ignored tests remain ignored: Windows debug and release each have 3538 passed, 0 failed, 116 ignored; Linux each have 3156 passed, 0 failed, 83 ignored. See rust-matrix-result.json and full logs.",
+    "Conditional workflow skips and the five M0 steps omitted after cancellation are listed separately. No physical acceptance, strict T34, full specification or final closure acceptance is asserted."
+  ],
+  "runs": [
+    {
+      "id": 52384575020,
+      "name": "Pianino update policy settings focused Windows proof",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575020",
+      "jobs": [
+        {
+          "id": 162033433298,
+          "name": "focused",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575036,
+      "name": "Pianino editor appearance and MIDI output Windows proof",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575036",
+      "jobs": [
+        {
+          "id": 162033435339,
+          "name": "focused",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575149,
+      "name": "Pianino piano roll focused Windows proof",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575149",
+      "jobs": [
+        {
+          "id": 162033433912,
+          "name": "focused",
+          "conclusion": "success"
+        },
+        {
+          "id": 162035988042,
+          "name": "readback",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575085,
+      "name": "Pianino Rust single-package owner transport",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575085",
+      "jobs": [
+        {
+          "id": 162033435269,
+          "name": "windows",
+          "conclusion": "success"
+        },
+        {
+          "id": 162035151319,
+          "name": "readback",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575092,
+      "name": "Pianino Rust prepared owner return and rollback",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575092",
+      "jobs": [
+        {
+          "id": 162033433917,
+          "name": "windows",
+          "conclusion": "success"
+        },
+        {
+          "id": 162034153202,
+          "name": "readback",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384574924,
+      "name": "Pianino native built-in Help",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384574924",
+      "jobs": [
+        {
+          "id": 162033433239,
+          "name": "native",
+          "conclusion": "success"
+        },
+        {
+          "id": 162036024655,
+          "name": "readback",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575282,
+      "name": "Pianino K01 direct search routes and atomic refusal",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575282",
+      "jobs": [
+        {
+          "id": 162033434665,
+          "name": "native",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384574996,
+      "name": "Pianino Versions focused Windows diagnosis",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384574996",
+      "jobs": [
+        {
+          "id": 162033434332,
+          "name": "diagnose",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575044,
+      "name": "Pianino Rust ordinary pending Grant page abandonment",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575044",
+      "jobs": [
+        {
+          "id": 162033433625,
+          "name": "windows",
+          "conclusion": "success"
+        },
+        {
+          "id": 162034424875,
+          "name": "readback",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384574941,
+      "name": "Pianino Rust ordinary dirty close and update return",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384574941",
+      "jobs": [
+        {
+          "id": 162033432984,
+          "name": "windows",
+          "conclusion": "success"
+        },
+        {
+          "id": 162034595399,
+          "name": "readback",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575079,
+      "name": "Pianino saved performance review focused Windows proof",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575079",
+      "jobs": [
+        {
+          "id": 162033434248,
+          "name": "focused",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575389,
+      "name": "Pianino draft archives and independent profile focused Windows proof",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575389",
+      "jobs": [
+        {
+          "id": 162033434911,
+          "name": "focused",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575002,
+      "name": "Pianino current UIA generation, indexed navigation and stale command refusal",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575002",
+      "jobs": [
+        {
+          "id": 162033432742,
+          "name": "core (windows-2022)",
+          "conclusion": "success"
+        },
+        {
+          "id": 162033433219,
+          "name": "core (ubuntu-24.04)",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575479,
+      "name": "Pianino Updates native callback and font lifetime",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575479",
+      "jobs": [
+        {
+          "id": 162033436350,
+          "name": "controls",
+          "conclusion": "success"
+        },
+        {
+          "id": 162035062625,
+          "name": "native (candidate)",
+          "conclusion": "success"
+        },
+        {
+          "id": 162035062752,
+          "name": "native (baseline)",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575399,
+      "name": "Pianino native browser disk cache cleanup",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575399",
+      "jobs": [
+        {
+          "id": 162033434865,
+          "name": "windows",
+          "conclusion": "success"
+        },
+        {
+          "id": 162037399114,
+          "name": "readback",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575638,
+      "name": "Pianino Dettato dual output focused Windows proof",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575638",
+      "jobs": [
+        {
+          "id": 162033436325,
+          "name": "focused",
+          "conclusion": "success"
+        },
+        {
+          "id": 162039207715,
+          "name": "readback",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575211,
+      "name": "Pianino Studio settings and text focused Windows diagnosis",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575211",
+      "jobs": [
+        {
+          "id": 162033434429,
+          "name": "diagnose",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575291,
+      "name": "Pianino saved MIDI take selection and retained source",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575291",
+      "jobs": [
+        {
+          "id": 162033435092,
+          "name": "native",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575077,
+      "name": "Pianino compact library search and deferred switching",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575077",
+      "jobs": [
+        {
+          "id": 162033434054,
+          "name": "native",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575298,
+      "name": "Pianino ordinary fixed and adaptive Game Assist lifecycle",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575298",
+      "jobs": [
+        {
+          "id": 162033434713,
+          "name": "native",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575078,
+      "name": "Pianino signed models focused",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575078",
+      "jobs": [
+        {
+          "id": 162033434402,
+          "name": "focused",
+          "conclusion": "success"
+        },
+        {
+          "id": 162038607175,
+          "name": "readback",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575280,
+      "name": "Pianino audio profiles and calibration Windows checks",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575280",
+      "jobs": [
+        {
+          "id": 162033437785,
+          "name": "focused",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575226,
+      "name": "Pianino 3.18.7 Rust development checks",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575226",
+      "jobs": [
+        {
+          "id": 162033435141,
+          "name": "historical-controls (windows-2022)",
+          "conclusion": "success"
+        },
+        {
+          "id": 162033435607,
+          "name": "rust (windows-2022)",
+          "conclusion": "success"
+        },
+        {
+          "id": 162033435625,
+          "name": "rust (ubuntu-24.04)",
+          "conclusion": "success"
+        },
+        {
+          "id": 162033435730,
+          "name": "format",
+          "conclusion": "success"
+        },
+        {
+          "id": 162033435817,
+          "name": "historical-controls (ubuntu-24.04)",
+          "conclusion": "success"
+        },
+        {
+          "id": 162041555190,
+          "name": "numeric-review",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575428,
+      "name": "Pianino direct Learning entry and nested source return",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575428",
+      "jobs": [
+        {
+          "id": 162045785356,
+          "name": "native",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 52384575277,
+      "name": "Pianino Rust M0 source recovery and Windows render",
+      "conclusion": "cancelled",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52384575277",
+      "jobs": [
+        {
+          "id": 162033435970,
+          "name": "verify",
+          "conclusion": "cancelled"
+        },
+        {
+          "id": 162054913863,
+          "name": "current-pin",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 162054914553,
+          "name": "current-soak",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 162054914646,
+          "name": "current-unsigned-update",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 162054914765,
+          "name": "current-lessons",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 162054915901,
+          "name": "current-native-update",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 162054917859,
+          "name": "current-soak-readback",
+          "conclusion": "skipped"
+        }
+      ]
+    }
+  ],
+  "full_job_and_step_metadata": "ci-status-final.json"
+}

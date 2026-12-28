@@ -112,14 +112,14 @@ fn restore_view(app: &mut App, saved: ReturnView) {
 
 /// Create the idle practice plan in a separate owner. The old transport and
 /// viewport remain owned until Back; no Start, note or output command occurs.
-fn prepare_learning(app: &mut App) -> Result<(), &'static str> {
+fn prepare_learning(app: &mut App) -> Result<Option<&'static str>, &'static str> {
     if app.practice.is_some() {
-        return Ok(());
+        return Ok(None);
     }
     if app.saved_review_visit.is_some() {
         return Err("Сначала вернитесь из текущего упражнения");
     }
-    let choice = crate::training::setup::Choice::default();
+    let (choice, notice) = assist_settings::learning_choice(app.ci, app.keyboard);
     let prepared = source::PreparedDocument::for_learning(
         &app.book.project,
         app.bank.clone(),
@@ -170,7 +170,7 @@ fn prepare_learning(app: &mut App) -> Result<(), &'static str> {
     app.state = Phase::Ready;
     app.countdown = 0;
     app.cache = canvas::Cache::default();
-    Ok(())
+    Ok(notice)
 }
 
 fn return_learning(app: &mut App) -> bool {
@@ -202,7 +202,8 @@ pub(super) fn open_entry(hwnd: Handle, app: &mut App, entry: Entry) {
                 .practice
                 .as_mut()
                 .ok_or("Завершённого разбора пока нет. Откройте сохранённые разборы")?
-                .open_completed_review(app.player.rehearse);
+                .open_completed_review(app.player.rehearse)
+                .map(|()| None);
         }
         let selected =
             if matches!(entry, Entry::Fragment) {
@@ -226,20 +227,28 @@ pub(super) fn open_entry(hwnd: Handle, app: &mut App, entry: Entry) {
             } else {
                 None
             };
-        prepare_learning(app)?;
+        let notice = prepare_learning(app)?;
         calibrate::snapshot(app);
         let training = app.practice.as_mut().ok_or("Нет подготовленной партии")?;
         training.open_learning_fragment(app.player.rehearse, selected)?;
         if matches!(entry, Entry::Saved) {
             training.reviews.list();
         }
-        Ok(())
+        Ok(notice)
     })();
-    if let Err(error) = result {
-        return_learning(app);
-        app.hud_error = Some(error.into());
-    } else {
-        app.hud_error = None;
+    match result {
+        Err(error) => {
+            return_learning(app);
+            app.hud_error = Some(error.into());
+        }
+        Ok(notice) => {
+            // This is a usable prepared exercise. A preference warning must
+            // stay on its setup, not masquerade as failed history navigation.
+            app.hud_error = None;
+            if let Some(training) = &mut app.practice {
+                training.notice = notice;
+            }
+        }
     }
     app.focus = None;
     app.hover = None;

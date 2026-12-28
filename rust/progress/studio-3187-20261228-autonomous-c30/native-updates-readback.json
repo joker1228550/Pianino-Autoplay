@@ -1,0 +1,119 @@
+{
+  "schema": "pianino.c30.updates-native-readback.v1",
+  "run_id": 52384575479,
+  "candidate_commit": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+  "baseline_commit": "fe7b0b744180a971f2faf53d315f03aec8a47d56",
+  "same_test_sha256": "d7229339d7a2878175250dfbefaeaa374eae04503a315fb49e9f9b6512f33a86",
+  "arms": [
+    {
+      "mode": "baseline",
+      "source_commit": "fe7b0b744180a971f2faf53d315f03aec8a47d56",
+      "artifact_id": 18086638807,
+      "archive_sha256": "484f0c07cdd04b3359d5194b6585283cc050f2572487a8c20c87552899be5f8c",
+      "archive_bytes": 10560232,
+      "all_tracked_source_hashes_verified": 960,
+      "test_executable_sha256": "9087ee68abd89860e38140207d576db8846f59707ee12eb39f7ba94abb0e0850",
+      "test_log_hashes_verified": true,
+      "tests": [
+        {
+          "name": "native_updates_destroy_during_sync_keeps_owner_and_releases_font",
+          "exit_code": 3221226505,
+          "native_expectation_passed": true,
+          "boundary": "PN_UPDATES_SYNC_DESTROY_BOUNDARY",
+          "resource_markers": [
+            "PN_UPDATES_SYNC_DESTROY_BOUNDARY"
+          ]
+        },
+        {
+          "name": "native_updates_destroy_during_layout_releases_unadopted_font",
+          "exit_code": 101,
+          "native_expectation_passed": true,
+          "boundary": "PN_UPDATES_LAYOUT_DESTROY_BOUNDARY",
+          "resource_markers": [
+            "PN_UPDATES_LAYOUT_DESTROY_BOUNDARY"
+          ]
+        },
+        {
+          "name": "native_updates_close_revokes_request_before_deferred_destroy",
+          "exit_code": 3221226505,
+          "native_expectation_passed": true,
+          "boundary": "PN_UPDATES_CLOSE_BOUNDARY",
+          "resource_markers": [
+            "PN_UPDATES_CLOSE_BOUNDARY"
+          ]
+        },
+        {
+          "name": "native_updates_nested_dpi_during_shared_update_keeps_font",
+          "exit_code": 3221226505,
+          "native_expectation_passed": true,
+          "boundary": "PN_UPDATES_SHARED_DPI_BOUNDARY",
+          "resource_markers": [
+            "PN_UPDATES_SHARED_DPI_BOUNDARY"
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "candidate",
+      "source_commit": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+      "artifact_id": 18086633178,
+      "archive_sha256": "b318c9589bf178b2035dc1f629e266465b49823dc82ec660a998f5ce9222bba5",
+      "archive_bytes": 10567018,
+      "all_tracked_source_hashes_verified": 960,
+      "test_executable_sha256": "83a4676bc51adb768b530bd80aa738d2f78395355180fd345669a4d7f02bee66",
+      "test_log_hashes_verified": true,
+      "tests": [
+        {
+          "name": "native_updates_destroy_during_sync_keeps_owner_and_releases_font",
+          "exit_code": 0,
+          "native_expectation_passed": true,
+          "boundary": "PN_UPDATES_SYNC_DESTROY_BOUNDARY",
+          "resource_markers": [
+            "PN_UPDATES_SYNC_DESTROY_BOUNDARY",
+            "PN_UPDATES_SYNC_REAP font=0 owner_enabled=1 request_revoked=1"
+          ]
+        },
+        {
+          "name": "native_updates_destroy_during_layout_releases_unadopted_font",
+          "exit_code": 0,
+          "native_expectation_passed": true,
+          "boundary": "PN_UPDATES_LAYOUT_DESTROY_BOUNDARY",
+          "resource_markers": [
+            "PN_UPDATES_LAYOUT_DESTROY_BOUNDARY",
+            "PN_UPDATES_LAYOUT_REAP new_font=0 old_font=0 owner_enabled=1",
+            "PN_UPDATES_LAYOUT_DEFERRED_CLOSE font_retained_until_destroy=1"
+          ]
+        },
+        {
+          "name": "native_updates_close_revokes_request_before_deferred_destroy",
+          "exit_code": 0,
+          "native_expectation_passed": true,
+          "boundary": "PN_UPDATES_CLOSE_BOUNDARY",
+          "resource_markers": [
+            "PN_UPDATES_CLOSE_BOUNDARY",
+            "PN_UPDATES_CLOSE_REAP font=0 owner_enabled=1 request_revoked=1"
+          ]
+        },
+        {
+          "name": "native_updates_nested_dpi_during_shared_update_keeps_font",
+          "exit_code": 0,
+          "native_expectation_passed": true,
+          "boundary": "PN_UPDATES_SHARED_DPI_BOUNDARY",
+          "resource_markers": [
+            "PN_UPDATES_SHARED_DPI_BOUNDARY",
+            "PN_UPDATES_SHARED_DPI_REAP font=0 owner_enabled=1"
+          ]
+        }
+      ]
+    }
+  ],
+  "native_comparison_passed": true,
+  "strict_t34_accepted": false,
+  "full_specification_accepted": false,
+  "retained_text_evidence": {
+    "path": "native-updates-evidence.zip",
+    "sha256": "8157d0465bc1883fc495b26d2cdb46f9f40ec8347f7042dd3b82d268c705d0c9",
+    "bytes": 117051,
+    "runtime_binaries": "Verified against downloaded GitHub artifacts; binary bytes remain in artifact ZIPs, not this text-evidence archive."
+  }
+}

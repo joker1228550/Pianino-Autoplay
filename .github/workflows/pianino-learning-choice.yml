@@ -1,0 +1,143 @@
+name: Pianino direct Learning accepted choice before and after
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207, verification/c31-learning-choice-20261228]
+    paths:
+      - '.github/workflows/pianino-learning-choice.yml'
+      - 'rust/crates/neon/src/win/lesson.rs'
+      - 'rust/crates/neon/src/win/assist_settings.rs'
+      - 'rust/crates/neon/src/win/source.rs'
+      - 'rust/crates/neon/src/training/setup.rs'
+      - 'rust/crates/neon/src/training/setup/**'
+      - 'rust/baseline/tools/learning_choice_window.py'
+      - 'rust/baseline/tools/learning_choice_receipt.py'
+      - 'rust/baseline/tools/test_learning_choice_receipt.py'
+      - 'rust/baseline/tools/assist_owner_window.py'
+      - 'rust/baseline/tools/browser_window.py'
+      - 'rust/baseline/tools/desktop_settings_window.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-learning-choice-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            rust/scripts
+            rust/fixtures
+      - name: Reject unrelated failures and changed preferences
+        run: python -B -m unittest discover -s rust/baseline/tools -p test_learning_choice_receipt.py -v
+  native:
+    needs: controls
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [baseline, candidate]
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            .github/scripts
+            rust/crates
+            rust/fixtures
+            rust/vendor
+            rust/baseline
+            rust/scripts
+            rust/reference
+            rust/.cargo
+            Release3180
+            Release3181
+            Release3182
+            Release3183
+            Release3184
+            Release3185
+            Release3186
+            Release3187
+            Release3187Upgrade/Current
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: matrix.mode == 'baseline'
+        with:
+          ref: a99f22cc8a9f564f4229f5d0d4263c61ecf56e72
+          path: original
+          persist-credentials: false
+          sparse-checkout: |
+            rust/crates
+            rust/fixtures
+            rust/vendor
+            rust/reference
+            rust/.cargo
+            Release3187Upgrade/Current
+      - name: Prepare source-only application assets and exact native product
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s Release3180 -p test_source_only_prepare.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Source-only input isolation failed' }
+          $root = "$env:RUNNER_TEMP/learning-choice"
+          python -B Release3187/native.py prepare-source-only --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned application assets unavailable' }
+          $source = '.'
+          if ('${{ matrix.mode }}' -eq 'baseline') { $source = 'original' }
+          Push-Location "$source/rust"
+          try {
+            rustc -Vv
+            cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+            if ($LASTEXITCODE -ne 0) { throw 'Exact native product build failed' }
+          } finally { Pop-Location }
+      - name: Observe both accepted choices after restart and direct Learning
+        shell: pwsh
+        run: |
+          $source = (Resolve-Path '.').Path
+          $product = $env:GITHUB_SHA
+          if ('${{ matrix.mode }}' -eq 'baseline') {
+            $source = (Resolve-Path 'original').Path
+            $product = 'a99f22cc8a9f564f4229f5d0d4263c61ecf56e72'
+          }
+          $bin = (Resolve-Path "$source/rust/target/release").Path
+          $root = "$env:RUNNER_TEMP/learning-choice"
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $product
+          if ($LASTEXITCODE -ne 0) { throw 'Exact assets unavailable' }
+          python -B rust/baseline/tools/learning_choice_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/choice" $source $product $env:GITHUB_SHA --mode '${{ matrix.mode }}'
+          if ($LASTEXITCODE -ne 0) { throw 'Learning choice expectation failed; all original observations retained' }
+          python -B rust/baseline/tools/learning_choice_receipt.py "$root/proof/choice" --output "$root/proof/independent-readback.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Independent Learning choice readback failed' }
+      - name: Retain separate product and harness identities and actual frames
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-learning-choice-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/learning-choice/proof/**
+            ${{ runner.temp }}/learning-choice/Evidence/input-scope.json
+            ${{ runner.temp }}/learning-choice/Evidence/source-identity.json

@@ -1,0 +1,89 @@
+{
+  "schema": "pianino.c31.learning.local-validation.v1",
+  "base_commit": "a99f22cc8a9f564f4229f5d0d4263c61ecf56e72",
+  "source_inputs": 960,
+  "native_windows_execution": false,
+  "commands": [
+    {
+      "name": "format",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "duration_seconds": 5.371,
+      "log": "format.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_unchanged": true
+    },
+    {
+      "name": "workspace-tests",
+      "command": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--locked",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "duration_seconds": 142.589,
+      "log": "workspace-tests.log",
+      "sha256": "40bae5b1f2e190541ed3aee986e7b3bfb92f1de8e55eaf0e63ebc63567c7601e",
+      "source_unchanged": true,
+      "test_groups": 51,
+      "passed": 3160,
+      "failed": 0,
+      "ignored": 83
+    },
+    {
+      "name": "linux-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "duration_seconds": 41.353,
+      "log": "linux-clippy.log",
+      "sha256": "990376d65e65c9d52b7730e22c216b30a126818c3e74974218008f5a63a53ebc",
+      "source_unchanged": true
+    },
+    {
+      "name": "windows-msvc-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "duration_seconds": 12.636,
+      "log": "windows-msvc-clippy.log",
+      "sha256": "cad3d9dc62557a307d6c6b1b58be540371e0c06fe7085114196c3cb98b362178",
+      "source_unchanged": true
+    }
+  ],
+  "passed": true,
+  "archive": {
+    "path": "local-validation.zip",
+    "sha256": "97ce643fafa10c2722a9b3f30b5bebf1eff4d009bc06150cf4a6b99da284cbf7",
+    "bytes": 133796
+  },
+  "source_inventory_sha256": "05461246ef666c311737bcb404de3b11d04be5932f81b733247bbb78544c871c"
+}

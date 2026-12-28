@@ -1,0 +1,713 @@
+{
+  "artifact_integrity_files": [
+    "short-artifact-integrity.json",
+    "steady-native-integrity.json",
+    "short-published-readback-integrity.json",
+    "steady-published-readback-integrity.json"
+  ],
+  "commit": "580668e2529ea6ed813ce27204d2e6a3ae1169cb",
+  "job_results": [
+    {
+      "conclusion": "success",
+      "id": 162044861002,
+      "logs_url": null,
+      "name": "controls",
+      "run_id": 52387935155,
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Native-identity, retirement, GUI and unchanged workload refusal controls",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 6,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 7,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "failure",
+      "id": 162044972018,
+      "logs_url": null,
+      "name": "native (short)",
+      "run_id": 52387935155,
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Compile the explicit owned-thread fixture with frozen Rust 1.88.0",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Recover exact source-only assets and build unchanged Studio",
+          "number": 4,
+          "status": "completed"
+        },
+        {
+          "conclusion": "failure",
+          "name": "Qualify this run then observe the original 50 or 1000 cycles",
+          "number": 5,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "number": 6,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 12,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 13,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "failure",
+      "id": 162044972166,
+      "logs_url": null,
+      "name": "native (steady)",
+      "run_id": 52387935155,
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Compile the explicit owned-thread fixture with frozen Rust 1.88.0",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Recover exact source-only assets and build unchanged Studio",
+          "number": 4,
+          "status": "completed"
+        },
+        {
+          "conclusion": "failure",
+          "name": "Qualify this run then observe the original 50 or 1000 cycles",
+          "number": 5,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "number": 6,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 12,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 13,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "failure",
+      "id": 162049580529,
+      "logs_url": null,
+      "name": "readback (short)",
+      "run_id": 52387935155,
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Independently read the actual same-run native qualification",
+          "number": 4,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Bind exact thread observations to all original workload phases",
+          "number": 5,
+          "status": "completed"
+        },
+        {
+          "conclusion": "failure",
+          "name": "Enforce the original unchanged strict resource screen",
+          "number": 6,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "number": 7,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 14,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 15,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "failure",
+      "id": 162049580613,
+      "logs_url": null,
+      "name": "readback (steady)",
+      "run_id": 52387935155,
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Independently read the actual same-run native qualification",
+          "number": 4,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Bind exact thread observations to all original workload phases",
+          "number": 5,
+          "status": "completed"
+        },
+        {
+          "conclusion": "failure",
+          "name": "Enforce the original unchanged strict resource screen",
+          "number": 6,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "number": 7,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 14,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 15,
+          "status": "completed"
+        }
+      ]
+    }
+  ],
+  "physical_acceptance": false,
+  "root_cause_proven": false,
+  "run_id": 52387935155,
+  "schema": "pianino.c31.thread-native-summary.v1",
+  "series": {
+    "short": {
+      "cleanup_errors": [],
+      "client_transitions_separate_from_strict_medians": {
+        "after_exit": {
+          "cpu_100ns": 13281250,
+          "gdi": 50,
+          "handle_types": {
+            "by_type": {
+              "11": 1,
+              "18": 55,
+              "19": 7,
+              "21": 16,
+              "22": 4,
+              "23": 8,
+              "26": 2,
+              "27": 1,
+              "3": 2,
+              "32": 4,
+              "37": 8,
+              "38": 17,
+              "39": 13,
+              "44": 6,
+              "46": 12,
+              "48": 11,
+              "51": 94,
+              "8": 11
+            },
+            "count": 272,
+            "status": "observed"
+          },
+          "handles": 272,
+          "private_bytes": 53514240,
+          "providers": {
+            "created": 849,
+            "disconnect_failed": 0,
+            "disconnected": 836,
+            "dropped": 836,
+            "last_error": 0,
+            "registry": 13,
+            "retired": 0
+          },
+          "user_objects": 15,
+          "working_set_bytes": 72503296
+        },
+        "after_final_exit": {
+          "cpu_100ns": 25468750,
+          "gdi": 50,
+          "handle_types": {
+            "by_type": {
+              "11": 1,
+              "18": 60,
+              "19": 7,
+              "21": 16,
+              "22": 5,
+              "23": 8,
+              "26": 2,
+              "27": 1,
+              "3": 2,
+              "32": 4,
+              "37": 9,
+              "38": 17,
+              "39": 13,
+              "44": 6,
+              "46": 12,
+              "48": 11,
+              "51": 94,
+              "8": 12
+            },
+            "count": 280,
+            "status": "observed"
+          },
+          "handles": 280,
+          "private_bytes": 53743616,
+          "providers": {
+            "created": 1674,
+            "disconnect_failed": 0,
+            "disconnected": 1661,
+            "dropped": 1661,
+            "last_error": 0,
+            "registry": 13,
+            "retired": 0
+          },
+          "user_objects": 16,
+          "working_set_bytes": 72728576
+        },
+        "after_new_client": {
+          "cpu_100ns": 13281250,
+          "gdi": 50,
+          "handle_types": {
+            "by_type": {
+              "11": 1,
+              "18": 55,
+              "19": 7,
+              "21": 16,
+              "22": 4,
+              "23": 8,
+              "26": 2,
+              "27": 1,
+              "3": 2,
+              "32": 4,
+              "37": 8,
+              "38": 17,
+              "39": 13,
+              "44": 6,
+              "46": 12,
+              "48": 11,
+              "51": 94,
+              "8": 11
+            },
+            "count": 272,
+            "status": "observed"
+          },
+          "handles": 272,
+          "private_bytes": 53514240,
+          "providers": {
+            "created": 849,
+            "disconnect_failed": 0,
+            "disconnected": 836,
+            "dropped": 836,
+            "last_error": 0,
+            "registry": 13,
+            "retired": 0
+          },
+          "user_objects": 14,
+          "working_set_bytes": 72503296
+        },
+        "before_exit": {
+          "cpu_100ns": 13281250,
+          "gdi": 50,
+          "handle_types": {
+            "by_type": {
+              "11": 1,
+              "18": 54,
+              "19": 8,
+              "21": 16,
+              "22": 4,
+              "23": 6,
+              "26": 2,
+              "27": 1,
+              "3": 2,
+              "32": 3,
+              "37": 6,
+              "38": 15,
+              "39": 14,
+              "44": 6,
+              "46": 12,
+              "48": 11,
+              "51": 94,
+              "8": 10
+            },
+            "count": 265,
+            "status": "observed"
+          },
+          "handles": 265,
+          "private_bytes": 53342208,
+          "providers": {
+            "created": 849,
+            "disconnect_failed": 0,
+            "disconnected": 836,
+            "dropped": 836,
+            "last_error": 0,
+            "registry": 13,
+            "retired": 0
+          },
+          "user_objects": 14,
+          "working_set_bytes": 72351744
+        },
+        "before_final_exit": {
+          "cpu_100ns": 25468750,
+          "gdi": 50,
+          "handle_types": {
+            "by_type": {
+              "11": 1,
+              "18": 62,
+              "19": 8,
+              "21": 16,
+              "22": 5,
+              "23": 8,
+              "26": 2,
+              "27": 1,
+              "3": 2,
+              "32": 4,
+              "37": 9,
+              "38": 17,
+              "39": 14,
+              "44": 6,
+              "46": 12,
+              "48": 11,
+              "51": 94,
+              "8": 12
+            },
+            "count": 284,
+            "status": "observed"
+          },
+          "handles": 284,
+          "private_bytes": 53743616,
+          "providers": {
+            "created": 1674,
+            "disconnect_failed": 0,
+            "disconnected": 1661,
+            "dropped": 1661,
+            "last_error": 0,
+            "registry": 13,
+            "retired": 0
+          },
+          "user_objects": 16,
+          "working_set_bytes": 72728576
+        }
+      },
+      "close_ms_max": 94,
+      "closed_threads": 723,
+      "cycles": 50,
+      "findings_file": "short-native-findings.json",
+      "guard_count": 5,
+      "opened_threads": 723,
+      "process_exit": 0,
+      "provider_instances_final": {
+        "created": 1674,
+        "disconnect_failed": 0,
+        "disconnected": 1661,
+        "dropped": 1661,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "qualification_passed": true,
+      "readback_matches_published": {
+        "owned-thread-qualification-readback.json": true,
+        "owned-thread-readback.json": true
+      },
+      "sample_duration_ms": {
+        "max": 237.5768,
+        "median": 11.44105,
+        "min": 10.5815
+      },
+      "samples": 56,
+      "source_bound_independent_readback_passed": true,
+      "stable_counter_brackets": 55,
+      "strict_medians": {
+        "baseline": {
+          "gdi": 50,
+          "handles": 265,
+          "private_bytes": 53051392,
+          "user_objects": 14,
+          "working_set_bytes": 72048640
+        },
+        "final": {
+          "gdi": 50,
+          "handles": 284,
+          "private_bytes": 53723136,
+          "user_objects": 16,
+          "working_set_bytes": 72720384
+        }
+      },
+      "strict_screen_passed": false,
+      "thread_row_statuses": {
+        "observed": 723
+      },
+      "thread_sample_statuses": {
+        "observed": 56
+      },
+      "thread_type_index": 8,
+      "window_event_count": 1526,
+      "window_event_tids": [
+        3032
+      ]
+    },
+    "steady": {
+      "cleanup_errors": [],
+      "client_transitions_separate_from_strict_medians": {
+        "after_final_exit": {
+          "cpu_100ns": 473906250,
+          "gdi": 50,
+          "handle_types": {
+            "by_type": {
+              "11": 1,
+              "18": 62,
+              "19": 7,
+              "21": 16,
+              "22": 5,
+              "23": 8,
+              "26": 2,
+              "27": 1,
+              "3": 2,
+              "32": 4,
+              "37": 9,
+              "38": 17,
+              "39": 13,
+              "44": 6,
+              "46": 12,
+              "48": 10,
+              "51": 93,
+              "8": 12
+            },
+            "count": 280,
+            "status": "observed"
+          },
+          "handles": 280,
+          "private_bytes": 55250944,
+          "providers": {
+            "created": 33024,
+            "disconnect_failed": 0,
+            "disconnected": 33011,
+            "dropped": 33011,
+            "last_error": 0,
+            "registry": 13,
+            "retired": 0
+          },
+          "user_objects": 16,
+          "working_set_bytes": 21610496
+        },
+        "before_final_exit": {
+          "cpu_100ns": 473906250,
+          "gdi": 50,
+          "handle_types": {
+            "by_type": {
+              "11": 1,
+              "18": 62,
+              "19": 8,
+              "21": 16,
+              "22": 5,
+              "23": 6,
+              "26": 2,
+              "27": 1,
+              "3": 2,
+              "32": 3,
+              "37": 7,
+              "38": 15,
+              "39": 14,
+              "44": 6,
+              "46": 12,
+              "48": 10,
+              "51": 93,
+              "8": 11
+            },
+            "count": 274,
+            "status": "observed"
+          },
+          "handles": 274,
+          "private_bytes": 56717312,
+          "providers": {
+            "created": 33024,
+            "disconnect_failed": 0,
+            "disconnected": 33011,
+            "dropped": 33011,
+            "last_error": 0,
+            "registry": 13,
+            "retired": 0
+          },
+          "user_objects": 15,
+          "working_set_bytes": 23273472
+        }
+      },
+      "close_ms_max": 110,
+      "closed_threads": 9543,
+      "cycles": 1000,
+      "findings_file": "steady-native-findings.json",
+      "guard_count": 100,
+      "opened_threads": 9543,
+      "process_exit": 0,
+      "provider_instances_final": {
+        "created": 33024,
+        "disconnect_failed": 0,
+        "disconnected": 33011,
+        "dropped": 33011,
+        "last_error": 0,
+        "registry": 13,
+        "retired": 0
+      },
+      "qualification_passed": true,
+      "readback_matches_published": {
+        "owned-thread-qualification-readback.json": true,
+        "owned-thread-readback.json": true
+      },
+      "sample_duration_ms": {
+        "max": 62.0356,
+        "median": 11.4721,
+        "min": 10.0506
+      },
+      "samples": 1003,
+      "source_bound_independent_readback_passed": true,
+      "stable_counter_brackets": 1002,
+      "strict_medians": {
+        "baseline": {
+          "gdi": 50,
+          "handles": 263,
+          "private_bytes": 53030912,
+          "user_objects": 14,
+          "working_set_bytes": 72036352
+        },
+        "final": {
+          "gdi": 50,
+          "handles": 274,
+          "private_bytes": 56717312,
+          "user_objects": 15,
+          "working_set_bytes": 23400448
+        }
+      },
+      "strict_screen_passed": false,
+      "thread_row_statuses": {
+        "observed": 9543
+      },
+      "thread_sample_statuses": {
+        "observed": 1003
+      },
+      "thread_type_index": 8,
+      "window_event_count": 30976,
+      "window_event_tids": [
+        4580
+      ]
+    }
+  },
+  "strict_t34_accepted": false
+}
