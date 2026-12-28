@@ -3,6 +3,7 @@ name: Pianino local diagnostic export focused
 on:
   push:
     branches:
+      - 'verification/dot-c33-combined-20261228'
       - 'verification/diagnostic-export-*'
       - 'verification/manual-route-journal-*'
   workflow_dispatch:
@@ -88,12 +89,31 @@ jobs:
         timeout-minutes: 8
         run: |
           $diagnosticRoot = Join-Path $env:RUNNER_TEMP 'diag3187'
-          python -B Release3187/native.py prepare --root $diagnosticRoot
+          python -B -m unittest discover -s Release3180 -p test_source_only_prepare.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Source-only preparation isolation failed' }
+          python -B Release3187/native.py prepare-source-only --root $diagnosticRoot
           if ($LASTEXITCODE -ne 0) { throw 'Pinned diagnostic assets unavailable' }
       - name: Build exact native Studio and companion
         working-directory: rust
         timeout-minutes: 8
         run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Retain exact native binaries and inputs before test compilation
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $diagnosticRoot = Join-Path $env:RUNNER_TEMP 'diag3187'
+          $diagnosticBinary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $diagnosticBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic pinned loader failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $diagnosticRoot $diagnosticBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic exact input binding failed' }
+          Copy-Item -LiteralPath "$diagnosticRoot/piano.bin" -Destination "$diagnosticRoot/proof/bin/piano.bin"
+      - name: Compile all three native test targets before bounded execution
+        env:
+          PIANINO_COMPACT_PROOF_DIR: ${{ runner.temp }}/pianino-compact-proof
+        working-directory: rust
+        timeout-minutes: 10
+        run: cargo test --frozen --release -p pianino-neon --lib --bin pianino-profile --bin pianino-neon --no-run
       - name: Verify diagnostic authority, limits and owned cancellation
         env:
           PIANINO_COMPACT_PROOF_DIR: ${{ runner.temp }}/pianino-compact-proof
@@ -121,18 +141,13 @@ jobs:
             cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
             if ($LASTEXITCODE -ne 0) { throw 'Windows strict lint failed' }
           } finally { Pop-Location }
-      - name: Bind binaries and exercise ordinary diagnostic UIA export
+      - name: Exercise ordinary diagnostic UIA export with retained inputs
         shell: pwsh
         timeout-minutes: 5
         run: |
           $PSNativeCommandUseErrorActionPreference = $false
           $diagnosticRoot = Join-Path $env:RUNNER_TEMP 'diag3187'
           $diagnosticBinary = (Resolve-Path 'rust/target/release').Path
-          python -B rust/baseline/tools/webview2_loader.py $diagnosticBinary
-          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic pinned loader failed' }
-          python -B rust/baseline/tools/draft_transfer_inputs.py $diagnosticRoot $diagnosticBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
-          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic exact input binding failed' }
-          Copy-Item -LiteralPath "$diagnosticRoot/piano.bin" -Destination "$diagnosticRoot/proof/bin/piano.bin"
           python -B rust/baseline/tools/diagnostic_export_receipt.py --self-test
           if ($LASTEXITCODE -ne 0) { throw 'Diagnostic independent reader controls failed' }
           python -B rust/baseline/tools/diagnostic_export_window.py "$diagnosticBinary/pianino-neon.exe" "$diagnosticRoot/piano.bin" "$diagnosticRoot/proof/window" $env:GITHUB_SHA 1> "$diagnosticRoot/proof/logs/diagnostic.stdout.log" 2> "$diagnosticRoot/proof/logs/diagnostic.stderr.log"

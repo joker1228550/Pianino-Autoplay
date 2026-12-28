@@ -14,7 +14,7 @@ import subprocess
 
 from accessibility_receipt import node_bounds, parse_json, require, tree
 from appearance_receipt import checked
-from assist_owner_receipt import LEVELS, PANEL_CLASS
+from assist_owner_receipt import LEVELS, PANEL_CLASS, feedback_toggle
 from attempt_review_receipt import decode_detail, expected_context, fixture_bytes, ranking_bytes
 from game_assist_receipt import SOURCES as PREPARATION_SOURCES, choice_contract
 from midi_output_receipt import snapshot_reply
@@ -77,8 +77,8 @@ def native_tree(snapshot, pid, kind):
             and isinstance(snapshot, dict) and snapshot.get("process_id") == pid,
             "live native snapshot owner")
     if kind == "assist":
-        known = {str(i) for i in (*range(201, 206), *range(1001, 1012))}
-        required = known - {"204", "1002", "1003", "1008", "1011"}
+        known = {str(i) for i in (*range(201, 206), *range(1001, 1013))}
+        required = known - {"204", "1002", "1003", "1008", "1011", "1012"}
         buttons = {"1006", "1007", "1008", "1010", "1011"}
     else:
         known = {str(i) for i in (*range(1001, 1015), 201, 202, 203, 205)}
@@ -98,14 +98,16 @@ def native_tree(snapshot, pid, kind):
                 and isinstance(runtime, list) and 2 <= len(runtime) <= 16
                 and all(type(n) is int for n in runtime) and tuple(runtime) not in runtimes,
                 "live native child identity")
-        klass = ("button" if ident in buttons else
+        checkbox = kind == "assist" and ident == "1012"
+        klass = ("button" if ident in buttons or checkbox else
                  "combobox" if kind == "assist" and ident in ("1001", "1002", "1003", "1009") else
                  "listbox" if kind == "history" and ident in ("1004", "1007") else
                  "edit" if kind == "history" and ident in ("1005", "1006") else "static")
         roles = {"button": (50000,), "combobox": (50003,), "listbox": (50008,),
                  "edit": (50004, 50030), "static": (50020,)}
         require(isinstance(row.get("class_name"), str) and row["class_name"].casefold() == klass
-                and row.get("control_type") in roles[klass] and isinstance(row.get("name"), str),
+                and row.get("control_type") in ((50002,) if checkbox else roles[klass])
+                and isinstance(row.get("name"), str),
                 "live native system class/role")
         for key in ("enabled", "focusable", "focused", "offscreen", "control", "content"):
             require(type(row.get(key)) is bool, "live native boolean: " + key)
@@ -113,7 +115,8 @@ def native_tree(snapshot, pid, kind):
         patterns = row.get("patterns")
         require(isinstance(patterns, list) and len(patterns) <= 32 and len(set(patterns)) == len(patterns)
                 and all(type(n) is int and 10000 <= n <= 10100 for n in patterns), "live native patterns")
-        if klass == "button": require(10000 in patterns, "live native Invoke")
+        if checkbox: feedback_toggle(row)
+        elif klass == "button": require(10000 in patterns, "live native Invoke")
         if klass in ("combobox", "listbox"):
             require(10001 in patterns and row.get("multiple_selection") is not True,
                     "live native single selection")

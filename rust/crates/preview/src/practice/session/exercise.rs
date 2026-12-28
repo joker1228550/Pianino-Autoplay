@@ -1,7 +1,7 @@
 //! P02 uses the selected attacks exactly as heard in P03. The user can
 //! change the hand or speed before starting, never the mask during a take.
 use super::{
-    Attack, Exercise, Level, RATE, Range, Rhythm, Section, Session, Song, Source, millis, preset,
+    Attack, Level, RATE, Range, Rhythm, Section, Session, Song, Source, millis, preset,
     scaled_frame,
 };
 use std::collections::VecDeque;
@@ -201,11 +201,12 @@ impl Fragment {
                         "Фрагмент превышает базовые возможности Virtual Piano. Уменьшите скорость или измените партию"
                     }
                 })?;
+            let exercise = Section::exercise(&targets);
             return Ok(Section {
                 index: 0,
                 due_us: super::micros(self.duration(speed)),
                 rhythm: Rhythm::new(targets, 0.0).map_err(|_| super::INVALID)?,
-                exercise: Exercise::Phrase,
+                exercise,
             });
         }
         let p = &source.profile;
@@ -262,11 +263,12 @@ impl Fragment {
                 time_ms: millis(frame),
             });
         }
+        let exercise = Section::exercise(&targets);
         Ok(Section {
             index: 0,
             due_us: super::micros(self.duration(speed)),
             rhythm: Rhythm::new(targets, 0.0).map_err(|_| super::INVALID)?,
-            exercise: Exercise::Phrase,
+            exercise,
         })
     }
 }

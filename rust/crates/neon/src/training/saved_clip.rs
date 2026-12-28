@@ -531,12 +531,13 @@ pub(super) mod tests {
         use crate::training::setup::{Choice, Options, preferences};
         let (mut saved, project) = opened();
         let saved_choice = Choice::current(&saved);
+        let saved_hints = saved.reviews.detail.as_ref().unwrap().1.snapshot.plan.hints;
         let archived = saved.reviews.detail.as_ref().unwrap().1.encode().unwrap();
         let chart = Chart::new(project.song());
         let mut current = Options {
             level: "hard".into(),
             speed: 70,
-            hints: true,
+            hints: !saved_hints,
             fixed: true,
             keyboard: keys::Mapping::Studio,
             skill: None,
@@ -552,6 +553,8 @@ pub(super) mod tests {
         let prepared = current.prepare_saved_clip(&project, false).unwrap();
         assert_eq!(prepared.speed(), saved_choice.speed);
         assert_eq!(prepared.session.ceiling(), saved_choice.level);
+        assert_eq!(prepared.hints, saved_hints);
+        assert_eq!(current.hints, !saved_hints);
         assert_eq!(Choice::current(&current), current_choice);
         let mut chart = chart;
         let (visit, _) = current
@@ -559,9 +562,11 @@ pub(super) mod tests {
             .unwrap();
         assert_eq!(current.session.speed(), saved_choice.speed);
         assert_eq!(current.session.ceiling(), saved_choice.level);
+        assert_eq!(current.hints, saved_hints);
         assert!(!current.active);
         current.exit_saved_clip(visit, &project).unwrap();
         assert_eq!(Choice::current(&current), current_choice);
+        assert_eq!(current.hints, !saved_hints);
         assert_eq!(current.notice, Some(preferences::LEARNING_BAD));
         assert!(!current.active);
         assert!(current.session.events().is_empty());

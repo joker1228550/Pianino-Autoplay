@@ -1,7 +1,7 @@
 name: Pianino ordinary fixed and adaptive Game Assist lifecycle
 on:
   push:
-    branches: ['implementation/neon-studio-20261207', 'verification/game-assist-ui-*', 'verification/dot-c29-integrated-20261228']
+    branches: ['verification/dot-c33-combined-20261228', 'implementation/neon-studio-20261207', 'verification/game-assist-ui-*', 'verification/dot-c29-integrated-20261228', 'verification/c33-assist-hints-20261228']
     paths:
       - 'rust/crates/assist/src/**'
       - 'rust/crates/preview/src/practice/**'
@@ -23,6 +23,9 @@ on:
       - 'rust/baseline/tools/test_game_assist*receipt.py'
       - 'rust/baseline/tools/accessibility_client.cs'
       - 'rust/baseline/tools/assist_owner_window.py'
+      - 'rust/baseline/tools/assist_owner_receipt.py'
+      - 'rust/baseline/tools/assist_hints_receipt.py'
+      - 'rust/baseline/tools/test_assist_hints_receipt.py'
       - 'Release318*/native.py'
       - '.github/workflows/pianino-game-assist-ui.yml'
   workflow_dispatch:
@@ -51,6 +54,27 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            .github/scripts
+            rust/.cargo
+            rust/baseline
+            rust/crates
+            rust/fixtures
+            rust/reference
+            rust/scripts
+            rust/vendor
+            rust/progress/M1-legacy31/fixtures
+            rust/progress/studio-3187-20261219-j/native/draft-bridge-v2
+            Release3180
+            Release3181
+            Release3182
+            Release3183
+            Release3184
+            Release3185
+            Release3186
+            Release3187
+            Release3187Upgrade/Current
       - name: Recover pinned application source without a playlist or corpus
         shell: pwsh
         run: |
@@ -73,6 +97,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Ordinary live Game Assist reader refusals failed' }
           python -B -m unittest discover -s baseline/tools -p test_assist_owner_receipt.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Local Assist contract changed' }
+          python -B -m unittest discover -s baseline/tools -p test_assist_hints_receipt.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Feedback checkbox ownership/state refusals failed' }
           cargo build --frozen --release --bin pianino-neon --bin pianino-profile
           if ($LASTEXITCODE -ne 0) { throw 'Exact native build failed' }
       - name: Use ordinary Game Assist choices and cancel without game input

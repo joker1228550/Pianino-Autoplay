@@ -21,19 +21,30 @@ def choice(value):
     return tuple(value)
 
 
-def stored_choice(raw, layout):
-    require(layout in ("studio", "virtual") and len(raw) == 16 and raw[:8] == b"PNASST1\0",
-            "The accepted preference fixture is not the actual v1 format")
+def stored_selection(raw, layout):
+    require(layout in ("studio", "virtual") and type(raw) is bytes,
+            "Unknown preference layout or bytes")
+    width = (4 if len(raw) == 16 and raw[:8] == b"PNASST1\0" else
+             5 if len(raw) == 18 and raw[:8] == b"PNASST2\0" else 0)
+    require(width != 0, "The accepted preference is not an exact supported format")
     result = []
-    for at in (8, 12):
-        present, fixed, level, speed = raw[at:at + 4]
+    for at in (8, 8 + width):
+        fields = raw[at:at + width]
+        present, fixed, level, speed = fields[:4]
         if present == 0:
-            require((fixed, level, speed) == (0, 0, 0), "Absent preference slot carries data")
+            require(fields == bytes(width), "Absent preference slot carries data")
             result.append(None)
         else:
             require(present == 1 and fixed in (0, 1), "Malformed preference slot")
-            result.append(choice((bool(fixed), level, speed)))
+            hints = fields[4] if width == 5 else 1
+            require(hints in (0, 1), "Malformed preference feedback flag")
+            result.append((*choice((bool(fixed), level, speed)), bool(hints)))
     return result[layout == "virtual"]
+
+
+def stored_choice(raw, layout):
+    selected = stored_selection(raw, layout)
+    return selected[:3] if selected is not None else None
 
 
 def native_choice(nodes):

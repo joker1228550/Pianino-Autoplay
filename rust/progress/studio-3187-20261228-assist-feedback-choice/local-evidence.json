@@ -1,0 +1,79 @@
+{
+  "schema": "pianino.assist-feedback.local-evidence.v1",
+  "baseline": "2418367700ed22968d69e9ec4a64263dabc49195",
+  "scope": "ordinary success-feedback opt-out; no changes to adaptation/scoring/CLI quiet",
+  "actual_native_before": {
+    "schema": "pianino.assist-feedback.actual-before.v1",
+    "commit": "2418367700ed22968d69e9ec4a64263dabc49195",
+    "exit": 1,
+    "exact_missing_toggle_failure": true,
+    "probe_sha256": "c4c9bf2bead8226f812657a027e335278627d875c104cb7d7552c591ca36b6b0",
+    "artifact": {
+      "id": 18093131317,
+      "size_in_bytes": 1985559,
+      "digest": "sha256:8f08decc2322281e1bfa44b356bcecbca6d03b6c702872ad1af46c409f81a313"
+    },
+    "observed_directory": "/workspace/scratch/dd385ef6e207/c32-learning-native-24183677/pianino-learning-entry-52395473298-1/proof/fragment-feedback",
+    "stdout": "{\"mode\": \"baseline\", \"native_receipt_verified\": true, \"commit\": \"2418367700ed22968d69e9ec4a64263dabc49195\", \"exe_sha256\": \"ce241cdbd36c5cba202484006b61ab391f60cad2b7827f48b1912773f8cfcc4e\", \"stage\": \"whole-options\", \"probe_sha256\": \"c4c9bf2bead8226f812657a027e335278627d875c104cb7d7552c591ca36b6b0\"}\n",
+    "stderr": "Traceback (most recent call last):\n  File \"/workspace/scratch/dd385ef6e207/c33-hints-validation/feedback_control_probe.py\", line 25, in <module>\n    toggle_contract(stages[stage][1].get(\"1012\", {}), True)\n  File \"/workspace/scratch/dd385ef6e207/c33-assist-hints/rust/baseline/tools/assist_hints_receipt.py\", line 41, in toggle_contract\n    require(type(wanted) is bool and feedback_toggle(node) == wanted\n                                     ^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/dd385ef6e207/c33-assist-hints/rust/baseline/tools/assist_owner_receipt.py\", line 223, in feedback_toggle\n    require(row.get(\"automation_id\") == \"1012\" and row.get(\"control_type\") == 50002\n  File \"/workspace/scratch/dd385ef6e207/c33-assist-hints/rust/baseline/tools/accessibility_receipt.py\", line 93, in require\n    raise ValueError(reason)\nValueError: Assist feedback checkbox must expose its real two-state Toggle\n"
+  },
+  "local_checks": {
+    "preferences_tests": 12,
+    "adaptive_transition_comparator": 1,
+    "saved_hints_authority": 1,
+    "python_reader_tests": 63,
+    "fmt": "PASS",
+    "msvc_all_targets_neon_clippy": "PASS",
+    "native_candidate": "PENDING",
+    "full_workspace": "PENDING_ROOT"
+  },
+  "rust_inputs": [
+    {
+      "file": "rust/crates/neon/src/training/setup/preferences.rs",
+      "bytes": 10334,
+      "sha256": "5f3f688234de380ec9e479fa7078513bc8ff40d2d24d9cc28b8b71250f707008"
+    },
+    {
+      "file": "rust/crates/neon/src/training/setup/preferences/tests.rs",
+      "bytes": 19007,
+      "sha256": "7620697139adde4c9caebfd96db02ecc960e7ba33ebe89cefe0b79374540fd04"
+    },
+    {
+      "file": "rust/crates/neon/src/win/assist_settings.rs",
+      "bytes": 46346,
+      "sha256": "34b82b85bf8151b63df2ebaf483603e3679cfe3f38c4a3e8258964b14e465589"
+    },
+    {
+      "file": "rust/crates/neon/src/win/assist_settings/game.rs",
+      "bytes": 14381,
+      "sha256": "72d13ba610a52b1ff99f10d81e2aad70ea7ed5373482595ffb50eb6e19413379"
+    },
+    {
+      "file": "rust/crates/neon/src/win/lesson.rs",
+      "bytes": 30651,
+      "sha256": "284858086362e8d14ba519ca11e4eecf1e21f480d9c5010f72064e1991e2f025"
+    },
+    {
+      "file": "rust/crates/neon/src/training/saved_clip.rs",
+      "bytes": 29495,
+      "sha256": "8fd5467ba5dc7892240bd25e32c740902b96a48f8e30c3fb19f3419a19f2244e"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/tests.rs",
+      "bytes": 19703,
+      "sha256": "d52e9f74457f1d8f2fcef59bd7cc7fd1103acdeb80bbf1f9ccfaccfd7a8414fc"
+    }
+  ],
+  "compact_archive": {
+    "file": "local-evidence.zip",
+    "bytes": 12851,
+    "sha256": "f9d770b66e5c109e2e35e8f4817f0a31d598dc3f9f91449690525602a9b71985",
+    "members": 11,
+    "crc_and_manifest_verified": true
+  },
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "production_acceptance": false,
+  "full_tz_accepted": false
+}

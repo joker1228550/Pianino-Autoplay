@@ -51,6 +51,14 @@ struct Section {
 }
 
 impl Section {
+    fn exercise(targets: &[Attack]) -> Exercise {
+        match targets {
+            [a, b] if a.pitch == b.pitch => Exercise::RepeatedPair,
+            [a, .., b] if b.time_ms - a.time_ms <= 12.0 => Exercise::Chord,
+            _ => Exercise::Phrase,
+        }
+    }
+
     fn due_us(plan: &LocalPlan, index: usize) -> Result<u64, &'static str> {
         let range = plan.parts().get(index).ok_or(INVALID)?.clone();
         let end = plan.notes()[range]
@@ -76,11 +84,7 @@ impl Section {
                 time_ms: millis(scaled_frame(source.frames[i], speed)),
             })
             .collect();
-        let exercise = match targets.as_slice() {
-            [a, b] if a.pitch == b.pitch => Exercise::RepeatedPair,
-            [a, .., b] if b.time_ms - a.time_ms <= 12.0 => Exercise::Chord,
-            _ => Exercise::Phrase,
-        };
+        let exercise = Self::exercise(&targets);
         Ok(Self {
             index,
             due_us: Self::due_us(plan, index)?,
@@ -120,6 +124,10 @@ struct Previous {
 struct Series {
     timing: Timing,
     previous: Option<Previous>,
+    // A Session's fragment source, range, assignments and input profile are
+    // immutable. Only completed takes at that exact context may compare;
+    // first advance resets the whole series when calibration changes.
+    fragment_previous: Option<Performance>,
     progress: Progress,
 }
 
@@ -288,6 +296,30 @@ impl Take {
             sections: plan.parts().to_vec(),
             performance: play,
         });
+        self.closed = true;
+        Ok(())
+    }
+
+    fn conclude_fragment(&mut self, series: &mut Series) -> Result<(), &'static str> {
+        if self.timing.is_none() || self.score.results.expected() != self.total as u64 {
+            return Err(INVALID);
+        }
+        let play = Performance {
+            tempo_percent: self.speed,
+            results: self.score.results,
+            // The exercise keeps its selected mask; it does not apply any
+            // adaptive simplification or make a whole-song level offer.
+            simplified: false,
+        };
+        self.message = series
+            .progress
+            .compare(play, series.fragment_previous, self.section.exercise)
+            // The exercise is already the proposed practice action. Preserve
+            // its existing no-hit summary and let the ladder explain misses;
+            // only a fact supported by actual hits becomes a success message.
+            .filter(|_| play.results.hits() > 0)
+            .map(Fact::message);
+        series.fragment_previous = Some(play);
         self.closed = true;
         Ok(())
     }
@@ -676,8 +708,7 @@ impl Session {
                 return Err(INVALID);
             }
             t.expire(&self.source, true)?;
-            t.closed = true;
-            return Ok(());
+            return t.conclude_fragment(&mut self.series);
         }
         if t.plan.is_none() {
             let last = self.source.ends.iter().copied().max().ok_or(INVALID)?;
@@ -711,3 +742,6 @@ mod review_tests;
 
 #[cfg(test)]
 mod virtual_skill_tests;
+
+#[cfg(test)]
+mod fragment_feedback_tests;

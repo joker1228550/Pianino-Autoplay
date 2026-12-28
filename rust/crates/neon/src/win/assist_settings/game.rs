@@ -346,7 +346,10 @@ impl Panel {
                 self.input.place,
                 &self.remembered,
                 self.input.keyboard,
-                self.choice,
+                preferences::Selection {
+                    choice: self.choice,
+                    hints: self.input.hints,
+                },
             )
             .err();
             if self.game_warning.is_none() {

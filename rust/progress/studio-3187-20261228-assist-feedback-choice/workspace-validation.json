@@ -1,0 +1,87 @@
+{
+  "base_commit": "2418367700ed22968d69e9ec4a64263dabc49195",
+  "source_inputs": 1148,
+  "native_windows_execution": false,
+  "commands": [
+    {
+      "name": "format",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "duration_seconds": 5.324,
+      "log": "format.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_unchanged": true
+    },
+    {
+      "name": "workspace-tests",
+      "command": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--locked",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "duration_seconds": 127.649,
+      "log": "workspace-tests.log",
+      "sha256": "1a567038e61781902a4acbce304cfe2c6c48ae6b6823c283f3fb2efc9e876e80",
+      "source_unchanged": true,
+      "test_groups": 51,
+      "passed": 3169,
+      "failed": 0,
+      "ignored": 83
+    },
+    {
+      "name": "linux-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "duration_seconds": 42.605,
+      "log": "linux-clippy.log",
+      "sha256": "5f9b91dc15a73c60cf2c57a1f938da89b92464310f5808084bd6686b6af93591",
+      "source_unchanged": true
+    },
+    {
+      "name": "windows-msvc-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "duration_seconds": 33.745,
+      "log": "windows-msvc-clippy.log",
+      "sha256": "8124e46d436dcead2050b410534ac8a3c32c7465aa3956dc6f46d5651e091f46",
+      "source_unchanged": true
+    }
+  ],
+  "passed": true,
+  "archive": {
+    "file": "workspace-validation.zip",
+    "bytes": 140370,
+    "sha256": "6de74d232ed7944a3b5bb8958cf1a007e6fb6eff2ae3a3e73eb30576456459be"
+  }
+}

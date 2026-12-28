@@ -13,7 +13,8 @@ use std::{
 };
 
 pub(crate) const NAME: &str = "assist-settings.v1";
-const MAGIC: &[u8; 8] = b"PNASST1\0";
+const LEGACY_MAGIC: &[u8; 8] = b"PNASST1\0";
+const MAGIC: &[u8; 8] = b"PNASST2\0";
 const LIMIT: usize = 512;
 pub(crate) const BAD: &str =
     "Сохранённый выбор Assist повреждён. Выберите параметры заново или восстановите базовый выбор.";
@@ -40,46 +41,78 @@ fn valid(choice: Choice) -> bool {
     crate::desk::SPEEDS.contains(&choice.speed)
 }
 
+/// One explicitly accepted local choice. Feedback visibility has no bearing
+/// on the musical Choice, adaptation, physical inputs or scoring rules.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Selection {
+    pub choice: Choice,
+    pub hints: bool,
+}
+
+impl Default for Selection {
+    fn default() -> Self {
+        Self {
+            choice: Choice::default(),
+            hints: true,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Settings {
-    choices: [Option<Choice>; 2],
+    choices: [Option<Selection>; 2],
 }
 impl Settings {
     fn encode(self) -> Result<Vec<u8>, &'static str> {
         let mut bytes = MAGIC.to_vec();
         for choice in self.choices {
             match choice {
-                Some(choice) if valid(choice) => {
-                    bytes.extend([1, u8::from(choice.fixed), choice.level as u8, choice.speed])
-                }
+                Some(Selection { choice, hints }) if valid(choice) => bytes.extend([
+                    1,
+                    u8::from(choice.fixed),
+                    choice.level as u8,
+                    choice.speed,
+                    u8::from(hints),
+                ]),
                 Some(_) => return Err(BAD),
-                None => bytes.extend([0; 4]),
+                None => bytes.extend([0; 5]),
             }
         }
         Ok(bytes)
     }
 
     fn decode(bytes: &[u8]) -> Result<Self, &'static str> {
-        if bytes.len() != 16 || &bytes[..8] != MAGIC {
-            return Err(BAD);
-        }
+        // The on-disk path stays stable. Merely opening an older profile
+        // never migrates its bytes; only an accepted Start publishes v2.
+        let width = match bytes {
+            bytes if bytes.len() == 16 && &bytes[..8] == LEGACY_MAGIC => 4,
+            bytes if bytes.len() == 18 && &bytes[..8] == MAGIC => 5,
+            _ => return Err(BAD),
+        };
         let mut settings = Self::default();
-        for (slot, fields) in settings.choices.iter_mut().zip(bytes[8..].chunks_exact(4)) {
-            match fields {
-                [0, 0, 0, 0] => {}
-                [1, fixed, level, speed] if *fixed <= 1 => {
-                    let choice = Choice {
-                        fixed: *fixed == 1,
-                        level: *Level::ALL.get(usize::from(*level)).ok_or(BAD)?,
-                        speed: *speed,
-                    };
-                    if !valid(choice) {
-                        return Err(BAD);
-                    }
-                    *slot = Some(choice);
-                }
-                _ => return Err(BAD),
+        for (slot, fields) in settings
+            .choices
+            .iter_mut()
+            .zip(bytes[8..].chunks_exact(width))
+        {
+            if fields.iter().all(|&value| value == 0) {
+                continue;
             }
+            if fields[0] != 1 || fields[1] > 1 || fields.get(4).is_some_and(|&hints| hints > 1) {
+                return Err(BAD);
+            }
+            let choice = Choice {
+                fixed: fields[1] == 1,
+                level: *Level::ALL.get(usize::from(fields[2])).ok_or(BAD)?,
+                speed: fields[3],
+            };
+            if !valid(choice) {
+                return Err(BAD);
+            }
+            *slot = Some(Selection {
+                choice,
+                hints: fields.get(4).is_none_or(|&hints| hints == 1),
+            });
         }
         Ok(settings)
     }
@@ -181,14 +214,14 @@ impl Store {
     fn save(
         &self,
         keyboard: Mapping,
-        choice: Choice,
+        choice: Selection,
         expected: &Snapshot,
         recover: bool,
     ) -> Result<(), &'static str> {
         if self.path != expected.path {
             return Err(CHANGED);
         }
-        if !valid(choice) || expected.settings.is_none() && !recover {
+        if !valid(choice.choice) || expected.settings.is_none() && !recover {
             return Err(BAD);
         }
         disk::publish(
@@ -235,7 +268,7 @@ impl Editor {
         })
     }
 
-    pub fn selected(&self, keyboard: Mapping) -> Option<Choice> {
+    pub fn selected(&self, keyboard: Mapping) -> Option<Selection> {
         self.current.settings?.choices[index(keyboard)]
     }
 
@@ -255,7 +288,7 @@ impl Editor {
         &self,
         current_path: &Path,
         keyboard: Mapping,
-        choice: Choice,
+        choice: Selection,
     ) -> Result<(), &'static str> {
         if current_path != self.store.path {
             return Err(CHANGED);
@@ -271,13 +304,13 @@ impl Editor {
 pub(crate) fn learning_choice(
     remembered: Result<Option<Editor>, &'static str>,
     keyboard: Mapping,
-) -> (Choice, Option<&'static str>) {
+) -> (Selection, Option<&'static str>) {
     match remembered {
-        Ok(Some(editor)) if editor.damaged() => (Choice::default(), Some(LEARNING_BAD)),
+        Ok(Some(editor)) if editor.damaged() => (Selection::default(), Some(LEARNING_BAD)),
         Ok(Some(editor)) => (editor.selected(keyboard).unwrap_or_default(), None),
-        Ok(None) => (Choice::default(), None),
-        Err(BAD) => (Choice::default(), Some(LEARNING_BAD)),
-        Err(_) => (Choice::default(), Some(LEARNING_UNAVAILABLE)),
+        Ok(None) => (Selection::default(), None),
+        Err(BAD) => (Selection::default(), Some(LEARNING_BAD)),
+        Err(_) => (Selection::default(), Some(LEARNING_UNAVAILABLE)),
     }
 }
 

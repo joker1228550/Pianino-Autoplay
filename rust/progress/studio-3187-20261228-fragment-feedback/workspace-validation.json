@@ -1,0 +1,94 @@
+{
+  "base_commit": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+  "source_inputs": 1148,
+  "native_windows_execution": false,
+  "commands": [
+    {
+      "name": "format",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "duration_seconds": 6.179,
+      "log": "format.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_unchanged": true
+    },
+    {
+      "name": "workspace-tests",
+      "command": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--locked",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "duration_seconds": 145.016,
+      "log": "workspace-tests.log",
+      "sha256": "2d06a1cf234d57bf26e89547d637dd5c8fd34194199e4d2236e91045843248c9",
+      "source_unchanged": true,
+      "test_groups": 51,
+      "passed": 3166,
+      "failed": 0,
+      "ignored": 83
+    },
+    {
+      "name": "linux-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "duration_seconds": 38.588,
+      "log": "linux-clippy.log",
+      "sha256": "018e98d859aa8c32eee6df18be92669e21ba23273bb81979773445388e4d35f6",
+      "source_unchanged": true
+    },
+    {
+      "name": "windows-msvc-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "duration_seconds": 34.28,
+      "log": "windows-msvc-clippy.log",
+      "sha256": "33f600424fb7bce138563b54dc29c647c836d306c13724f898472f10aaac69d5",
+      "source_unchanged": true
+    }
+  ],
+  "passed": true,
+  "schema": "pianino.c32.fragment-workspace-validation.v1",
+  "completed": true,
+  "infrastructure_attempt": {
+    "retained_directory": "attempt1-enospc",
+    "classification": "First compile stopped with ENOSPC before tests; exact same frozen source and commands repeated after removing obsolete generated Cargo caches. No test filter or criterion changed."
+  },
+  "retained_archive": {
+    "file": "workspace-validation.zip",
+    "bytes": 194620,
+    "sha256": "10a89c44c0b3a343fbc07739764280216b8bec03b46f3ab5dd0e4bd908068f38",
+    "manifest_files": 11
+  }
+}

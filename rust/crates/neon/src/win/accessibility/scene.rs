@@ -499,6 +499,27 @@ impl Builder<'_> {
             self.lesson_controls();
         }
         self.tools();
+        if self.app.hud_error.is_none()
+            && self.app.state == Phase::Finished
+            && let Some(training) = self.app.practice.as_ref().filter(|training| {
+                training
+                    .desk
+                    .as_ref()
+                    .is_some_and(|desk| desk.page == crate::desk::Page::Playing)
+            })
+        {
+            // Announce the same completed-exercise fact as the visible header.
+            // Ordinary Studio, live scoring and explicit errors keep their
+            // existing status; no animation-rate achievement announcements.
+            self.status(training.status(
+                &self.app.chart,
+                self.app.keyboard,
+                self.app.state,
+                self.app.frame,
+                self.app.player.rehearse,
+            ));
+            return;
+        }
         self.status(
             self.app
                 .hud_error
