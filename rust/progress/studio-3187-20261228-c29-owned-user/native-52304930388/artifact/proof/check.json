@@ -1,0 +1,128 @@
+{
+  "schema": "pianino.t34-owned-user.native.v1",
+  "commit": "5f55ce987b0d3a6cceed6e53b070abade30d35c9",
+  "nonce": "b75edc2e1176e2f569d268d804d3bbf1",
+  "status": "unsupported",
+  "qualified": false,
+  "execution_completed": false,
+  "capture_kind": "hardware-execution-breakpoints",
+  "captures": [
+    {
+      "ordinal": 1,
+      "label": "attach",
+      "command": {
+        "file": "01-attach.cdb",
+        "bytes": 235,
+        "sha256": "67e119c0d0144b511a4a1997f1f8db995d9bcbf886aad2e3c7c4ff9374287521"
+      },
+      "reply": {
+        "file": "01-attach.raw",
+        "bytes": 8239,
+        "sha256": "c31dfe04b0830556de1cc335c9c09bafa15e8bae349a5ebad19f74a2359f5959"
+      },
+      "span": [
+        0,
+        8239
+      ]
+    },
+    {
+      "ordinal": 2,
+      "label": "arm-1",
+      "command": {
+        "file": "02-arm-1.cdb",
+        "bytes": 312,
+        "sha256": "c658f87342071824c94dd3580d525545bbc12bcfe40fca452ab38872e1658ced"
+      },
+      "reply": {
+        "file": "02-arm-1.raw",
+        "bytes": 429,
+        "sha256": "fd001ddd8827264d3b68721595a0939da74a140e52a1bbf960e79b921f974963"
+      },
+      "span": [
+        8239,
+        8668
+      ]
+    }
+  ],
+  "calls": [],
+  "cleanup_errors": [
+    "debugger: Command '['D:\\\\a\\\\_temp\\\\t34-owned-user\\\\bin\\\\t34_user_fixture.exe', '--owned-user-fixture-v1']' timed out after 10 seconds"
+  ],
+  "studio_executed": false,
+  "studio_attribution_proven": false,
+  "strict_t34_accepted": false,
+  "kernel_adapter_qualified": false,
+  "concurrent_capture_qualified": false,
+  "numeric_reuse_qualified": false,
+  "source_files": [
+    {
+      "file": "rust/baseline/tools/t34_user_fixture.rs",
+      "bytes": 14280,
+      "sha256": "15055a33a8ecde7547fe34ef14f7f3a128cb62b7e2946c43d935788c84d7e1b8"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_observer.py",
+      "bytes": 20903,
+      "sha256": "9c3b2aa0b2d3c01f65bd20fe49eb5a07d8d7dad789cfafbebdfcee299ad78369"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_receipt.py",
+      "bytes": 20768,
+      "sha256": "28e18ca0202326da8356937456b8bd4c7f222c30a9c72e73accdd0a353ef352d"
+    },
+    {
+      "file": "rust/baseline/tools/test_t34_user_receipt.py",
+      "bytes": 18329,
+      "sha256": "7a005b493fe4b111618dcff798144c3171b3b43a34b0b26be9dedd0f5648dbb8"
+    },
+    {
+      "file": ".github/workflows/pianino-t34-user-fixture.yml",
+      "bytes": 4490,
+      "sha256": "46cc3203c0fe7bda3ddada6826e30b69d7f4be2f1fa756f092daf8df8b63229d"
+    }
+  ],
+  "debugger": {
+    "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Debuggers\\x64\\cdb.exe",
+    "sha256": "b4cf6696e73f586658c7e4cb22ee2f1546dd13c4066802d2a0d114bbb1a8a06b",
+    "installed_only": true
+  },
+  "fixture_exe": {
+    "file": "t34_user_fixture.exe",
+    "bytes": 558080,
+    "sha256": "f4c267e293f631cb3f5e4cfe0f1a9bad0ddaaf674cce93910d8cd84b91eae591"
+  },
+  "process": {
+    "pid": 6284,
+    "args": [
+      "D:\\a\\_temp\\t34-owned-user\\bin\\t34_user_fixture.exe",
+      "--owned-user-fixture-v1"
+    ],
+    "created_filetime": 134429381567227032,
+    "image_sha256": "f4c267e293f631cb3f5e4cfe0f1a9bad0ddaaf674cce93910d8cd84b91eae591",
+    "debugger_detached": false
+  },
+  "failure": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\t34_user_observer.py\", line 351, in run\n    entry = parse_entry(raw, report[\"nonce\"], ordinal, api_name, fixture.process.pid,\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\t34_user_receipt.py\", line 124, in parse_entry\n    row = dict(zip((\"pid\", \"tid\", \"rsp\", \"rip\", \"rcx\", \"rdx\", \"r8\", \"return_address\"), map(number, fields[2:])))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\t34_user_receipt.py\", line 87, in number\n    require(re.fullmatch(HEX, text) is not None, \"native hexadecimal field\")\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\t34_user_receipt.py\", line 42, in require\n    raise ValueError(reason)\nValueError: native hexadecimal field\n",
+  "job_closed": true,
+  "fixture_transcript": {
+    "file": "fixture.jsonl",
+    "bytes": 345,
+    "sha256": "dce33355269326096a1747048941be23e6248d8869e895b19647c2bd879569c6"
+  },
+  "supporting_files": [
+    {
+      "file": "debugger-version.txt",
+      "bytes": 28,
+      "sha256": "c3791f65bc4b365b1ebcab7dd8ef2216dfdffa628d0510b4ebc24270fbc8ebce"
+    },
+    {
+      "file": "cdb.stdout.raw",
+      "bytes": 9133,
+      "sha256": "b824b7e29b9f596addfe79f2f46b4c410bc580f54820bf1f207c2273c6046287"
+    },
+    {
+      "file": "cdb.commands.jsonl",
+      "bytes": 407,
+      "sha256": "141a8afab909092143e2d4a559c8165a6e0834e495a03a232409e7af27e550cc"
+    }
+  ]
+}

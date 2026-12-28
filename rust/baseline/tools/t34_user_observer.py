@@ -195,14 +195,16 @@ def quoted(text):
 
 def entry_command(nonce, ordinal, api_name):
     body = (f'.printf "{prefix(nonce, "ENTRY")} {ordinal} {api_name} %x %x %p %p %p %p %p %p\\n", '
-            '@$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp);')
+            '@$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); '
+            f'.echo {prefix(nonce, "ENTRY_DONE")} {ordinal}')
     return f"ba0 e1 user32!{api_name} " + quoted(body)
 
 
 def return_command(nonce, ordinal, api_name, entry):
     result = "@rax" if api_name.startswith("Create") else "@eax"
     body = (f'.printf "{prefix(nonce, "RETURN")} {ordinal} {api_name} %x %x %p %p %p\\n", '
-            '@$tpid, @$tid, @rsp, @rip, ' + result + ';')
+            '@$tpid, @$tid, @rsp, @rip, ' + result + '; '
+            f'.echo {prefix(nonce, "RETURN_DONE")} {ordinal}')
     return f'ba0 e1 0x{entry["return_address"]:x} ' + quoted(body)
 
 
@@ -214,7 +216,10 @@ class Debugger:
         self.error, self.eof, self.running, self.closed = None, False, False, False
         self.ordinal, self.process, self.thread = 0, None, None
         (output / "symbols").mkdir()
-        command = self.command_bytes("attach", [".expr /s masm", ".inline 0", "version", "lm m t34_user_fixture",
+        # Resolve the fixture before any register record. CDB's first lazy
+        # symbol load can print a checksum warning inside a .printf record.
+        command = self.command_bytes("attach", [".expr /s masm", ".inline 0", "version",
+            ".reload /f t34_user_fixture.exe", "lm m t34_user_fixture",
             f'.printf "{prefix(self.nonce, "ATTACHED")} %x\\n", @$tpid'])
         path_command = output / "01-attach.cdb"; path_command.write_bytes(command)
         try:
@@ -294,7 +299,7 @@ class Debugger:
     def observation(self, ordinal, kind):
         with self.condition: start = len(self.buffer)
         self.resume()
-        raw, span = self.collect(start, prefix(self.nonce, kind) + f" {ordinal}")
+        raw, span = self.collect(start, prefix(self.nonce, kind + "_DONE") + f" {ordinal}")
         self.running = False
         path = self.output / f"call-{ordinal:02d}-{kind.lower()}.raw"; path.write_bytes(raw)
         return raw, record(path), span
@@ -310,12 +315,22 @@ class Debugger:
         return code
 
     def abort(self):
-        # End only our known fixture before CDB; never kill by a numeric PID.
-        if self.owned.process.poll() is None:
-            self.owned.process.kill(); self.owned.process.wait(timeout=10)
-        if self.process is not None and self.process.poll() is None:
-            self.process.kill(); self.process.wait(timeout=10)
-        if self.thread is not None and self.thread.ident is not None: self.thread.join(timeout=3)
+        # A paused debuggee cannot finish its exit while CDB retains the
+        # pending debug event. Request termination of both actual owned
+        # process objects before waiting for either; never kill by PID.
+        processes = [process for process in (self.owned.process, self.process) if process is not None]
+        errors = []
+        for process in processes:
+            try:
+                if process.poll() is None: process.kill()
+            except BaseException as error: errors.append(str(error))
+        for process in processes:
+            try: process.wait(timeout=10)
+            except BaseException as error: errors.append(str(error))
+        if self.thread is not None and self.thread.ident is not None:
+            self.thread.join(timeout=3)
+            if self.thread.is_alive(): errors.append("debugger reader still active after owned termination")
+        require(not errors, "owned debugger abort: " + "; ".join(errors))
 
 
 def run(exe, output, commit):

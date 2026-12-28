@@ -1,0 +1,42 @@
+{
+  "schema": "pianino.t34-owned-user.repair.v1",
+  "failed_commit": "5f55ce987b0d3a6cceed6e53b070abade30d35c9",
+  "run_id": 52304930388,
+  "artifact_id": 18053743627,
+  "native_qualified": false,
+  "changes": [
+    "Resolve fixture module before register records",
+    "Require separate exact entry/return end marker; malformed warning fragments remain refused",
+    "Terminate both owned processes before waiting on paused debuggee exit"
+  ],
+  "source_files": [
+    {
+      "file": "rust/baseline/tools/t34_user_observer.py",
+      "bytes": 21763,
+      "sha256": "b5f59fc944e8f447a81f5cbdc52e967f2412a092a0b9ddf1492e26e5d5a58900"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_receipt.py",
+      "bytes": 21186,
+      "sha256": "fbfb2c3e0f95af5ce8565194ca96511be2aa93c0b09a197ac8d5b806b4e07fa4"
+    },
+    {
+      "file": "rust/baseline/tools/test_t34_user_receipt.py",
+      "bytes": 20856,
+      "sha256": "c7fcb7f0d2d5abd511690973a785a1343e580e307ea348859e188746ba1f6acf"
+    }
+  ],
+  "controls": {
+    "passed": 29,
+    "failed": 0,
+    "synthetic_only": true,
+    "log": {
+      "file": "rust/progress/studio-3187-20261228-c29-owned-user/repair-1-controls.txt",
+      "bytes": 4230,
+      "sha256": "aaefac4b827950aabbab1b73222a3bb41ebcdfc4135421472f0b56c990c4aaf5"
+    }
+  },
+  "fixture_and_workload_changed": false,
+  "strict_t34_changed": false,
+  "next_native_result": "pending"
+}

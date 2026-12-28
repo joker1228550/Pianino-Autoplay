@@ -3,6 +3,7 @@ import copy
 from pathlib import Path
 import struct
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest import mock
 import json
@@ -51,13 +52,15 @@ def data(reuse=False):
 def entry_raw(ordinal, entry):
     api = R.APIS[R.PLAN[ordinal - 1][1]]
     fields = (entry[key] for key in ("pid", "tid", "rsp", "rip", "rcx", "rdx", "r8", "return_address"))
-    return (f"0:001> {R.prefix(NONCE, 'ENTRY')} {ordinal} {api} " + " ".join(f"{x:x}" for x in fields) + "\r\n").encode()
+    return (f"0:001> {R.prefix(NONCE, 'ENTRY')} {ordinal} {api} " + " ".join(f"{x:x}" for x in fields)
+            + f"\r\n{R.prefix(NONCE, 'ENTRY_DONE')} {ordinal}\r\n").encode()
 
 
 def return_raw(ordinal, returned):
     api = R.APIS[R.PLAN[ordinal - 1][1]]
     fields = (returned[key] for key in ("pid", "tid", "rsp", "rip", "result"))
-    return (f"0:001> {R.prefix(NONCE, 'RETURN')} {ordinal} {api} " + " ".join(f"{x:x}" for x in fields) + "\r\n").encode()
+    return (f"0:001> {R.prefix(NONCE, 'RETURN')} {ordinal} {api} " + " ".join(f"{x:x}" for x in fields)
+            + f"\r\n{R.prefix(NONCE, 'RETURN_DONE')} {ordinal}\r\n").encode()
 
 
 def stack_raw(entry):
@@ -90,7 +93,7 @@ class SyntheticArtifact:
             b"".join((json.dumps(row) + "\n").encode() for row in [self.ready, *self.replies, done]))
         attach = (f"start end module name\r\n{IMAGE[0]:x} {IMAGE[1]:x} t34_user_fixture (export symbols)\r\n"
                   f"{R.prefix(NONCE, 'ATTACHED')} {self.ready['pid']:x}\r\n").encode()
-        self.capture("attach", [".expr /s masm", ".inline 0", "version", "lm m t34_user_fixture",
+        self.capture("attach", [".expr /s masm", ".inline 0", "version", ".reload /f t34_user_fixture.exe", "lm m t34_user_fixture",
             f'.printf "{R.prefix(NONCE, "ATTACHED")} %x\\n", @$tpid'], attach, initial=True)
         for ordinal, ((_, operation, _), trace) in enumerate(zip(R.PLAN, self.traces), 1):
             api, entry, returned = R.APIS[operation], trace["entry"], trace["returned"]
@@ -182,9 +185,46 @@ class NativeFields(unittest.TestCase):
 
     def test_hardware_breakpoint_escaping_is_exact(self):
         self.assertEqual(O.entry_command("0" * 32, 1, "CreateMenu"),
-            'ba0 e1 user32!CreateMenu ".printf \\"PN_USER_' + "0" * 32 + '_ENTRY 1 CreateMenu %x %x %p %p %p %p %p %p\\\\n\\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp);"')
+            'ba0 e1 user32!CreateMenu ".printf \\"PN_USER_' + "0" * 32 + '_ENTRY 1 CreateMenu %x %x %p %p %p %p %p %p\\\\n\\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_' + "0" * 32 + '_ENTRY_DONE 1"')
         self.assertIn(", @eax;", O.return_command(NONCE, 1, "DestroyMenu", self.entry))
         self.assertIn(", @rax;", O.return_command(NONCE, 1, "CreateMenu", self.entry))
+
+
+class FramingAndCleanup(unittest.TestCase):
+    def test_checksum_warning_fragment_is_never_reassembled_as_register_evidence(self):
+        # Actual first Windows failure: lazy symbol resolution inserted this
+        # warning between the printed API name and its numeric arguments.
+        ready, _, traces = data()
+        raw = entry_raw(1, traces[0]["entry"]).replace(b"CreateMenu ",
+            b"CreateMenu *** WARNING: Unable to verify checksum for fixture.exe\r\n")
+        with self.assertRaises(ValueError):
+            R.parse_entry(raw, NONCE, 1, "CreateMenu", ready["pid"], ready["owner_tids"][0],
+                          ready["apis"]["CreateMenu"], IMAGE)
+
+    def test_entry_and_return_need_their_own_complete_end_marker(self):
+        ready, _, traces = data(); entry, returned = traces[0].values()
+        for raw in (entry_raw(1, entry).split(R.prefix(NONCE, "ENTRY_DONE").encode())[0],
+                    entry_raw(1, entry).replace(b"ENTRY_DONE 1", b"ENTRY_DONE 2")):
+            with self.assertRaises(ValueError):
+                R.parse_entry(raw, NONCE, 1, "CreateMenu", ready["pid"], ready["owner_tids"][0],
+                              ready["apis"]["CreateMenu"], IMAGE)
+        raw = return_raw(1, returned).split(R.prefix(NONCE, "RETURN_DONE").encode())[0]
+        with self.assertRaises(ValueError): R.parse_return(raw, NONCE, 1, "CreateMenu", entry)
+
+    def test_paused_debuggee_abort_ends_both_owners_before_waiting(self):
+        calls = []
+        class Process:
+            def __init__(self, name): self.name, self.killed = name, False
+            def poll(self): return 1 if self.killed else None
+            def kill(self): calls.append("kill-" + self.name); self.killed = True
+            def wait(self, timeout):
+                if not (fixture.killed and debugger.killed): raise RuntimeError("paused debug event still owned")
+                calls.append("wait-" + self.name); return 1
+        fixture, debugger = Process("fixture"), Process("debugger")
+        controller = O.Debugger.__new__(O.Debugger)
+        controller.owned, controller.process, controller.thread = SimpleNamespace(process=fixture), debugger, None
+        controller.abort()
+        self.assertEqual(calls, ["kill-fixture", "kill-debugger", "wait-fixture", "wait-debugger"])
 
 
 class Lifetimes(unittest.TestCase):

@@ -43,3 +43,13 @@ Primary API references:
 - [Microsoft: User Objects](https://learn.microsoft.com/en-us/windows/win32/sysinfo/user-objects)
 - [Microsoft: GetGuiResources](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getguiresources)
 - [Microsoft: ba hardware breakpoints](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/ba--break-on-access-)
+
+## First actual Windows run and protocol repair
+
+The isolated verification branch ran at `5f55ce987b0d3a6cceed6e53b070abade30d35c9`, run `52304930388`. Its 26 controls and actual Rust fixture compilation passed. The native observation and subsequent independent Linux readback failed. Original artifact `18053743627` is retained as `native-52304930388/native.zip` (218,956 bytes, SHA256 `2bc8fb27a39f5fc724537b368ef50edafc1a8d8a1a47bda9276c253e0085c778`, ZIP CRC clean), with unmodified extracted proof and job log.
+
+The first actual `CreateMenu` breakpoint fired on the expected owner thread. CDB lazily loaded the fixture's symbols while printing its numeric arguments and inserted a checksum warning between the API name and PID fields. The original reader rejected the malformed hexadecimal record. The captured complete stdout contains the later numeric fields; no tool reconstructs them into an accepted call. This run contains zero accepted lifecycle calls and provides no USER qualification.
+
+Failure cleanup also exposed a separate process-lifetime bug: waiting for a paused debuggee before terminating its debugger timed out after ten seconds. The owned kill-on-close job subsequently closed. The repair requests termination of both retained process objects before waiting for either and keeps the kernel job as final cleanup ownership.
+
+`repair-1-validation.json` binds the specific repair: resolve the fixture module during attach, wait for and independently require a separate exact completion marker after each entry/return record, and fix abort ordering. The original raw error remains a refusal regression; malformed interleaved records are never accepted or reconstructed. The 29 repair controls passed. The fixture's twelve-call workload, exact native validity/USER-balance requirements, strict T34 gates and qualification scope are unchanged. A new native run is required for the repaired observer.

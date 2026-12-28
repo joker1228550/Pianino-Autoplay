@@ -106,7 +106,7 @@ def lines(raw):
 
 def prefix(nonce, kind):
     require(type(nonce) is str and re.fullmatch(r"[0-9a-f]{32}", nonce), "capture nonce")
-    require(kind in ("BEGIN", "END", "ENTRY", "RETURN", "STACK", "ATTACHED"), "native marker kind")
+    require(kind in ("BEGIN", "END", "ENTRY", "RETURN", "ENTRY_DONE", "RETURN_DONE", "STACK", "ATTACHED"), "native marker kind")
     return "PN_USER_" + nonce + "_" + kind
 
 
@@ -119,6 +119,7 @@ def one_marker(raw, nonce, kind):
 
 
 def parse_entry(raw, nonce, ordinal, api, pid, tid, api_address, image):
+    require(one_marker(raw, nonce, "ENTRY_DONE") == [str(ordinal)], "native entry record incomplete")
     fields = one_marker(raw, nonce, "ENTRY")
     require(len(fields) == 10 and fields[:2] == [str(ordinal), api], "native entry ordinal/API")
     row = dict(zip(("pid", "tid", "rsp", "rip", "rcx", "rdx", "r8", "return_address"), map(number, fields[2:])))
@@ -130,6 +131,7 @@ def parse_entry(raw, nonce, ordinal, api, pid, tid, api_address, image):
 
 
 def parse_return(raw, nonce, ordinal, api, entry):
+    require(one_marker(raw, nonce, "RETURN_DONE") == [str(ordinal)], "native return record incomplete")
     fields = one_marker(raw, nonce, "RETURN")
     require(len(fields) == 7 and fields[:2] == [str(ordinal), api], "native return ordinal/API")
     row = dict(zip(("pid", "tid", "rsp", "rip", "result"), map(number, fields[2:])))
@@ -244,15 +246,17 @@ def capture_contract(root, report, ready, traces, image):
     def quoted(value):
         return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
-    wanted = [("attach", [".expr /s masm", ".inline 0", "version", "lm m t34_user_fixture",
+    wanted = [("attach", [".expr /s masm", ".inline 0", "version", ".reload /f t34_user_fixture.exe", "lm m t34_user_fixture",
         f'.printf "{prefix(nonce, "ATTACHED")} %x\\n", @$tpid'])]
     for ordinal, ((_, operation, _), trace) in enumerate(zip(PLAN, traces), 1):
         api = APIS[operation]
         entry_text = (f'.printf "{prefix(nonce, "ENTRY")} {ordinal} {api} %x %x %p %p %p %p %p %p\\n", '
-                      '@$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp);')
+                      '@$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); '
+                      f'.echo {prefix(nonce, "ENTRY_DONE")} {ordinal}')
         result = "@rax" if operation.endswith("_create") else "@eax"
         returned_text = (f'.printf "{prefix(nonce, "RETURN")} {ordinal} {api} %x %x %p %p %p\\n", '
-                         '@$tpid, @$tid, @rsp, @rip, ' + result + ';')
+                         '@$tpid, @$tid, @rsp, @rip, ' + result + '; '
+                         f'.echo {prefix(nonce, "RETURN_DONE")} {ordinal}')
         wanted.extend(((f"arm-{ordinal}", [".expr /s masm", "bc *", f"ba0 e1 user32!{api} " + quoted(entry_text), "bl"]),
                        (f"stack-{ordinal}", [".inline 0", ".echo " + prefix(nonce, "STACK"), "knL 0x40"]),
                        (f"return-{ordinal}", ["bc *", f'ba0 e1 0x{trace["entry"]["return_address"]:x} ' + quoted(returned_text), "bl"]),
