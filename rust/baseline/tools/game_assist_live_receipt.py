@@ -48,6 +48,15 @@ def digest(raw):
     return sha256(raw).hexdigest()
 
 
+def clock_contract(row):
+    require(isinstance(row, dict) and row.get("api") == "time.perf_counter_ns"
+            and row.get("implementation") == "QueryPerformanceCounter()"
+            and row.get("monotonic") is True and row.get("adjustable") is False
+            and type(row.get("resolution_seconds")) in (int, float)
+            and 0 < row["resolution_seconds"] <= 0.000001,
+            "live timestamps require the observed high-resolution Windows performance counter")
+
+
 def source_binding(commit):
     require(isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit), "exact live source commit")
     rows = []
@@ -341,6 +350,7 @@ def verify(root):
             and report.get("execution_completed") is True and report.get("cleanup_errors") == []
             and "failure" not in report and all(report.get(key) is False for key in FLAGS), "live proof incomplete or overstated")
     require(report.get("source_files") == source_binding(report.get("commit")), "live exact candidate source")
+    clock_contract(report.get("timestamp_clock"))
     ordinary_launch(report["process"])
     require(type(report["process"].get("exit_at_ns")) is int and report["process"]["exit_at_ns"] > 0
             and type(report.get("protected_after_exit_at_ns")) is int

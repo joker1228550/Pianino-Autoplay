@@ -1,0 +1,3 @@
+check.json -text
+failure-*.json -text
+native.log -text

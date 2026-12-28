@@ -5,7 +5,7 @@ import unittest
 
 from attempt_review_receipt import (decode_detail, encode_test_detail, expected_context,
     fixture_bytes, fixture_plan)
-from game_assist_live_receipt import (CASES, STRIP_CLASS, TITLE, activation_contract, child_contract, history_contract,
+from game_assist_live_receipt import (CASES, STRIP_CLASS, TITLE, activation_contract, child_contract, clock_contract, history_contract,
     input_context, native_tree, ordinary_launch, receiver_contract, review_contract, transport_contract)
 from test_game_assist_receipt import panel
 
@@ -56,6 +56,27 @@ def activation():
 
 
 class LiveRefusals(unittest.TestCase):
+    def test_timestamp_clock_requires_observed_qpc_metadata(self):
+        clock = dict(api="time.perf_counter_ns", implementation="QueryPerformanceCounter()",
+                     resolution_seconds=0.0000001, monotonic=True, adjustable=False)
+        clock_contract(clock)
+        for field, value in (("api", "time.monotonic_ns"), ("implementation", "GetTickCount64()"),
+                             ("resolution_seconds", 0.015625), ("resolution_seconds", 0),
+                             ("resolution_seconds", float("nan")), ("resolution_seconds", True),
+                             ("monotonic", False), ("adjustable", True)):
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                clock_contract(dict(clock, **{field: value}))
+        with self.assertRaises(ValueError): clock_contract(None)
+
+    def test_equal_native_ticks_are_still_refused_without_synthetic_increment(self):
+        before = 861_140_000_000
+        value = activation()
+        value.update(at_ns=before, observed_at_ns=before + 16_000_000)
+        for event in value["received"]: event["at_ns"] = before
+        with self.assertRaises(ValueError): activation_contract(value, dict(hwnd=500, pid=9000), 450, before)
+        rows = receiver(); rows[1]["at_ns"] = rows[0]["at_ns"]
+        with self.assertRaises(ValueError): receiver_contract(rows, dict(hwnd=500), CASES[0])
+
     def test_ordinary_launch_cannot_be_replaced_by_diagnostic_or_direct_source_route(self):
         process = dict(pid=4242, hwnd=400, args=["C:\\bin\\pianino-neon.exe", "--layout", "studio", "C:\\piano.bin"],
                        bank="C:\\piano.bin", pianino_environment=[], exit_code=0)
