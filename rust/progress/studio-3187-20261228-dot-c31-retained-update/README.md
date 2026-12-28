@@ -1,0 +1,3 @@
+# C31 exact retained package update acceptance
+
+C31 already passed exact M0 52391664819 and T35 independent 52398824584. Run unmodified native verifier/supervisor, packet controls and independent delivery readback using actual retained current package and previously verified older test package 51502837393. Rebind producer/current-proof identities instead of starting another M0. Previous and current archives and their native producer outputs are checked. Only test Full/Update packets, ephemeral test signer and internal recovery; no publication, production keys, user profiles, release promotion or new long test. Exact application identities preserved; proof source separately identified. All original native scenario and negative controls retained.
