@@ -1,0 +1,64 @@
+{
+  "schema": "pianino.t34-owned-user.repair.v1",
+  "failed_commit": "8ec14e3dd8a79296b7d2873d59776b4480b87369",
+  "run_id": 52306531420,
+  "artifact_id": 18053039388,
+  "native_qualified": false,
+  "observed_failure": {
+    "api": "CreateAcceleratorTableW",
+    "ordinal": 3,
+    "returned": 0,
+    "actual_pointer": "0x000000782f7fea52",
+    "pointer_mod4": 2,
+    "successful_prior_menu_calls": 2,
+    "cleanup_errors": []
+  },
+  "changes": [
+    "DWORD-align ACCEL input/output buffers without changing six-byte entry ABI/stride",
+    "Assert actual field offsets0/2/4, sizeof6, alignment2, array stride6, buffer alignment4",
+    "Capture GetLastError immediately after NULL, before probes or formatting",
+    "Independent reader requires actual native accelerator input pointer alignment4"
+  ],
+  "alignment_cause": "candidate correction based on the failed actual pointer; requires next native run, not yet proven by this checkpoint",
+  "source_files": [
+    {
+      "file": "rust/baseline/tools/t34_user_fixture.rs",
+      "bytes": 15662,
+      "sha256": "fc759a19585cdc9940ad13b60d9a6495d94681c27c384b351970849a8523d660"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_receipt.py",
+      "bytes": 21244,
+      "sha256": "c822f980660d55230012ff30db08382b143b09ce98d17038be2ec4ba11134484"
+    },
+    {
+      "file": "rust/baseline/tools/test_t34_user_receipt.py",
+      "bytes": 21130,
+      "sha256": "37a17e0160fa9ba579bebc8e36e95c938f2fb2003be0635ffa107a452680a3a7"
+    }
+  ],
+  "controls": {
+    "passed": 30,
+    "failed": 0,
+    "synthetic_only": true,
+    "log": {
+      "file": "rust/progress/studio-3187-20261228-c29-owned-user/repair-2-controls.txt",
+      "bytes": 4401,
+      "sha256": "9679d88e3f430764725db85a9e2e75e56da330d444c8ebfe5e4676ba5039e0d1"
+    }
+  },
+  "windows_metadata": {
+    "status": "passed",
+    "compiler": "Rust1.88.0",
+    "target": "x86_64-pc-windows-msvc",
+    "native_execution": false,
+    "log": {
+      "file": "rust/progress/studio-3187-20261228-c29-owned-user/repair-2-cross-metadata.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "workload_changed": false,
+  "strict_t34_changed": false,
+  "next_native_result": "pending"
+}

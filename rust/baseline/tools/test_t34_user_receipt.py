@@ -228,6 +228,12 @@ class FramingAndCleanup(unittest.TestCase):
 
 
 class Lifetimes(unittest.TestCase):
+    def test_accelerator_input_requires_the_actual_aligned_native_buffer(self):
+        ready, rows, traces = data()
+        traces[2]["entry"]["rcx"] += 2
+        with self.assertRaisesRegex(ValueError, "aligned accelerator"):
+            R.lifecycle(ready, rows, traces)
+
     def test_both_native_object_kinds_destroy_exactly_once(self):
         ready, rows, traces = data()
         generations = R.lifecycle(ready, rows, traces)

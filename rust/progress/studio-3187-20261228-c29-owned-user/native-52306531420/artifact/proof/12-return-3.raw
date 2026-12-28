@@ -1,0 +1,4 @@
+PN_USER_345cf01a2d8cf608d8462f113b74b516_BEGIN 12
+0:004> 0:004> 0:004>  0 e 00007ff6`8c1514f8 e 1 0001 (0001)  0:**** t34_user_fixture!t34_user_fixture::native::execute+0x7a8 ".printf \"PN_USER_345cf01a2d8cf608d8462f113b74b516_RETURN 3 CreateAcceleratorTableW %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rax; .echo PN_USER_345cf01a2d8cf608d8462f113b74b516_RETURN_DONE 3"
+0:004> PN_USER_345cf01a2d8cf608d8462f113b74b516_END 12
+0:004> 

@@ -196,7 +196,8 @@ def lifecycle(ready, replies, traces):
                     and handle not in {g["handle"] for g in live.values()} and slot not in live,
                     "creation lacks a distinct live native object")
             if operation == "accelerator_create":
-                require(entry["rcx"] != 0 and entry["rdx"] == 1, "actual accelerator table arguments")
+                require(entry["rcx"] != 0 and entry["rcx"] % 4 == 0 and entry["rdx"] == 1,
+                        "actual aligned accelerator table arguments")
             generation = dict(slot=slot, lane=lane, handle=handle, create=ordinal, reused_value=handle in seen)
             seen.add(handle); live[slot] = generation; generations.append(generation)
         elif operation.endswith("_destroy"):

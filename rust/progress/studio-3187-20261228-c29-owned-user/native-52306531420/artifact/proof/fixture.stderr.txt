@@ -1,0 +1,4 @@
+
+thread '<unnamed>' panicked at baseline/tools/t34_user_fixture.rs:175:21:
+CreateAcceleratorTableW failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

@@ -1,0 +1,3 @@
+artifact/** -text
+native-job.log -text
+independent-readback.log -text
