@@ -1,0 +1,256 @@
+{
+  "schema": "pianino.assist-ui.failure-readback.v1",
+  "source_commit": "47fd68f1ad75e512aee2a7c7acfc02b4cec8e724",
+  "run_id": 52296315172,
+  "job_id": 161731882470,
+  "artifact_id": 18051940045,
+  "artifact_bytes": 160225,
+  "artifact_sha256": "275dff7004cc4b92ae7c3862e44d43d1222cbdee7e654331c6908b3207844dbc",
+  "zip_crc_valid": true,
+  "check_sha256": "cd27dc84e8bf6177fd1e3de8128aa0175c074ae86ba1da403ac25b3ece3f2475",
+  "transcript_sha256": "7e97790b955d0c2b7d983636533b9e140bb64eebacf954e977faa5116336952a",
+  "transcript_bytes": 306755,
+  "reply_identity_checked": true,
+  "exe_sha256": "97df8af16bb0c226937bb7a06b67330cdb26c4213905a9352a49287163587881",
+  "failure": "Game Assist native state did not settle: fresh-game-adaptive-initial",
+  "fixed_observation": {
+    "step": "fresh-game-vanished-target-cleared",
+    "command": 45,
+    "pid": 6572,
+    "hwnd": 196870,
+    "level": 4,
+    "adaptive": false,
+    "target": "Выберите игровое окно",
+    "quiet": {
+      "frame": 0,
+      "phase": 0,
+      "run_id": 0,
+      "training": 0,
+      "audition": 0
+    },
+    "panel": {
+      "1": 1,
+      "2": 4,
+      "3": 4,
+      "4": 100,
+      "5": 1,
+      "6": 8,
+      "7": 0,
+      "8": 96,
+      "9": 1,
+      "10": 1,
+      "11": 0,
+      "12": 0,
+      "13": 0,
+      "14": -1,
+      "15": -1
+    }
+  },
+  "adaptive_snapshots": [
+    {
+      "command": 47,
+      "label": "fresh-game-adaptive-initial-snapshot-0",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 48,
+      "label": "fresh-game-adaptive-initial-snapshot-1",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 49,
+      "label": "fresh-game-adaptive-initial-snapshot-2",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 50,
+      "label": "fresh-game-adaptive-initial-snapshot-3",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 51,
+      "label": "fresh-game-adaptive-initial-snapshot-4",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 52,
+      "label": "fresh-game-adaptive-initial-snapshot-5",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 53,
+      "label": "fresh-game-adaptive-initial-snapshot-6",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 54,
+      "label": "fresh-game-adaptive-initial-snapshot-7",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 55,
+      "label": "fresh-game-adaptive-initial-snapshot-8",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 56,
+      "label": "fresh-game-adaptive-initial-snapshot-9",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 57,
+      "label": "fresh-game-adaptive-initial-snapshot-10",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 58,
+      "label": "fresh-game-adaptive-initial-snapshot-11",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 59,
+      "label": "fresh-game-adaptive-initial-snapshot-12",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 60,
+      "label": "fresh-game-adaptive-initial-snapshot-13",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 61,
+      "label": "fresh-game-adaptive-initial-snapshot-14",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 62,
+      "label": "fresh-game-adaptive-initial-snapshot-15",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 63,
+      "label": "fresh-game-adaptive-initial-snapshot-16",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 64,
+      "label": "fresh-game-adaptive-initial-snapshot-17",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 65,
+      "label": "fresh-game-adaptive-initial-snapshot-18",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    },
+    {
+      "command": 66,
+      "label": "fresh-game-adaptive-initial-snapshot-19",
+      "mode": [
+        "Адаптивный"
+      ],
+      "ceiling": [
+        "Средний"
+      ]
+    }
+  ],
+  "diagnosis": "The fixed Expert choice is stored as level 4 but the hidden native LEVEL ComboBox stays at initial Medium 2; switching to Adaptive reads stale selector 2.",
+  "original_native_result": "failure",
+  "fix_native_accepted": false,
+  "physical_game": false,
+  "production_acceptance": false
+}

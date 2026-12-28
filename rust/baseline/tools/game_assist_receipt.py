@@ -12,7 +12,8 @@ import subprocess
 from accessibility_receipt import node_bounds, parse_json, require, tree
 from appearance_receipt import checked
 from assist_owner_receipt import (FALSE_FLAGS, LEVELS, PANEL_CLASS, geometry,
-                                  launch_contract, native_tree as local_tree)
+    choice_contract as local_choice_contract, launch_contract, mode_switch_contract,
+    native_tree as local_tree, preview_contract as local_preview_contract)
 from attempt_review_receipt import fixture_bytes
 from browser_receipt import png_pixels
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
@@ -286,13 +287,27 @@ def verify(root):
         elif op == "select-index":
             if request.get("id") in ("1001", "1002", "1009") and "-game-" in label:
                 choice_contract(result, request["id"], request.get("number"), pid)
+            else:
+                local_choice_contract(result, request.get("id"), request.get("number"))
+                require(result.get("process_id") == pid, "Local Assist selection owner")
         elif op == "invoke":
             require(result is True and current_nodes is not None
                     and current_nodes.get(request.get("id"), {}).get("enabled") is True,
                     "Game Assist visible enabled Invoke")
         else:
             require(op == "quit" and result is True, "Unexpected Game Assist transcript operation")
+    local_stages = {row.get("step"): row for row in report.get("observations", [])}
+    for level in range(5):
+        for step, mode in (("fixed", level), ("fixed-to-adaptive", 5), ("adaptive-to-fixed", level)):
+            row = local_stages.get(f"fresh-local-{step}-{level}", {})
+            observed = snapshots.get(row.get("command"))
+            require(observed is not None and observed[0] == "local" and row.get("phase") == "Ready"
+                    and row.get("values", {}).get("981") == 0,
+                    "Local Assist mode transition did not remain an unstarted native draft")
+            local_preview_contract(observed[1], mode, level, 3)
+    mode_switch_contract(commands, local_stages, "fresh-local")
     observed_levels, adaptive_levels, observed_targets, observed_steps = set(), set(), set(), {}
+    stages = {}
     for row in report.get("game_observations", []):
         ordinal = row.get("command")
         require(ordinal in snapshots and snapshots[ordinal][0] == "game", "Game Assist observation snapshot")
@@ -314,9 +329,16 @@ def verify(root):
         observed_targets.add(row["target"])
         require(row.get("step") not in observed_steps, "Duplicate Game Assist observation")
         observed_steps[row["step"]] = nodes
+        stages[row["step"]] = row
     require(observed_levels == adaptive_levels == set(range(5)) and PLACEHOLDER in observed_targets
             and any(name.startswith("alt:V Pianino owned UI proof · PID ") for name in observed_targets),
             "Game Assist complete fixed choices, adaptive ceilings and explicit owned target")
+    for level in range(5):
+        for step, adaptive in (("level", False), ("fixed-to-adaptive", True), ("adaptive-to-fixed", False)):
+            nodes = observed_steps.get(f"fresh-game-{step}-{level}")
+            require(nodes is not None, "Game Assist mode transition observation missing")
+            preview_contract(nodes, level, PLACEHOLDER, adaptive=adaptive)
+    mode_switch_contract(commands, stages, "fresh-game", fixed_step="level", fixed_action="select-level")
     require("В диагностическом режиме доступен расчёт партии; игровой ввод не запускается."
             in observed_steps.get("fresh-game-diagnostic-refusal", {}).get("1005", {}).get("name", "")
             and "В диагностическом режиме доступен расчёт партии; игровой ввод не запускается."
@@ -355,7 +377,8 @@ def verify(root):
         png_pixels(raw, (width, height))
     return dict(schema=SCHEMA, commit=report["commit"], passed=True, processes=2,
                 snapshots=len(snapshots), game_observations=len(report["game_observations"]),
-                fixed_levels=5, adaptive_ceilings=5, game_output_started=False, physical_game=False)
+                fixed_levels=5, adaptive_ceilings=5, local_mode_round_trips=5,
+                game_mode_round_trips=5, game_output_started=False, physical_game=False)
 
 
 def main():

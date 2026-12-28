@@ -1,0 +1,6 @@
+
+thread 'acapella::input::game_supervisor::native_tests::native_launcher_fixture' panicked at crates\neon\src\acapella\input\game_supervisor\native_tests.rs:568:5:
+assertion `left == right` failed
+  left: 73
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

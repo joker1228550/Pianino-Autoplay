@@ -608,6 +608,10 @@ impl Panel {
                 });
             if let Some(choice) = choice {
                 self.choice = choice;
+                // The fixed difficulty also becomes the next adaptive
+                // ceiling. Keep the hidden native selector in step with
+                // the prepared choice before it can be shown again.
+                select_choice(self.hwnd, choice);
                 self.preview = self.input.prepare(choice);
             } else {
                 self.preview = Err("Выберите доступную сложность, уровень и темп.".into());

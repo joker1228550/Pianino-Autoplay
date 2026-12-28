@@ -42,6 +42,129 @@ fn drain(inbox: &mut Inbox) -> (Vec<CapturedEdge>, Watermark) {
 }
 
 #[test]
+fn terminal_fence_race_keeps_capture_alive_until_note_and_shift_are_released() {
+    use crate::acapella::{
+        game_collision::Delivery,
+        input::{Edge, game_accepted::GameAccepted},
+        voice_key::PhysicalKey,
+    };
+
+    for error in [
+        InputError::Stopped,
+        InputError::CommandModifier,
+        InputError::ProgramCollision,
+        InputError::ProgramDelivery,
+    ] {
+        let (mut producer, mut inbox) = source(0);
+        let mut sent = Vec::new();
+        let mut output = GameAccepted::new(inbox.program.take().unwrap(), |key, edge| {
+            sent.push((key, edge));
+            Delivery::Accepted
+        });
+        let token = inbox.token();
+        for key in [PhysicalKey(42), PhysicalKey(30)] {
+            assert!(output.edge(token, key, Edge::Down).result().is_ok());
+        }
+        producer.fence_or_cleanup(10).unwrap();
+        assert_eq!(drain(&mut inbox).1.through_ns(), 10);
+        // Exact interleaving: the loop saw a live source, then Stop/revocation
+        // won before fence publication. Scoring stays closed, while the
+        // existing capture remains available for the ordered cleanup.
+        assert_eq!(producer.shared.status(), Ok(()));
+        if error == InputError::Stopped {
+            inbox.stop_handle().stop(token).unwrap();
+        } else {
+            producer.shared.close(error);
+        }
+        assert_eq!(producer.fence(11), Err(error));
+        assert_eq!(producer.fence_or_cleanup(11), Ok(()));
+        output.stop();
+        assert!(
+            output
+                .edge(token, PhysicalKey(30), Edge::Up)
+                .result()
+                .is_ok()
+        );
+        assert_eq!(output.possible_owned(), 1 << 42);
+        assert_eq!(producer.fence_or_cleanup(12), Ok(()));
+        let mut discarded = Vec::new();
+        assert_eq!(inbox.drain_into(token, || true, &mut discarded), Err(error));
+        assert!(discarded.is_empty());
+        assert!(
+            output
+                .edge(token, PhysicalKey(42), Edge::Up)
+                .result()
+                .is_ok()
+        );
+        assert!(output.clean());
+        assert_eq!(producer.fence_or_cleanup(13), Err(error));
+        drop(output);
+        assert_eq!(
+            sent,
+            [
+                (PhysicalKey(42), Edge::Down),
+                (PhysicalKey(30), Edge::Down),
+                (PhysicalKey(30), Edge::Up),
+                (PhysicalKey(42), Edge::Up),
+            ]
+        );
+    }
+}
+
+#[test]
+fn terminal_fence_never_extends_lost_capture_or_a_latched_stop_after_invalidation() {
+    use crate::acapella::{
+        game_collision::Delivery,
+        input::{
+            Edge,
+            game_accepted::{DeliveryFact, GameAccepted},
+        },
+        voice_key::PhysicalKey,
+    };
+
+    for error in [
+        InputError::FocusLost,
+        InputError::ObserverUnavailable,
+        InputError::ClockReversed,
+        InputError::InvalidEvent,
+        InputError::Overflow,
+    ] {
+        for stop_first in [false, true] {
+            let (mut producer, mut inbox) = source(0);
+            let mut calls = 0;
+            let mut output = GameAccepted::new(inbox.program.take().unwrap(), |_, _| {
+                calls += 1;
+                Delivery::Accepted
+            });
+            let token = inbox.token();
+            assert!(
+                output
+                    .edge(token, PhysicalKey(30), Edge::Down)
+                    .result()
+                    .is_ok()
+            );
+            if stop_first {
+                inbox.stop_handle().stop(token).unwrap();
+            }
+            producer.shared.close(error);
+            assert_eq!(
+                producer.fence_or_cleanup(10),
+                Err(if stop_first {
+                    InputError::Stopped
+                } else {
+                    error
+                })
+            );
+            let refused = output.edge(token, PhysicalKey(30), Edge::Up);
+            assert_eq!(refused.delivery(), DeliveryFact::WriterNotCalled);
+            assert_eq!(output.possible_owned(), 1 << 30);
+            drop(output);
+            assert_eq!(calls, 1);
+        }
+    }
+}
+
+#[test]
 fn logical_chords_polling_is_not_used_as_non_injected_provenance() {
     let mapping = crate::keys::Mapping::Virtual;
     let mut polling = crate::acapella::live_input::Notes::new(mapping);

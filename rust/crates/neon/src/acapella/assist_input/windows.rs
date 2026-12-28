@@ -362,9 +362,7 @@ fn run(
                     context.producer.revoke_capture(InputError::FocusLost);
                     return Err(InputError::FocusLost);
                 }
-                if shared.status().is_ok() {
-                    context.producer.fence(elapsed(origin)?)?;
-                }
+                context.producer.fence_or_cleanup(elapsed(origin)?)?;
                 Ok(())
             })?;
             // SAFETY: zero handles waits solely on this thread's input queue.

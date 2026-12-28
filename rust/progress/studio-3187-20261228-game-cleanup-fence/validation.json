@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-28",
+  "source_head": "47fd68f1ad75e512aee2a7c7acfc02b4cec8e724",
+  "failure": {
+    "run_id": 52296315560,
+    "job_id": 161731883472,
+    "artifact_id": 18050466635,
+    "artifact_sha256": "0c57d64f7a15cccdb3430ffd008d68906f844ee7fb7f62390d90a09b8ef4301f",
+    "case": "watchdog",
+    "child_exit": 73,
+    "terminal_cause": "Watchdog",
+    "retained_mask": 4398046511104,
+    "boundary": "CaptureUnknown",
+    "durable_marker": "ACTIVE",
+    "native_failure_attribution": "Stop/fence interleaving found in production code is consistent with retained evidence; original native run did not record exact observer exit cause"
+  },
+  "fix": {
+    "stopped_fence_keeps_existing_valid_capture_for_pending_cleanup": true,
+    "original_two_second_cleanup_deadline_preserved": true,
+    "no_new_scoring_after_stop": true,
+    "invalid_capture_never_authorizes_release": true
+  },
+  "validation": {
+    "toolchain": "Rust 1.88.0",
+    "cargo": "cargo test --frozen -p pianino-neon --lib assist_input::tests::",
+    "passed": 16,
+    "failed": 0,
+    "ignored": 0,
+    "independent_reader_negative_controls": 34,
+    "regression_cleanup_compatible_causes": 4,
+    "regression_invalid_capture_cases": 10,
+    "native_windows_after_fix": false
+  },
+  "source_sha256": {
+    "rust/crates/neon/src/acapella/assist_input/capture.rs": "7ef09ce46e8b82c72cd935fd5c47ba52809985cfa35ca112426c994dcdb1e1ec",
+    "rust/crates/neon/src/acapella/assist_input/windows.rs": "9a70b666a44e6238e6d1d90bcf6b430956b8c94a80f605eb27209642a1085295",
+    "rust/crates/neon/src/acapella/assist_input/tests.rs": "bbe580eb488ab60421fdea4bcd41c8db85fc19da70903de68f102110880daee1",
+    ".github/scripts/game_assist_input.py": "e84a58ec07a72a409d373bd3c0786295f2f1e7309fbdcef4c2bba55ab8c951a6"
+  },
+  "remaining": [
+    "exact-candidate Windows supervisor and non-injected input run",
+    "physical keyboard/game acceptance"
+  ]
+}

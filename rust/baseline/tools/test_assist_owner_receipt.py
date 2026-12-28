@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 from assist_owner_receipt import (LEVELS, MODES, PANEL_CLASS, SPEEDS, choice_contract,
-    digest, fixed_manual_record, geometry, launch_contract, native_tree, preview_contract,
+    digest, fixed_manual_record, geometry, launch_contract, mode_switch_contract, native_tree, preview_contract,
     review_idle, transcript, verify)
 from attempt_review_receipt import encoded, fixture_bytes, ranking_bytes
 
@@ -68,6 +68,44 @@ def transcript_fixture(folder):
 
 
 class Refusals(unittest.TestCase):
+    def test_mode_switch_requires_all_five_round_trips_from_real_ordered_choices(self):
+        for prefix, fixed_step, fixed_action in (("guard", "fixed", "select-fixed"),
+                                                  ("fresh-game", "level", "select-level")):
+            commands, stages = [], {}
+            for level in range(5):
+                for action, step, index in ((fixed_action, fixed_step, level),
+                                            ("select-fixed-to-adaptive", "fixed-to-adaptive", 5),
+                                            ("select-adaptive-to-fixed", "adaptive-to-fixed", level)):
+                    ordinal = len(commands) * 3 + 1
+                    commands.append(dict(label=f"{prefix}-{action}-{level}", ordinal=ordinal,
+                        request=dict(op="select-index", id="1001", text="", number=index)))
+                    stages[f"{prefix}-{step}-{level}"] = dict(command=ordinal + 2)
+            def check(selected, observed):
+                mode_switch_contract(selected, observed, prefix,
+                    fixed_step=fixed_step, fixed_action=fixed_action)
+            check(commands, stages)
+            for index in (0, 1, 2, 12, 14):
+                with self.subTest(prefix=prefix, missing=index), self.assertRaises(ValueError):
+                    check(commands[:index] + commands[index + 1:], stages)
+            for changed in (
+                dict(op="invoke", id="1001", text="", number=5),
+                dict(op="select-index", id="1002", text="", number=5),
+                dict(op="select-index", id="1001", text="", number=2),
+            ):
+                bad = deepcopy(commands)
+                bad[1]["request"] = changed
+                with self.subTest(prefix=prefix, request=changed), self.assertRaises(ValueError):
+                    check(bad, stages)
+            for changed in (0, commands[1]["ordinal"], commands[2]["ordinal"] + 1):
+                bad = deepcopy(stages)
+                bad[f"{prefix}-fixed-to-adaptive-0"]["command"] = changed
+                with self.subTest(prefix=prefix, reordered=changed), self.assertRaises(ValueError):
+                    check(commands, bad)
+            bad = deepcopy(stages)
+            del bad[f"{prefix}-adaptive-to-fixed-4"]
+            with self.subTest(prefix=prefix, missing_observation=True), self.assertRaises(ValueError):
+                check(commands, bad)
+
     def test_fixed_manual_result_uses_ranked_store_and_preserves_seed_backup_and_source(self):
         seed, actual = fixed_record_fixture()
         raw = encoded([actual, seed], [seed, actual])

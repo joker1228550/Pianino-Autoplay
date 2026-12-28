@@ -245,6 +245,26 @@ def preview_contract(nodes, mode, ceiling, speed):
     return dict(human=human, total=total, accompaniment=automatic)
 
 
+def mode_switch_contract(commands, stages, prefix, *, fixed_step="fixed", fixed_action="select-fixed"):
+    """Bind each observed fixed/adaptive round trip to its actual UIA choices."""
+    selected = {row["label"]: row for row in commands}
+    previous = 0
+    for level in range(len(LEVELS)):
+        for action, step, index in (
+            (fixed_action, fixed_step, level),
+            ("select-fixed-to-adaptive", "fixed-to-adaptive", 5),
+            ("select-adaptive-to-fixed", "adaptive-to-fixed", level),
+        ):
+            choice = selected.get(f"{prefix}-{action}-{level}", {})
+            observed = stages.get(f"{prefix}-{step}-{level}", {})
+            ordinal, sampled = choice.get("ordinal"), observed.get("command")
+            require(choice.get("request") == dict(op="select-index", id="1001", text="", number=index)
+                    and type(ordinal) is int and type(sampled) is int
+                    and previous < ordinal < sampled,
+                    "Assist mode transition lacks its ordered native choice and observation")
+            previous = sampled
+
+
 def choice_contract(result, control, index):
     require(control in ("1001", "1002", "1003") and type(index) is int, "Unknown Assist choice")
     expected = MODES if control == "1001" else LEVELS if control == "1002" else SPEEDS

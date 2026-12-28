@@ -31,6 +31,8 @@ CORE = {
         "program_callbacks_and_unknown_ack_keep_cleanup_state_without_human_events",
         "initial_quarantine_and_alt_context_revoke_program_before_send",
         "secondary_capture_failure_revokes_cleanup_despite_the_first_terminal_reason",
+        "terminal_fence_race_keeps_capture_alive_until_note_and_shift_are_released",
+        "terminal_fence_never_extends_lost_capture_or_a_latched_stop_after_invalidation",
     )
 }
 COLLISION_PREFIX = "acapella::game_collision::tests::"

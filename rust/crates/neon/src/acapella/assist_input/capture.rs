@@ -310,6 +310,24 @@ impl Producer {
         self.shared.watermark.store(at_ns, Ordering::Release);
         Ok(())
     }
+
+    /// A concurrent Stop can win after the message loop checks status but
+    /// before this producer publishes its next fence. That stops scoring,
+    /// not the still-live observation needed to release owned notes/Shift.
+    /// Leave the fence unchanged and let the loop enforce its existing
+    /// bounded cleanup interval. Invalid capture can never enter this path.
+    pub fn fence_or_cleanup(&mut self, at_ns: u64) -> Result<(), InputError> {
+        match self.fence(at_ns) {
+            Ok(()) => Ok(()),
+            Err(
+                InputError::Stopped
+                | InputError::CommandModifier
+                | InputError::ProgramCollision
+                | InputError::ProgramDelivery,
+            ) if self.collision.cleanup_pending() => Ok(()),
+            Err(error) => Err(error),
+        }
+    }
 }
 
 pub(super) struct Inbox {

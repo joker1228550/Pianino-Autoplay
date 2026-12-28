@@ -82,6 +82,19 @@ class Proof(AssistProof):
         # leaves that slot unset; adaptive Hard/70% belongs only to Virtual
         # Piano, which is checked again after returning from the game draft.
         self.choices(label + "-local-before-game", 2, 2, 3)
+        if label == "fresh":
+            # The same native selectors serve local and game preparation.
+            # Observe both routes on this exact executable before starting
+            # any take; all choices remain an unsaved draft.
+            for level in range(5):
+                self.choose(f"fresh-local-select-fixed-{level}", 1001, level)
+                self.choices(f"fresh-local-fixed-{level}", level, level, 3)
+                self.choose(f"fresh-local-select-fixed-to-adaptive-{level}", 1001, 5)
+                self.choices(f"fresh-local-fixed-to-adaptive-{level}", 5, level, 3)
+                self.choose(f"fresh-local-select-adaptive-to-fixed-{level}", 1001, level)
+                self.choices(f"fresh-local-adaptive-to-fixed-{level}", level, level, 3)
+            self.choose("fresh-local-restore-medium", 1001, 2)
+            self.choices("fresh-local-restored-medium", 2, 2, 3)
         self.panel_close(label + "-leave-local", 1007)
         self.observe(label + "-studio-before-mapping", phase="Ready", check=lambda rows:
                      rows.get("studio.mapping", {}).get("enabled") is True)
@@ -167,6 +180,10 @@ class Proof(AssistProof):
         for level in range(5):
             self.select_game(f"fresh-game-select-level-{level}", 1001, level)
             self.native(f"fresh-game-level-{level}", level)
+            self.select_game(f"fresh-game-select-fixed-to-adaptive-{level}", 1001, 5)
+            self.native(f"fresh-game-fixed-to-adaptive-{level}", level, adaptive=True)
+            self.select_game(f"fresh-game-select-adaptive-to-fixed-{level}", 1001, level)
+            self.native(f"fresh-game-adaptive-to-fixed-{level}", level)
         self.panel_capture("game-fixed.png")
         self.selected_target("fresh", 4)
         self.panel_capture("game-explicit-target.png")
