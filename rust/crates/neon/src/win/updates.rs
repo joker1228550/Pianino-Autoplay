@@ -98,7 +98,6 @@ struct MonitorInfo {
 struct Panel {
     hwnd: Handle,
     owner: Handle,
-    owner_disabled: bool,
     ci: bool,
     state: State,
     font: Handle,
@@ -151,6 +150,19 @@ thread_local! {
     static PANEL: RefCell<Option<Panel>> = const { RefCell::new(None) };
     static REGISTERED: Cell<bool> = const { Cell::new(false) };
     static NEXT_REQUEST: Cell<u64> = const { Cell::new(0) };
+    // Independent of Panel's RefCell: destruction can arrive while a native
+    // control callback still borrows the page. Keep that exact modal owner
+    // until its outer drain has released the page and every borrowed font.
+    static WINDOW: Cell<Handle> = const { Cell::new(0) };
+    static RETIRED: Cell<Handle> = const { Cell::new(0) };
+    static LAYOUT_ACTIVE: Cell<bool> = const { Cell::new(false) };
+}
+
+struct LayoutGuard;
+impl Drop for LayoutGuard {
+    fn drop(&mut self) {
+        LAYOUT_ACTIVE.set(false);
+    }
 }
 
 fn path(ci: bool) -> Option<PathBuf> {
@@ -190,7 +202,14 @@ pub(super) fn saved_policy(
 
 fn child(hwnd: Handle, id: usize) -> Handle {
     // SAFETY: these IDs belong to this UI thread's top-level settings window.
-    unsafe { GetDlgItem(hwnd, id as i32) }
+    // A close request defers destruction. Finish an already-started native
+    // refresh while its controls still exist; WM_NCDESTROY immediately cuts
+    // off access even if Win32 later recycles the numeric handle.
+    if WINDOW.get() == hwnd && RETIRED.get() != hwnd && modal_owner::owns(hwnd) {
+        unsafe { GetDlgItem(hwnd, id as i32) }
+    } else {
+        0
+    }
 }
 
 fn put(hwnd: Handle, id: usize, text: &str) {
@@ -200,6 +219,9 @@ fn put(hwnd: Handle, id: usize, text: &str) {
 
 impl Panel {
     fn update(&self) {
+        if !modal_owner::open_for(self.hwnd) {
+            return;
+        }
         put(self.hwnd, CURRENT, &self.state.current_label());
         put(self.hwnd, HELP, self.state.help());
         let manager = self.state.manager_status();
@@ -290,7 +312,9 @@ impl Panel {
                 i32::from(self.request.is_none() && manager.can_show() && self.channel.available()),
             );
         }
-        invalidate(self.hwnd);
+        if WINDOW.get() == self.hwnd && RETIRED.get() != self.hwnd && modal_owner::owns(self.hwnd) {
+            invalidate(self.hwnd);
+        }
     }
 
     fn command(&mut self, id: usize, notification: usize) -> bool {
@@ -369,6 +393,9 @@ impl Panel {
     }
 
     fn queue(&mut self, action: OwnerAction) {
+        if !modal_owner::open_for(self.hwnd) {
+            return;
+        }
         if self.request.is_some() && action != OwnerAction::CancelChannel {
             return;
         }
@@ -497,6 +524,23 @@ fn scaled(value: i32, dpi: u32) -> i32 {
 }
 
 fn layout(hwnd: Handle, owner: Handle, text_scale: TextScale) {
+    let current = PANEL.with(|slot| {
+        // Font replacement needs exclusive ownership again after synchronous
+        // child messages. Do not start while an outer update retains a shared
+        // borrow: that borrow would prevent adoption of the assigned font.
+        slot.try_borrow_mut().is_ok_and(|slot| {
+            slot.as_ref()
+                .is_some_and(|panel| panel.hwnd == hwnd && panel.owner == owner)
+        })
+    });
+    if !current
+        || WINDOW.get() != hwnd
+        || !modal_owner::open_for(hwnd)
+        || LAYOUT_ACTIVE.replace(true)
+    {
+        return;
+    }
+    let _layout = LayoutGuard;
     let os_dpi = unsafe { GetDpiForWindow(owner).max(96) };
     let mut frame = Rect::default();
     let mut info = MonitorInfo {
@@ -527,6 +571,9 @@ fn layout(hwnd: Handle, owner: Handle, text_scale: TextScale) {
         let x = (origin.l + (origin.r - origin.l - width) / 2).max(info.work.l);
         let y = (origin.t + (origin.b - origin.t - height) / 2).max(info.work.t);
         SetWindowPos(hwnd, 0, x, y, width, height, 0x14);
+    }
+    if !modal_owner::open_for(hwnd) {
+        return;
     }
     let font_height = text_scale.font_height(14).unwrap_or(14) as i32;
     let font = unsafe {
@@ -565,13 +612,24 @@ fn layout(hwnd: Handle, owner: Handle, text_scale: TextScale) {
         }
     }
     let old = PANEL.with(|slot| {
-        slot.borrow_mut().as_mut().map_or(0, |panel| {
+        slot.try_borrow_mut().ok().and_then(|mut slot| {
+            let panel = slot.as_mut().filter(|panel| {
+                panel.hwnd == hwnd
+                    && WINDOW.get() == hwnd
+                    && RETIRED.get() != hwnd
+                    && modal_owner::owns(hwnd)
+            })?;
             panel.dpi = dpi;
-            std::mem::replace(&mut panel.font, font)
+            Some(std::mem::replace(&mut panel.font, font))
         })
     });
-    if old != 0 {
-        unsafe { DeleteObject(old) };
+    // A child WM_SETFONT / WM_WINDOWPOSCHANGED may synchronously destroy
+    // this page. Only the still-existing original page may adopt the allocation.
+    // A deferred close retains that ownership until its children are destroyed.
+    // Its previous font remains owned until all child callbacks unwind.
+    let release = old.unwrap_or(font);
+    if release != 0 {
+        unsafe { DeleteObject(release) };
     }
 }
 
@@ -582,43 +640,44 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
     match msg {
         0x111 => {
             let close = PANEL.with(|slot| {
-                slot.borrow_mut()
-                    .as_mut()
-                    .is_some_and(|panel| panel.command(wp & 0xffff, wp >> 16))
+                modal_owner::open_for(hwnd)
+                    && slot.try_borrow_mut().is_ok_and(|mut slot| {
+                        slot.as_mut()
+                            .filter(|panel| panel.hwnd == hwnd)
+                            .is_some_and(|panel| panel.command(wp & 0xffff, wp >> 16))
+                    })
             });
             if close {
-                unsafe { DestroyWindow(hwnd) };
+                modal_owner::request(hwnd);
             }
             0
         }
         0x10 => {
-            unsafe { DestroyWindow(hwnd) };
+            modal_owner::request(hwnd);
             0
         }
-        0x82 => {
-            // Drop the borrow before focus/enable messages can re-enter Studio.
-            let panel = PANEL.with(|slot| slot.borrow_mut().take());
-            let owner = panel
-                .as_ref()
-                .filter(|panel| panel.owner_disabled)
-                .map(|panel| panel.owner);
-            drop(panel);
-            if let Some(owner) = owner {
-                unsafe {
-                    if IsWindow(owner) != 0 {
-                        EnableWindow(owner, 1);
-                        SetForegroundWindow(owner);
-                        SetFocus(owner);
-                    }
-                }
+        2 => {
+            if WINDOW.get() == hwnd && modal_owner::owns(hwnd) {
+                accessibility::release_window_map(hwnd);
             }
+            unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
+        }
+        0x82 => {
+            // Never touch Panel or restore its owner inside destruction.
+            // A callback may still own its state and the previous GDI font.
+            if WINDOW.get() == hwnd {
+                RETIRED.set(hwnd);
+            }
+            modal_owner::detached(hwnd);
             unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
         }
         0x2e0 => {
             let parent = PANEL.with(|slot| {
-                slot.borrow()
-                    .as_ref()
-                    .map(|panel| (panel.owner, panel.text_scale))
+                slot.try_borrow().ok().and_then(|slot| {
+                    slot.as_ref()
+                        .filter(|panel| panel.hwnd == hwnd && modal_owner::open_for(hwnd))
+                        .map(|panel| (panel.owner, panel.text_scale))
+                })
             });
             if let Some((owner, scale)) = parent {
                 layout(hwnd, owner, scale);
@@ -626,10 +685,16 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             0
         }
         METRIC => PANEL.with(|slot| {
-            slot.borrow()
-                .as_ref()
-                .filter(|panel| panel.ci)
-                .map_or(-1, |panel| panel.metric(wp))
+            slot.try_borrow()
+                .ok()
+                .and_then(|slot| {
+                    slot.as_ref()
+                        .filter(|panel| {
+                            panel.ci && panel.hwnd == hwnd && modal_owner::open_for(hwnd)
+                        })
+                        .map(|panel| panel.metric(wp))
+                })
+                .unwrap_or(-1)
         }),
         _ => unsafe { DefWindowProcW(hwnd, msg, wp, lp) },
     }
@@ -642,10 +707,21 @@ pub(super) fn open(
     activity: Activity,
     owner_state: OwnerState,
 ) -> Result<(), String> {
-    if let Some(hwnd) = PANEL.with(|slot| slot.borrow().as_ref().map(|panel| panel.hwnd)) {
+    if let Some(hwnd) = PANEL.with(|slot| {
+        slot.try_borrow().ok().and_then(|slot| {
+            slot.as_ref()
+                .filter(|panel| panel.owner == owner && modal_owner::open_for(panel.hwnd))
+                .map(|panel| panel.hwnd)
+        })
+    }) {
         sync(activity, owner_state);
-        unsafe { SetForegroundWindow(hwnd) };
+        if modal_owner::open_for(hwnd) {
+            unsafe { SetForegroundWindow(hwnd) };
+        }
         return Ok(());
+    }
+    if WINDOW.get() != 0 || LAYOUT_ACTIVE.get() || !modal_owner::close_guard() {
+        return Err("Дождитесь закрытия предыдущего окна настроек.".into());
     }
     if unsafe { IsWindow(owner) == 0 || IsWindowEnabled(owner) == 0 } {
         return Err("Сначала закройте другое окно настроек.".into());
@@ -694,11 +770,16 @@ pub(super) fn open(
     if hwnd == 0 {
         return Err("Не удалось открыть окно обновлений.".into());
     }
+    if !modal_owner::claim(owner, hwnd) {
+        unsafe { DestroyWindow(hwnd) };
+        return Err("Не удалось связать окно обновлений со Студией.".into());
+    }
+    WINDOW.set(hwnd);
+    RETIRED.set(0);
     PANEL.with(|slot| {
         slot.replace(Some(Panel {
             hwnd,
             owner,
-            owner_disabled: false,
             ci,
             state,
             font: 0,
@@ -747,16 +828,22 @@ pub(super) fn open(
     theme::refresh(hwnd);
     layout(hwnd, owner, text_scale);
     PANEL.with(|slot| {
-        if let Some(panel) = slot.borrow().as_ref() {
+        if let Ok(slot) = slot.try_borrow()
+            && let Some(panel) = slot.as_ref().filter(|panel| panel.hwnd == hwnd)
+        {
             panel.update();
         }
     });
     let focus = PANEL.with(|slot| {
-        let mut slot = slot.borrow_mut();
-        let panel = slot.as_mut().expect("new updates panel");
-        panel.owner_disabled = true;
-        if panel.state.editable() { MODE } else { CHECK }
+        let slot = slot.try_borrow().ok()?;
+        let panel = slot.as_ref().filter(|panel| {
+            panel.hwnd == hwnd && WINDOW.get() == hwnd && modal_owner::open_for(hwnd)
+        })?;
+        Some(if panel.state.editable() { MODE } else { CHECK })
     });
+    let Some(focus) = focus else {
+        return Err("Окно обновлений было закрыто во время подготовки.".into());
+    };
     unsafe {
         EnableWindow(owner, 0);
         ShowWindow(hwnd, 5);
@@ -769,7 +856,11 @@ pub(super) fn open(
 pub(super) fn sync(activity: Activity, owner: OwnerState) {
     let channel = update_owner::channel_view();
     PANEL.with(|slot| {
-        if let Some(panel) = slot.borrow_mut().as_mut() {
+        if let Ok(mut slot) = slot.try_borrow_mut()
+            && let Some(panel) = slot
+                .as_mut()
+                .filter(|panel| modal_owner::open_for(panel.hwnd))
+        {
             let changed = panel.channel != channel;
             panel.channel = channel;
             panel.state.channel(channel.configured);
@@ -780,8 +871,32 @@ pub(super) fn sync(activity: Activity, owner: OwnerState) {
     });
 }
 
+/// Update actions retain their ordinary idle eligibility while their own
+/// page is open. Another owner, a closing page or a reentrant native callback
+/// must never acquire that exception to the application's modal busy guard.
+pub(super) fn owns_idle_modal(owner: Handle) -> bool {
+    if LAYOUT_ACTIVE.get() {
+        return false;
+    }
+    PANEL.with(|slot| {
+        slot.try_borrow_mut().is_ok_and(|slot| {
+            slot.as_ref().is_some_and(|panel| {
+                panel.owner == owner
+                    && WINDOW.get() == panel.hwnd
+                    && modal_owner::open_for(panel.hwnd)
+            })
+        })
+    })
+}
+
 pub(super) fn dialog_message(message: &mut Msg) -> bool {
-    let hwnd = PANEL.with(|slot| slot.borrow().as_ref().map(|panel| panel.hwnd));
+    let hwnd = PANEL.with(|slot| {
+        slot.try_borrow().ok().and_then(|slot| {
+            slot.as_ref()
+                .filter(|panel| modal_owner::open_for(panel.hwnd))
+                .map(|panel| panel.hwnd)
+        })
+    });
     let Some(hwnd) = hwnd else { return false };
     if unsafe { GetAncestor(message.hwnd, 2) } != hwnd {
         return false;
@@ -813,8 +928,11 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
 
 pub(super) fn take_owner_request() -> Option<OwnerRequest> {
     PANEL.with(|slot| {
-        let mut slot = slot.borrow_mut();
-        let (request, sent) = slot.as_mut()?.request.as_mut()?;
+        let mut slot = slot.try_borrow_mut().ok()?;
+        let panel = slot
+            .as_mut()
+            .filter(|panel| modal_owner::open_for(panel.hwnd))?;
+        let (request, sent) = panel.request.as_mut()?;
         if *sent {
             return None;
         }
@@ -825,16 +943,22 @@ pub(super) fn take_owner_request() -> Option<OwnerRequest> {
 
 pub(super) fn owner_request_current(request: OwnerRequest) -> bool {
     PANEL.with(|slot| {
-        slot.borrow().as_ref().is_some_and(|panel| {
-            panel.request == Some((request, true))
-                && (!request.action.is_restart() || !panel.state.dirty())
+        slot.try_borrow().is_ok_and(|slot| {
+            slot.as_ref().is_some_and(|panel| {
+                modal_owner::open_for(panel.hwnd)
+                    && panel.request == Some((request, true))
+                    && (!request.action.is_restart() || !panel.state.dirty())
+            })
         })
     })
 }
 
 pub(super) fn finish_owner_request(request: OwnerRequest, message: &str) {
     PANEL.with(|slot| {
-        if let Some(panel) = slot.borrow_mut().as_mut()
+        if let Ok(mut slot) = slot.try_borrow_mut()
+            && let Some(panel) = slot
+                .as_mut()
+                .filter(|panel| modal_owner::open_for(panel.hwnd))
             && panel.request == Some((request, true))
         {
             panel.request = None;
@@ -844,9 +968,83 @@ pub(super) fn finish_owner_request(request: OwnerRequest, message: &str) {
     });
 }
 
+/// Called by the outer modal drain after native destruction. Return false
+/// while a synchronous page/layout callback still owns state or borrowed GDI.
+pub(super) fn reap(hwnd: Handle) -> bool {
+    if WINDOW.get() != hwnd {
+        return true;
+    }
+    if RETIRED.get() != hwnd || LAYOUT_ACTIVE.get() {
+        return false;
+    }
+    let removed = PANEL.with(|slot| {
+        let mut slot = slot.try_borrow_mut().map_err(|_| ())?;
+        if slot.as_ref().is_some_and(|panel| panel.hwnd != hwnd) {
+            return Err(());
+        }
+        Ok(slot.take())
+    });
+    let Ok(panel) = removed else { return false };
+    drop(panel);
+    WINDOW.set(0);
+    RETIRED.set(0);
+    true
+}
+
 pub(super) fn close_all() {
-    let hwnd = PANEL.with(|slot| slot.borrow().as_ref().map(|panel| panel.hwnd));
-    if let Some(hwnd) = hwnd {
-        unsafe { DestroyWindow(hwnd) };
+    let hwnd = WINDOW.get();
+    if hwnd != 0 {
+        modal_owner::request(hwnd);
+        modal_owner::drain();
+        // The Studio WM_DESTROY can retire the shared modal-owner record
+        // before its AppOwner cleanup. The actual WM_NCDESTROY receipt still
+        // authorizes release of this page's state; no recycled HWND is used.
+        if !modal_owner::owns(hwnd) && RETIRED.get() == hwnd {
+            reap(hwnd);
+        }
+    }
+}
+
+#[cfg(test)]
+mod lifetime_tests;
+
+#[cfg(test)]
+mod activity_tests {
+    use super::{
+        lifetime_tests::{Owner, opened},
+        *,
+    };
+
+    #[test]
+    fn native_updates_own_modal_activity_tracks_exact_owner_and_phase() {
+        let _guard = crate::win::NATIVE_HWND_TEST_GUARD
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let owner = Owner::new();
+        let other = Owner::new();
+        let (hwnd, _) = opened(owner.0);
+        assert!(!modal_owner::close_guard());
+        assert!(owns_idle_modal(owner.0));
+        assert!(!owns_idle_modal(other.0));
+        PANEL.with(|slot| {
+            let _held = slot.borrow();
+            assert!(!owns_idle_modal(owner.0));
+        });
+        PANEL.with(|slot| {
+            let _held = slot.borrow_mut();
+            assert!(!owns_idle_modal(owner.0));
+        });
+        LAYOUT_ACTIVE.set(true);
+        assert!(!owns_idle_modal(owner.0));
+        LAYOUT_ACTIVE.set(false);
+        assert!(owns_idle_modal(owner.0));
+        unsafe { SendMessageW(hwnd, 0x10, 0, 0) };
+        assert!(!owns_idle_modal(owner.0));
+        assert!(!modal_owner::close_guard());
+        modal_owner::drain();
+        assert!(!owns_idle_modal(owner.0));
+        assert!(modal_owner::close_guard());
+        assert_eq!(unsafe { IsWindow(hwnd) }, 0);
+        assert_ne!(unsafe { IsWindowEnabled(owner.0) }, 0);
     }
 }

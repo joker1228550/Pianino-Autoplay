@@ -37,6 +37,21 @@ BROWSER_ACTION, BROWSER_METRIC = 0x8170, 0x8171
 CATALOG_ACTION, CATALOG_METRIC, PRACTICE_METRIC = 0x8164, 0x8165, 0x8152
 
 
+class WindowMessageError(ValueError):
+    """A failed native send, with the actual Win32 error kept for its caller.
+
+    SendMessageTimeout can also return zero without setting LastError. That is
+    a generic failure, not evidence that a read can safely be retried.
+    """
+    def __init__(self, hwnd, message, wp, lp, error_code, timeout_ms):
+        self.hwnd, self.message, self.wp, self.lp = int(hwnd), message, wp, lp
+        self.error_code, self.timeout_ms = error_code, timeout_ms
+        self.timed_out = error_code == 1460  # ERROR_TIMEOUT
+        cause = "timed out" if self.timed_out else "failed"
+        super().__init__(f"owned window message {cause}: {message:#x}; "
+                         f"Win32={error_code}, limit={timeout_ms}ms")
+
+
 class FixtureServer:
     """A private origin, fixed route table and at most two paused 46-byte reads."""
     def __init__(self):
@@ -250,9 +265,15 @@ class Win32:
         self.enum(inspect, 0)
         return found
 
-    def message(self, hwnd, message, wp=0, lp=0):
+    def message(self, hwnd, message, wp=0, lp=0, *, timeout_ms=1500):
+        require(type(timeout_ms) is int and 1 <= timeout_ms <= 8000,
+                "invalid bounded native message timeout")
         result = self.P()
-        require(self.send(hwnd, message, wp, lp, 0x2, 1500, C.byref(result)), f"owned window message timed out: {message:#x}")
+        # The API need not set LastError on failure. Clear it before the one
+        # native send; never classify a stale error as a transient timeout.
+        C.set_last_error(0)
+        if not self.send(hwnd, message, wp, lp, 0x2, timeout_ms, C.byref(result)):
+            raise WindowMessageError(hwnd, message, wp, lp, C.get_last_error(), timeout_ms)
         return self.I(result.value).value
 
     def text(self, hwnd):

@@ -26,6 +26,7 @@ on:
       - "rust/baseline/tools/document_loading_window.ps1"
       - "rust/baseline/tools/document_loading_receipt.py"
       - "rust/baseline/tools/desktop_settings_window.py"
+      - "rust/baseline/tools/test_native_message_transport.py"
       - "rust/baseline/tools/desktop_settings_receipt.py"
       - "rust/baseline/tools/preparation_settings*.py"
       - "rust/baseline/tools/test_preparation_settings_receipt.py"
@@ -158,6 +159,9 @@ jobs:
       - name: Check Studio Tab proof bootstrap contract before building
         shell: pwsh
         run: python -B -m unittest discover -s rust/baseline/tools -p test_studio_tab_focus.py -v
+      - name: Check bounded native diagnostic reads and single capture commands
+        shell: pwsh
+        run: python -B -m unittest discover -s rust/baseline/tools -p test_native_message_transport.py -v
       - name: Check owned Studio mouse point and retained read contract before building
         shell: pwsh
         run: python -B -m unittest discover -s rust/baseline/tools -p test_studio_action_point.py -v

@@ -10,6 +10,8 @@ on:
       - 'rust/crates/neon/src/canvas/source/selection.rs'
       - 'rust/crates/neon/src/win/accessibility/selection_tracks.rs'
       - 'rust/crates/neon/src/win/source.rs'
+      - 'rust/crates/neon/src/win/source/**'
+      - 'rust/crates/neon/src/runtime.rs'
       - 'rust/crates/neon/src/session/attempts.rs'
       - 'rust/crates/neon/src/session/attempts/**'
       - 'rust/crates/neon/src/session/records.rs'
@@ -22,6 +24,9 @@ on:
       - 'rust/baseline/tools/learning_entry_window.py'
       - 'rust/baseline/tools/learning_selection_window.py'
       - 'rust/baseline/tools/practice_history_window.py'
+      - 'rust/baseline/tools/browser_window.py'
+      - 'rust/baseline/tools/desktop_settings_window.py'
+      - 'rust/baseline/tools/test_native_message_transport.py'
       - 'Release3180/native_validation3180.py'
       - 'Release3180/test_source_only_prepare.py'
       - 'Release318*/native.py'
@@ -52,6 +57,11 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Check bounded native diagnostic reads and single capture commands
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_native_message_transport.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Native diagnostic transport controls failed' }
       - name: Recover pinned application source without a playlist or corpus
         shell: pwsh
         run: |
@@ -71,6 +81,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Read-only history and comparison guards failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::lesson::tests::
           if ($LASTEXITCODE -ne 0) { throw 'Retained player regression failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::source::preparation_tests::
+          if ($LASTEXITCODE -ne 0) { throw 'Learning source and actual listening duration regression failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon runtime::tests::temporary_learning_inherits_audible_choices_without_source_or_transport_authority
+          if ($LASTEXITCODE -ne 0) { throw 'Temporary Learning playback ownership regression failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon training::clip_tests::
           if ($LASTEXITCODE -ne 0) { throw 'Local retry and saved review regression failed' }
           cargo build --frozen --release --bin pianino-neon --bin pianino-profile

@@ -1,5 +1,9 @@
 # Pianino Studio 3.18.7 · продолжение перехода на Rust
 
+## 28 декабря 2026 · C30: обучение, обновления и оконный транспорт
+
+[Журнал C30](rust/progress/studio-3187-20261228-autonomous-c30/README.md) · [полный реестр](rust/progress/CURRENT-OPEN-TZ-20261228-C30.json). Реализованы сохранение фактического звучания и согласованной длительности Learning, безопасное закрытие Updates с освобождением GDI и ограниченный read-only транспорт Windows. Локально: 3156 PASS / 0 FAIL / 83 ignored, fmt и строгий Clippy Linux/Windows MSVC прошли при неизменных исходниках. Нативное Windows before/after ожидается; предыдущие FAIL сохранены, полная приёмка и production release не объявлены.
+
 ## Текущий автономный цикл · 28 декабря 2026 · C29
 
 [Журнал C29](rust/progress/studio-3187-20261228-autonomous-c29/README.md), [результаты второго состава и следующие исправления](rust/progress/studio-3187-20261228-autonomous-c29/SECOND-NATIVE-AND-THIRD-CANDIDATE.md), [полный реестр](rust/progress/CURRENT-OPEN-TZ-20261228-C29.json).

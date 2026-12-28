@@ -23,6 +23,130 @@ fn bank() -> Arc<Bank> {
     Arc::new(Bank::decode(&bytes).unwrap())
 }
 
+fn learning_project(bank: u8) -> Project {
+    // Existing original chord exercise, with explicit bank and sustain after
+    // its final key release. No prerecorded music or borrowed melody.
+    let encoded = include_str!("../../../../../fixtures/owner-assist-chords.hex").trim();
+    let bytes: Vec<u8> = (0..encoded.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&encoded[i..i + 2], 16).unwrap())
+        .collect();
+    let mut body = vec![0, 0xb0, 0, bank, 0, 0xc0, 0, 0, 0xb0, 64, 127];
+    body.extend(&bytes[22..bytes.len() - 4]);
+    body.extend([0x83, 0x60, 0xb0, 64, 0, 0, 0xff, 0x2f, 0]);
+    let mut result = bytes[..18].to_vec();
+    result.extend((body.len() as u32).to_be_bytes());
+    result.extend(body);
+    Project::new(&result).unwrap()
+}
+
+fn learning_options() -> StartupTraining {
+    StartupTraining {
+        level: "medium".into(),
+        speed: 70,
+        hints: true,
+        fixed: true,
+        keyboard: keys::Mapping::Virtual,
+        skill: None,
+    }
+}
+
+#[test]
+fn direct_learning_prepares_the_selected_builtin_bank_and_its_real_pedal_tail() {
+    use pianino_preview::BankSelection;
+    let bank = bank();
+    let project = learning_project(12);
+    let original = project.bytes().to_vec();
+    let requested =
+        pianino_preview::document_timing(project.song(), &bank, Tone::Expressive).unwrap();
+    assert!(requested.unavailable.is_some());
+    let expected = Preview::prepare_selected_bank(
+        project.song(),
+        &bank,
+        100,
+        None,
+        None,
+        Tone::Expressive,
+        BankSelection::Builtin,
+    )
+    .unwrap()
+    .status()
+    .duration;
+    assert!(
+        expected > requested.frames,
+        "exercise must expose the real pedal release tail"
+    );
+    let mut source = crate::runtime::idle_player_fixture();
+    source.set_sound(Tone::Expressive, 0.73, 0, expected);
+    source.set_bank_selection(BankSelection::Builtin).unwrap();
+    source.cue(1_000).unwrap();
+    source.set_volume(28);
+    let prepared =
+        PreparedDocument::for_learning(&project, bank, &source, learning_options()).unwrap();
+    assert_eq!(prepared.duration, expected);
+    assert_eq!(prepared.tone, Tone::Expressive);
+    assert_eq!(prepared.listening, Some((0.73, BankSelection::Builtin)));
+    let training = prepared.practice.as_ref().unwrap();
+    assert_eq!(training.length, expected);
+    assert_eq!(training.session.speed(), 70);
+    assert!(training.session.fixed_song());
+    assert!(training.session.assigned().iter().any(|&human| human));
+    assert!(training.session.assigned().iter().any(|&human| !human));
+    assert!(
+        prepared.matches_listening(&source, Tone::Classic),
+        "the retained player, not a later panel draft, owns the actual sound"
+    );
+    source.set_bank_selection(BankSelection::Requested).unwrap();
+    assert!(!prepared.matches_listening(&source, Tone::Expressive));
+    let unavailable = PreparedDocument::for_learning(
+        &project,
+        prepared.bank.clone(),
+        &source,
+        learning_options(),
+    )
+    .unwrap();
+    assert_eq!(unavailable.duration, requested.frames);
+    assert_eq!(
+        unavailable.listening,
+        Some((0.73, BankSelection::Requested))
+    );
+    assert_eq!(source.read(), (Phase::Ready, 1_000));
+    assert_eq!(source.repeat_snapshot().run_id, 0);
+    assert_eq!(project.bytes(), original);
+    assert_eq!(prepared.song, *project.song());
+}
+
+#[test]
+fn direct_learning_prepares_actual_tone_before_freezing_duration_and_rejects_stale_gain() {
+    let bank = bank();
+    let project = learning_project(0);
+    let classic = Preview::prepare_tone(project.song(), &bank, 100, None, None, Tone::Classic)
+        .unwrap()
+        .status()
+        .duration;
+    let expressive =
+        Preview::prepare_tone(project.song(), &bank, 100, None, None, Tone::Expressive)
+            .unwrap()
+            .status()
+            .duration;
+    assert_ne!(
+        classic, expressive,
+        "pedal changes the prepared release tail"
+    );
+    for (tone, expected) in [(Tone::Classic, classic), (Tone::Expressive, expressive)] {
+        let mut source = crate::runtime::idle_player_fixture();
+        source.set_sound(tone, 0.61, 0, expected);
+        let prepared =
+            PreparedDocument::for_learning(&project, bank.clone(), &source, learning_options())
+                .unwrap();
+        assert_eq!(prepared.duration, expected);
+        assert_eq!(prepared.practice.as_ref().unwrap().length, expected);
+        assert!(prepared.matches_listening(&source, tone));
+        source.set_sound(tone, 0.62, 0, expected);
+        assert!(!prepared.matches_listening(&source, tone));
+    }
+}
+
 fn project(channel: u8, bank: u8) -> Project {
     let body = [
         0,

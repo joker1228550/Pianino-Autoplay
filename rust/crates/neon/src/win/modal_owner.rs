@@ -187,6 +187,13 @@ pub(super) fn drain() {
         super::playback_settings::reap(modal.panel);
         super::assist_settings::reap(modal.panel);
         super::practice_history::reap(modal.panel);
+        if !super::updates::reap(modal.panel) {
+            // Updates can be destroyed while a native control still borrows
+            // its page or a layout font. Preserve owner disability and the
+            // original modal identity until that callback has unwound.
+            DRAINING.set(false);
+            return;
+        }
         if unsafe { IsWindow(modal.owner) != 0 } {
             unsafe {
                 EnableWindow(modal.owner, 1);

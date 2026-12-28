@@ -6,6 +6,9 @@ on:
     paths:
       - .github/workflows/pianino-draft-transfer-focused.yml
       - rust/baseline/tools/draft_transfer_*.py
+      - rust/baseline/tools/browser_window.py
+      - rust/baseline/tools/desktop_settings_window.py
+      - rust/baseline/tools/test_native_message_transport.py
       - rust/baseline/tools/history_transfer_*.py
       - rust/baseline/tools/saved_draft_*.py
       - rust/baseline/tools/draft_profile_*.py
@@ -68,16 +71,20 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Recover pinned source piano and fonts
+      - name: Recover pinned source piano and fonts without a playlist
         shell: pwsh
         timeout-minutes: 8
         run: |
           $draftRoot = Join-Path $env:RUNNER_TEMP 'draft-transfer3187'
-          python -B Release3187/native.py prepare --root $draftRoot
+          python -B -m unittest discover -s Release3180 -p test_source_only_prepare.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Source-only asset isolation failed' }
+          python -B Release3187/native.py prepare-source-only --root $draftRoot
           if ($LASTEXITCODE -ne 0) { throw 'Pinned draft-transfer source assets unavailable' }
       - name: Check the independent editable-project reader on preserved small fixtures
         shell: pwsh
         run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_native_message_transport.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Native diagnostic transport controls failed' }
           python -B -m unittest discover -s rust/baseline/tools -p test_import_ui_barrier.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Import transition reader controls failed' }
           python -B rust/baseline/tools/draft_transfer_receipt.py --self-test
@@ -208,3 +215,5 @@ jobs:
           retention-days: 7
           path: |
             ${{ runner.temp }}/draft-transfer3187/proof/**
+            ${{ runner.temp }}/draft-transfer3187/Evidence/input-scope.json
+            ${{ runner.temp }}/draft-transfer3187/Evidence/source-identity.json

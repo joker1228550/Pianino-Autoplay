@@ -120,18 +120,18 @@ fn prepare_learning(app: &mut App) -> Result<(), &'static str> {
         return Err("Сначала вернитесь из текущего упражнения");
     }
     let choice = crate::training::setup::Choice::default();
-    let prepared = source::PreparedDocument::with_training(
+    let prepared = source::PreparedDocument::for_learning(
         &app.book.project,
         app.bank.clone(),
-        app.sound.applied,
-        Some(source::StartupTraining {
+        &app.player,
+        source::StartupTraining {
             level: choice.name().into(),
             speed: choice.speed,
             hints: true,
             fixed: choice.fixed,
             keyboard: app.keyboard,
             skill: calibrate::exercise::selected(app).cloned(),
-        }),
+        },
     )?;
     let mut take = prepared.finish_assist(app, &app.title)?;
     take.ordinary_assist();
@@ -285,8 +285,7 @@ fn prepare_saved(app: &mut App) -> Result<(), &'static str> {
         Some(prepared.assigned().to_vec()),
     )
     .map_err(|_| "Не удалось подготовить проигрыватель упражнения")?;
-    player.set_sound(app.sound.applied, 1., 0, training.length);
-    player.set_volume(app.player.volume());
+    player.inherit_listening(&app.player)?;
     player.rehearse = app.player.rehearse;
     player.configure_range(
         prepared.speed(),
@@ -365,10 +364,7 @@ fn prepare_local(app: &mut App) -> Result<u64, &'static str> {
         Some(training.session.assigned().to_vec()),
     )
     .map_err(|_| "Не удалось подготовить проигрыватель упражнения")?;
-    let (tone, gain) = app.player.sound_settings();
-    player.set_sound(tone, gain, 0, training.length);
-    player.set_bank_selection(app.player.bank_selection())?;
-    player.set_volume(app.player.volume());
+    player.inherit_listening(&app.player)?;
     player.rehearse = app.player.rehearse;
     let mut chart = Chart::new(&training.song);
     let training = app.practice.as_mut().unwrap();
@@ -770,5 +766,62 @@ mod tests {
         );
         assert_eq!(restored.repeat_snapshot().run_id, 0);
         assert!(!restored.needs_poll(Phase::Ready));
+    }
+
+    #[test]
+    fn nested_learning_returns_each_owners_sound_and_only_shares_the_volume_choice() {
+        use pianino_preview::{BankSelection, Tone};
+        let mut original = crate::runtime::idle_player_fixture();
+        original.set_sound(Tone::Expressive, 0.73, 0, 1_000_000);
+        original.set_bank_selection(BankSelection::Builtin).unwrap();
+        original.cue(123_456).unwrap();
+        original.rehearse = true;
+        original.set_volume(28);
+
+        let mut learning = crate::runtime::training_player_fixture(900_000, vec![true, false]);
+        learning.inherit_listening(&original).unwrap();
+        learning
+            .configure_range(70, vec![true, false], Some(44_100..88_200))
+            .unwrap();
+        assert_eq!(learning.sound_settings(), (Tone::Expressive, 0.73));
+        assert_eq!(learning.bank_selection(), BankSelection::Builtin);
+        assert_eq!(learning.diagnostic_speed(), 70);
+        assert_eq!(learning.selection_start(), Some(44_100));
+        assert_eq!(original.read(), (Phase::Ready, 123_456));
+
+        // An explicit choice made inside this owner belongs to its saved
+        // exercise. The original document's choice stays in the return stack.
+        learning.set_sound(Tone::Classic, 0.61, 0, 900_000);
+        learning
+            .set_bank_selection(BankSelection::Requested)
+            .unwrap();
+        learning.set_volume(61);
+        let mut saved = crate::runtime::training_player_fixture(900_000, vec![false, true]);
+        saved
+            .configure_range(50, vec![false, true], Some(88_200..176_400))
+            .unwrap();
+        saved.inherit_listening(&learning).unwrap();
+        assert_eq!(saved.sound_settings(), (Tone::Classic, 0.61));
+        assert_eq!(saved.bank_selection(), BankSelection::Requested);
+        assert_eq!(saved.diagnostic_speed(), 50);
+        assert_eq!(saved.selection_start(), Some(88_200));
+        saved.set_volume(87);
+
+        let learning = returned_player(learning, &saved);
+        assert_eq!(learning.sound_settings(), (Tone::Classic, 0.61));
+        assert_eq!(learning.bank_selection(), BankSelection::Requested);
+        assert_eq!(learning.diagnostic_speed(), 70);
+        assert_eq!(learning.selection_start(), Some(44_100));
+        assert_eq!(learning.volume(), 87);
+        let original = returned_player(original, &learning);
+        assert_eq!(original.sound_settings(), (Tone::Expressive, 0.73));
+        assert_eq!(original.bank_selection(), BankSelection::Builtin);
+        assert_eq!(original.read(), (Phase::Ready, 123_456));
+        assert_eq!(original.volume(), 87);
+        assert!(original.rehearse);
+        for player in [&original, &learning, &saved] {
+            assert_eq!(player.repeat_snapshot().run_id, 0);
+            assert!(!player.read().0.busy());
+        }
     }
 }

@@ -26,6 +26,9 @@ pub(super) struct PreparedDocument {
     duration: u64,
     bank: Arc<Bank>,
     tone: pianino_preview::Tone,
+    /// A temporary Learning owner keeps the exact current audible choice.
+    /// Ordinary document preparation still starts with its requested bank.
+    listening: Option<(f32, pianino_preview::BankSelection)>,
     practice: Option<Training>,
     training_layout: Option<keys::Mapping>,
     history_digest: Option<[u8; 32]>,
@@ -55,14 +58,55 @@ impl PreparedDocument {
         tone: pianino_preview::Tone,
         training: Option<StartupTraining>,
     ) -> Result<Self, &'static str> {
+        Self::prepare(project, bank, tone, training, None)
+    }
+
+    pub(super) fn for_learning(
+        project: &Project,
+        bank: Arc<Bank>,
+        source: &Player,
+        training: StartupTraining,
+    ) -> Result<Self, &'static str> {
+        let (tone, gain) = source.sound_settings();
+        Self::prepare(
+            project,
+            bank,
+            tone,
+            Some(training),
+            Some((gain, source.bank_selection())),
+        )
+    }
+
+    fn prepare(
+        project: &Project,
+        bank: Arc<Bank>,
+        tone: pianino_preview::Tone,
+        training: Option<StartupTraining>,
+        listening: Option<(f32, pianino_preview::BankSelection)>,
+    ) -> Result<Self, &'static str> {
         let song = if training.is_some() {
             game::piano(project.song())
         } else {
             std::borrow::Cow::Borrowed(project.song())
         };
-        let duration = pianino_preview::document_timing(&song, &bank, tone)
-            .map_err(|_| "Проверьте диапазон, длительность и число звучащих нот")?
-            .frames;
+        let duration = if listening
+            .is_some_and(|(_, selection)| selection == pianino_preview::BankSelection::Builtin)
+            && !song.notes.is_empty()
+        {
+            Preview::prepare_selected_bank(
+                &song,
+                &bank,
+                100,
+                None,
+                None,
+                tone,
+                pianino_preview::BankSelection::Builtin,
+            )
+            .map(|preview| preview.status().duration)
+        } else {
+            pianino_preview::document_timing(&song, &bank, tone).map(|timing| timing.frames)
+        }
+        .map_err(|_| "Проверьте диапазон, длительность и число звучащих нот")?;
         let chart = Chart::new(&song);
         let training_layout = training.as_ref().map(|options| options.keyboard);
         let practice = training
@@ -77,6 +121,7 @@ impl PreparedDocument {
             duration,
             bank,
             tone,
+            listening,
             practice,
             training_layout,
             history_digest,
@@ -105,6 +150,16 @@ impl PreparedDocument {
         self.finish_checked(app, Some(title), Some(timing))
     }
 
+    fn matches_listening(&self, current: &Player, applied: pianino_preview::Tone) -> bool {
+        self.listening.map_or_else(
+            || applied == self.tone,
+            |(gain, selection)| {
+                current.sound_settings() == (self.tone, gain)
+                    && current.bank_selection() == selection
+            },
+        )
+    }
+
     fn finish_for(
         self,
         app: &App,
@@ -123,7 +178,7 @@ impl PreparedDocument {
         title: Option<&str>,
         selected_timing: Option<(i64, u64)>,
     ) -> Result<Take, &'static str> {
-        if app.sound.applied != self.tone
+        if !self.matches_listening(&app.player, app.sound.applied)
             || !Arc::ptr_eq(&app.bank, &self.bank)
             || self
                 .training_layout
@@ -137,7 +192,11 @@ impl PreparedDocument {
         let mask = practice.as_ref().map(|p| p.session.assigned().to_vec());
         let mut player = Player::new(self.song, self.bank, app.ci, self.duration, mask)
             .map_err(|_| "Не удалось открыть проигрыватель")?;
-        player.set_sound(self.tone, 1., 0, self.duration);
+        let (gain, selection) = self
+            .listening
+            .unwrap_or((1., pianino_preview::BankSelection::Requested));
+        player.set_sound(self.tone, gain, 0, self.duration);
+        player.set_bank_selection(selection)?;
         let duration = match &mut practice {
             Some(practice) => {
                 // history_waker captures GetCurrentThreadId. Attaching the

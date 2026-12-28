@@ -19,7 +19,7 @@ import subprocess
 import tempfile
 import time
 
-from browser_window import MAIN_CLASS, Win32
+from browser_window import MAIN_CLASS, Win32, WindowMessageError
 from browser_receipt import png_bytes, require
 from desktop_settings_receipt import SOURCE_FILES, verify
 
@@ -60,18 +60,79 @@ class Proof:
     def wait(self, test, why, seconds=8, expected=None):
         self.waiting_for, self.expected = why, expected or {}
         end = time.monotonic() + seconds
-        while time.monotonic() < end:
-            require(self.process is not None and self.process.poll() is None, f"child exited: {why}")
-            if test():
-                return
-            time.sleep(.025)
-        raise AssertionError(f"timeout: {why}")
+        previous = getattr(self, "_read_deadline", None)
+        self._read_deadline = min(end, previous) if previous is not None else end
+        try:
+            while time.monotonic() < self._read_deadline:
+                require(self.process is not None and self.process.poll() is None, f"child exited: {why}")
+                if test():
+                    require(time.monotonic() <= self._read_deadline,
+                            f"native read completed after deadline: {why}")
+                    return
+                time.sleep(min(.025, max(0, self._read_deadline - time.monotonic())))
+            raise AssertionError(f"timeout: {why}")
+        finally:
+            self._read_deadline = previous
+
+    def _message_owner(self):
+        """Bind a diagnostic read/capture to the same live main window."""
+        require(self.process is not None and self.process.poll() is None and self.hwnd,
+                "native diagnostic process exited")
+        pid, name = W.DWORD(), C.create_unicode_buffer(128)
+        require(self.ui.is_window(self.hwnd), "native diagnostic window disappeared")
+        tid = self.ui.pid(self.hwnd, C.byref(pid))
+        require(tid and pid.value == self.process.pid
+                and self.ui.class_name(self.hwnd, name, len(name)) and name.value == MAIN_CLASS,
+                "native diagnostic window ownership changed")
+        return (int(self.hwnd), pid.value, int(tid))
+
+    def _diagnostic_read(self, message, key, part=0):
+        deadline = getattr(self, "_read_deadline", None)
+        # Only reads within an existing wait may retry. In particular,
+        # metric(690, 1) releases a loader hold and must remain a single action.
+        if deadline is None or part != 0 or message not in (0x8152, 0x8153):
+            return self.ui.message(self.hwnd, message, key, part)
+        owner, previous_timeout = self._message_owner(), None
+        for attempt in range(3):
+            require(self._message_owner() == owner, "native diagnostic owner changed during read")
+            remaining_ms = int((deadline - time.monotonic()) * 1000)
+            require(remaining_ms > 0, f"native read deadline expired: {self.waiting_for}")
+            if previous_timeout is not None:
+                previous_timeout["retry_sent"] = True
+            try:
+                value = self.ui.message(self.hwnd, message, key, part,
+                                        timeout_ms=min(1500, remaining_ms))
+            except WindowMessageError as error:
+                rows = self.evidence.setdefault("diagnostic_message_failures", [])
+                require(len(rows) < 128, "native diagnostic failure inventory exceeded")
+                row = dict(step=self.waiting_for, hwnd=owner[0], pid=owner[1], tid=owner[2],
+                           message=message, key=key, part=part, attempt=attempt + 1,
+                           win32_error=error.error_code, timeout_ms=error.timeout_ms,
+                           retry_sent=False)
+                rows.append(row)
+                if (not error.timed_out or (error.hwnd, error.message, error.wp, error.lp)
+                        != (owner[0], message, key, part) or attempt == 2):
+                    raise
+                require(self._message_owner() == owner,
+                        "native diagnostic owner changed after timeout")
+                remaining = deadline - time.monotonic()
+                if remaining <= .025:
+                    raise
+                previous_timeout = row
+                time.sleep(.025)
+            else:
+                require(self._message_owner() == owner,
+                        "native diagnostic owner changed after read")
+                require(time.monotonic() <= deadline,
+                        f"native read completed after deadline: {self.waiting_for}")
+                return value
+        raise AssertionError("native read attempt bound")
 
     def metric(self, key, part=0):
-        return self.ui.message(self.hwnd, 0x8152, key, part)
+        return self._diagnostic_read(0x8152, key, part)
 
     def sound(self, key):
-        return self.ui.message(self.hwnd, 0x8153, key)
+        return self._diagnostic_read(0x8153, key)
 
     def key(self, key):
         self.ui.message(self.hwnd, 0x100, key, 1)
@@ -139,10 +200,27 @@ class Proof:
         return state
 
     def capture(self, name):
+        owner = self._message_owner()
         direct, submitted = self.work / "direct.bgra", self.work / "submitted.bgra"
         direct.unlink(missing_ok=True)
         submitted.unlink(missing_ok=True)
-        require(self.ui.message(self.hwnd, 0x815a) == 1, "native destination capture refused")
+        # The owner creates both files with create_new inside this one handler.
+        # A timed-out send can already have executed: neither resend it nor
+        # accept files without its successful native completion response.
+        request = dict(file=name, hwnd=owner[0], pid=owner[1], tid=owner[2],
+                       message=0x815a, requests=1, timeout_ms=8000, completed=False)
+        self.evidence.setdefault("capture_requests", []).append(request)
+        started = time.monotonic()
+        try:
+            request["native_result"] = self.ui.message(self.hwnd, 0x815a, timeout_ms=8000)
+            require(request["native_result"] == 1, "native destination capture refused")
+            require(self._message_owner() == owner, "native destination owner changed during capture")
+            request["completed"] = True
+        except WindowMessageError as error:
+            request["win32_error"] = error.error_code
+            raise
+        finally:
+            request["elapsed_ms"] = round((time.monotonic() - started) * 1000, 3)
         raw = direct.read_bytes()
         require(raw == submitted.read_bytes(), "native destination differs from submitted frame")
         width, height = self.size

@@ -600,6 +600,21 @@ impl Player {
         (self.sound.tone, self.sound.gain)
     }
 
+    /// A temporary Learning player keeps the user's current audible choice.
+    /// Copy values only: its own score, range, cursor and output routing stay
+    /// independent, and no worker receives a command until explicit Start.
+    pub(crate) fn inherit_listening(&mut self, source: &Self) -> Result<(), &'static str> {
+        if self.read().0.busy() {
+            return Err("Остановите прослушивание перед изменением звучания упражнения");
+        }
+        let (tone, gain) = source.sound_settings();
+        self.sound.tone = tone;
+        self.sound.gain = gain;
+        self.sound.bank = source.sound.bank;
+        self.set_volume(source.volume());
+        Ok(())
+    }
+
     /// A bank substitute belongs only to this idle player. New documents
     /// create a new player with Requested, and a dispatched job owns its copy.
     pub fn set_bank_selection(&mut self, selection: BankSelection) -> Result<(), &'static str> {
@@ -1283,6 +1298,70 @@ mod tests {
         assert!(player.set_bank_selection(BankSelection::Requested).is_err());
         assert_eq!(job.sound.bank, BankSelection::Builtin);
         assert_eq!(fixture().bank_selection(), BankSelection::Requested);
+    }
+
+    #[test]
+    fn temporary_learning_inherits_audible_choices_without_source_or_transport_authority() {
+        let mut source = fixture();
+        source.set_sound(Tone::Expressive, 0.73, 0, source.duration);
+        source.set_bank_selection(BankSelection::Builtin).unwrap();
+        source.set_volume(28);
+        source.rehearse = true;
+        source.cue(123_456).unwrap();
+        let source_position = source.read();
+        let source_route = Route {
+            endpoint: Some("source-audition".into()),
+            profile: pianino_output::latency::BufferProfile::Stable,
+        };
+        source.audition_output = Some(source_route.clone());
+
+        let mut exercise = fixture();
+        exercise.duration = 987_654;
+        exercise.assigned = Some(vec![true, false]);
+        exercise
+            .configure_range(70, vec![true, false], Some(2_000..80_000))
+            .unwrap();
+        exercise.sound.anchor = 2_000;
+        let exercise_route = Route {
+            endpoint: Some("exercise-audition".into()),
+            profile: pianino_output::latency::BufferProfile::LowLatency,
+        };
+        exercise.audition_output = Some(exercise_route.clone());
+        exercise.inherit_listening(&source).unwrap();
+
+        assert_eq!(exercise.sound_settings(), (Tone::Expressive, 0.73));
+        assert_eq!(exercise.bank_selection(), BankSelection::Builtin);
+        assert_eq!(exercise.volume(), 28);
+        assert_eq!(exercise.duration, 987_654);
+        assert_eq!(exercise.range, Some(2_000..80_000));
+        assert_eq!(exercise.sound.anchor, 2_000);
+        assert_eq!(exercise.speed, 70);
+        assert_eq!(exercise.assigned, Some(vec![true, false]));
+        assert_eq!(exercise.read(), (Phase::Ready, 0));
+        assert!(!exercise.rehearse, "count-in belongs to the new exercise");
+        assert_eq!(exercise.audition_output, Some(exercise_route.clone()));
+        assert!(exercise.run.is_none() && exercise.mailbox.take().is_none());
+        assert_eq!(source.read(), source_position);
+        assert!(source.rehearse);
+        assert_eq!(source.audition_output, Some(source_route));
+        assert!(source.run.is_none() && source.mailbox.take().is_none());
+
+        // The first dispatched job owns the admitted values. Changing a
+        // different listening session later cannot relabel its actual audio.
+        exercise.action(0);
+        let job = exercise.mailbox.take().unwrap();
+        source.set_sound(Tone::Classic, 1., 0, source.duration);
+        source.set_bank_selection(BankSelection::Requested).unwrap();
+        source.set_volume(90);
+        assert_eq!(job.sound.tone, Tone::Expressive);
+        assert_eq!(job.sound.gain, 0.73);
+        assert_eq!(job.sound.bank, BankSelection::Builtin);
+        assert_eq!(job.route, exercise_route);
+        assert_eq!(exercise.volume(), 28, "the volume atomics are not shared");
+        assert!(exercise.inherit_listening(&source).is_err());
+        assert_eq!(exercise.sound_settings(), (Tone::Expressive, 0.73));
+        assert_eq!(exercise.bank_selection(), BankSelection::Builtin);
+        assert_eq!(exercise.volume(), 28);
     }
 
     #[test]

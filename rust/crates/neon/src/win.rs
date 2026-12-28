@@ -731,7 +731,7 @@ impl App {
 }
 
 fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
-    let busy = !modal_owner::close_guard()
+    let busy = !(modal_owner::close_guard() || updates::owns_idle_modal(owner))
         || notice_bridge::performing(app)
         || app.loading.active()
         || app.staged()
