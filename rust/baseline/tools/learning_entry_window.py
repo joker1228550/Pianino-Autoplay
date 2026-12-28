@@ -10,8 +10,11 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import traceback
+import time
 
 from accessibility_receipt import require
+from browser_window import MAIN_CLASS
+from learning_startup_probe import initial_document_probe
 from accessibility_window import Client
 from assist_owner_window import AssistPanel
 from assist_owner_receipt import PANEL_CLASS
@@ -21,6 +24,25 @@ from studio_owner_workflow_window import Proof as OwnerProof
 
 
 class Proof(SelectionLearning, OwnerProof):
+    def wait(self, test, why, seconds=8, expected=None):
+        if why != "initial document":
+            return super().wait(test, why, seconds, expected)
+        events = self.evidence.setdefault("initial_document_probe_timeouts", [])
+        started = time.monotonic()
+        def same_owner():
+            return (self.process is not None and self.process.poll() is None
+                    and self.ui.find(self.process, MAIN_CLASS) == [self.hwnd])
+        def observed():
+            ready = initial_document_probe(test, same_owner, events)
+            elapsed = time.monotonic() - started
+            if events:
+                events[-1].setdefault("elapsed_at_timeout_s", elapsed)
+            if ready:
+                self.evidence["initial_document_ready_s"] = elapsed
+                return elapsed <= seconds
+            return False
+        return super().wait(observed, why, seconds, expected)
+
     def phase(self):
         return self.ui.text(self.hwnd).split(" | ")[-1].strip()
 
@@ -31,6 +53,7 @@ class Proof(SelectionLearning, OwnerProof):
         state = super().failure_state()
         if self.process is not None and self.process.poll() is None and self.hwnd:
             try:
+                state["startup_document"] = {str(key): self.metric(key) for key in (695, 697, 690)}
                 state["learning"] = {str(key): self.metric(key) for key in (0, 12, 43, 316, 740, 741, 981)}
                 state["review"] = {str(key): self.review(key) for key in range(15)}
             except Exception as error:
@@ -112,6 +135,7 @@ class Proof(SelectionLearning, OwnerProof):
         self.midi = work / "Original-nine-note-exercise.mid"
         self.midi.write_bytes(source)
         self.evidence["fixture_sha256"] = sha256(source).hexdigest()
+        self.work = work  # Preserve the startup work path even before sizing.
         self.launch(work, work / "desktop-settings.v1")
         self.client = Client(self.output, self.evidence, startup_timeout=45, command_limit=8192)
         self.call("bind ordinary Studio", "bind", hwnd=int(self.hwnd), pid=self.process.pid)

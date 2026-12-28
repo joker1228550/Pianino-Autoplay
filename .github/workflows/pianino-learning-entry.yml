@@ -63,6 +63,8 @@ jobs:
         working-directory: rust
         shell: pwsh
         run: |
+          python -B baseline/tools/test_learning_startup_probe.py
+          if ($LASTEXITCODE -ne 0) { throw 'Read-only startup observer controls failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon training::entry::tests::
           if ($LASTEXITCODE -ne 0) { throw 'Learning entry guards failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon notes::selection::learning::tests::
