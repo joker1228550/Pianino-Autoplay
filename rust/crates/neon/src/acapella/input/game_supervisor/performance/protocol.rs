@@ -1,19 +1,23 @@
 //! Observations from the private performance pipe cannot construct native
 //! capture, FinalReceipt, a live Session or a completed local ranking.
 use super::*;
+use crate::acapella::{
+    continuous_cue::CuePosition,
+    game_performance_live::guide::{Cue, Guide},
+};
 use crate::acapella::{game_performance::Closed, scheduler::TimingStats};
 use crate::review_archive::{self, Context as ReviewContext, Detail};
 use pianino_assist::{Level, Results, Score};
 use pianino_preview::{
     RATE,
-    practice::{MAX_REVIEW_PREROLL_FRAMES, ReviewOutcome},
+    practice::{MAX_REVIEW_PREROLL_FRAMES, ReviewOutcome, Session},
 };
 use std::{
     io::{Read, Write},
     sync::Arc,
 };
 
-const MAGIC: &[u8; 4] = b"G9F3";
+const MAGIC: &[u8; 4] = b"G9F4";
 const HEADER: usize = 16;
 const MAX_BODY: usize = 2048;
 const MAX_TEXT: usize = 512;
@@ -45,6 +49,16 @@ impl Binding {
             || summary.expected_attacks == 0
             || summary.expected_attacks > summary.human_notes
             || !(2..=4 * pianino_midi::MAX_NOTES).contains(&summary.program_edges)
+            || summary.phrase_count == 0
+            || summary.phrase_count > n
+            || summary.maximum_expected_attacks < summary.expected_attacks
+            || summary.maximum_expected_attacks > n
+            || summary.maximum_program_edges < summary.program_edges
+            || summary.maximum_program_edges > 4 * pianino_midi::MAX_NOTES
+            || (!summary.adaptive
+                && (summary.phrase_count != 1
+                    || summary.maximum_expected_attacks != summary.expected_attacks
+                    || summary.maximum_program_edges != summary.program_edges))
             || !matches!(summary.speed, 50 | 70 | 85 | 100)
             || summary.source_duration_frames == 0
             || summary.source_duration_frames > u64::from(RATE) * 4 * 3600
@@ -70,7 +84,12 @@ impl Binding {
         bytes.extend(self.summary.input_digest);
         bytes.extend(self.summary.review_plan_digest);
         bytes.extend(self.summary.document.to_le_bytes());
-        bytes.extend([self.summary.level as u8, self.summary.speed, 0, 0]);
+        bytes.extend([
+            self.summary.level as u8,
+            self.summary.speed,
+            u8::from(self.summary.adaptive),
+            0,
+        ]);
         for count in [
             self.summary.original_notes,
             self.summary.human_notes,
@@ -81,6 +100,13 @@ impl Binding {
             bytes.extend((count as u32).to_le_bytes());
         }
         bytes.extend(self.summary.source_duration_frames.to_le_bytes());
+        for count in [
+            self.summary.phrase_count,
+            self.summary.maximum_expected_attacks,
+            self.summary.maximum_program_edges,
+        ] {
+            bytes.extend((count as u32).to_le_bytes());
+        }
     }
 
     fn decode(r: &mut Reader<'_>) -> Result<Self, Error> {
@@ -92,8 +118,8 @@ impl Binding {
         let (digest, source_digest) = (r.take()?, r.take()?);
         let (project_digest, input_digest, review_plan_digest) = (r.take()?, r.take()?, r.take()?);
         let document = r.long()?;
-        let [level, speed, a, b] = r.take()?;
-        if a != 0 || b != 0 {
+        let [level, speed, adaptive, reserved] = r.take()?;
+        if adaptive > 1 || reserved != 0 {
             return Err(Error::Frame);
         }
         Self::new(
@@ -113,6 +139,10 @@ impl Binding {
                 expected_attacks: r.count()?,
                 program_edges: r.count()?,
                 source_duration_frames: r.long()?,
+                adaptive: adaptive != 0,
+                phrase_count: r.count()?,
+                maximum_expected_attacks: r.count()?,
+                maximum_program_edges: r.count()?,
             },
         )
     }
@@ -186,6 +216,9 @@ pub struct Progress {
     sequence: u64,
     musical_frame: Option<i64>,
     score: Score,
+    expected_attacks: usize,
+    admitted_horizon: u64,
+    cue: Option<Cue>,
 }
 impl Progress {
     pub fn generation(self) -> u64 {
@@ -207,6 +240,19 @@ impl Progress {
         self.musical_frame
     }
 
+    pub fn expected_attacks(self) -> usize {
+        self.expected_attacks
+    }
+
+    pub fn admitted_horizon(self) -> u64 {
+        self.admitted_horizon
+    }
+
+    pub fn guide_cue(self) -> Option<Cue> {
+        self.cue
+    }
+
+    #[cfg(test)]
     pub(super) fn new(
         binding: &Binding,
         sequence: u64,
@@ -218,6 +264,29 @@ impl Progress {
             sequence,
             musical_frame,
             score,
+            expected_attacks: binding.summary.expected_attacks,
+            admitted_horizon: 0,
+            cue: None,
+        };
+        result.check(binding)?;
+        Ok(result)
+    }
+
+    pub(super) fn from_session(
+        binding: &Binding,
+        sequence: u64,
+        session: &Session,
+        guide: &mut Guide,
+    ) -> Result<Self, Error> {
+        let (admitted_horizon, cue) = guide.observe(session).map_err(|_| Error::Identity)?;
+        let result = Self {
+            identity: Identity::new(binding),
+            sequence,
+            musical_frame: session.committed_source_frame(),
+            score: session.score(),
+            expected_attacks: session.total(),
+            admitted_horizon,
+            cue,
         };
         result.check(binding)?;
         Ok(result)
@@ -239,29 +308,134 @@ impl Progress {
         } else if self.score != Score::default() {
             return Err(Error::Clock);
         }
-        valid_score(self.score, binding.summary.expected_attacks)
+        if self.expected_attacks == 0
+            || self.expected_attacks > binding.summary.maximum_expected_attacks
+            || (!binding.summary.adaptive
+                && self.expected_attacks != binding.summary.expected_attacks)
+            || self.admitted_horizon > binding.summary.source_duration_frames
+            || (binding.summary.adaptive
+                && self.admitted_horizon
+                    > self.musical_frame.unwrap_or(0).max(0) as u64 + u64::from(RATE) * 17 / 4 + 5)
+        {
+            return Err(Error::Frame);
+        }
+        if let Some(cue) = self.cue {
+            let frame = self.musical_frame.ok_or(Error::Clock)?;
+            if cue.total == 0
+                || cue.total > self.expected_attacks
+                || cue.ordinal > cue.total
+                || cue.pitches >> 61 != 0
+                || self.admitted_horizon == 0
+            {
+                return Err(Error::Frame);
+            }
+            match cue.position {
+                CuePosition::BeforeMidi | CuePosition::Current | CuePosition::Upcoming => {
+                    if cue.ordinal >= cue.total
+                        || cue.pitches == 0
+                        || cue.onset >= cue.end
+                        || cue.end > binding.summary.source_duration_frames
+                        || cue.onset >= self.admitted_horizon
+                    {
+                        return Err(Error::Frame);
+                    }
+                    let valid = match cue.position {
+                        CuePosition::BeforeMidi => frame < 0 && cue.ordinal == 0,
+                        CuePosition::Current => {
+                            frame >= 0 && cue.onset <= frame as u64 && (frame as u64) < cue.end
+                        }
+                        CuePosition::Upcoming => frame >= 0 && cue.onset > frame as u64,
+                        _ => false,
+                    };
+                    if !valid {
+                        return Err(Error::Clock);
+                    }
+                }
+                CuePosition::Rest | CuePosition::Completed => {
+                    if frame < 0
+                        || cue.pitches != 0
+                        || cue.onset != 0
+                        || cue.end != 0
+                        || (cue.position == CuePosition::Completed
+                            && (frame < binding.summary.source_duration_frames as i64
+                                || cue.ordinal != cue.total))
+                        || (cue.position == CuePosition::Rest
+                            && frame >= binding.summary.source_duration_frames as i64)
+                    {
+                        return Err(Error::Clock);
+                    }
+                }
+            }
+        }
+        valid_score(self.score, self.expected_attacks)
     }
     fn encode(self, bytes: &mut Vec<u8>) {
         self.identity.encode(bytes);
         bytes.extend(self.sequence.to_le_bytes());
         bytes.extend(self.musical_frame.unwrap_or(i64::MIN).to_le_bytes());
         score_bytes(self.score, bytes);
+        bytes.extend((self.expected_attacks as u32).to_le_bytes());
+        bytes.extend(self.admitted_horizon.to_le_bytes());
+        let kind = self.cue.map_or(0, |cue| match cue.position {
+            CuePosition::BeforeMidi => 1,
+            CuePosition::Current => 2,
+            CuePosition::Upcoming => 3,
+            CuePosition::Rest => 4,
+            CuePosition::Completed => 5,
+        });
+        bytes.extend([kind, 0, 0, 0]);
+        bytes.extend((self.cue.map_or(0, |cue| cue.ordinal) as u32).to_le_bytes());
+        bytes.extend((self.cue.map_or(0, |cue| cue.total) as u32).to_le_bytes());
+        bytes.extend(self.cue.map_or(0, |cue| cue.pitches).to_le_bytes());
+        bytes.extend(self.cue.map_or(0, |cue| cue.onset).to_le_bytes());
+        bytes.extend(self.cue.map_or(0, |cue| cue.end).to_le_bytes());
     }
     fn decode(r: &mut Reader<'_>) -> Result<Self, Error> {
         let identity = Identity::decode(r)?;
         let sequence = r.long()?;
         let frame = i64::from_le_bytes(r.take()?);
+        let score = read_score(r)?;
+        let expected_attacks = r.count()?;
+        let admitted_horizon = r.long()?;
+        let [kind, a, b, c] = r.take()?;
+        let (ordinal, total) = (r.count()?, r.count()?);
+        let (pitches, onset, end) = (r.long()?, r.long()?, r.long()?);
+        if a != 0
+            || b != 0
+            || c != 0
+            || kind > 5
+            || (kind == 0 && (ordinal != 0 || total != 0 || pitches != 0 || onset != 0 || end != 0))
+        {
+            return Err(Error::Frame);
+        }
+        let cue = (kind != 0).then_some(Cue {
+            position: match kind {
+                1 => CuePosition::BeforeMidi,
+                2 => CuePosition::Current,
+                3 => CuePosition::Upcoming,
+                4 => CuePosition::Rest,
+                _ => CuePosition::Completed,
+            },
+            ordinal,
+            total,
+            pitches,
+            onset,
+            end,
+        });
         Ok(Self {
             identity,
             sequence,
             musical_frame: (frame != i64::MIN).then_some(frame),
-            score: read_score(r)?,
+            score,
+            expected_attacks,
+            admitted_horizon,
+            cue,
         })
     }
 }
 
 /// A terminal observation, distinct from native FinalReceipt. Optional
-/// PNREVIEW3 bytes contain the actual child journal after confirmed cleanup.
+/// PNREVIEW3/4 bytes contain the actual child journal after confirmed cleanup.
 /// A summary alone never becomes a detailed review or local score record.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Finished {
@@ -347,12 +521,23 @@ impl Finished {
             .clone()
             .or_else(|| closed.take.error.as_ref().map(ToString::to_string));
         let mut result = Self {
-            progress: Progress::new(
-                binding,
+            progress: Progress {
+                identity: Identity::new(binding),
                 sequence,
-                closed.take.session.committed_source_frame(),
-                closed.take.session.score(),
-            )?,
+                musical_frame: closed.take.session.committed_source_frame(),
+                score: closed.take.session.score(),
+                expected_attacks: closed.take.session.total(),
+                admitted_horizon: if binding.summary.adaptive {
+                    closed
+                        .take
+                        .session
+                        .game_frozen_until_frame()
+                        .min(binding.summary.source_duration_frames)
+                } else {
+                    binding.summary.source_duration_frames
+                },
+                cue: None,
+            },
             epoch: closed.output.token().epoch(),
             cause,
             completed: closed.take.outcome == ReviewOutcome::Completed,
@@ -369,7 +554,11 @@ impl Finished {
         // cleanup. Failed cleanup retains the counters and diagnostic alone.
         if result.program_clean() && result.lease_clean && !result.storage_error {
             if let Some(mut snapshot) = closed.take.snapshot.clone() {
-                snapshot.plan.mode = pianino_preview::practice::ReviewMode::GameFixed;
+                snapshot.plan.mode = if binding.summary.adaptive {
+                    pianino_preview::practice::ReviewMode::GameAdaptive
+                } else {
+                    pianino_preview::practice::ReviewMode::GameFixed
+                };
                 let now = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
                     .unwrap_or_default()
@@ -407,7 +596,9 @@ impl Finished {
             .filter(|&code| binding.descriptor.mapping.contains(code, None))
             .fold(0u64, |mask, code| mask | (1u64 << code));
         if self.epoch == 0
-            || stats.total != binding.summary.program_edges
+            || stats.total < 2
+            || stats.total > binding.summary.maximum_program_edges
+            || (!binding.summary.adaptive && stats.total != binding.summary.program_edges)
             || stats.processed > stats.total
             || stats.delivered > stats.total
             || stats.skipped != 0
@@ -435,7 +626,7 @@ impl Finished {
                         .musical_frame()
                         .is_none_or(|frame| frame < binding.summary.source_duration_frames as i64)
                     || self.progress.score.results.expected()
-                        != binding.summary.expected_attacks as u64))
+                        != self.progress.expected_attacks as u64))
             || (!self.completed && self.cause == Cause::Completed)
         {
             return Err(Error::Frame);
@@ -457,12 +648,27 @@ impl Finished {
                     project_digest: binding.summary.project_digest,
                     input_digest: binding.summary.input_digest,
                 })
-                || detail.snapshot.plan.mode != pianino_preview::practice::ReviewMode::GameFixed
+                || detail.snapshot.plan.mode
+                    != if binding.summary.adaptive {
+                        pianino_preview::practice::ReviewMode::GameAdaptive
+                    } else {
+                        pianino_preview::practice::ReviewMode::GameFixed
+                    }
                 || detail.snapshot.score != self.progress.score
                 || detail.snapshot.outcome != self.outcome()
                 || detail.snapshot.reached_source_frame() != self.progress.musical_frame()
-                || review_archive::plan_identity(&detail.snapshot.plan).map_err(|_| Error::Frame)?
-                    != binding.summary.review_plan_digest
+                || detail
+                    .snapshot
+                    .plan
+                    .targets
+                    .iter()
+                    .filter(|n| n.human)
+                    .count()
+                    != self.progress.expected_attacks
+                || (!binding.summary.adaptive
+                    && review_archive::plan_identity(&detail.snapshot.plan)
+                        .map_err(|_| Error::Frame)?
+                        != binding.summary.review_plan_digest)
             {
                 return Err(Error::Identity);
             }

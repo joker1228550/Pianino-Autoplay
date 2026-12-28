@@ -20,7 +20,7 @@ def panel():
         201: "Assist · В игре", 202: "Базовая партия.", 203: "Сложность", 204: "Уровень", 205: "Игровое окно",
         1001: "Средний", 1002: "Средний", 1003: "100%",
         1004: "На старте: ваша партия 1 из 9 нот (11.1%); сопровождение 8 (88.9%).",
-        1005: "Фиксированная партия · темп 100%. Адаптивный режим доступен «На ПК».",
+        1005: "Фиксированная партия · темп 100%. Вы отправляете свои ноты, Pianino — сопровождение.",
         1006: "Подготовить", 1007: "Отмена", 1008: "Восстановить выбор",
         1009: PLACEHOLDER, 1010: "Обновить",
     }
@@ -42,6 +42,43 @@ def panel():
 
 
 class Refusals(unittest.TestCase):
+    def test_adaptive_preview_requires_visible_exact_ceiling_and_future_phrase_scope(self):
+        nodes = native_tree(panel(), 4242)
+        nodes["1001"]["selection_names"] = ["Адаптивный"]
+        nodes["1002"].update(enabled=True, offscreen=False)
+        nodes["204"]["offscreen"] = False
+        nodes["1005"]["name"] = (
+            "Адаптивная помощь · темп 100%. Меняются только будущие фразы, "
+            "выше выбранного потолка сложность не поднимется.")
+        preview_contract(nodes, 2, PLACEHOLDER, adaptive=True)
+        for ident, field, value in (
+            ("1001", "selection_names", [LEVELS[2]]),
+            ("1002", "offscreen", True), ("1002", "enabled", False),
+            ("1002", "selection_names", [LEVELS[4]]), ("204", "offscreen", True),
+            ("1003", "selection_names", ["85%"]), ("1006", "enabled", True),
+            ("1005", "name", "Адаптивная помощь · темп 100%. Меняются текущие ноты."),
+        ):
+            bad = deepcopy(nodes)
+            bad[ident][field] = value
+            with self.subTest(ident=ident, field=field), self.assertRaises(ValueError):
+                preview_contract(bad, 2, PLACEHOLDER, adaptive=True)
+        for ident in ("1002", "204"):
+            bad = deepcopy(nodes)
+            del bad[ident]
+            with self.subTest(missing=ident), self.assertRaises(ValueError):
+                preview_contract(bad, 2, PLACEHOLDER, adaptive=True)
+        with self.assertRaises(ValueError):
+            preview_contract(nodes, 2, PLACEHOLDER, adaptive=1)
+
+    def test_adaptive_ceiling_receipt_is_independent_of_mode_and_target_inventory(self):
+        result = dict(process_id=4242, api="ExpandCollapsePattern/SelectionItemPattern", automation_id="1002",
+                      index=3, items=list(LEVELS), after=[LEVELS[3]])
+        choice_contract(result, "1002", 3, 4242)
+        for field, value in (("items", [*LEVELS, "Адаптивный"]), ("items", list(reversed(LEVELS))),
+                             ("after", [LEVELS[4]]), ("automation_id", "1001"), ("index", 5)):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                choice_contract(dict(result, **{field: value}), "1002", 3, 4242)
+
     def test_game_and_local_native_control_contracts_are_distinct(self):
         snapshot = panel()
         nodes = native_tree(snapshot, 4242)
@@ -88,12 +125,14 @@ class Refusals(unittest.TestCase):
         nodes["1006"]["enabled"] = True
         preview_contract(nodes, 2, target)
 
-    def test_selection_receipts_reject_sixth_level_and_unowned_or_automatic_targets(self):
+    def test_selection_receipts_require_five_fixed_levels_and_one_explicit_adaptive_choice(self):
         result = dict(process_id=4242, api="ExpandCollapsePattern/SelectionItemPattern", automation_id="1001",
-                      index=2, items=list(LEVELS), after=[LEVELS[2]])
+                      index=2, items=[*LEVELS, "Адаптивный"], after=[LEVELS[2]])
         choice_contract(result, "1001", 2, 4242)
+        choice_contract(dict(result, index=5, after=["Адаптивный"]), "1001", 5, 4242)
         for field, value in (("process_id", 4243), ("api", "SendMessage"), ("index", 1),
-                             ("items", [*LEVELS, "Адаптивный"]), ("after", [LEVELS[3]])):
+                             ("items", list(LEVELS)), ("items", [*LEVELS, "Адаптивный", "Авто"]),
+                             ("after", [LEVELS[3]])):
             bad = dict(result, **{field: value})
             with self.subTest(field=field), self.assertRaises(ValueError):
                 choice_contract(bad, "1001", 2, 4242)

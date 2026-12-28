@@ -151,6 +151,167 @@ fn run() -> (Running<Fake>, Rc<Control>) {
     (Running::arm(prepared, fake).unwrap(), control)
 }
 
+#[test]
+fn adaptive_existing_short_native_source_has_one_admitted_phrase_without_fixed_fallback() {
+    let (song, _, _) = fixture_complete(0., true, 1000, false);
+    for name in ["beginner", "easy", "medium", "hard", "expert"] {
+        let session = Session::new_virtual_adaptive(&song, name, 100, None).unwrap();
+        let prepared = Prepared::new(
+            session,
+            Arc::new(song.clone()),
+            &Mapping::Virtual.preparation(),
+            Settings {
+                document: 77,
+                timing: (0., 0),
+                source_lead_ms: 400,
+                max_late_ms: 40,
+            },
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert!(prepared.fixed.is_adaptive());
+        assert_eq!(prepared.fixed.adaptive_plan().unwrap().phrase_count(), 1);
+    }
+}
+
+#[test]
+fn adaptive_cancel_after_a_committed_change_releases_owned_keys_and_keeps_partial_history() {
+    let project = pianino_midi::Project::new(include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/p09/assist-adaptive-exercise.mid"
+    )))
+    .unwrap();
+    let session = Session::new_virtual_adaptive(project.song(), "medium", 100, None).unwrap();
+    let payload = payload::Payload::capture(
+        &project,
+        &session,
+        &Mapping::Virtual.preparation(),
+        Settings {
+            document: 77,
+            timing: (0., 0),
+            source_lead_ms: 400,
+            max_late_ms: 40,
+        },
+        true,
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    let contract = payload.review_contract();
+    let prepared = payload.into_prepared();
+    let (fake, control) = Fake::new(&prepared.layout);
+    let mut run = Running::arm(prepared, fake).unwrap();
+    let context = run.context();
+    for ms in (0..=21_500).step_by(5) {
+        control.now.set(ms * 1_000_000);
+        assert!(!run.poll(context).unwrap());
+    }
+    assert!(run.boundary.endpoint.possible_owned() != 0);
+    assert!(
+        run.score
+            .session()
+            .game_phrase_levels()
+            .unwrap()
+            .iter()
+            .any(|level| *level < pianino_assist::Level::Medium)
+    );
+    let closed = run.close(context, EndReason::Cancelled);
+    assert_eq!(closed.take.outcome, ReviewOutcome::Interrupted);
+    assert!(closed.output.program_clean() && closed.output.lease_clean());
+    assert_eq!(control.cleanup_count.get(), 1);
+    let snapshot = closed.take.snapshot.unwrap();
+    contract.validate_review_plan(&snapshot.plan).unwrap();
+    assert!(snapshot.reached_source_frame().unwrap() < snapshot.plan.duration() as i64);
+    assert!(
+        snapshot.score.results.expected()
+            < contract.expected_attacks(&snapshot.plan).unwrap() as u64
+    );
+}
+
+#[test]
+fn adaptive_same_owner_changes_only_future_edges_and_archives_the_actual_phrase_plan() {
+    let project = pianino_midi::Project::new(include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/p09/assist-adaptive-exercise.mid"
+    )))
+    .unwrap();
+    let session = Session::new_virtual_adaptive(project.song(), "medium", 100, None).unwrap();
+    let payload = payload::Payload::capture(
+        &project,
+        &session,
+        &Mapping::Virtual.preparation(),
+        Settings {
+            document: 77,
+            timing: (0., 0),
+            source_lead_ms: 400,
+            max_late_ms: 40,
+        },
+        true,
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    let contract = payload.review_contract();
+    let prepared = payload.into_prepared();
+    let source_duration = prepared.fixed.source_duration_frames();
+    let initial_events = prepared.events.clone();
+    let (fake, control) = Fake::new(&prepared.layout);
+    let mut run = Running::arm(prepared, fake).unwrap();
+    let current = run.context();
+    let mut done = false;
+    let mut changed = false;
+    let (mut checked_prefix, mut retained_prefix) = (0, Vec::new());
+    let final_ms = source_duration * 1000 / u64::from(RATE) + 1000;
+    for ms in (0..=final_ms).step_by(5) {
+        control.now.set(ms * 1_000_000);
+        done = run.poll(current).unwrap();
+        let accepted = run.sequence as usize;
+        assert_eq!(&run.events[..checked_prefix], retained_prefix.as_slice());
+        retained_prefix = run.events[..accepted].to_vec();
+        checked_prefix = accepted;
+        changed |= run
+            .score
+            .session()
+            .game_phrase_levels()
+            .unwrap()
+            .iter()
+            .any(|level| *level < pianino_assist::Level::Medium);
+        if done {
+            break;
+        }
+    }
+    assert!(done);
+    assert!(changed);
+    assert_ne!(run.events, initial_events);
+    let final_events = run.events.clone();
+    assert_eq!(run.sequence as usize, final_events.len());
+    let closed = run.close(current, EndReason::Normal);
+    assert_eq!(closed.take.outcome, ReviewOutcome::Completed);
+    let snapshot = closed.take.snapshot.as_ref().unwrap();
+    contract.validate_review_plan(&snapshot.plan).unwrap();
+    assert_eq!(
+        closed.scheduler.total,
+        contract.program_edges(&snapshot.plan).unwrap()
+    );
+    assert_eq!(
+        snapshot.score.results.expected() as usize,
+        contract.expected_attacks(&snapshot.plan).unwrap()
+    );
+    assert_eq!(closed.scheduler.delivered, final_events.len());
+    assert_eq!(closed.scheduler.skipped, 0);
+    assert_eq!(closed.scheduler.restored, 0);
+    assert!(closed.output.program_clean() && closed.output.lease_clean());
+    assert_eq!(control.cleanup_count.get(), 1);
+    assert_eq!(control.requests.borrow().len(), final_events.len());
+    for (request, edge) in control.requests.borrow().iter().zip(final_events) {
+        assert_eq!(
+            request.command(),
+            Command::Edge(
+                PhysicalKey(u16::from(edge.code)),
+                if edge.down { Edge::Down } else { Edge::Up }
+            )
+        );
+    }
+}
+
 fn to_time(run: &mut Running<Fake>, control: &Control, time_ns: u64) -> Result<bool, String> {
     control.now.set(time_ns);
     run.poll(run.context())

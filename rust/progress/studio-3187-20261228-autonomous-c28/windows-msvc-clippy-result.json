@@ -1,0 +1,23 @@
+{
+  "command": [
+    "cargo",
+    "+1.88.0",
+    "clippy",
+    "--workspace",
+    "--all-targets",
+    "--target",
+    "x86_64-pc-windows-msvc",
+    "--frozen",
+    "--",
+    "-D",
+    "warnings"
+  ],
+  "exit_code": 0,
+  "seconds": 110.94,
+  "source_files": 911,
+  "source_unchanged": true,
+  "passed": 0,
+  "failed": 0,
+  "ignored": 0,
+  "suites": 0
+}

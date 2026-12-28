@@ -29,6 +29,19 @@ pub enum ReviewMode {
     /// Fixed input observed by the independent game owner. Historical data
     /// is never eligible for the local fixed-performance leaderboard.
     GameFixed,
+    /// The independent game owner retained the actual level and ownership
+    /// of every phrase. This is not a local fixed-performance record.
+    GameAdaptive,
+}
+
+impl ReviewMode {
+    pub fn is_game(self) -> bool {
+        matches!(self, Self::GameFixed | Self::GameAdaptive)
+    }
+
+    pub fn is_adaptive(self) -> bool {
+        matches!(self, Self::Adaptive | Self::GameAdaptive)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -223,9 +236,8 @@ impl ReviewPlan {
             || !self.offset_ms.is_finite()
             || self.offset_ms.abs() > 250.0
             || (self.mode != ReviewMode::Fragment && self.range != (0..self.source_duration))
-            || (self.virtual_keys
-                && !matches!(self.mode, ReviewMode::Fixed | ReviewMode::GameFixed))
-            || (self.mode == ReviewMode::GameFixed && !self.virtual_keys)
+            || (self.virtual_keys && self.mode != ReviewMode::Fixed && !self.mode.is_game())
+            || (self.mode.is_game() && !self.virtual_keys)
         {
             return Err(BAD);
         }
@@ -270,7 +282,7 @@ impl ReviewPlan {
             next_target = phrase.end;
         }
         if next_target as usize != self.targets.len()
-            || (self.mode != ReviewMode::Adaptive
+            || (!self.mode.is_adaptive()
                 && (self.phrases.len() != 1 || self.phrases[0].level != self.level))
         {
             return Err(BAD);
@@ -375,7 +387,7 @@ impl ReviewSnapshot {
                 .iter()
                 .any(|event| event.actual_before_source.is_some());
         if signed
-            && (!matches!(self.plan.mode, ReviewMode::Fixed | ReviewMode::GameFixed)
+            && ((self.plan.mode != ReviewMode::Fixed && !self.plan.mode.is_game())
                 || !self.plan.virtual_keys
                 || self.plan.range != (0..self.plan.source_duration))
         {
@@ -594,6 +606,8 @@ impl Session {
                 ReviewMode::Fragment
             } else if self.fixed_song() {
                 ReviewMode::Fixed
+            } else if self.take.plan.is_some() && self.take.virtual_keys {
+                ReviewMode::GameAdaptive
             } else {
                 ReviewMode::Adaptive
             },

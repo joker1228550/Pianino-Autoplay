@@ -303,6 +303,57 @@ fn partial_game_result_link_remains_read_only_and_rejects_incomplete_identity() 
 }
 
 #[test]
+fn adaptive_game_history_uses_the_final_plan_and_keeps_it_out_of_local_records() {
+    use pianino_preview::practice::ReviewMode;
+    let temp = Temp::new();
+    let store = Store::open(temp.0.join("AttemptReviews")).unwrap();
+    let mut adaptive = detail(41);
+    adaptive.snapshot.plan.mode = ReviewMode::GameAdaptive;
+    adaptive.snapshot.plan.virtual_keys = true;
+    let receipt = store.save(&adaptive).unwrap();
+    let actual_plan = attempt_review::plan_identity(&adaptive.snapshot.plan).unwrap();
+    let link = ReviewLink::game(receipt.clone(), adaptive.context.clone(), actual_plan).unwrap();
+    let mut fixed = adaptive.clone();
+    fixed.id += 1;
+    fixed.snapshot.plan.mode = ReviewMode::GameFixed;
+    store.save(&fixed).unwrap();
+    let fixed_plan = attempt_review::plan_identity(&fixed.snapshot.plan).unwrap();
+    assert_ne!(actual_plan, fixed_plan);
+    let catalog = Catalog::read(&temp.0, &AtomicBool::new(false)).unwrap();
+    let index = link.locate(&catalog.reviews.items).unwrap();
+    assert!(
+        catalog
+            .label(Section::Reviews, index)
+            .unwrap()
+            .contains("Адаптивный игровой Assist")
+    );
+    assert_eq!(catalog.count(Section::Records), 0);
+    assert_eq!(catalog.count(Section::Attempts), 0);
+    assert!(
+        ReviewLink::game(receipt.clone(), adaptive.context.clone(), fixed_plan)
+            .unwrap()
+            .locate(&catalog.reviews.items)
+            .is_err()
+    );
+    let opened = open_detail(
+        &temp.0,
+        &receipt,
+        &catalog.reviews.items,
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    link.accepts(&receipt, &opened.detail).unwrap();
+    assert!(opened.information().contains("Помощь по фразам (1)"));
+    assert!(
+        !opened.compared,
+        "fixed and adaptive histories cannot compare as the same plan"
+    );
+    assert!(opened.learning_unavailable_hint().contains("В игре"));
+    assert!(!temp.0.join("Records").exists());
+    assert!(!temp.0.join("practice.pnh").exists());
+}
+
+#[test]
 fn game_history_is_labelled_and_compares_only_completed_game_takes_of_the_same_plan() {
     use pianino_preview::practice::ReviewMode;
     let temp = Temp::new();

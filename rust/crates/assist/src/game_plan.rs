@@ -704,6 +704,119 @@ impl GameFixedPlan {
 }
 
 impl GameAdaptivePlan {
+    /// Admit every variant from the exact local planner without allocating a
+    /// second party. `notes` are the same folded attacks on the canonical
+    /// playback frame clock; their times have already been scaled once.
+    pub fn from_virtual_local(
+        local: &LocalPlan,
+        notes: &[PartNote],
+        mapping: &Layout,
+        skill: Option<&Skill>,
+        timing: GameVirtualTiming,
+        stop: &AtomicBool,
+    ) -> Result<Self, GamePlanError> {
+        admission(notes.len(), MAX_ADAPTIVE_NOTES, timing.offset_ms, stop)?;
+        if local.notes().len() != notes.len()
+            || local
+                .notes()
+                .iter()
+                .zip(notes)
+                .any(|(old, new)| old.id != new.id || old.pitch != new.pitch)
+        {
+            return Err(GamePlanError::new(GameIssue::ChangedPlan));
+        }
+        let selected = *local
+            .levels()
+            .first()
+            .ok_or_else(|| GamePlanError::new(GameIssue::MissingPart))?;
+        if local.levels().iter().any(|&level| level != selected)
+            || local.owners() != local.fixed(selected)
+        {
+            return Err(GamePlanError::new(GameIssue::ChangedPlan));
+        }
+        let mut source = None;
+        // Whole-song capacity and cross-phrase physical conflicts are checked
+        // for all five variants before exposing any fragment to the sender.
+        for level in Level::ALL {
+            let checked = GameFixedPlan::from_virtual_assignment(
+                notes,
+                local.fixed(level),
+                level,
+                mapping,
+                skill,
+                timing,
+                stop,
+            )?;
+            if level == selected {
+                source = Some(checked.source);
+            }
+        }
+        let mut variants = Vec::new();
+        variants
+            .try_reserve_exact(local.parts().len())
+            .map_err(|_| GamePlanError::new(GameIssue::TooManyNotes))?;
+        let mut previous_end = None;
+        let mut checked = 0;
+        let (mut minimum_human, mut minimum_program) = (0, 0);
+        for (phrase, range) in local.parts().iter().enumerate() {
+            check(stop)?;
+            let part_notes = &notes[range.clone()];
+            let start = part_notes
+                .first()
+                .ok_or_else(|| GamePlanError::new(GameIssue::InvalidAssignment))?
+                .start_us;
+            let end = part_notes
+                .iter()
+                .map(|note| note.end_us.max(note.start_us + 1000))
+                .max()
+                .ok_or_else(|| GamePlanError::new(GameIssue::InvalidAssignment))?;
+            if previous_end.is_some_and(|end| start.saturating_sub(end) < 1_200_000) {
+                let mut error = GamePlanError::new(GameIssue::UnsafeBoundary);
+                error.phrase = Some(phrase);
+                error.checked_variants = checked;
+                return Err(error);
+            }
+            previous_end = Some(end);
+            let mut parts = Vec::with_capacity(5);
+            for level in Level::ALL {
+                checked += 1;
+                parts.push(
+                    prepare_part(
+                        part_notes,
+                        &local.fixed(level)[range.clone()],
+                        mapping,
+                        timing.offset_ms,
+                        range.clone(),
+                        false,
+                        stop,
+                    )
+                    .map_err(|mut error| {
+                        error.phrase = Some(phrase);
+                        error.level = Some(level);
+                        error.checked_variants = checked;
+                        error
+                    })?,
+                );
+            }
+            minimum_human += parts.iter().map(|part| part.report.human).min().unwrap();
+            minimum_program += parts.iter().map(|part| part.report.program).min().unwrap();
+            variants.push(parts.try_into().expect("five admitted variants"));
+        }
+        if minimum_human == 0 || minimum_program == 0 {
+            return Err(GamePlanError::new(GameIssue::MissingPart));
+        }
+        check(stop)?;
+        Ok(Self {
+            source: source.ok_or_else(|| GamePlanError::new(GameIssue::MissingPart))?,
+            selected,
+            commit_ahead_ms: commit_horizon_ms(None)
+                .map_err(|_| GamePlanError::new(GameIssue::InvalidLookahead))?,
+            variants,
+            minimum_human,
+            minimum_program,
+        })
+    }
+
     pub fn from_local(
         local: &LocalPlan,
         mapping: &Layout,

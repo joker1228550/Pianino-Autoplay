@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the exact fixed-Game coordinator and read its owned native evidence.
+"""Run fixed/adaptive coordinator controls and read owned fixed native evidence.
 
 This receipt is separate from G9H1 launcher evidence: it covers the actual
 coordinator in a test child, not ordinary Studio launch or physical input.
@@ -15,7 +15,25 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 PREFIX = "acapella::game_performance::"
 NATIVE = PREFIX + "native_tests::native_fixed_game_performance_completes_cancels_and_rejects_focus_loss"
+CORE_TESTS = {PREFIX + "tests::" + name for name in (
+    "adaptive_existing_short_native_source_has_one_admitted_phrase_without_fixed_fallback",
+    "adaptive_cancel_after_a_committed_change_releases_owned_keys_and_keeps_partial_history",
+    "adaptive_same_owner_changes_only_future_edges_and_archives_the_actual_phrase_plan",
+    "preparation_freezes_only_program_events_and_preserves_the_original_on_refusal",
+    "explicit_future_start_scores_negative_input_without_dispatching_early",
+    "accompaniment_cannot_score_itself_or_replay_a_missed_human_note",
+    "scoring_grace_after_the_last_human_attack_blocks_premature_normal_close",
+    "late_accepted_edge_keeps_its_output_obligation_and_never_sends_a_catchup_burst",
+    "lost_delivery_ack_is_not_a_success_and_cleanup_uses_the_same_real_ledger",
+    "lost_native_capture_never_claims_a_clean_release_of_unknown_keys",
+    "document_change_stops_before_any_further_output",
+    "cancelled_take_retains_negative_review_before_session_cancellation",
+    "failed_clean_commit_keeps_completed_music_separate_from_accepted_history",
+    "source_and_dispatch_clock_reversal_is_terminal_and_does_not_retry",
+    "shifted_program_uses_frozen_edges_and_releases_shift_before_completion",
+)}
 PAYLOAD_TESTS = {PREFIX + "payload::tests::" + name for name in (
+    "adaptive_payload_binds_all_allowed_variants_and_checks_actual_final_plan",
     "historical_binding_survives_a_new_attempt_but_changes_with_real_conditions",
     "payload_restores_exact_fixed_assignment_clock_and_pending_timing_at_every_speed",
     "payload_preserves_measured_profile_without_inventing_calibration_or_replanning",
@@ -123,7 +141,8 @@ def main():
         return passed
 
     try:
-        evidence["core_tests"] = run([*base, PREFIX + "tests::", "--", "--test-threads=1"], "core.log", 12)
+        evidence["core_tests"] = run([*base, PREFIX + "tests::", "--", "--test-threads=1"], "core.log", len(CORE_TESTS))
+        require(set(evidence["core_tests"]) == CORE_TESTS, "coordinator test identities changed")
         evidence["payload_tests"] = run([*base, PREFIX + "payload::tests::", "--", "--test-threads=1"],
                                         "payload.log", len(PAYLOAD_TESTS))
         require(set(evidence["payload_tests"]) == PAYLOAD_TESTS, "payload test identities changed")

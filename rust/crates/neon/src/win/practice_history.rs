@@ -101,7 +101,7 @@ impl Input {
     }
 
     fn accepts(&self, summary: &Summary) -> bool {
-        summary.mode != pianino_preview::practice::ReviewMode::GameFixed
+        !summary.mode.is_game()
             && self.source == summary.context.source_digest
             && self.project == summary.context.project_digest
     }

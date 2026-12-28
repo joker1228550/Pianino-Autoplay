@@ -1,0 +1,87 @@
+{
+  "schema": "pianino.c28.game-observations.v1",
+  "date": "2026-12-28",
+  "timezone": "Europe/Moscow",
+  "rust": "1.88.0",
+  "frozen": true,
+  "cargo_build_jobs": 1,
+  "command": "cargo +1.88.0 test --frozen -p pianino-neon --lib acapella::input::game_supervisor::performance::tests::",
+  "passed": 15,
+  "failed": 0,
+  "ignored": 0,
+  "compile_seconds": 17.53,
+  "test_seconds": 0.08,
+  "new_tests": [
+    "adaptive_guidance_uses_child_decisions_and_hides_unfrozen_future",
+    "adaptive_progress_rejects_foreign_cues_unbounded_horizons_and_old_versions",
+    "adaptive_terminal_requires_the_retained_exact_plan_contract"
+  ],
+  "performance_wire": "G9F4",
+  "progress_packet_bytes": 172,
+  "prepared_body_bytes": 492,
+  "fixed_payload": "G9P1 unchanged",
+  "adaptive_payload": "G9P2",
+  "adaptive_horizon_frames": 187425,
+  "conversion_envelope_frames": 5,
+  "native_case": "adaptive",
+  "native_case_timeout_seconds": 75,
+  "native_status": "prepared; execution belongs to integrated published candidate",
+  "native_artifacts": [
+    "binding.bin",
+    "payload.bin",
+    "progress.bin",
+    "result.bin",
+    "plan-variants.json"
+  ],
+  "physical_input_proof": false,
+  "physical_game_proof": false,
+  "committed_by_this_agent": false,
+  "pushed_by_this_agent": false,
+  "log": "protocol15.log",
+  "refinement": {
+    "toolchain": "1.88.0",
+    "frozen": true,
+    "changes": [
+      "pre-ARM mask, levels and groups capacity; allocation-free buffer reuse on phrase change",
+      "Guide clone retains reserved group capacity",
+      "retired v3 helper invocation rejected before UI initialization",
+      "shared fixed/adaptive Start/Stop wording"
+    ],
+    "tests": [
+      {
+        "filter": "acapella::game_performance_live::guide::tests::",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "compile_seconds": 24.42,
+        "test_seconds": 0.01,
+        "log": "guide-refinement.log"
+      },
+      {
+        "filter": "acapella::input::game_supervisor::performance::tests::",
+        "passed": 16,
+        "failed": 0,
+        "ignored": 0,
+        "log": "protocol16.log"
+      }
+    ],
+    "new_tests": [
+      "adaptive_observation_reuses_reserved_buffers_and_preserves_shown_cues",
+      "retired_performance_flags_include_all_previous_wire_versions"
+    ],
+    "retained_initial_compile_failure": {
+      "log": "first-refinement-compile.log",
+      "reason": "new Linux dispatch test referenced current helper FLAG gated to Windows; constant now included under cfg(any(windows,test))"
+    },
+    "measured_speedup_claimed": false,
+    "native_windows_execution": "pending integrated published candidate",
+    "integrated_workspace_checkpoint": "3131 PASS/0 FAIL/83 ignored in 51 suites preceded this isolated refinement; exact later state verified separately by root",
+    "covered_stage": "buffer reuse, clone capacity and retired v3 guard; before the final Prepared-publication move"
+  },
+  "pre_arm_preparation_move": {
+    "guide_allocation": "completed before Prepared is published and before wire ARM is accepted",
+    "failure": "typed Rejected, lease_clean:null, helper exit72; parent preserves diagnostic with output_possible:false and no final receipt",
+    "test": "existing source_binding_and_explicit_arm_control_each_observation_phase extended; CORE remains16",
+    "local_execution": "included in the subsequent root MSVC/neon integration gates; not claimed by earlier logs"
+  }
+}

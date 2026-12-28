@@ -1,0 +1,23 @@
+{
+  "base": "c9b2f5b5138c1e5de17f6c275d8014134b548c3d",
+  "exit_code": 0,
+  "commands": 18,
+  "seconds": 8.37,
+  "scope": "actual sparse checkout with all unchanged format-job Python controls",
+  "cargo_fmt_all_check": true,
+  "supervisor_rustfmt_edition2024_check": true,
+  "unchanged_python_controls": 18,
+  "baseline_job_id": 161715447584,
+  "baseline_run_id": 52291359829,
+  "baseline_failure": "job timeout during checkout; no validation step started",
+  "sparse_scope": [
+    "rust/crates",
+    "rust/baseline/tools",
+    "rust/fixtures",
+    "rust/vendor",
+    "rust/.cargo",
+    "rust/progress/M1-pitch",
+    "Release3187Upgrade/Current",
+    "Release3187Upgrade/Rust"
+  ]
+}

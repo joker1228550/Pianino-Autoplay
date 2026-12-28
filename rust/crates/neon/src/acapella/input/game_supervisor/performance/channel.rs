@@ -4,6 +4,9 @@ use super::{
     Error,
     protocol::{Binding, Finished, Message, Progress, Rejected},
 };
+use crate::acapella::{
+    game_performance::payload::ReviewContract, game_performance_live::guide::Guide,
+};
 
 pub(super) struct Channel {
     pub binding: Binding,
@@ -16,6 +19,8 @@ pub(super) struct Channel {
     pub failure: Option<Error>,
     pub exit: Option<i32>,
     sequence: u64,
+    review_contract: Option<ReviewContract>,
+    guide: Option<Guide>,
 }
 impl Channel {
     pub fn new(binding: Binding) -> Self {
@@ -30,10 +35,30 @@ impl Channel {
             failure: None,
             exit: None,
             sequence: 0,
+            review_contract: None,
+            guide: None,
         }
     }
+    pub fn with_contract(
+        binding: Binding,
+        review_contract: ReviewContract,
+        guide: Guide,
+    ) -> Result<Self, Error> {
+        if review_contract.summary() != binding.summary {
+            return Err(Error::Identity);
+        }
+        let mut channel = Self::new(binding);
+        channel.review_contract = Some(review_contract);
+        channel.guide = Some(guide);
+        Ok(channel)
+    }
     pub fn arm(&mut self) -> Result<Message, Error> {
-        if !self.prepared || self.arm_sent || self.failure.is_some() || self.exit.is_some() {
+        if !self.prepared
+            || self.arm_sent
+            || self.failure.is_some()
+            || self.exit.is_some()
+            || (self.binding.summary.adaptive && self.review_contract.is_none())
+        {
             return Err(Error::Phase);
         }
         self.arm_sent = true;
@@ -46,6 +71,11 @@ impl Channel {
     }
     fn progress(&self, value: &Progress) -> Result<(), Error> {
         value.check(&self.binding)?;
+        if let Some(guide) = &self.guide {
+            guide
+                .from_progress(Some(*value))
+                .map_err(|_| Error::Identity)?;
+        }
         if value.sequence() != self.sequence.checked_add(1).ok_or(Error::Sequence)? {
             return Err(Error::Sequence);
         }
@@ -54,6 +84,9 @@ impl Channel {
                 .musical_frame()
                 .is_some_and(|frame| value.musical_frame().is_none_or(|next| next < frame))
             {
+                return Err(Error::Clock);
+            }
+            if value.admitted_horizon() < prior.admitted_horizon() {
                 return Err(Error::Clock);
             }
             let old = prior.score();
@@ -101,6 +134,23 @@ impl Channel {
                             == pianino_preview::practice::ReviewOutcome::Interrupted) =>
             {
                 finished.check(&self.binding)?;
+                if let Some(contract) = &self.review_contract {
+                    if let Some(detail) = finished.review().map_err(|_| Error::Identity)? {
+                        let plan = &detail.snapshot.plan;
+                        contract
+                            .validate_review_plan(plan)
+                            .map_err(|_| Error::Identity)?;
+                        if contract
+                            .expected_attacks(plan)
+                            .map_err(|_| Error::Identity)?
+                            != finished.progress().expected_attacks()
+                            || contract.program_edges(plan).map_err(|_| Error::Identity)?
+                                != finished.scheduler().total
+                        {
+                            return Err(Error::Identity);
+                        }
+                    }
+                }
                 self.progress(&finished.progress())?;
                 self.sequence = finished.progress().sequence();
                 self.finished = Some(finished);

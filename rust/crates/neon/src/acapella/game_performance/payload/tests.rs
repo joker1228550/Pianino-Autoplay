@@ -37,6 +37,90 @@ fn settings() -> Settings {
 }
 
 #[test]
+fn adaptive_payload_binds_all_allowed_variants_and_checks_actual_final_plan() {
+    let project = Project::new(include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/p09/assist-adaptive-exercise.mid"
+    )))
+    .unwrap();
+    let layout = keys::Mapping::Virtual.preparation();
+    let original = Session::new_virtual_adaptive(project.song(), "medium", 100, None).unwrap();
+    let payload = Payload::capture(
+        &project,
+        &original,
+        &layout,
+        Settings {
+            timing: (0., 0),
+            ..settings()
+        },
+        true,
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    assert_eq!(&payload.bytes()[..4], b"G9P2");
+    let summary = payload.summary();
+    assert!(summary.adaptive);
+    assert_eq!(summary.phrase_count, 6);
+    assert!(summary.maximum_expected_attacks >= summary.expected_attacks);
+    assert!(summary.maximum_program_edges >= summary.program_edges);
+    let decoded = Payload::decode(payload.bytes(), &AtomicBool::new(false)).unwrap();
+    assert_eq!(decoded.summary(), summary);
+    let contract = decoded.review_contract();
+    for plan in contract.fixture_allowed_plans() {
+        contract.validate_review_plan(&plan).unwrap();
+    }
+    assert_eq!(contract.fixture_program_edges().unwrap().len(), 6);
+    let mut prepared = decoded.into_prepared();
+    prepared
+        .session
+        .stage_prepared_game_timing(&prepared.fixed, &prepared.song, (0., 0))
+        .unwrap();
+    for ms in (0..prepared.song.duration_us / 1000).step_by(10) {
+        let frame = ms * u64::from(RATE) / 1000;
+        prepared.session.advance(frame, frame).unwrap();
+    }
+    let snapshot = prepared
+        .session
+        .review_snapshot(&prepared.song, ReviewOutcome::Interrupted)
+        .unwrap();
+    assert_eq!(
+        snapshot.plan.mode,
+        pianino_preview::practice::ReviewMode::GameAdaptive
+    );
+    assert!(
+        snapshot
+            .plan
+            .phrases
+            .iter()
+            .any(|part| part.level < snapshot.plan.ceiling)
+    );
+    contract.validate_review_plan(&snapshot.plan).unwrap();
+    assert!(contract.expected_attacks(&snapshot.plan).unwrap() <= summary.maximum_expected_attacks);
+    assert!(contract.program_edges(&snapshot.plan).unwrap() <= summary.maximum_program_edges);
+    assert_ne!(
+        crate::review_archive::plan_identity(&snapshot.plan).unwrap(),
+        summary.review_plan_digest
+    );
+    let mut forged = snapshot.plan.clone();
+    forged.targets[0].human ^= true;
+    assert!(contract.validate_review_plan(&forged).is_err());
+    let mut forged = snapshot.plan.clone();
+    forged.offset_ms = 1.;
+    assert!(contract.validate_review_plan(&forged).is_err());
+    let mut forged = snapshot.plan.clone();
+    forged.phrases[0].level = Level::Beginner;
+    assert!(contract.validate_review_plan(&forged).is_err());
+    // A fresh adaptive transfer can never be reinterpreted as the fixed
+    // format even after recomputing its ordinary integrity checksum.
+    let mut downgrade = payload.bytes().to_vec();
+    downgrade[..4].copy_from_slice(MAGIC);
+    let end = downgrade.len() - DIGEST;
+    let digest = project_file::sha256(&downgrade[..end]);
+    downgrade[end..].copy_from_slice(&digest);
+    assert!(Payload::decode(&downgrade, &AtomicBool::new(false)).is_err());
+}
+
+#[test]
 fn historical_binding_survives_a_new_attempt_but_changes_with_real_conditions() {
     let mut project = fixture_project(false, false);
     let original = session(&project, 100, None);

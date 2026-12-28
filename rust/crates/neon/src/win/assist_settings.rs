@@ -128,7 +128,7 @@ impl Input {
                 source_lead_ms: 1000,
                 max_late_ms: 20,
             },
-            // Continuous fixed Game Assist has no pause protocol. Retain
+            // Continuous Game Assist has no pause protocol. Retain
             // the ordinary Start/Stop choices without assigning new keys.
             game_commands: MidiCommands::from_shortcuts([app.keys.0[0], 0, app.keys.0[2]]),
         })
@@ -406,8 +406,10 @@ impl Panel {
         );
         let status = if let Err(reason) = &self.preview {
             reason.as_str()
+        } else if is_game && self.choice.fixed {
+            "Фиксированная партия · темп 100%. Вы отправляете свои ноты, Pianino — сопровождение."
         } else if is_game {
-            "Фиксированная партия · темп 100%. Вы отправляете свои ноты, Pianino — сопровождение. Адаптивный режим доступен «На ПК»."
+            "Адаптивная помощь · темп 100%. Меняются только будущие фразы, выше выбранного потолка сложность не поднимется. Показанная партия сохраняется."
         } else if self.choice.fixed {
             "Фиксированная партия. Выбранная сложность сохраняется до конца исполнения."
         } else {
@@ -512,7 +514,10 @@ impl Panel {
                 child(self.hwnd, LEVEL_LABEL),
                 if self.choice.fixed { 0 } else { 5 },
             );
-            EnableWindow(child(self.hwnd, LEVEL), i32::from(!self.choice.fixed));
+            EnableWindow(
+                child(self.hwnd, LEVEL),
+                i32::from(editable && !self.choice.fixed),
+            );
             EnableWindow(
                 child(self.hwnd, START),
                 i32::from(
@@ -983,9 +988,9 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
     }
     let input = Input::capture(app).map_err(str::to_owned)?;
     let remembered = preferences_for(app.ci, app.studio.place);
-    let mut choice = app
-        .practice
-        .as_ref()
+    let mut choice = (input.place != studio_mode::Place::Game)
+        .then_some(app.practice.as_ref())
+        .flatten()
         .filter(|training| training.layout == app.keyboard)
         .map(Choice::current)
         .filter(|choice| crate::desk::SPEEDS.contains(&choice.speed))
@@ -998,7 +1003,6 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
         })
         .unwrap_or_default();
     if input.place == studio_mode::Place::Game {
-        choice.fixed = true;
         choice.speed = 100;
     }
     let preview = input.prepare(choice);
@@ -1101,16 +1105,14 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
             };
         }
     }
-    if app.studio.place != studio_mode::Place::Game {
-        unsafe {
-            SendMessageW(
-                child(hwnd, DIFFICULTY),
-                0x143,
-                0,
-                wide("Адаптивный").as_ptr() as isize,
-            )
-        };
-    }
+    unsafe {
+        SendMessageW(
+            child(hwnd, DIFFICULTY),
+            0x143,
+            0,
+            wide("Адаптивный").as_ptr() as isize,
+        )
+    };
     for speed in crate::desk::SPEEDS {
         unsafe {
             SendMessageW(

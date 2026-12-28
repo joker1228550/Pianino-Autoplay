@@ -165,15 +165,24 @@ const fn piano_scan(code: u8) -> bool {
     matches!(code, 2..=11 | 16..=25 | 30..=38 | 44..=50)
 }
 
+#[cfg(any(windows, test))]
+fn retired_performance_flag(arg: &std::ffi::OsStr) -> bool {
+    [
+        "--game-performance-owner-v1",
+        "--game-performance-owner-v2",
+        "--game-performance-owner-v3",
+    ]
+    .iter()
+    .any(|flag| arg == *flag)
+}
+
 /// Helper dispatch runs before any Studio/profile/window initialization.
 /// Merely including a malformed helper flag must never fall through to UI.
 #[cfg(windows)]
 pub fn dispatch_helper() -> Option<i32> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let performance = args.iter().any(|arg| arg == performance::FLAG);
-    let retired_performance = args
-        .iter()
-        .any(|arg| arg == "--game-performance-owner-v1" || arg == "--game-performance-owner-v2");
+    let retired_performance = args.iter().any(|arg| retired_performance_flag(arg));
     if !performance && !retired_performance && !args.iter().any(|arg| arg == runtime::FLAG) {
         return None;
     }

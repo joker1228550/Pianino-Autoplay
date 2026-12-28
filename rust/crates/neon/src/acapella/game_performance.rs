@@ -1,5 +1,5 @@
-//! Whole-song fixed Game Assist coordinator. Preparation freezes the exact
-//! Session and program-only plan before native input is armed. The native
+//! Whole-song Game Assist coordinator. Preparation freezes the exact Session
+//! and either one program plan or every safe phrase variant before input is armed. The native
 //! implementation runs beside the child-owned observer/output/lease; decoded
 //! parent capture packets cannot enter this owner.
 //!
@@ -18,7 +18,7 @@ use super::{
         game_final::{EndReason, FinalReceipt},
         game_wire::{Command, Identity, Pending, Reply, Request, TransportStatus},
     },
-    scheduler::{Driver, KeyPlan, TimedEdge, TimingStats},
+    scheduler::{AdaptiveSchedule, Driver, KeyPlan, TimedEdge, TimingStats},
     voice_key::PhysicalKey,
 };
 use pianino_assist::majestic::Layout;
@@ -77,6 +77,7 @@ pub struct Prepared {
     fixed: PreparedGameFixed,
     driver: Driver,
     events: Vec<TimedEdge>,
+    adaptive: Option<AdaptiveSchedule>,
 }
 
 impl Prepared {
@@ -93,18 +94,33 @@ impl Prepared {
             if settings.document == 0 {
                 return Err("Не выбрана исходная композиция игрового Assist.");
             }
-            let fixed = session.prepare_game_fixed_virtual(&song, layout, settings.timing, stop)?;
-            let plan = KeyPlan::prepare_fixed_game_session(&fixed, settings.source_lead_ms, stop)?;
+            let fixed = if session.fixed_song() {
+                session.prepare_game_fixed_virtual(&song, layout, settings.timing, stop)?
+            } else {
+                session.prepare_game_adaptive_virtual(&song, layout, settings.timing, stop)?
+            };
+            let adaptive = fixed
+                .is_adaptive()
+                .then(|| AdaptiveSchedule::new(&fixed, settings.source_lead_ms, stop))
+                .transpose()?;
+            let plan = match &adaptive {
+                Some(adaptive) => adaptive.initial(stop)?,
+                None => KeyPlan::prepare_fixed_game_session(&fixed, settings.source_lead_ms, stop)?,
+            };
             let mut events = Vec::new();
             events
-                .try_reserve_exact(plan.events().len())
+                .try_reserve_exact(
+                    adaptive
+                        .as_ref()
+                        .map_or(plan.events().len(), AdaptiveSchedule::maximum_edges),
+                )
                 .map_err(|_| "Недостаточно памяти для точного плана игрового Assist.")?;
             events.extend_from_slice(plan.events());
             let driver = plan.driver(settings.max_late_ms)?;
-            Ok((fixed, driver, events))
+            Ok((fixed, driver, events, adaptive))
         })();
         match preparation {
-            Ok((fixed, driver, events)) => Ok(Self {
+            Ok((fixed, driver, events, adaptive)) => Ok(Self {
                 settings,
                 layout: *layout,
                 session,
@@ -112,6 +128,7 @@ impl Prepared {
                 fixed,
                 driver,
                 events,
+                adaptive,
             }),
             Err(error) => Err(Box::new(Rejected {
                 error: error.into(),
@@ -128,6 +145,12 @@ impl Prepared {
 
     pub fn program_edges(&self) -> usize {
         self.driver.stats().total
+    }
+
+    pub fn maximum_program_edges(&self) -> usize {
+        self.adaptive
+            .as_ref()
+            .map_or(self.program_edges(), AdaptiveSchedule::maximum_edges)
     }
 
     pub fn recover(self) -> (Session, Arc<Song>) {
@@ -169,6 +192,7 @@ struct Running<B: Boundary> {
     edges: Vec<CapturedEdge>,
     events: Vec<TimedEdge>,
     max_late_ns: u64,
+    adaptive: Option<AdaptiveSchedule>,
 }
 
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -237,6 +261,7 @@ impl<B: Boundary> Running<B> {
             edges: Vec::with_capacity(QUEUE_CAPACITY + 1),
             events: prepared.events,
             max_late_ns: u64::from(settings.max_late_ms) * 1_000_000,
+            adaptive: prepared.adaptive,
         })
     }
 
@@ -247,6 +272,14 @@ impl<B: Boundary> Running<B> {
     fn poll(&mut self, current: Context) -> Result<bool, String> {
         if let Some(error) = &self.failure {
             return Err(error.clone());
+        }
+        if self.adaptive.is_some() {
+            let result = self.poll_adaptive(current);
+            if let Err(error) = &result {
+                self.failure.get_or_insert_with(|| error.clone());
+                self.score.interrupt(game_session::Error::OutputFault);
+            }
+            return result;
         }
         let duration = self.driver.duration();
         let sampler = RefCell::new(Sampler {
@@ -287,6 +320,87 @@ impl<B: Boundary> Running<B> {
             sampler.score.interrupt(game_session::Error::OutputFault);
         }
         result
+    }
+
+    fn poll_adaptive(&mut self, current: Context) -> Result<bool, String> {
+        let duration = self.driver.duration();
+        for index in 0..=256 {
+            let frame = Sampler {
+                boundary: &mut self.boundary,
+                score: &mut self.score,
+                current,
+                start_at_ns: self.start_at_ns,
+                duration,
+                sequence: &mut self.sequence,
+                watermark_ns: &mut self.watermark_ns,
+                last_clock_ns: &mut self.last_clock_ns,
+                failure: &mut self.failure,
+                edges: &mut self.edges,
+                events: &self.events,
+                max_late_ns: self.max_late_ns,
+            }
+            .observe()?;
+            if self.watermark_ns < self.start_at_ns {
+                return Ok(false);
+            }
+            let levels = self
+                .score
+                .session()
+                .game_phrase_levels()
+                .ok_or("Пропала адаптивная игровая партия.")?;
+            let adaptive = self
+                .adaptive
+                .as_mut()
+                .ok_or("Пропала подготовка игровой партии.")?;
+            if let Some(plan) = adaptive.replacement(
+                levels,
+                self.score.session().game_frozen_until_frame(),
+                &AtomicBool::new(false),
+            )? {
+                if self.events.capacity() < plan.events().len() {
+                    return Err("Превышен заранее подготовленный объём игровой партии.".into());
+                }
+                self.events.clear();
+                self.events.extend_from_slice(plan.events());
+                let reusable = self.driver.replace_future_game_plan(plan, frame)?;
+                adaptive.commit(levels, reusable);
+            }
+            // The scorer and sender now own the same admitted suffix. No
+            // second advance can revise it between this watermark and edge.
+            if index == 256 {
+                return if self.driver.game_event_due(frame) {
+                    Err("Превышено число игровых событий за один проход.".into())
+                } else {
+                    Ok(
+                        self.driver.finished()
+                            && self.score.phase() == Phase::AwaitingOutputClosure,
+                    )
+                };
+            }
+            let sampler = RefCell::new(Sampler {
+                boundary: &mut self.boundary,
+                score: &mut self.score,
+                current,
+                start_at_ns: self.start_at_ns,
+                duration,
+                sequence: &mut self.sequence,
+                watermark_ns: &mut self.watermark_ns,
+                last_clock_ns: &mut self.last_clock_ns,
+                failure: &mut self.failure,
+                edges: &mut self.edges,
+                events: &self.events,
+                max_late_ns: self.max_late_ns,
+            });
+            if !self.driver.advance_game_edge(
+                frame,
+                || sampler.borrow_mut().physical_ms(),
+                |key, edge| sampler.borrow_mut().emit(key, edge),
+            )? {
+                return Ok(self.driver.finished()
+                    && sampler.borrow().score.phase() == Phase::AwaitingOutputClosure);
+            }
+        }
+        unreachable!("bounded game dispatch")
     }
 
     fn close(mut self, current: Context, requested: EndReason) -> Closed {

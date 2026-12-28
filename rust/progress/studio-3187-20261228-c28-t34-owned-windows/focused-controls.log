@@ -1,0 +1,37 @@
+COMMAND: /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_window_ownership.py -v
+test_action_failure_or_extra_action_never_looks_like_the_actual_uia_workload (test_diagnostic_window_ownership.OwnedWindowControls.test_action_failure_or_extra_action_never_looks_like_the_actual_uia_workload) ... ok
+test_duplicate_json_keys_and_nonfinite_numbers_are_refused (test_diagnostic_window_ownership.OwnedWindowControls.test_duplicate_json_keys_and_nonfinite_numbers_are_refused) ... ok
+test_event_stream_rejects_foreign_scope_gaps_reordering_and_unknown_objects (test_diagnostic_window_ownership.OwnedWindowControls.test_event_stream_rejects_foreign_scope_gaps_reordering_and_unknown_objects) ... ok
+test_inventory_filters_foreign_pid_before_metadata_and_keeps_message_windows (test_diagnostic_window_ownership.OwnedWindowControls.test_inventory_filters_foreign_pid_before_metadata_and_keeps_message_windows) ... ok
+test_inventory_refuses_retired_owner_and_excess_windows_without_partial_claim (test_diagnostic_window_ownership.OwnedWindowControls.test_inventory_refuses_retired_owner_and_excess_windows_without_partial_claim) ... ok
+test_missing_transition_foreign_pid_clock_changed_resource_and_duplicate_window_refused (test_diagnostic_window_ownership.OwnedWindowControls.test_missing_transition_foreign_pid_clock_changed_resource_and_duplicate_window_refused) ... ok
+test_retained_jsonl_bytes_and_names_are_independently_checked (test_diagnostic_window_ownership.OwnedWindowControls.test_retained_jsonl_bytes_and_names_are_independently_checked) ... ok
+test_reused_hwnd_changed_thread_and_unavailable_inventory_are_not_stable_identity (test_diagnostic_window_ownership.OwnedWindowControls.test_reused_hwnd_changed_thread_and_unavailable_inventory_are_not_stable_identity) ... ok
+test_short_and_steady_samples_bind_every_original_resource_observation (test_diagnostic_window_ownership.OwnedWindowControls.test_short_and_steady_samples_bind_every_original_resource_observation) ... ok
+test_user_growth_reports_actual_message_window_without_claiming_an_owner_cause (test_diagnostic_window_ownership.OwnedWindowControls.test_user_growth_reports_actual_message_window_without_claiming_an_owner_cause) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.074s
+
+OK
+
+COMMAND: /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_cycle_receipt.py -v
+test_completed_failed_resource_screen_is_not_pass (test_diagnostic_cycle_receipt.FailedReceiptTests.test_completed_failed_resource_screen_is_not_pass) ... ok
+test_forged_counter_or_status_fails (test_diagnostic_cycle_receipt.FailedReceiptTests.test_forged_counter_or_status_fails) ... ok
+test_native_idle_flush_counters_and_negative_controls (test_diagnostic_cycle_receipt.FailedReceiptTests.test_native_idle_flush_counters_and_negative_controls) ... ok
+test_unavailable_histogram_does_not_fabricate_type (test_diagnostic_cycle_receipt.FailedReceiptTests.test_unavailable_histogram_does_not_fabricate_type) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+
+COMMAND: /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_search.py -v
+test_cached_result_cannot_bypass_pending_invoke_or_retry_it (test_diagnostic_search.DiagnosticSearchTransition.test_cached_result_cannot_bypass_pending_invoke_or_retry_it) ... ok
+test_different_setting_result_remains_a_bounded_failure (test_diagnostic_search.DiagnosticSearchTransition.test_different_setting_result_remains_a_bounded_failure) ... ok
+test_first_and_reopened_search_wait_for_edit_before_one_value_write (test_diagnostic_search.DiagnosticSearchTransition.test_first_and_reopened_search_wait_for_edit_before_one_value_write) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK

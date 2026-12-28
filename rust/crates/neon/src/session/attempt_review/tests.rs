@@ -152,6 +152,45 @@ fn game_detail_has_an_explicit_version_and_cannot_be_relabelled_as_local() {
     assert!(game.encode().is_err());
 }
 
+#[test]
+fn adaptive_game_archive_retains_each_phrase_and_refuses_other_wire_versions() {
+    let mut game = detail();
+    game.snapshot.plan.mode = ReviewMode::GameAdaptive;
+    game.snapshot.plan.virtual_keys = true;
+    game.snapshot.plan.phrases = vec![
+        ReviewPhrase {
+            start: 0,
+            end: 4,
+            level: Level::Beginner,
+        },
+        ReviewPhrase {
+            start: 4,
+            end: 8,
+            level: Level::Easy,
+        },
+    ];
+    let bytes = game.encode().unwrap();
+    assert_eq!(&bytes[..9], b"PNREVIEW4");
+    let decoded = Detail::decode(&bytes).unwrap();
+    assert_eq!(decoded, game);
+    assert_eq!(decoded.encode().unwrap(), bytes);
+    for old_version in [b"PNREVIEW1", b"PNREVIEW2", b"PNREVIEW3"] {
+        assert!(Detail::decode(&change(&bytes, 0, old_version)).is_err());
+    }
+    for mutate in [
+        (|v: &mut Detail| v.snapshot.plan.virtual_keys = false) as fn(&mut Detail),
+        |v| v.snapshot.plan.phrases[1].start = 5,
+        |v| v.snapshot.plan.phrases[1].level = Level::Expert,
+        |v| v.snapshot.plan.mode = ReviewMode::GameFixed,
+    ] {
+        let mut changed = game.clone();
+        mutate(&mut changed);
+        assert!(changed.encode().is_err());
+    }
+    let fixed = detail();
+    assert!(Detail::decode(&change(&fixed.encode().unwrap(), 0, b"PNREVIEW4")).is_err());
+}
+
 struct Temp(PathBuf);
 impl Temp {
     fn new() -> Self {

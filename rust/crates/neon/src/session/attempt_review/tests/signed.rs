@@ -79,6 +79,25 @@ fn version_two_retains_negative_hit_reached_time_profile_and_context() {
 }
 
 #[test]
+fn adaptive_game_archive_preserves_an_interrupted_negative_source_observation() {
+    let mut value = early();
+    value.snapshot.plan.mode = ReviewMode::GameAdaptive;
+    let bytes = value.encode().unwrap();
+    assert_eq!(&bytes[..9], ADAPTIVE_GAME_MAGIC);
+    let decoded = Detail::decode(&bytes).unwrap();
+    assert_eq!(decoded, value);
+    assert_eq!(decoded.snapshot.reached_source_frame(), Some(-1764));
+    assert_eq!(
+        decoded.snapshot.events[0].actual_source_frame(),
+        Some(-1764)
+    );
+    assert_eq!(decoded.snapshot.outcome, ReviewOutcome::Interrupted);
+    assert!(Detail::decode(&change(&bytes, 0, GAME_MAGIC)).is_err());
+    value.snapshot.outcome = ReviewOutcome::Completed;
+    assert!(value.encode().is_err());
+}
+
+#[test]
 fn completed_review_can_mix_pre_roll_and_later_positive_input_without_retiming() {
     let mut value = early();
     value.snapshot.outcome = ReviewOutcome::Completed;

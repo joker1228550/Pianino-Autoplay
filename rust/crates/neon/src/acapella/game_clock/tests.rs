@@ -44,12 +44,11 @@ fn fixture(
     (session, prepared)
 }
 
-pub(crate) fn fixture_complete(
-    offset_ms: f64,
+pub(crate) fn fixture_project(
     human_bass: bool,
     rest_ms: u64,
     shifted: bool,
-) -> (pianino_midi::Song, Session, PreparedGameFixed) {
+) -> pianino_midi::Project {
     let bass_pitch = if shifted && !human_bass { 37 } else { 36 };
     let bass_end = if shifted { 20 } else { 4500 };
     let mut events = vec![
@@ -81,7 +80,16 @@ pub(crate) fn fixture_complete(
     let mut midi = b"MThd\0\0\0\x06\0\0\0\x01\x03\xe8MTrk".to_vec();
     midi.extend((track.len() as u32).to_be_bytes());
     midi.extend(track);
-    let song = pianino_midi::parse(&midi).unwrap();
+    pianino_midi::Project::new(&midi).unwrap()
+}
+
+pub(crate) fn fixture_complete(
+    offset_ms: f64,
+    human_bass: bool,
+    rest_ms: u64,
+    shifted: bool,
+) -> (pianino_midi::Song, Session, PreparedGameFixed) {
+    let song = fixture_project(human_bass, rest_ms, shifted).song().clone();
     let rows: Vec<_> = song
         .notes
         .iter()

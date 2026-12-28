@@ -349,10 +349,11 @@ impl Catalog {
                     utc_ms(u128::from(row.created_ms)),
                     text(&row.title, 100),
                     outcome(row.outcome),
-                    if row.mode == pianino_preview::practice::ReviewMode::GameFixed {
-                        " · Игровой Assist"
-                    } else {
-                        ""
+                    match row.mode {
+                        pianino_preview::practice::ReviewMode::GameFixed => " · Игровой Assist",
+                        pianino_preview::practice::ReviewMode::GameAdaptive =>
+                            " · Адаптивный игровой Assist",
+                        _ => "",
                     },
                     row.event_count
                 )

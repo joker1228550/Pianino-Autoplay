@@ -119,7 +119,15 @@ impl Snapshot {
             return None;
         }
         match &self.review {
-            archive::Publication::Saved(receipt) => Some(receipt),
+            archive::Publication::Saved { receipt, .. } => Some(receipt),
+            _ => None,
+        }
+    }
+
+    pub fn saved_review_plan_digest(&self) -> Option<[u8; 32]> {
+        self.saved_review()?;
+        match self.review {
+            archive::Publication::Saved { plan_digest, .. } => Some(plan_digest),
             _ => None,
         }
     }

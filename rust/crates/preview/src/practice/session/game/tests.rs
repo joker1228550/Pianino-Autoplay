@@ -15,6 +15,115 @@ fn mapping() -> Layout {
     })
 }
 
+fn adaptive_source() -> Song {
+    song((0..6).flat_map(|phrase| {
+        (0..12).flat_map(move |beat| {
+            let at = 1000 + phrase * 10_000 + beat * 300;
+            [(at, 48), (at, 60)]
+        })
+    }))
+}
+
+#[test]
+fn adaptive_game_preflight_freezes_all_frame_exact_variants_without_scoring() {
+    let source = adaptive_source();
+    for speed in [50, 70, 85, 100] {
+        let session = Session::new_virtual_adaptive(&source, "medium", speed, None).unwrap();
+        let owners = session.assigned().to_vec();
+        let prepared = session
+            .prepare_game_adaptive_virtual(
+                &source,
+                &mapping(),
+                (-12.345, 31),
+                &AtomicBool::new(false),
+            )
+            .unwrap();
+        let adaptive = prepared.adaptive_plan().unwrap();
+        assert_eq!(adaptive.phrase_count(), 6);
+        assert_eq!(adaptive.checked_variants(), 30);
+        assert!(prepared.matches(&session, &source, (-12.345, 31)));
+        assert_eq!(prepared.assigned(), owners);
+        assert!(session.events().is_empty());
+        assert_eq!(session.committed_source_frame(), None);
+        assert!(session.virtual_skill_identity().is_none());
+        for (index, note) in adaptive.source().notes().iter().enumerate() {
+            assert_eq!(
+                ceil_frame(note.start_us),
+                scaled_frame(session.source.frames[index], speed)
+            );
+            assert_eq!(
+                ceil_frame(note.end_us),
+                scaled_frame(session.source.ends[index], speed)
+            );
+        }
+        for phrase in 0..6 {
+            for level in Level::ALL {
+                let part = adaptive.phrase(phrase, level).unwrap();
+                assert_eq!(
+                    part.owners(),
+                    &session.take.plan.as_ref().unwrap().fixed(level)[part.range()]
+                );
+            }
+        }
+        assert!(
+            session
+                .prepare_game_fixed_virtual(&source, &mapping(), (0., 0), &AtomicBool::new(false))
+                .is_err()
+        );
+        assert!(
+            session
+                .prepare_game_adaptive_virtual(&source, &mapping(), (0., 0), &AtomicBool::new(true))
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn adaptive_game_misses_change_only_unshown_future_phrases_and_preserve_the_ceiling() {
+    let source = adaptive_source();
+    let mut session = Session::new_virtual_adaptive(&source, "medium", 100, None).unwrap();
+    let prepared = session
+        .prepare_game_adaptive_virtual(&source, &mapping(), (0., 0), &AtomicBool::new(false))
+        .unwrap();
+    session
+        .stage_prepared_game_timing(&prepared, &source, (0., 0))
+        .unwrap();
+    session.advance_game_pre_roll(-4410).unwrap();
+    session.press_game_pre_roll(60, -4410).unwrap();
+    let mut replacements = 0;
+    for ms in (0..source.duration_us / 1000).step_by(10) {
+        let before = session.assigned().to_vec();
+        let frame = ms * u64::from(RATE) / 1000;
+        if session.advance(frame, frame).unwrap() {
+            replacements += 1;
+            let frozen = session.game_frozen_until_frame();
+            for (index, (old, new)) in before.iter().zip(session.assigned()).enumerate() {
+                if old != new {
+                    let original = session.source.mapping[index];
+                    assert!(session.source.frames[original] > frozen);
+                }
+            }
+        }
+        assert!(
+            session
+                .game_phrase_levels()
+                .unwrap()
+                .iter()
+                .all(|level| *level <= Level::Medium)
+        );
+    }
+    assert!(
+        replacements > 0,
+        "the exercise must actually change future ownership"
+    );
+    assert_eq!(session.ceiling(), Level::Medium);
+    assert!(session.score().results.miss > 0);
+    assert!(
+        !prepared.matches(&session, &source, (0., 0)),
+        "a played take cannot be rearmed"
+    );
+}
+
 #[test]
 fn committed_clock_is_read_only_signed_and_retained_after_cancellation() {
     let (song, mut session) = unmeasured_virtual_c2();

@@ -5,6 +5,7 @@ use super::{
 };
 use crate::acapella::{
     game_performance::payload::{Payload, Summary},
+    game_performance_live::guide::Guide,
     input::{
         InputBackend,
         game_supervisor::{
@@ -128,6 +129,16 @@ pub struct Prepared {
     connection: Connection,
 }
 impl Prepared {
+    #[cfg(test)]
+    pub(super) fn fixture_binding_bytes(&self) -> Vec<u8> {
+        let state = self
+            .connection
+            .shared
+            .state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        Message::Prepared(state.binding.clone()).encode()
+    }
     pub fn summary(&self) -> Summary {
         self.connection.summary
     }
@@ -326,6 +337,8 @@ pub(super) fn prepare_executable(
         return Err(Error::Cancelled.into());
     }
     let summary = payload.summary();
+    let review_contract = payload.review_contract();
+    let guide = Guide::prepare(payload.fixed_plan()).map_err(|_| Error::Identity)?;
     let mapping = Mapping::new(&payload.mapping())?;
     let source = payload.into_bytes();
     let generation = LaunchGeneration::fresh()?;
@@ -337,6 +350,7 @@ pub(super) fn prepare_executable(
         mapping,
     };
     let binding = Binding::new(descriptor.clone(), summary)?;
+    let channel = Channel::with_contract(binding, review_contract, guide)?;
     let cancel = CancelHandle {
         event: os::Handle::event(true).map_err(|_| Error::Disconnected)?,
         cancelled: Arc::new(AtomicBool::new(false)),
@@ -399,7 +413,7 @@ pub(super) fn prepare_executable(
         }
     };
     let shared = Arc::new(Shared {
-        state: Mutex::new(Channel::new(binding)),
+        state: Mutex::new(channel),
         changed: Condvar::new(),
         cancel,
     });
@@ -481,6 +495,15 @@ pub(super) fn prepare_executable(
     let until = Instant::now() + PREPARE_TIMEOUT;
     let mut state = shared.state.lock().unwrap_or_else(|e| e.into_inner());
     while !state.prepared {
+        if let Some(rejected) = &state.rejected {
+            return Err(StartFailure {
+                error: Error::Phase,
+                output_possible: false,
+                diagnostic: Some(rejected.message.clone()),
+                lease_clean: rejected.lease_clean,
+                final_result: None,
+            });
+        }
         if let Some(error) = state.failure {
             return Err(error.into());
         }

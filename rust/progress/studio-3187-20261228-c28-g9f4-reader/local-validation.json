@@ -1,0 +1,68 @@
+{
+  "schema": "pianino.game-performance-reader-local.v1",
+  "passed": true,
+  "base_commit": "c9b2f5b5138c1e5de17f6c275d8014134b548c3d",
+  "protocol": "G9F4",
+  "current_archive_mode": 5,
+  "current_archive_magic": "PNREVIEW4",
+  "native_executed": false,
+  "physical_input": false,
+  "physical_game": false,
+  "production_acceptance": false,
+  "commands": [
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        ".github/scripts/game_performance_helper.py",
+        "--self-test-only"
+      ],
+      "exit": 0,
+      "log": "g9f4-reader-controls.log"
+    },
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_attempt_review_game_formats.py",
+        "-v"
+      ],
+      "exit": 0,
+      "log": "game-archive-formats.log"
+    },
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "rust/baseline/tools/attempt_review_receipt.py",
+        "--self-test"
+      ],
+      "exit": 0,
+      "log": "existing-archive-controls.json"
+    }
+  ],
+  "exact_rust_test_identities": {
+    "coordinator": 15,
+    "payload": 9,
+    "performance_protocol": 16
+  },
+  "ast_modules": 4,
+  "diff_check_exit": 0,
+  "source_sha256": {
+    ".github/scripts/game_performance.py": "8d3962b08ab30595848da003865bf24607de4260a49a4b33b0648b1e130147f1",
+    ".github/scripts/game_performance_helper.py": "164ee6910c6e9930d06e58fd141b4d5d10258b88829931537306dd75e3a41cb6",
+    ".github/workflows/pianino-game-assist-supervisor.yml": "75351944a6cb26d93ad13e6cbb69a0f3d5eaf6247a4a43c0eb38724fac14cb4c",
+    "rust/baseline/tools/attempt_review_receipt.py": "5a4b08015c3da2ce67ab1bdd910e2c9193bb96762d0da5b710678ab3a736bac2",
+    "rust/baseline/tools/test_attempt_review_game_formats.py": "71ed10fa497bbbb8249ec19fe8064de7a66e621a3b69bd28545ac7e8367794d8"
+  },
+  "limits": [
+    "Windows native adaptive evidence remains pending the integrated candidate run.",
+    "Local synthetic reader controls do not prove native output or physical musical performance."
+  ]
+}

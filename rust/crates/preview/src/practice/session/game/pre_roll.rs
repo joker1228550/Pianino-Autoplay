@@ -17,7 +17,7 @@ impl Session {
     pub fn advance_game_pre_roll(&mut self, source_frame: i64) -> Result<(), &'static str> {
         if source_frame >= 0
             || source_frame.unsigned_abs() > MAX_REVIEW_PREROLL_FRAMES
-            || !self.fixed_song()
+            || self.source.fixed.is_some()
             || !self.take.virtual_keys
         {
             return Err(BEFORE);
@@ -56,7 +56,7 @@ impl Session {
     ) -> Result<Option<Match>, &'static str> {
         if source_frame >= 0
             || source_frame.unsigned_abs() > MAX_REVIEW_PREROLL_FRAMES
-            || !self.fixed_song()
+            || self.source.fixed.is_some()
             || !self.take.virtual_keys
         {
             return Err(BEFORE);

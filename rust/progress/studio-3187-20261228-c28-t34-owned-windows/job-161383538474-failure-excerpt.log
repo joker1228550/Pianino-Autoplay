@@ -1,0 +1,18 @@
+2026-12-27T23:40:34.9064665Z   CYCLE_MODE: steady
+2026-12-27T23:40:34.9064862Z ##[endgroup]
+2026-12-27T23:45:42.9618955Z Traceback (most recent call last):
+2026-12-27T23:45:42.9620346Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\diagnostic_close_cycles.py", line 170, in <module>
+2026-12-27T23:45:42.9621720Z     steady=args.steady).run_cycles(), sort_keys=True))
+2026-12-27T23:45:42.9622390Z                         ^^^^^^^^^^^^
+2026-12-27T23:45:42.9628699Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\accessibility_receipt.py", line 93, in require
+2026-12-27T23:45:42.9629788Z     raise ValueError(reason)
+2026-12-27T23:45:42.9630615Z ValueError: T34 short repeated-close resource screen exceeded limits
+2026-12-27T23:45:43.2249372Z [31;1mException: [0mD:\a\_temp\6887d7dd-cd21-4c72-a99e-c6dfc3befd5a.ps1:8[0m
+2026-12-27T23:45:43.2250197Z [31;1m[0m[36;1mLine |[0m
+2026-12-27T23:45:43.2251119Z [31;1m[0m[36;1m[36;1m   8 | [0m … DE -ne 0) { [36;1mthrow 'Original strict resource gate failed; raw evidence[0m …[0m
+2026-12-27T23:45:43.2251990Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m     | [31;1m               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+2026-12-27T23:45:43.2253121Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m[31;1m[31;1m[36;1m     | [31;1mOriginal strict resource gate failed; raw evidence retained[0m
+2026-12-27T23:45:43.2436586Z ##[error]Process completed with exit code 1.
+2026-12-27T23:45:43.2707684Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-27T23:45:43.2708452Z with:
+2026-12-27T23:45:43.2709062Z   name: authority-strict-steady-52188803394-1

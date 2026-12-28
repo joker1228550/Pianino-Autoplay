@@ -5,6 +5,7 @@ use super::{
 };
 use crate::acapella::{
     game_performance::{Native, payload::Payload},
+    game_performance_live::guide::Guide,
     input::{
         game_final::EndReason,
         game_supervisor::hello::Hello,
@@ -200,6 +201,19 @@ pub(super) fn run_stdio() -> i32 {
         written,
         next: 0,
     };
+    // Finish all bounded guidance allocation before publishing readiness.
+    // A refusal here has never accepted ARM or owned an output lease.
+    let mut guide = match Guide::prepare(payload.fixed_plan()) {
+        Ok(guide) => guide,
+        Err(message) => {
+            let _ = outbox.terminal(Message::Rejected(Rejected {
+                binding,
+                message: message.into(),
+                lease_clean: None,
+            }));
+            return 72;
+        }
+    };
     if outbox.send(Message::Prepared(binding.clone())).is_err() {
         return 72;
     }
@@ -256,7 +270,7 @@ pub(super) fn run_stdio() -> i32 {
     if outbox.send(Message::Armed(binding.clone())).is_err() {
         return finish(native, &binding, 1, Cause::OutputClosed, &mut outbox);
     }
-    run(native, &binding, &controls, &mut outbox)
+    run(native, &binding, &controls, &mut outbox, &mut guide)
 }
 
 struct Controls {
@@ -267,7 +281,13 @@ struct Controls {
     incoming: Receiver<Incoming>,
 }
 
-fn run(mut native: Native, binding: &Binding, controls: &Controls, outbox: &mut Outbox) -> i32 {
+fn run(
+    mut native: Native,
+    binding: &Binding,
+    controls: &Controls,
+    outbox: &mut Outbox,
+    guide: &mut Guide,
+) -> i32 {
     let mut watchdog = Watchdog::default();
     let mut sequence = 0u64;
     let mut next_progress = Instant::now();
@@ -315,12 +335,7 @@ fn run(mut native: Native, binding: &Binding, controls: &Controls, outbox: &mut 
             let Some(next) = sequence.checked_add(1) else {
                 break Cause::Protocol;
             };
-            let progress = match Progress::new(
-                binding,
-                next,
-                native.session().committed_source_frame(),
-                native.session().score(),
-            ) {
+            let progress = match Progress::from_session(binding, next, native.session(), guide) {
                 Ok(value) => value,
                 Err(_) => break Cause::Protocol,
             };

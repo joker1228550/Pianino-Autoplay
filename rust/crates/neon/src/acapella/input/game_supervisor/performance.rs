@@ -1,4 +1,4 @@
-//! Independent whole-song fixed performance owner. G9F3 carries a frozen
+//! Independent whole-song performance owner. G9F4 carries a frozen
 //! source binding, explicit ARM and observations; it has no key commands or
 //! parent-side capture/scoring. G9S1 remains the separate input-owner API.
 use super::{Error, LaunchGeneration, Mapping, protocol::Descriptor};
@@ -17,8 +17,8 @@ pub use protocol::{Cause, Finished, Progress};
 #[cfg(windows)]
 pub use runtime::{CancelHandle, Prepared, Run, StartFailure, prepare};
 
-#[cfg(windows)]
-pub(super) const FLAG: &str = "--game-performance-owner-v3";
+#[cfg(any(windows, test))]
+pub(super) const FLAG: &str = "--game-performance-owner-v4";
 
 #[cfg(windows)]
 pub(super) fn run_stdio() -> i32 {

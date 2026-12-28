@@ -1,0 +1,23 @@
+M1_DETTATO_EVALUATOR_SELF_TEST_PASS
+M1_DETTATO_LOCAL_STEM_MIX mix-test 2 stems 2 annotated notes
+M1_DETTATO_URMP_IMPORTED urmp-01-jupiter 2 instrument groups 4 annotated notes
+M1_DETTATO_MUSICNET_IMPORTED musicnet-1234-44100-793800 2 annotated notes
+M1_DETTATO_MUSICNET_PLAN 1234 1 clean annotated windows
+M1_DETTATO_MUSICNET_IMPORTED musicnet-1234-100-720000 3 annotated notes
+M1_DETTATO_LOCAL_CORPUS_SELF_TEST_PASS
+M1_DETTATO_QUEUE_HARNESS_SELF_TEST_PASS
+M1_PANEL_LAB_SELF_TEST_PASS
+P09_RECEIPT_SELF_TEST_PASS
+NOTIFICATIONS_RECEIPT_SELF_TEST_PASS
+DATA_RECEIPT_SELF_TEST_PASS 107 checks; 450 mutations rejected; logical bytes only
+CATALOG_RECEIPT_SELF_TEST_PASS 107 observations, 8 frames, 10 files; rejects missing cache proof, scoped packaging and altered evidence
+BROWSER_RECEIPT_SELF_TEST_PASS 25 base + 6 lifecycle snapshots, 8 + 3 main snapshots, 6 + 3 frames, 5 files; 1295 rejected mutations; no native acceptance
+DOCUMENT_LOADING_RECEIPT_SELF_TEST_PASS 19 snapshots, 6 frames, 18 roundtrips; 331 altered receipts rejected; synthetic fixtures only
+RECOGNITION_STUDIO_RECEIPT_PASS exact package/source, repeated saves, explicit session, 33 negative checks
+LEGACY_RECOVERY_RECEIPT_SELF_TEST_PASS 31 native snapshots; 2 queue snapshots; 21 stages; 31 mutations rejected
+CATALOG_MATERIAL_RECEIPT_SELF_TEST_PASS 119 checks, 7 frames; 36 altered receipts rejected; synthetic fixtures only
+CATALOG_VIRTUAL_RECEIPT_SELF_TEST_PASS 101 checks, 6 frames; 42 altered receipts rejected; synthetic fixtures only
+CATALOG_VIRTUAL_ORACLE_SELF_TEST_PASS 24 cases; 38 altered receipts refused; validator fixtures only
+CATALOG_DOWNLOAD_RECEIPT_SELFTEST_PASS 184 checks, 7 frames, 63 rejected mutations; validator fixtures only
+CATALOG_VIRTUAL_DOWNLOAD_RECEIPT_SELFTEST_PASS 218 checks, 7 frames, 91 rejected mutations; validator fixtures only
+CATALOG_SEQUENCE_ORACLE_SELF_TEST_PASS 120/110 BPM; 44 altered receipts refused

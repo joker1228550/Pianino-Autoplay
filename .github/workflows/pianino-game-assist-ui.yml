@@ -1,8 +1,10 @@
-name: Pianino ordinary fixed Game Assist preparation
+name: Pianino ordinary fixed and adaptive Game Assist preparation
 on:
   push:
     branches: ['implementation/neon-studio-20261207', 'verification/game-assist-ui-*']
     paths:
+      - 'rust/crates/assist/src/**'
+      - 'rust/crates/preview/src/practice/**'
       - 'rust/crates/neon/src/acapella/**'
       - 'rust/crates/neon/src/acapella.rs'
       - 'rust/crates/neon/src/training.rs'

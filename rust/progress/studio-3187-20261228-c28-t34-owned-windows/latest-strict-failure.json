@@ -1,0 +1,333 @@
+{
+  "schema": "pianino.t34.complete-failure.user-attribution.v1",
+  "date": "2026-12-28",
+  "timezone": "Europe/Moscow",
+  "run_id": 52188803394,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52188803394",
+  "commit": "bf45b1e8afcf35fa983cab4a2076a993bd904e2f",
+  "reader_sha256": "2c674fe41b4a34eccf3fd65d3427aa5643cdc5d1587c45d0cb81261bf6961de4",
+  "modes": {
+    "short": {
+      "artifact_id": 18007147975,
+      "artifact_bytes": 31618670,
+      "artifact_sha256": "28adb9c1c4dd3c1ced1541933f067c677377a3611d92c337644b9caad291faa5",
+      "artifact_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52188803394/artifacts/18007147975",
+      "exe_sha256": "f59dd93007cf21471f60d69fec7f1997f58a42062448c146424769e22c56f79b",
+      "process": {
+        "pid": 6284,
+        "hwnd": 197070,
+        "ci": true,
+        "image_sha256": "f59dd93007cf21471f60d69fec7f1997f58a42062448c146424769e22c56f79b"
+      },
+      "cycles": 50,
+      "process_exit": 0,
+      "studio_exit_before_cleanup": 0,
+      "diagnostic_reader": "PASS",
+      "strict_reader": "FAIL: recomputed settled resource limit failed",
+      "commands": [
+        153,
+        151
+      ],
+      "handle_medians_before": {
+        "handles": 263,
+        "gdi": 50,
+        "user_objects": 14
+      },
+      "handle_medians_after": {
+        "handles": 275,
+        "gdi": 50,
+        "user_objects": 15
+      },
+      "private_growth": 0.00871980862720889,
+      "provider_lifetime": {
+        "created": 1674,
+        "dropped": 1661,
+        "disconnected": 1661,
+        "disconnect_failed": 0,
+        "registry": 13,
+        "retired": 0,
+        "last_error": 0
+      },
+      "actual_elapsed_ms": 15563,
+      "resource_changes": [
+        {
+          "before_cycle": 1,
+          "after_cycle": 2,
+          "elapsed_ms": 610,
+          "resource_delta": {
+            "handles": 1
+          },
+          "numeric_type_delta": {
+            "18": 1
+          }
+        },
+        {
+          "before_cycle": 9,
+          "after_cycle": 10,
+          "elapsed_ms": 3032,
+          "resource_delta": {
+            "handles": 1
+          },
+          "numeric_type_delta": {
+            "18": 1
+          }
+        },
+        {
+          "before_cycle": 25,
+          "after_cycle": 26,
+          "elapsed_ms": 8297,
+          "resource_delta": {
+            "handles": 11,
+            "user_objects": 1
+          },
+          "numeric_type_delta": {
+            "8": 1,
+            "18": 3,
+            "23": 2,
+            "32": 1,
+            "37": 2,
+            "38": 2
+          }
+        }
+      ],
+      "exact_retained_receipts": [
+        {
+          "archive_entry": "proof/window/diagnostic-export/cycles.json",
+          "original_bytes": 344119,
+          "original_sha256": "473ad7d959137ff26a99c632bbadfba31132dd2baa8bdad03ba8597351bfd0b0",
+          "retained": "retained/short-cycles.json.gz",
+          "gzip_bytes": 69483,
+          "gzip_sha256": "7917b5f612bfd87d6ef88b04eae3a4f7922311e7ac4eb7f4e187974225546b27"
+        },
+        {
+          "archive_entry": "proof/window/diagnostic-export/cycle-progress.jsonl",
+          "original_bytes": 37950,
+          "original_sha256": "f9c332af89b00480ac733adf8714ce44ce0c4dbb912b3120f42271789cd1aff5",
+          "retained": "retained/short-cycle-progress.jsonl.gz",
+          "gzip_bytes": 2516,
+          "gzip_sha256": "b94f13a80a0852cbb79f2efe8ec69191f6841662db4c04475bf297a75f05a447"
+        },
+        {
+          "archive_entry": "proof/window/diagnostic-export/accessibility-client-transcript.jsonl",
+          "original_bytes": 36351,
+          "original_sha256": "0bfe6e1ab7ef1f4b441bd0fee0a62ccb963edb932b749e8bb5fe6c8de813e9db",
+          "retained": "retained/short-accessibility-client-transcript.jsonl.gz",
+          "gzip_bytes": 2300,
+          "gzip_sha256": "6956e4c66a2d927bb2de1d1de9a887d8caf94c1bf9af4c6444de12971ca65b00"
+        },
+        {
+          "archive_entry": "proof/window/diagnostic-export/cycle-uia-2/accessibility-client-transcript.jsonl",
+          "original_bytes": 29836,
+          "original_sha256": "04d69bdae5d9fdbca60cda62110392b44adbc6bc0446bcb447c24e2b654145cc",
+          "retained": "retained/short-cycle-uia-2-accessibility-client-transcript.jsonl.gz",
+          "gzip_bytes": 1764,
+          "gzip_sha256": "b703005e4f7f96c4d11f7b84d6919f13e7bb002be6b9989f201c1f333a89a338"
+        }
+      ]
+    },
+    "steady": {
+      "artifact_id": 18007058578,
+      "artifact_bytes": 32019857,
+      "artifact_sha256": "2486dc10e7d850ebed497ffe3abf651c00274a6b203430ddc89425ad3df7950b",
+      "artifact_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52188803394/artifacts/18007058578",
+      "exe_sha256": "f59dd93007cf21471f60d69fec7f1997f58a42062448c146424769e22c56f79b",
+      "process": {
+        "pid": 2084,
+        "hwnd": 459242,
+        "ci": true,
+        "image_sha256": "f59dd93007cf21471f60d69fec7f1997f58a42062448c146424769e22c56f79b"
+      },
+      "cycles": 1000,
+      "process_exit": 0,
+      "studio_exit_before_cleanup": 0,
+      "diagnostic_reader": "PASS",
+      "strict_reader": "FAIL: recomputed settled resource limit failed",
+      "commands": [
+        6003
+      ],
+      "handle_medians_before": {
+        "handles": 262,
+        "gdi": 50,
+        "user_objects": 14
+      },
+      "handle_medians_after": {
+        "handles": 274,
+        "gdi": 50,
+        "user_objects": 15
+      },
+      "private_growth": 0.07591319793034211,
+      "provider_lifetime": {
+        "created": 33024,
+        "dropped": 33011,
+        "disconnected": 33011,
+        "disconnect_failed": 0,
+        "registry": 13,
+        "retired": 0,
+        "last_error": 0
+      },
+      "actual_elapsed_ms": 299125,
+      "resource_changes": [
+        {
+          "before_cycle": 6,
+          "after_cycle": 7,
+          "elapsed_ms": 2109,
+          "resource_delta": {
+            "handles": 8,
+            "user_objects": 1
+          },
+          "numeric_type_delta": {
+            "8": 1,
+            "18": 5,
+            "22": 1,
+            "37": 1
+          }
+        },
+        {
+          "before_cycle": 9,
+          "after_cycle": 10,
+          "elapsed_ms": 3016,
+          "resource_delta": {
+            "handles": 1
+          },
+          "numeric_type_delta": {
+            "18": 1
+          }
+        },
+        {
+          "before_cycle": 12,
+          "after_cycle": 13,
+          "elapsed_ms": 3906,
+          "resource_delta": {
+            "handles": 1
+          },
+          "numeric_type_delta": {
+            "18": 1
+          }
+        },
+        {
+          "before_cycle": 15,
+          "after_cycle": 16,
+          "elapsed_ms": 4797,
+          "resource_delta": {
+            "handles": 1
+          },
+          "numeric_type_delta": {
+            "18": 1
+          }
+        },
+        {
+          "before_cycle": 18,
+          "after_cycle": 19,
+          "elapsed_ms": 5703,
+          "resource_delta": {
+            "handles": 1
+          },
+          "numeric_type_delta": {
+            "18": 1
+          }
+        },
+        {
+          "before_cycle": 206,
+          "after_cycle": 207,
+          "elapsed_ms": 61953,
+          "resource_delta": {
+            "handles": 2
+          },
+          "numeric_type_delta": {
+            "8": 1,
+            "18": 1
+          }
+        },
+        {
+          "before_cycle": 276,
+          "after_cycle": 277,
+          "elapsed_ms": 82891,
+          "resource_delta": {
+            "handles": 2
+          },
+          "numeric_type_delta": {
+            "8": 1,
+            "18": 1
+          }
+        },
+        {
+          "before_cycle": 317,
+          "after_cycle": 318,
+          "elapsed_ms": 95141,
+          "resource_delta": {
+            "handles": 1
+          },
+          "numeric_type_delta": {
+            "18": 1
+          }
+        },
+        {
+          "before_cycle": 423,
+          "after_cycle": 424,
+          "elapsed_ms": 126828,
+          "resource_delta": {
+            "handles": -2
+          },
+          "numeric_type_delta": {
+            "8": -1,
+            "18": -1
+          }
+        },
+        {
+          "before_cycle": 576,
+          "after_cycle": 577,
+          "elapsed_ms": 172641,
+          "resource_delta": {
+            "handles": -1
+          },
+          "numeric_type_delta": {
+            "48": -1
+          }
+        },
+        {
+          "before_cycle": 871,
+          "after_cycle": 872,
+          "elapsed_ms": 260891,
+          "resource_delta": {
+            "handles": -2
+          },
+          "numeric_type_delta": {
+            "8": -1,
+            "18": -1
+          }
+        }
+      ],
+      "exact_retained_receipts": [
+        {
+          "archive_entry": "proof/window/diagnostic-export/cycles.json",
+          "original_bytes": 3343042,
+          "original_sha256": "fa6e49f3744ae501bc428de3a48493b8796c6f1cbd111a1bbb72df848417b5fd",
+          "retained": "retained/steady-cycles.json.gz",
+          "gzip_bytes": 386083,
+          "gzip_sha256": "8f8e12cf2e2def420c57192770f1304287c291eea0510699bc310532210d991a"
+        },
+        {
+          "archive_entry": "proof/window/diagnostic-export/cycle-progress.jsonl",
+          "original_bytes": 768754,
+          "original_sha256": "f1a904fce20ed980be7bf81c0892f82f736559f39249be10c9c63a17ff63c640",
+          "retained": "retained/steady-cycle-progress.jsonl.gz",
+          "gzip_bytes": 36772,
+          "gzip_sha256": "43a3cd5eb07e939152530bb1681dbe2145f5346c834d19e9a131c5c33652b2b3"
+        },
+        {
+          "archive_entry": "proof/window/diagnostic-export/accessibility-client-transcript.jsonl",
+          "original_bytes": 1195611,
+          "original_sha256": "13b02ac9a3e97d299a820a81b625b49e26a0b639f3940b895f53e410797d9c43",
+          "retained": "retained/steady-accessibility-client-transcript.jsonl.gz",
+          "gzip_bytes": 43713,
+          "gzip_sha256": "c5641d590508470194d88737e4070517079731cf880a11505bc1a1fc5095d22e"
+        }
+      ]
+    }
+  },
+  "resource_thresholds_changed": false,
+  "root_cause_proven": false,
+  "full_t34": false,
+  "continuous_21000_seconds": false,
+  "new_window_observer_native_executed": false
+}

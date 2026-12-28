@@ -1,0 +1,18 @@
+{
+  "command": [
+    "cargo",
+    "+1.88.0",
+    "test",
+    "--workspace",
+    "--frozen"
+  ],
+  "exit_code": 0,
+  "seconds": 308.27,
+  "source_files": 911,
+  "source_unchanged": true,
+  "suites": 51,
+  "passed": 3131,
+  "failed": 0,
+  "ignored": 83,
+  "scope": "combined adaptive core, ordinary preparation, G9F4, exact final archive and history before final Guide buffer reuse and retired-v3 guard"
+}

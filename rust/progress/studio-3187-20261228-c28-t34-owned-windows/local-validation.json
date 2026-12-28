@@ -1,0 +1,87 @@
+{
+  "schema": "pianino.t34-owned-windows.local-validation.v1",
+  "date": "2026-12-28",
+  "timezone": "Europe/Moscow",
+  "base_commit": "c9b2f5b5138c1e5de17f6c275d8014134b548c3d",
+  "working_tree_sources": [
+    {
+      "file": ".github/workflows/pianino-t34-window-ownership.yml",
+      "bytes": 6155,
+      "sha256": "a4f9d6b8b686fcfee8d14f0c10694bb078af3bdccf8edc3cdc6c5c4ba8a14aa6"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_close_cycles.py",
+      "bytes": 10210,
+      "sha256": "7151ee1e91778852992736fd7f6123016ce8297312bf8e67f07a72003d8628d8"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_windows.py",
+      "bytes": 15412,
+      "sha256": "e33b53f26398878d33dc0ca87b9ed76eb72bf2d645131c668a3c96f3f72120c1"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_window_ownership.py",
+      "bytes": 13694,
+      "sha256": "b516186b1949afa67cc646de81ea0a4095b563712110c4df9257f5039fee99a3"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_window_ownership_window.py",
+      "bytes": 2715,
+      "sha256": "ecd3cdef355e735aa1b7e9d4e134bcf3c3714936b4c32de2c8e5847e90148ca8"
+    },
+    {
+      "file": "rust/baseline/tools/test_diagnostic_window_ownership.py",
+      "bytes": 10529,
+      "sha256": "ae5c29f3a0bf94c92d71d5a05cbb47fa1ad9e64e991b072d4003e8898cc873bd"
+    }
+  ],
+  "commands": [
+    {
+      "command": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_window_ownership.py -v",
+      "exit_code": 0,
+      "tests": 10,
+      "passed": 10
+    },
+    {
+      "command": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_cycle_receipt.py -v",
+      "exit_code": 0,
+      "tests": 4,
+      "passed": 4
+    },
+    {
+      "command": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_search.py -v",
+      "exit_code": 0,
+      "tests": 3,
+      "passed": 3
+    }
+  ],
+  "existing_workload_ast_equal_after_removing_only_optional_observer": true,
+  "original_cycle_source_sha256": "b35412738f05ba809228b4dd5a32f1bbe42cb86cb87c2ee232e20a8b20933c41",
+  "observed_cycle_source_sha256": "7151ee1e91778852992736fd7f6123016ce8297312bf8e67f07a72003d8628d8",
+  "unchanged_strict_files": [
+    {
+      "file": "rust/baseline/tools/diagnostic_cycle_receipt.py",
+      "sha256": "2c674fe41b4a34eccf3fd65d3427aa5643cdc5d1587c45d0cb81261bf6961de4",
+      "unchanged_from_bf45b1e8": true
+    },
+    {
+      "file": ".github/workflows/pianino-t34-authority-strict.yml",
+      "sha256": "eb93f24c060297f671cf02fe35cc33382a401e19f80cc9e4a1fdd597e4df075f",
+      "unchanged_from_bf45b1e8": true
+    }
+  ],
+  "yaml_checked": true,
+  "python_ast_checked": true,
+  "git_diff_check": true,
+  "independent_review_agent": "ci_audit",
+  "review_followups": [
+    "same-thread bounded delivery barrier before WM_QUIT",
+    "duplicate JSON keys and NaN/Infinity refused",
+    "foreign descendants are filtered before metadata, not claimed absent"
+  ],
+  "native_observer_executed": false,
+  "original_complete_native_failure_recomputed": true,
+  "strict_t34_passed": false,
+  "continuous_21000_seconds_executed": false,
+  "root_cause_proven": false
+}

@@ -3,6 +3,8 @@
 //! human-input observer and explicit Start still have to admit a session.
 use super::*;
 use pianino_assist::GameFixedPlan;
+mod adaptive;
+pub(crate) use adaptive::AdaptiveSchedule;
 
 impl KeyPlan {
     /// Consume the exact Session assignment and its original end marker as

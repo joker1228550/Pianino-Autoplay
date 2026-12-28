@@ -1,4 +1,4 @@
-//! A pure clock boundary for a future whole-song fixed Game Assist owner.
+//! A pure clock boundary for a whole-song Game Assist owner.
 //! No input is sent, scored or replayed here. The caller must still revalidate
 //! PreparedGameFixed::matches, its active document/target/observer epoch and
 //! exact output receipts before committing a live run or natural completion.
@@ -222,7 +222,7 @@ impl GameClock {
             if start >= end || end > source_duration {
                 return Err(Error::InvalidPlan);
             }
-            if *owner == Owner::Human {
+            if *owner == Owner::Human || prepared.is_adaptive() {
                 last_human = Some(last_human.map_or(start, |previous: u64| previous.max(start)));
             }
         }

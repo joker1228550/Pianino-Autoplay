@@ -21,6 +21,7 @@ use std::{
 const MAGIC: &[u8; 9] = b"PNREVIEW1";
 const SIGNED_MAGIC: &[u8; 9] = b"PNREVIEW2";
 const GAME_MAGIC: &[u8; 9] = b"PNREVIEW3";
+const ADAPTIVE_GAME_MAGIC: &[u8; 9] = b"PNREVIEW4";
 const PLAN_MAGIC: &[u8; 8] = b"PNRPLAN1";
 pub const MAX_BYTES: usize = 64 * 1024 * 1024;
 pub const MAX_DETAILS: usize = 500;
@@ -111,6 +112,7 @@ fn mode(value: ReviewMode) -> u8 {
         ReviewMode::Fixed => 2,
         ReviewMode::Fragment => 3,
         ReviewMode::GameFixed => 4,
+        ReviewMode::GameAdaptive => 5,
     }
 }
 
@@ -208,6 +210,14 @@ pub fn plan_identity(plan: &ReviewPlan) -> Result<[u8; 32], &'static str> {
     Ok(sha256(&encode_plan(plan)))
 }
 
+/// Canonical, immutable plan fixtures for the independent native reader.
+/// This does not create a take, a score or execution evidence.
+#[cfg(test)]
+pub fn canonical_plan_bytes(plan: &ReviewPlan) -> Result<Vec<u8>, &'static str> {
+    plan.validate()?;
+    Ok(encode_plan(plan))
+}
+
 fn decode_plan(raw: &[u8]) -> Result<ReviewPlan, &'static str> {
     let mut r = Reader(raw);
     if r.bytes(PLAN_MAGIC.len())? != PLAN_MAGIC || r.u32()? != RATE {
@@ -223,6 +233,7 @@ fn decode_plan(raw: &[u8]) -> Result<ReviewPlan, &'static str> {
         2 => ReviewMode::Fixed,
         3 => ReviewMode::Fragment,
         4 => ReviewMode::GameFixed,
+        5 => ReviewMode::GameAdaptive,
         _ => return Err(BAD),
     };
     let flags = r.u8()?;
@@ -307,7 +318,7 @@ impl Detail {
     #[cfg(test)]
     pub fn plan_bytes(&self) -> Result<Vec<u8>, &'static str> {
         self.validate()?;
-        Ok(encode_plan(&self.snapshot.plan))
+        canonical_plan_bytes(&self.snapshot.plan)
     }
 
     #[cfg(test)]
@@ -317,7 +328,7 @@ impl Detail {
 
     pub fn encode(&self) -> Result<Vec<u8>, &'static str> {
         self.validate()?;
-        let game = self.snapshot.plan.mode == ReviewMode::GameFixed;
+        let game = self.snapshot.plan.mode.is_game();
         let signed = game
             || self.snapshot.reached_before_source.is_some()
             || self
@@ -327,7 +338,9 @@ impl Detail {
                 .any(|event| event.actual_before_source.is_some());
         // Existing nonnegative archives retain their exact PNREVIEW1 bytes.
         // Version two is explicit and only used when signed data is present.
-        let mut raw = if game {
+        let mut raw = if self.snapshot.plan.mode == ReviewMode::GameAdaptive {
+            ADAPTIVE_GAME_MAGIC
+        } else if game {
             GAME_MAGIC
         } else if signed {
             SIGNED_MAGIC
@@ -419,7 +432,7 @@ impl Detail {
         let magic = r.bytes(MAGIC.len())?;
         let signed = if magic == MAGIC {
             false
-        } else if magic == SIGNED_MAGIC || magic == GAME_MAGIC {
+        } else if magic == SIGNED_MAGIC || magic == GAME_MAGIC || magic == ADAPTIVE_GAME_MAGIC {
             true
         } else {
             return Err(BAD);
@@ -440,7 +453,9 @@ impl Detail {
         };
         let length = r.u32()? as usize;
         let plan = decode_plan(r.bytes(length)?)?;
-        if (magic == GAME_MAGIC) != (plan.mode == ReviewMode::GameFixed) {
+        if (magic == GAME_MAGIC) != (plan.mode == ReviewMode::GameFixed)
+            || (magic == ADAPTIVE_GAME_MAGIC) != (plan.mode == ReviewMode::GameAdaptive)
+        {
             return Err(BAD);
         }
         let outcome = match r.u8()? {
@@ -528,7 +543,7 @@ impl Detail {
                 .events
                 .iter()
                 .any(|event| event.actual_before_source.is_some());
-        if magic != GAME_MAGIC && signed != contains_signed {
+        if magic != GAME_MAGIC && magic != ADAPTIVE_GAME_MAGIC && signed != contains_signed {
             return Err(BAD);
         }
         value.validate()?;

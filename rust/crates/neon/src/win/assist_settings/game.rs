@@ -74,7 +74,7 @@ impl Run {
                 project_digest: summary.project_digest,
                 input_digest: summary.input_digest,
             },
-            summary.review_plan_digest,
+            self.snapshot.saved_review_plan_digest()?,
         )
         .ok()?;
         Some(ReviewTarget {
@@ -155,7 +155,7 @@ impl Run {
                 "{outcome} {cleanup}\n{score_text}\n{}\n{}",
                 s.error.as_deref().unwrap_or(""),
                 match &s.review {
-                    live::archive::Publication::Saved(_) =>
+                    live::archive::Publication::Saved { .. } =>
                         "Игровой разбор сохранён. Нажмите «Открыть разбор», чтобы увидеть эту попытку.",
                     live::archive::Publication::Failed(error) => error.as_str(),
                     live::archive::Publication::Unavailable => s

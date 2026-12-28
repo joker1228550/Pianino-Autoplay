@@ -1,0 +1,226 @@
+{
+  "schema": "pianino.adaptive-game.local-validation.v1",
+  "date": "2026-12-28",
+  "timezone": "Europe/Moscow",
+  "base_commit": "b71dedc4e57b6bcfa6901bf6fd43f0a5fa19e9a8",
+  "working_branch_head": "c9b2f5b5138c1e5de17f6c275d8014134b548c3d",
+  "state": "local_core_verified_combined_native_pending",
+  "source_manifest_scope": "files retains the original focused local-check snapshot; integration_snapshot records later working bytes after formatting/SCOPE/integration; combined test evidence is owned by integration",
+  "commands": [
+    {
+      "command": "cargo +1.88.0 check --frozen -p pianino-preview -p pianino-assist",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo +1.88.0 test --frozen -p pianino-preview --lib",
+      "exit_code": 0,
+      "passed": 111,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "command": "cargo +1.88.0 test --frozen -p pianino-neon --lib adaptive -- --nocapture",
+      "exit_code": 0,
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "log": "focused.log"
+    }
+  ],
+  "retained_failure": {
+    "path": "first-boundary-fixture.log",
+    "passed": 7,
+    "failed": 1,
+    "kind": "new_test_fixture_premise",
+    "correction": "600 ms spacing makes the Hard variant genuinely Human-only; 500 ms included three attacks in the inclusive one-second density window; production guard unchanged"
+  },
+  "short_native_without_skill": {
+    "beginner": {
+      "human": 1,
+      "accompaniment": 8,
+      "expected": 1
+    },
+    "easy": {
+      "human": 1,
+      "accompaniment": 8,
+      "expected": 1
+    },
+    "medium": {
+      "human": 1,
+      "accompaniment": 8,
+      "expected": 1
+    },
+    "hard": {
+      "human": 1,
+      "accompaniment": 8,
+      "expected": 1
+    },
+    "expert": {
+      "human": 1,
+      "accompaniment": 8,
+      "expected": 1
+    }
+  },
+  "files": [
+    {
+      "path": "rust/crates/assist/src/game_plan.rs",
+      "bytes": 33686,
+      "sha256": "5a105a33cd12bbbb06569a77e3757afb68f8dced0c0f48655080f7a416cd3c1b"
+    },
+    {
+      "path": "rust/crates/preview/src/practice.rs",
+      "bytes": 12153,
+      "sha256": "8b6ff7def4adc5ba16262641eff40eab538637fc819e58a5d2f8b0e969a35cc6"
+    },
+    {
+      "path": "rust/crates/preview/src/practice/session/game.rs",
+      "bytes": 12399,
+      "sha256": "a7c8c16c48cd6cc7b39bd2c756c846245e3e4cbaae99fa0998a00277d2faf823"
+    },
+    {
+      "path": "rust/crates/preview/src/practice/session/game/tests.rs",
+      "bytes": 15069,
+      "sha256": "6281a59ffc7788c11df0188aff058bfeac69d54e5c6f162a243ce30f54d3432b"
+    },
+    {
+      "path": "rust/crates/preview/src/practice/session/game/pre_roll.rs",
+      "bytes": 3684,
+      "sha256": "51f1fd9bc2298d6cfb4b3eeeaa9aae60050fc5d501433330378613ce39d05dc4"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/game_clock.rs",
+      "bytes": 14784,
+      "sha256": "c4f13da2fd5ebcc3990227f3a8a77110f6164198223b0a1a4d17888509847d69"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/game_session.rs",
+      "bytes": 12433,
+      "sha256": "f6cbcbb84202eb5766edc6f0a7aa09f30eddb68ab8a597346d22dde27968bb55"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/game_performance.rs",
+      "bytes": 21119,
+      "sha256": "b2369176e844f3fcb8c4ae2825bcf3d3ea63e42c8f69e98fbbd70d290d33f988"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/game_performance/tests.rs",
+      "bytes": 20473,
+      "sha256": "dae1739c1c948a3c20f53a3040b59f1491c10af2e23741f69d57e344f3fa1feb"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/game_performance/payload.rs",
+      "bytes": 23340,
+      "sha256": "35ffc9b46f1aa0e60828a80009cb06c1b1eb93e3cec237b79040f07b36fcc6c7"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/game_performance/payload/tests.rs",
+      "bytes": 19099,
+      "sha256": "84ab7b8e7a3f66a729c96f1d4baf02c1bc23bc23f7167cb78cc6a34d7b7ec9ae"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/scheduler.rs",
+      "bytes": 47823,
+      "sha256": "a954660001ddb3144ba03f1fd0522737af01cf83250abf0c9c41b5e79f1b2377"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/scheduler/game_assist.rs",
+      "bytes": 16968,
+      "sha256": "7b57917d0d012f1599c96040ac13f21089fea350fc0225eadb2ad086e9488e12"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/scheduler/game_assist/adaptive.rs",
+      "bytes": 11733,
+      "sha256": "a4a56a5e77da6a642a35158d67f13f7da27d2c68b136557455f5ba544fea0009"
+    },
+    {
+      "path": "rust/fixtures/p09/assist-adaptive-exercise.mid",
+      "bytes": 1251,
+      "sha256": "56888fb4659702f281537f360f0f2f8520da2ff5a9e08e17f6a77a274a09eb0c"
+    }
+  ],
+  "native_windows": "pending integration",
+  "physical_game": "not_run",
+  "full_tz_accepted": false,
+  "integration_snapshot": {
+    "working_branch_head": "c9b2f5b5138c1e5de17f6c275d8014134b548c3d",
+    "focused_tests_not_rerun_for_this_snapshot": true,
+    "combined_verification_recorded_separately": true,
+    "files": [
+      {
+        "path": "rust/crates/assist/src/game_plan.rs",
+        "bytes": 34154,
+        "sha256": "3fc0dde9943623fab0a32aeb61e444083ef8a10a497badde8f11a07f82f3c310"
+      },
+      {
+        "path": "rust/crates/preview/src/practice.rs",
+        "bytes": 12179,
+        "sha256": "8ae3aa62e3b093db40e8e48124238ee5a0ccedbbb36018f4a14652fdeacb0350"
+      },
+      {
+        "path": "rust/crates/preview/src/practice/session/game.rs",
+        "bytes": 12512,
+        "sha256": "acbad2f02b72e56ef3cbb363164c8671ec1429a13c6cefe3a4fa259f61dd58fa"
+      },
+      {
+        "path": "rust/crates/preview/src/practice/session/game/tests.rs",
+        "bytes": 15596,
+        "sha256": "aaee03f277dee47609cb1f61537c7b65c2b666c9de9e38ca39749eb641ee6255"
+      },
+      {
+        "path": "rust/crates/preview/src/practice/session/game/pre_roll.rs",
+        "bytes": 3684,
+        "sha256": "51f1fd9bc2298d6cfb4b3eeeaa9aae60050fc5d501433330378613ce39d05dc4"
+      },
+      {
+        "path": "rust/crates/neon/src/acapella/game_clock.rs",
+        "bytes": 14784,
+        "sha256": "c4f13da2fd5ebcc3990227f3a8a77110f6164198223b0a1a4d17888509847d69"
+      },
+      {
+        "path": "rust/crates/neon/src/acapella/game_session.rs",
+        "bytes": 12433,
+        "sha256": "f6cbcbb84202eb5766edc6f0a7aa09f30eddb68ab8a597346d22dde27968bb55"
+      },
+      {
+        "path": "rust/crates/neon/src/acapella/game_performance.rs",
+        "bytes": 21506,
+        "sha256": "6309d1e9a11cc836374daf80500f9948d59ac431d8d2b5f2b304f33fe0ffb5d3"
+      },
+      {
+        "path": "rust/crates/neon/src/acapella/game_performance/tests.rs",
+        "bytes": 21134,
+        "sha256": "4fa700ff1a85a0c3480c93fe28560832035109c522ce4cff97e2585e9d2ead7e"
+      },
+      {
+        "path": "rust/crates/neon/src/acapella/game_performance/payload.rs",
+        "bytes": 25071,
+        "sha256": "237df18790f53b33617fd2f01c1e6f6e3ce333682a87ebf3ebb04a02f54bab2f"
+      },
+      {
+        "path": "rust/crates/neon/src/acapella/game_performance/payload/tests.rs",
+        "bytes": 19362,
+        "sha256": "f66d229f2f57f2c04b2c2f8cc31aa52e356439d7cd336949600d390434a3c512"
+      },
+      {
+        "path": "rust/crates/neon/src/acapella/scheduler.rs",
+        "bytes": 47823,
+        "sha256": "a954660001ddb3144ba03f1fd0522737af01cf83250abf0c9c41b5e79f1b2377"
+      },
+      {
+        "path": "rust/crates/neon/src/acapella/scheduler/game_assist.rs",
+        "bytes": 16968,
+        "sha256": "7b57917d0d012f1599c96040ac13f21089fea350fc0225eadb2ad086e9488e12"
+      },
+      {
+        "path": "rust/crates/neon/src/acapella/scheduler/game_assist/adaptive.rs",
+        "bytes": 13248,
+        "sha256": "365ebf8516d9079dbd304890b6e8097fec0d7860a671b88913ce7fed77be98ab"
+      },
+      {
+        "path": "rust/fixtures/p09/assist-adaptive-exercise.mid",
+        "bytes": 1251,
+        "sha256": "56888fb4659702f281537f360f0f2f8520da2ff5a9e08e17f6a77a274a09eb0c"
+      }
+    ]
+  }
+}

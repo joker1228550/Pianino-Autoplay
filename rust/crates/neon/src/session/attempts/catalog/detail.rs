@@ -84,7 +84,7 @@ pub(crate) fn open_detail(
             }
         }
     }
-    if detail.snapshot.plan.mode == ReviewMode::GameFixed {
+    if detail.snapshot.plan.mode.is_game() {
         progress.push_str("\r\nИгровой разбор доступен для просмотра. Обучение открывайте отдельно по исходной композиции.");
     }
     check(stop)?;
@@ -98,7 +98,7 @@ pub(crate) fn open_detail(
 
 impl Opened {
     pub fn learning_unavailable_hint(&self) -> &'static str {
-        if self.detail.snapshot.plan.mode == ReviewMode::GameFixed {
+        if self.detail.snapshot.plan.mode.is_game() {
             "Для новой игровой попытки закройте историю и откройте Assist в режиме «В игре»."
         } else {
             "Для повтора откройте ту же композицию без несохранённых изменений. Совместимость профиля проверяется в обучении."
@@ -124,6 +124,7 @@ impl Opened {
             ReviewMode::Fixed => "Фиксированная партия",
             ReviewMode::Fragment => "Упражнение",
             ReviewMode::GameFixed => "Игровой Assist · отдельно от локальных рекордов",
+            ReviewMode::GameAdaptive => "Адаптивный игровой Assist · фактическая помощь по фразам",
         };
         let rank = if snapshot.outcome == ReviewOutcome::Completed {
             snapshot
@@ -134,7 +135,7 @@ impl Opened {
         } else {
             "не присвоен".into()
         };
-        format!(
+        let mut information = format!(
             concat!(
                 "{}\r\n{} · {} · {} · темп {}%\r\n",
                 "Участок {} — {} · уровень {} · потолок {}\r\n{} · ранг {}\r\n",
@@ -167,7 +168,34 @@ impl Opened {
             },
             plan.offset_ms,
             value.id
-        )
+        );
+        if plan.mode == ReviewMode::GameAdaptive {
+            information.push_str(&format!("\r\nПомощь по фразам ({}):", plan.phrases.len()));
+            for (index, phrase) in plan.phrases.iter().take(32).enumerate() {
+                let onset = plan.targets[phrase.start as usize].start;
+                let reached = snapshot.outcome == ReviewOutcome::Completed
+                    || (snapshot.reached_before_source.is_none()
+                        && pianino_preview::scaled_frame(onset, plan.speed)
+                            <= snapshot.reached_frame);
+                information.push_str(&format!(
+                    "\r\n{} · {} · {}{}",
+                    index + 1,
+                    clock(onset),
+                    phrase.level.label(),
+                    if reached {
+                        ""
+                    } else {
+                        " · не исполнена"
+                    },
+                ));
+            }
+            if plan.phrases.len() > 32 {
+                information.push_str(
+                    "\r\nПоказаны первые 32 фразы; полное распределение сохранено в разборе.",
+                );
+            }
+        }
+        information
     }
 
     pub fn event_count(&self) -> usize {

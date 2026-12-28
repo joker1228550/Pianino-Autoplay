@@ -1,4 +1,4 @@
-//! Same-child fixed Game scoring owner. The retained native Source supplies
+//! Same-child Game scoring owner. The retained native Source supplies
 //! every capture timestamp and watermark; no parent wall clock enters this
 //! module. It neither opens a target nor emits output or enables a UI route.
 //! The native coordinator still owns the scheduler and its failure policy.

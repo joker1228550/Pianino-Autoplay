@@ -25,6 +25,9 @@ class Cycles(Proof):
         require(time.monotonic() - self.started < (1200 if self.steady else 180),
                 "diagnostic cycle proof exceeded its explicit scenario deadline")
 
+    def observe_resources(self, phase, index, sample):
+        """Optional read-only diagnostic hook; ordinary strict runs do nothing."""
+
     def cycles(self):
         self.launch()
         resource_handle = self.ui.open_process(0x00101410, False, self.host.process.pid)
@@ -37,15 +40,17 @@ class Cycles(Proof):
                                              if self.steady else "pianino.diagnostic-cycles.v3")
             self.evidence["requested_cycles"] = self.count
             self.evidence["cycles"] = []
-            def detailed():
+            def detailed(phase, index):
                 self.owned()
-                return dict(**resources.sample(), handle_types=handle_types.sample(),
+                sample = dict(**resources.sample(), handle_types=handle_types.sample(),
                     providers={key:self.host.metric(984+i) for i,key in enumerate(
                         ("created","dropped","disconnected","disconnect_failed","registry","retired","last_error"))})
+                self.observe_resources(phase, index, sample)
+                return sample
             def flush_work():
                 return {key:self.host.metric(1004+i) for i,key in enumerate(
                     ("idle", "deferred", "wake_only", "batch", "listener"))}
-            self.evidence["baseline"] = detailed()
+            self.evidence["baseline"] = detailed("baseline", 0)
             self.evidence["flush_work"] = {"before": flush_work()}
             self.evidence["client_transition"] = {}
             active_evidence = self.evidence
@@ -54,16 +59,16 @@ class Cycles(Proof):
                 if not self.steady and index == 26:
                     # Preserve the client's 256-command bound without ever
                     # restarting the Studio process under measurement.
-                    self.evidence["client_transition"]["before_exit"] = detailed()
+                    self.evidence["client_transition"]["before_exit"] = detailed("before_exit", index - 1)
                     self.client.finish()
                     self.client = None
-                    self.evidence["client_transition"]["after_exit"] = detailed()
+                    self.evidence["client_transition"]["after_exit"] = detailed("after_exit", index - 1)
                     folder = self.output / "cycle-uia-2"
                     folder.mkdir()
                     active_evidence = dict(commands=[])
                     self.evidence["cycle_uia_second"] = active_evidence
                     self.client = Client(folder, active_evidence, startup_timeout=45)
-                    self.evidence["client_transition"]["after_new_client"] = detailed()
+                    self.evidence["client_transition"]["after_new_client"] = detailed("after_new_client", index - 1)
                 if index > 1:
                     self.call(f"owner_bind_{index}", "bind", hwnd=int(self.host.main), pid=self.host.process.pid)
                     # Selecting a settings destination intentionally leaves
@@ -110,7 +115,7 @@ class Cycles(Proof):
                 # Sample always at the same settled no-panel state.
                 time.sleep(.15)
                 self.owned()
-                sample = detailed()
+                sample = detailed("cycle", index)
                 require(not self.ui.is_window(panel) and self.ui.enabled(self.host.main),
                         "owner/panel changed before measurement")
                 self.evidence["cycles"].append(dict(index=index, pid=self.host.process.pid,
@@ -125,10 +130,10 @@ class Cycles(Proof):
                     out.write(json.dumps(self.evidence["cycles"][-1], allow_nan=False)+"\n")
             self.evidence["resources"] = resource_summary(self.evidence["cycles"])
             self.evidence["flush_work"]["after"] = flush_work()
-            self.evidence["client_transition"]["before_final_exit"] = detailed()
+            self.evidence["client_transition"]["before_final_exit"] = detailed("before_final_exit", self.count)
             self.client.finish()
             self.client = None
-            self.evidence["client_transition"]["after_final_exit"] = detailed()
+            self.evidence["client_transition"]["after_final_exit"] = detailed("after_final_exit", self.count)
             # Always finish cleanly and retain measurements, even when the
             # old strict resource threshold fails. Do not convert that
             # failure into a pass or terminate before final observation.

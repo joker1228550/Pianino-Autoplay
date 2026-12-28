@@ -2,8 +2,9 @@ use super::{channel::Channel, protocol::*, *};
 use crate::{
     acapella::{
         assist_input::{CapturedEdge, Token, Watermark},
-        game_clock::tests::fixture_complete,
-        game_performance::Closed,
+        game_clock::tests::{fixture_complete, fixture_project},
+        game_performance::{Closed, Settings, payload::Payload},
+        game_performance_live::guide::Guide,
         game_session::{Admission, Context, GameScoreOwner},
         input::{
             game_final::{EndReason, FinalReceipt, StorageError},
@@ -13,21 +14,89 @@ use crate::{
     },
     keys,
 };
-use pianino_assist::{Level, Results, Score};
+use pianino_assist::{Level, Owner, Results, Score};
+use pianino_midi::{Project, Song};
 use pianino_preview::{
     RATE,
-    practice::{MAX_REVIEW_PREROLL_FRAMES, ReviewOutcome},
+    practice::{MAX_REVIEW_PREROLL_FRAMES, PreparedGameFixed, ReviewOutcome, Session},
 };
 use std::{
     io::Cursor,
     sync::{Arc, atomic::AtomicBool},
 };
 
-fn fixture_plan_digest() -> [u8; 32] {
+fn fixture_payload() -> Payload {
+    let project = fixture_project(true, 1000, false);
     let (song, session, _) = fixture_complete(0., true, 1000, false);
-    let mut plan = session.review_plan(&song, (0., 0)).unwrap();
-    plan.mode = pianino_preview::practice::ReviewMode::GameFixed;
-    crate::review_archive::plan_identity(&plan).unwrap()
+    assert_eq!(project.song().notes, song.notes);
+    Payload::capture(
+        &project,
+        &session,
+        &keys::Mapping::Virtual.preparation(),
+        Settings {
+            document: 77,
+            timing: (0., 0),
+            source_lead_ms: 400,
+            max_late_ms: 40,
+        },
+        true,
+        &AtomicBool::new(false),
+    )
+    .unwrap()
+}
+
+fn adaptive_fixture() -> (Payload, Session, PreparedGameFixed, Song) {
+    let project = Project::new(include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/p09/assist-adaptive-exercise.mid"
+    )))
+    .unwrap();
+    let session = Session::new_virtual_adaptive(project.song(), "medium", 100, None).unwrap();
+    let layout = keys::Mapping::Virtual.preparation();
+    let payload = Payload::capture(
+        &project,
+        &session,
+        &layout,
+        Settings {
+            document: 77,
+            timing: (0., 0),
+            source_lead_ms: 400,
+            max_late_ms: 40,
+        },
+        true,
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    let prepared = session
+        .prepare_game_adaptive_virtual(project.song(), &layout, (0., 0), &AtomicBool::new(false))
+        .unwrap();
+    (payload, session, prepared, project.song().clone())
+}
+
+fn payload_binding(payload: &Payload) -> Binding {
+    Binding::new(
+        Descriptor {
+            generation: LaunchGeneration::fixture(91),
+            target: TargetIdentity::new(120, 7, 8).unwrap(),
+            mapping: Mapping::new(&keys::Mapping::Virtual.preparation()).unwrap(),
+        },
+        payload.summary(),
+    )
+    .unwrap()
+}
+
+fn payload_channel(payload: &Payload) -> Channel {
+    let binding = payload_binding(payload);
+    let mut channel = Channel::with_contract(
+        binding.clone(),
+        payload.review_contract(),
+        Guide::prepare(payload.fixed_plan()).unwrap(),
+    )
+    .unwrap();
+    channel.accept(Message::Prepared(binding.clone())).unwrap();
+    assert_eq!(channel.arm().unwrap(), Message::Arm(binding.clone()));
+    channel.accept(Message::Armed(binding)).unwrap();
+    channel
 }
 
 fn binding() -> Binding {
@@ -37,27 +106,18 @@ fn binding() -> Binding {
             target: TargetIdentity::new(120, 7, 8).unwrap(),
             mapping: Mapping::new(&keys::Mapping::Virtual.preparation()).unwrap(),
         },
-        Summary {
-            digest: [3; 32],
-            source_digest: [4; 32],
-            project_digest: [5; 32],
-            input_digest: [6; 32],
-            review_plan_digest: fixture_plan_digest(),
-            document: 77,
-            level: Level::Medium,
-            speed: 100,
-            original_notes: 9,
-            human_notes: 1,
-            accompaniment_notes: 8,
-            expected_attacks: 1,
-            program_edges: 16,
-            source_duration_frames: 252_252,
-        },
+        fixture_payload().summary(),
     )
     .unwrap()
 }
 fn channel() -> Channel {
-    let mut channel = Channel::new(binding());
+    let payload = fixture_payload();
+    let mut channel = Channel::with_contract(
+        binding(),
+        payload.review_contract(),
+        Guide::prepare(payload.fixed_plan()).unwrap(),
+    )
+    .unwrap();
     channel.accept(Message::Prepared(binding())).unwrap();
     assert_eq!(channel.arm().unwrap(), Message::Arm(binding()));
     channel.accept(Message::Armed(binding())).unwrap();
@@ -142,7 +202,7 @@ fn rewrite_detail(
     alter: impl FnOnce(&mut crate::review_archive::Detail),
 ) -> Message {
     let mut bytes = Message::Finished(result.clone()).encode();
-    let mut at = 16 + 180;
+    let mut at = 16 + 228;
     for _ in 0..2 {
         let size = u16::from_le_bytes(bytes[at..at + 2].try_into().unwrap()) as usize;
         at += 2 + size;
@@ -221,8 +281,9 @@ fn game_review_publication_keeps_partial_details_and_never_writes_local_records(
         root: dir.clone(),
         title: "Сохранённый игровой этюд".into(),
     };
-    let first = publish(&full, binding().summary, Some(&destination));
-    let Publication::Saved(receipt) = &first else {
+    let contract = fixture_payload().review_contract();
+    let first = publish(&full, binding().summary, &contract, Some(&destination));
+    let Publication::Saved { receipt, .. } = &first else {
         panic!("publication failed: {first:?}")
     };
     use crate::acapella::game_performance_live::{Phase, Snapshot, Terminal};
@@ -256,9 +317,12 @@ fn game_review_publication_keeps_partial_details_and_never_writes_local_records(
     assert!(navigation.saved_review().is_none());
     navigation.review = Publication::Unavailable;
     assert!(navigation.saved_review().is_none());
-    assert_eq!(publish(&full, binding().summary, Some(&destination)), first);
+    assert_eq!(
+        publish(&full, binding().summary, &contract, Some(&destination)),
+        first
+    );
     navigation.terminal = Some(Terminal::Returned(Arc::new(partial.clone())));
-    navigation.review = publish(&partial, binding().summary, Some(&destination));
+    navigation.review = publish(&partial, binding().summary, &contract, Some(&destination));
     assert!(navigation.saved_review().is_some());
     assert!(!navigation.completed());
     let store = Store::open(dir.join("AttemptReviews")).unwrap();
@@ -278,7 +342,7 @@ fn game_review_publication_keeps_partial_details_and_never_writes_local_records(
     let mut stale = binding().summary;
     stale.project_digest[0] ^= 1;
     assert!(matches!(
-        publish(&full, stale, Some(&destination)),
+        publish(&full, stale, &contract, Some(&destination)),
         Publication::Failed(_)
     ));
     assert_eq!(store.list().unwrap().len(), 2);
@@ -288,12 +352,12 @@ fn game_review_publication_keeps_partial_details_and_never_writes_local_records(
         navigation.terminal = Some(Terminal::Returned(Arc::new(failed.clone())));
         assert!(navigation.saved_review().is_none());
         assert_eq!(
-            publish(&failed, binding().summary, Some(&destination)),
+            publish(&failed, binding().summary, &contract, Some(&destination)),
             Publication::Unavailable
         );
     }
     assert!(matches!(
-        publish(&full, binding().summary, None),
+        publish(&full, binding().summary, &contract, None),
         Publication::Failed(_)
     ));
     assert_eq!(store.list().unwrap().len(), 2);
@@ -303,7 +367,7 @@ fn game_review_publication_keeps_partial_details_and_never_writes_local_records(
 #[test]
 fn game_final_allocation_is_bounded_before_reading_or_allocating_a_review() {
     for kind in 1..=6 {
-        let mut header = b"G9F3".to_vec();
+        let mut header = b"G9F4".to_vec();
         let size = if kind == 5 {
             MAX_GAME_REVIEW + 2049
         } else {
@@ -338,7 +402,7 @@ fn bounded_performance_frames_round_trip_and_reject_old_edge_transport() {
         for end in 0..bytes.len() {
             assert!(Message::read(&mut Cursor::new(&bytes[..end])).is_err());
         }
-        for change in [(0, b'P'), (3, b'1'), (8, 9), (9, 1)] {
+        for change in [(0, b'P'), (3, b'1'), (3, b'2'), (3, b'3'), (8, 9), (9, 1)] {
             let mut bad = bytes.clone();
             bad[change.0] = change.1;
             assert!(Message::read(&mut Cursor::new(bad)).is_err());
@@ -352,7 +416,257 @@ fn bounded_performance_frames_round_trip_and_reject_old_edge_transport() {
 }
 
 #[test]
+fn retired_performance_flags_include_all_previous_wire_versions() {
+    use std::ffi::OsStr;
+    for version in 1..=3 {
+        assert!(super::super::retired_performance_flag(OsStr::new(
+            &format!("--game-performance-owner-v{version}")
+        )));
+    }
+    assert!(!super::super::retired_performance_flag(OsStr::new(FLAG)));
+    assert!(!super::super::retired_performance_flag(OsStr::new(
+        "song.mid"
+    )));
+}
+
+#[test]
+fn adaptive_guidance_uses_child_decisions_and_hides_unfrozen_future() {
+    use crate::acapella::continuous_cue::CuePosition;
+    let (payload, mut session, prepared, song) = adaptive_fixture();
+    let binding = payload_binding(&payload);
+    let mut child_guide = Guide::prepare(&prepared).unwrap();
+    let parent_guide = child_guide.clone();
+    let mut channel = payload_channel(&payload);
+    assert!(parent_guide.at(Some(-1)).is_none());
+    assert!(parent_guide.at(Some(0)).is_none());
+    assert!(parent_guide.from_progress(None).unwrap().is_none());
+    session
+        .stage_prepared_game_timing(&prepared, &song, (0., 0))
+        .unwrap();
+    session.advance_game_pre_roll(-4410).unwrap();
+    let first = Progress::from_session(&binding, 1, &session, &mut child_guide).unwrap();
+    channel.accept(Message::Progress(first)).unwrap();
+    assert_eq!(
+        parent_guide.from_progress(Some(first)).unwrap(),
+        first.guide_cue()
+    );
+    let mut sequence = 1;
+    let mut changed = false;
+    let mut actual_mask_observed = false;
+    let mut future_hidden = false;
+    let source = prepared.plan().source().notes();
+    for ms in (0..song.duration_us / 1000).step_by(10) {
+        let frame = ms * u64::from(RATE) / 1000;
+        session.advance(frame, frame).unwrap();
+        if ms % 50 != 0 {
+            continue;
+        }
+        sequence += 1;
+        let progress =
+            Progress::from_session(&binding, sequence, &session, &mut child_guide).unwrap();
+        let wire = Message::Progress(progress).encode();
+        assert_eq!(
+            wire.len(),
+            172,
+            "bounded observation size is independent of phrase count"
+        );
+        channel
+            .accept(Message::read(&mut Cursor::new(wire)).unwrap())
+            .unwrap();
+        let cue = parent_guide.from_progress(Some(progress)).unwrap().unwrap();
+        assert_eq!(Some(cue), progress.guide_cue());
+        assert!(progress.admitted_horizon() <= frame + 187430);
+        let levels = session.game_phrase_levels().unwrap();
+        changed |= levels.iter().any(|level| *level < Level::Medium);
+        let mut expected_pitches = 0;
+        let mut onsets = std::collections::BTreeSet::new();
+        let mut future = false;
+        for (index, level) in levels.iter().enumerate() {
+            let phrase = prepared
+                .adaptive_plan()
+                .unwrap()
+                .phrase(index, *level)
+                .unwrap();
+            for (note, owner) in source[phrase.range()].iter().zip(phrase.owners()) {
+                if *owner != Owner::Human {
+                    continue;
+                }
+                let onset =
+                    (u128::from(note.start_us) * u128::from(RATE)).div_ceil(1_000_000) as u64;
+                onsets.insert(onset);
+                future |= onset >= progress.admitted_horizon();
+                if onset == cue.onset {
+                    expected_pitches |= 1u64 << (note.pitch - 36);
+                }
+            }
+        }
+        assert_eq!(
+            cue.total,
+            onsets.len(),
+            "cue groups use the actual admitted mask"
+        );
+        if cue.pitches != 0 {
+            assert_eq!(cue.pitches, expected_pitches);
+            assert!(cue.onset < progress.admitted_horizon());
+            actual_mask_observed |=
+                changed && progress.expected_attacks() != binding.summary.expected_attacks;
+        }
+        future_hidden |= cue.position == CuePosition::Rest && future;
+    }
+    assert!(
+        changed && actual_mask_observed,
+        "the exercise must expose a genuinely changed child mask"
+    );
+    assert!(
+        future_hidden,
+        "a long rest must not advertise an unfrozen next phrase"
+    );
+}
+
+#[test]
+fn adaptive_progress_rejects_foreign_cues_unbounded_horizons_and_old_versions() {
+    let (payload, mut session, prepared, song) = adaptive_fixture();
+    let binding = payload_binding(&payload);
+    session
+        .stage_prepared_game_timing(&prepared, &song, (0., 0))
+        .unwrap();
+    session.advance_game_pre_roll(-4410).unwrap();
+    let mut guide = Guide::prepare(&prepared).unwrap();
+    let progress = Progress::from_session(&binding, 1, &session, &mut guide).unwrap();
+    assert!(progress.guide_cue().is_some());
+    let valid = Message::Progress(progress).encode();
+    payload_channel(&payload)
+        .accept(Message::read(&mut Cursor::new(&valid)).unwrap())
+        .unwrap();
+    let mutations: [(usize, Vec<u8>); 6] = [
+        (
+            16 + 108,
+            ((binding.summary.maximum_expected_attacks + 1) as u32)
+                .to_le_bytes()
+                .to_vec(),
+        ),
+        (16 + 112, 187431u64.to_le_bytes().to_vec()),
+        (16 + 121, vec![1]),
+        (16 + 132, (1u64 << 61).to_le_bytes().to_vec()),
+        (16 + 132, (1u64 << 1).to_le_bytes().to_vec()),
+        (16 + 140, progress.admitted_horizon().to_le_bytes().to_vec()),
+    ];
+    for (offset, bytes) in mutations {
+        let mut bad = valid.clone();
+        bad[offset..offset + bytes.len()].copy_from_slice(&bytes);
+        assert!(
+            Message::read(&mut Cursor::new(bad))
+                .and_then(|message| payload_channel(&payload).accept(message))
+                .is_err(),
+            "offset {offset}"
+        );
+    }
+    for version in b'1'..=b'3' {
+        let mut bad = valid.clone();
+        bad[3] = version;
+        assert!(Message::read(&mut Cursor::new(bad)).is_err());
+    }
+    let mut unbound = Channel::new(binding.clone());
+    unbound.accept(Message::Prepared(binding)).unwrap();
+    assert_eq!(unbound.arm(), Err(Error::Phase));
+}
+
+#[test]
+fn adaptive_terminal_requires_the_retained_exact_plan_contract() {
+    let (payload, session, prepared, song) = adaptive_fixture();
+    let binding = payload_binding(&payload);
+    let contract = payload.review_contract();
+    let token = Token::fixture(91, 7);
+    let context = Context::new(77, 91).unwrap();
+    let plan =
+        KeyPlan::prepare_fixed_game_session(&prepared, 400, &AtomicBool::new(false)).unwrap();
+    let mut owner = GameScoreOwner::admit(Admission {
+        context,
+        session,
+        song: Arc::new(song),
+        prepared,
+        timeline: plan.timeline(),
+        effective_timing: (0., 0),
+        ready: Watermark::fixture(token, 1_000_000_000),
+        initial_edges: Vec::new(),
+        start_at_ns: 2_000_000_000,
+    })
+    .unwrap();
+    let terminal = owner.terminal_ns();
+    for now in (2_000_000_000..terminal).step_by(10_000_000) {
+        owner
+            .observe(context, &[], Watermark::fixture(token, now))
+            .unwrap();
+    }
+    owner
+        .observe(context, &[], Watermark::fixture(token, terminal + 1))
+        .unwrap();
+    let output = FinalReceipt::fixture(91, token, EndReason::Normal, true, true, None);
+    let take = owner.close(context, &output);
+    let snapshot = take.snapshot.as_ref().unwrap();
+    assert!(
+        snapshot
+            .plan
+            .phrases
+            .iter()
+            .any(|phrase| phrase.level < Level::Medium)
+    );
+    let total = contract.program_edges(&snapshot.plan).unwrap();
+    let closed = Closed {
+        take,
+        output,
+        scheduler: TimingStats {
+            total,
+            processed: total,
+            delivered: total,
+            skipped: 0,
+            restored: 0,
+            max_due_lag_frames: 0,
+            deadline_failed: false,
+        },
+        failure: None,
+    };
+    let finished = Finished::from_closed(&binding, 1, Cause::Completed, &closed).unwrap();
+    payload_channel(&payload)
+        .accept(Message::Finished(finished.clone()))
+        .unwrap();
+    let changed_geometry = rewrite_detail(&finished, |detail| {
+        detail
+            .snapshot
+            .plan
+            .targets
+            .iter_mut()
+            .find(|target| !target.human)
+            .unwrap()
+            .end += 1;
+    });
+    // This is a well-formed same-source archive with the same score, mode,
+    // level ceiling and Human count. Only the retained source contract can
+    // reject its substituted Program-note geometry.
+    let Message::Finished(changed) = &changed_geometry else {
+        unreachable!()
+    };
+    assert!(changed.check(&binding).is_ok());
+    assert_eq!(
+        payload_channel(&payload).accept(changed_geometry),
+        Err(Error::Identity)
+    );
+}
+
+#[test]
 fn source_binding_and_explicit_arm_control_each_observation_phase() {
+    let mut declined = Channel::new(binding());
+    declined
+        .accept(Message::Rejected(Rejected {
+            binding: binding(),
+            message: "Подсказки не подготовлены до ARM.".into(),
+            lease_clean: None,
+        }))
+        .unwrap();
+    assert!(declined.rejected.is_some());
+    assert!(!declined.prepared && !declined.armed);
+    assert!(declined.progress.is_none() && declined.finished.is_none());
+    assert_eq!(declined.arm(), Err(Error::Phase));
     let mut state = Channel::new(binding());
     assert_eq!(state.arm(), Err(Error::Phase));
     assert_eq!(state.accept(Message::Armed(binding())), Err(Error::Phase));

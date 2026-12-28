@@ -540,7 +540,7 @@ impl Strip {
                 ChordHint::from_game(
                     state.mapping,
                     snapshot.phase == assist::Phase::Playing,
-                    guide.at(snapshot.progress.and_then(|p| p.musical_frame())),
+                    guide.from_progress(snapshot.progress)?,
                 )?,
             )
         };

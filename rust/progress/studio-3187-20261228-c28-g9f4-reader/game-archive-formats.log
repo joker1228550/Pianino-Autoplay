@@ -1,0 +1,13 @@
+test_adaptive_allows_contiguous_phrases_below_ceiling (test_attempt_review_game_formats.GameArchiveFormats.test_adaptive_allows_contiguous_phrases_below_ceiling) ... ok
+test_adaptive_rejects_phrase_gaps_over_ceiling_and_nonvirtual_mode (test_attempt_review_game_formats.GameArchiveFormats.test_adaptive_rejects_phrase_gaps_over_ceiling_and_nonvirtual_mode) ... ok
+test_adaptive_version_also_required_without_negative_events (test_attempt_review_game_formats.GameArchiveFormats.test_adaptive_version_also_required_without_negative_events) ... ok
+test_all_signed_versions_remain_explicit (test_attempt_review_game_formats.GameArchiveFormats.test_all_signed_versions_remain_explicit) ... ok
+test_all_truncations_of_new_signed_archive_are_refused (test_attempt_review_game_formats.GameArchiveFormats.test_all_truncations_of_new_signed_archive_are_refused) ... ok
+test_legacy_unsigned_golden_bytes_remain_exact (test_attempt_review_game_formats.GameArchiveFormats.test_legacy_unsigned_golden_bytes_remain_exact) ... ok
+test_rehashed_version_relabel_cannot_change_game_mode (test_attempt_review_game_formats.GameArchiveFormats.test_rehashed_version_relabel_cannot_change_game_mode) ... ok
+test_signed_adaptive_clock_cannot_escape_preroll_or_claim_completion (test_attempt_review_game_formats.GameArchiveFormats.test_signed_adaptive_clock_cannot_escape_preroll_or_claim_completion) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.007s
+
+OK

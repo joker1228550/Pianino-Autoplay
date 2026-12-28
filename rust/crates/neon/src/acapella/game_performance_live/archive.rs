@@ -1,7 +1,10 @@
 //! Optional publication after the input owner has confirmed cleanup. Store
 //! failures never change the returned score, output receipt or outcome.
 use crate::{
-    acapella::{game_performance::payload::Summary, input::game_supervisor::performance::Finished},
+    acapella::{
+        game_performance::payload::{ReviewContract, Summary},
+        input::game_supervisor::performance::Finished,
+    },
     review_archive::{Context, Receipt, Store},
 };
 use std::path::PathBuf;
@@ -14,19 +17,28 @@ pub struct Destination {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Publication {
     Unavailable,
-    Saved(Receipt),
+    Saved {
+        receipt: Receipt,
+        /// Identity of the actual final per-phrase plan, retained once by
+        /// the worker. UI navigation never decodes an archive on its timer.
+        plan_digest: [u8; 32],
+    },
     Failed(String),
 }
 
 pub(crate) fn publish(
     result: &Finished,
     summary: Summary,
+    contract: &ReviewContract,
     destination: Option<&Destination>,
 ) -> Publication {
     if !result.program_clean() || !result.lease_clean() || result.storage_error() {
         return Publication::Unavailable;
     }
     let publication = (|| {
+        if contract.summary() != summary {
+            return Err("Игровой разбор относится к другой подготовке.");
+        }
         let Some(mut detail) = result.review()? else {
             return Ok(None);
         };
@@ -36,13 +48,13 @@ pub(crate) fn publish(
                 project_digest: summary.project_digest,
                 input_digest: summary.input_digest,
             })
-            || crate::review_archive::plan_identity(&detail.snapshot.plan)?
-                != summary.review_plan_digest
             || detail.snapshot.score != result.progress().score()
             || detail.snapshot.outcome != result.outcome()
         {
             return Err("Игровой разбор относится к другой партии.");
         }
+        contract.validate_review_plan(&detail.snapshot.plan)?;
+        let plan_digest = crate::review_archive::plan_identity(&detail.snapshot.plan)?;
         let destination =
             destination.ok_or("Папка истории недоступна; игровой разбор не сохранён.")?;
         if !destination.root.is_absolute() {
@@ -52,10 +64,13 @@ pub(crate) fn publish(
         detail.validate()?;
         Store::open(destination.root.join("AttemptReviews"))?
             .save(&detail)
-            .map(Some)
+            .map(|receipt| Some((receipt, plan_digest)))
     })();
     match publication {
-        Ok(Some(receipt)) => Publication::Saved(receipt),
+        Ok(Some((receipt, plan_digest))) => Publication::Saved {
+            receipt,
+            plan_digest,
+        },
         Ok(None) => Publication::Unavailable,
         Err(error) => Publication::Failed(error.into()),
     }

@@ -1,0 +1,29 @@
+{
+  "commit": "c9b2f5b5138c1e5de17f6c275d8014134b548c3d",
+  "run_id": 52291359744,
+  "artifact_id": 18048424030,
+  "artifact_sha256": "8081f7f3eff1030320ff4ee0870eff69065e953a40417ee38ff5b4ef7a4d6409",
+  "source_files": 28,
+  "commands": 62,
+  "captures": 15,
+  "observations": 30,
+  "count_in_acknowledgements": 3,
+  "ownership_checks": 15,
+  "input_packets": 43,
+  "controlled_refusals": [
+    {
+      "ordinal": 10,
+      "action": "snapshot",
+      "label": "MIDI rehearsal entry available"
+    },
+    {
+      "ordinal": 39,
+      "action": "retained-invoke",
+      "label": "retained input cannot reopen after recording"
+    }
+  ],
+  "source_and_both_takes_unchanged": true,
+  "retained_integrity_pass": true,
+  "physical_midi": false,
+  "full_acceptance": false
+}

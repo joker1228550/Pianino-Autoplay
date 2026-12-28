@@ -1,4 +1,4 @@
-"""Read the ordinary fixed Game Assist preparation proof without running a PE.
+"""Read ordinary fixed and adaptive Game Assist preparation without a PE.
 
 This is a separate native control contract. The local Assist reader retains
 its original control inventory, choices and acceptance requirements.
@@ -18,7 +18,7 @@ from browser_receipt import png_pixels
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 
 ROOT = Path(__file__).resolve().parents[3]
-SCHEMA = "pianino.game-assist-preparation.native.v1"
+SCHEMA = "pianino.game-assist-preparation.native.v2"
 PLACEHOLDER = "Выберите игровое окно"
 LOCAL_PROFILE = b"PNASST1\0" + bytes(4) + bytes((1, 0, 3, 70))
 DAMAGED = b"PNASST9\0original damaged game choice retained until an actual Start"
@@ -32,6 +32,10 @@ SOURCES = (
     "rust/crates/neon/src/acapella.rs",
     "rust/crates/neon/src/acapella/chord_hint.rs",
     "rust/crates/neon/src/acapella/game_performance/payload.rs",
+    "rust/crates/neon/src/acapella/game_performance.rs",
+    "rust/crates/neon/src/acapella/scheduler/game_assist/adaptive.rs",
+    "rust/crates/assist/src/game_plan.rs",
+    "rust/crates/preview/src/practice/session/game.rs",
     "rust/crates/neon/src/acapella/game_performance_live.rs",
     "rust/crates/neon/src/acapella/game_performance_live/runtime.rs",
     "rust/crates/neon/src/acapella/game_performance_live/guide.rs",
@@ -130,15 +134,21 @@ def native_tree(snapshot, pid):
     return nodes
 
 
-def preview_contract(nodes, level, target):
+def preview_contract(nodes, level, target, *, adaptive=False):
     require(type(level) is int and 0 <= level < len(LEVELS)
-            and isinstance(target, str) and target, "Game Assist expected preview")
-    require(nodes["1001"]["selection_names"] == [LEVELS[level]]
+            and isinstance(target, str) and target and type(adaptive) is bool,
+            "Game Assist expected preview")
+    require(nodes["1001"]["selection_names"] == ["Адаптивный" if adaptive else LEVELS[level]]
             and nodes["1001"]["enabled"] and not nodes["1001"]["offscreen"],
-            "Game Assist fixed difficulty")
-    if "1002" in nodes:
+            "Game Assist explicit difficulty mode")
+    if adaptive:
+        require("1002" in nodes and "204" in nodes
+                and nodes["1002"]["selection_names"] == [LEVELS[level]]
+                and nodes["1002"]["enabled"] and not nodes["1002"]["offscreen"]
+                and not nodes["204"]["offscreen"], "Adaptive Game Assist visible ceiling")
+    elif "1002" in nodes:
         require(nodes["1002"]["offscreen"] and not nodes["1002"]["enabled"],
-                "Game Assist cannot expose an adaptive ceiling")
+                "Fixed Game Assist cannot expose an adaptive ceiling")
     if "1003" in nodes:
         require(nodes["1003"]["offscreen"] and nodes["1003"]["selection_names"] == ["100%"],
                 "Game Assist cannot expose or change tempo")
@@ -149,10 +159,16 @@ def preview_contract(nodes, level, target):
     # held through all eight upper attacks at every fixed difficulty.
     require(nodes["1004"]["name"] ==
             "На старте: ваша партия 1 из 9 нот (11.1%); сопровождение 8 (88.9%).",
-            "Game Assist fixed source ownership preview")
-    require("Фиксированная партия · темп 100%" in nodes["1005"]["name"]
-            and "Адаптивный режим доступен «На ПК»" in nodes["1005"]["name"],
-            "Game Assist scope must distinguish local adaptive")
+            "Game Assist initial source ownership preview")
+    if adaptive:
+        require("Адаптивная помощь · темп 100%" in nodes["1005"]["name"]
+                and "Меняются только будущие фразы" in nodes["1005"]["name"]
+                and "выше выбранного потолка" in nodes["1005"]["name"],
+                "Adaptive Game Assist scope and ceiling")
+    else:
+        require("Фиксированная партия · темп 100%" in nodes["1005"]["name"]
+                and "Pianino — сопровождение" in nodes["1005"]["name"],
+                "Fixed Game Assist scope must identify the actual accompaniment")
     require(nodes["1006"]["name"] == "Подготовить"
             and nodes["1006"]["enabled"] is (target != PLACEHOLDER)
             and nodes["1007"]["name"] == "Отмена" and nodes["1007"]["enabled"],
@@ -160,19 +176,20 @@ def preview_contract(nodes, level, target):
 
 
 def choice_contract(result, ident, index, pid):
-    require(isinstance(result, dict) and ident in ("1001", "1009")
+    require(isinstance(result, dict) and ident in ("1001", "1002", "1009")
             and type(index) is int and result.get("process_id") == pid
             and result.get("api") == "ExpandCollapsePattern/SelectionItemPattern"
             and result.get("automation_id") == ident and result.get("index") == index,
             "Game Assist owned selection action")
     items = result.get("items")
-    require(isinstance(items, list) and 1 <= len(items) <= (65 if ident == "1009" else 5)
+    require(isinstance(items, list) and 1 <= len(items) <= (65 if ident == "1009" else 5 if ident == "1002" else 6)
             and all(isinstance(name, str) and 0 < len(name) <= 1024 for name in items)
             and 0 <= index < len(items) and result.get("after") == [items[index]],
             "Game Assist bounded selected items")
-    require((ident == "1001" and items == list(LEVELS))
+    require((ident == "1001" and items == [*LEVELS, "Адаптивный"])
+            or (ident == "1002" and items == list(LEVELS))
             or (ident == "1009" and items[0] == PLACEHOLDER),
-            "Game Assist fixed levels or explicit target placeholder")
+            "Game Assist complete modes, ceilings or explicit target placeholder")
     return items
 
 
@@ -267,7 +284,7 @@ def verify(root):
                 snapshots[ordinal] = ("studio", tree(result, pid))
             current_nodes = snapshots[ordinal][1]
         elif op == "select-index":
-            if request.get("id") in ("1001", "1009") and "-game-" in label:
+            if request.get("id") in ("1001", "1002", "1009") and "-game-" in label:
                 choice_contract(result, request["id"], request.get("number"), pid)
         elif op == "invoke":
             require(result is True and current_nodes is not None
@@ -275,34 +292,41 @@ def verify(root):
                     "Game Assist visible enabled Invoke")
         else:
             require(op == "quit" and result is True, "Unexpected Game Assist transcript operation")
-    observed_levels, observed_targets, observed_steps = set(), set(), {}
+    observed_levels, adaptive_levels, observed_targets, observed_steps = set(), set(), set(), {}
     for row in report.get("game_observations", []):
         ordinal = row.get("command")
         require(ordinal in snapshots and snapshots[ordinal][0] == "game", "Game Assist observation snapshot")
         nodes = snapshots[ordinal][1]
-        preview_contract(nodes, row.get("level"), row.get("target"))
+        adaptive = row.get("adaptive")
+        require(type(adaptive) is bool, "Game Assist observation must state its actual mode")
+        preview_contract(nodes, row.get("level"), row.get("target"), adaptive=adaptive)
         quiet = row.get("quiet", {})
         require(set(quiet) == {"frame", "phase", "run_id", "training", "audition"}
                 and all(type(n) is int and n == 0 for n in quiet.values()),
                 "Game Assist preparation started or replaced source")
         metric = row.get("panel", {})
-        require(metric.get("10") == 1 and metric.get("4") == 100 and metric.get("13") == 0
+        require(metric.get("1") == 1 and metric.get("2") == (5 if adaptive else row["level"])
+                and metric.get("3") == row["level"] and metric.get("5") == 1 and metric.get("6") == 8
+                and metric.get("10") == 1 and metric.get("4") == 100 and metric.get("13") == 0
                 and metric.get("14") == metric.get("15") == -1
                 and metric.get("12") == int(row["target"] != PLACEHOLDER), "Game Assist panel ownership")
-        observed_levels.add(row["level"])
+        (adaptive_levels if adaptive else observed_levels).add(row["level"])
         observed_targets.add(row["target"])
         require(row.get("step") not in observed_steps, "Duplicate Game Assist observation")
         observed_steps[row["step"]] = nodes
-    require(observed_levels == set(range(5)) and PLACEHOLDER in observed_targets
+    require(observed_levels == adaptive_levels == set(range(5)) and PLACEHOLDER in observed_targets
             and any(name.startswith("alt:V Pianino owned UI proof · PID ") for name in observed_targets),
-            "Game Assist complete fixed choices and explicit owned target")
+            "Game Assist complete fixed choices, adaptive ceilings and explicit owned target")
     require("В диагностическом режиме доступен расчёт партии; игровой ввод не запускается."
             in observed_steps.get("fresh-game-diagnostic-refusal", {}).get("1005", {}).get("name", "")
+            and "В диагностическом режиме доступен расчёт партии; игровой ввод не запускается."
+            in observed_steps.get("fresh-adaptive-game-diagnostic-refusal", {}).get("1005", {}).get("name", "")
             and observed_steps.get("fresh-game-vanished-target-cleared", {}).get("1009", {}).get("selection_names") == [PLACEHOLDER]
             and "повреждён" in observed_steps.get("damaged-game-recovery-offered", {}).get("1005", {}).get("name", "")
             and "Первый подтверждённый «Старт»" in observed_steps.get("damaged-game-recovery-is-draft", {}).get("1005", {}).get("name", ""),
             "Game Assist exact diagnostic refusal, vanished target and draft recovery observations")
     require(report.get("guards") == dict(no_target_refused=True, diagnostic_start_refused=True,
+            adaptive_diagnostic_start_refused=True, adaptive_draft_no_write=True,
             vanished_target_cleared=True, cancellation_no_write=True, recovery_no_write=True,
             local_choice_preserved=True, original_source_preserved=True, no_output_lease_created=True),
             "Game Assist no-write and target guards")
@@ -321,7 +345,7 @@ def verify(root):
             and (profile / "game-assist-settings.v1").read_bytes() == DAMAGED
             and list(profile.glob("*.recovery*")) == [], "Game Assist draft profile write or recovery backup")
     captures = report.get("captures", [])
-    require({row.get("file") for row in captures} == {"game-fixed.png", "game-explicit-target.png", "game-recovery.png"},
+    require({row.get("file") for row in captures} == {"game-fixed.png", "game-adaptive.png", "game-explicit-target.png", "game-recovery.png"},
             "Game Assist actual dialog captures")
     for row in captures:
         raw = checked(root, row)
@@ -331,7 +355,7 @@ def verify(root):
         png_pixels(raw, (width, height))
     return dict(schema=SCHEMA, commit=report["commit"], passed=True, processes=2,
                 snapshots=len(snapshots), game_observations=len(report["game_observations"]),
-                fixed_levels=5, game_output_started=False, physical_game=False)
+                fixed_levels=5, adaptive_ceilings=5, game_output_started=False, physical_game=False)
 
 
 def main():

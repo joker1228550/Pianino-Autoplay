@@ -2,7 +2,6 @@
 //! archive never substitute for the saved receipt and frozen game context.
 use super::{Detail, Receipt, Summary, attempt_review};
 use attempt_review::Context;
-use pianino_preview::practice::ReviewMode;
 
 const CHANGED: &str = "Сохранённый игровой разбор недоступен или изменился. Обновите историю и выберите запись заново.";
 
@@ -42,7 +41,7 @@ impl ReviewLink {
         let mut found = rows.iter().enumerate().filter(|(_, row)| {
             row.receipt == self.receipt
                 && row.context == self.context
-                && row.mode == ReviewMode::GameFixed
+                && row.mode.is_game()
                 && row.plan_digest == self.plan
         });
         let (index, _) = found.next().ok_or(CHANGED)?;
@@ -64,7 +63,7 @@ impl ReviewLink {
         if receipt != &self.receipt
             || detail.id != self.receipt.id
             || detail.context != self.context
-            || detail.snapshot.plan.mode != ReviewMode::GameFixed
+            || !detail.snapshot.plan.mode.is_game()
             || attempt_review::plan_identity(&detail.snapshot.plan)? != self.plan
         {
             return Err(CHANGED);

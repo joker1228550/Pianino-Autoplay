@@ -17,6 +17,10 @@ fn summary() -> Summary {
         expected_attacks: 1,
         program_edges: 16,
         source_duration_frames: 252_252,
+        adaptive: false,
+        phrase_count: 1,
+        maximum_expected_attacks: 1,
+        maximum_program_edges: 16,
     }
 }
 

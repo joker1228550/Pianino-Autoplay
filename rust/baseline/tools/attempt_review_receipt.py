@@ -183,10 +183,10 @@ def validate_detail(detail):
     require(0 < len(targets) <= len(mapping) <= MAX_NOTES and p["windows"] and p["phrases"]
             and 0 <= p["start"] < p["end"] <= p["source_duration"] <= MAX_FRAMES
             and p["speed"] in (50, 70, 85, 100) and 0 <= p["level"] <= p["ceiling"] <= 4
-            and p["mode"] in (1, 2, 3, 4) and abs(p["offset_ms"]) <= 250
+            and p["mode"] in (1, 2, 3, 4, 5) and abs(p["offset_ms"]) <= 250
             and (p["mode"] == 3 or (p["start"], p["end"]) == (0, p["source_duration"]))
-            and (not p["virtual_keys"] or p["mode"] in (2, 4))
-            and (p["mode"] != 4 or p["virtual_keys"]), "attempt detail musical plan")
+            and (not p["virtual_keys"] or p["mode"] in (2, 4, 5))
+            and (p["mode"] not in (4, 5) or p["virtual_keys"]), "attempt detail musical plan")
     scaled = lambda frame: (frame * 100 + p["speed"] // 2) // p["speed"]
     duration = scaled(p["end"] - p["start"])
     require(duration <= MAX_FRAMES and 0 <= s["reached_frame"] <= duration + 26460,
@@ -226,7 +226,7 @@ def validate_detail(detail):
                 hit_windows[index] = min(hit_windows[index], gap * .49)
                 hit_windows[before] = min(hit_windows[before], gap * .49)
             previous[target["pitch"]] = index
-    require(end == len(targets) and (p["mode"] == 1 or
+    require(end == len(targets) and (p["mode"] in (1, 5) or
             len(p["phrases"]) == 1 and p["phrases"][0]["level"] == p["level"]),
             "attempt detail phrase level")
     before = s.get("reached_before_source")
@@ -234,7 +234,7 @@ def validate_detail(detail):
             and s["reached_frame"] == 0 and s["outcome"] == 2, "invalid signed reached position")
     reached = -before if before is not None else s["reached_frame"]
     signed = before is not None or any(event.get("actual_before_source") is not None for event in s["events"])
-    require(not signed or p["mode"] in (2, 4) and p["virtual_keys"]
+    require(not signed or p["mode"] in (2, 4, 5) and p["virtual_keys"]
             and (p["start"], p["end"]) == (0, p["source_duration"]), "signed detail scope")
     resolved, last_actual = set(), None
     score = dict(points=0, combo=0, best_combo=0, results=[0] * 5)
@@ -292,7 +292,7 @@ def decode_detail(raw):
             and sha256(raw[:-32]).digest() == raw[-32:], "attempt detail checksum/size")
     r = Reader(raw[:-32])
     magic = r.take(9)
-    require(magic in (b"PNREVIEW1", b"PNREVIEW2", b"PNREVIEW3"), "attempt detail format")
+    require(magic in (b"PNREVIEW1", b"PNREVIEW2", b"PNREVIEW3", b"PNREVIEW4"), "attempt detail format")
     signed = magic != b"PNREVIEW1"
     detail = dict(id=r.integer(16), created_ms=r.integer(8))
     length = r.integer(2)
@@ -301,7 +301,9 @@ def decode_detail(raw):
     detail["context"] = {key: r.take(32) for key in ("source", "project", "input")}
     plan_raw = r.take(r.integer(4))
     snapshot = dict(plan=decode_plan(plan_raw), outcome=r.integer(1), reached_frame=r.integer(8))
-    require((magic == b"PNREVIEW3") == (snapshot["plan"]["mode"] == 4), "game detail mode/version")
+    require((magic == b"PNREVIEW3") == (snapshot["plan"]["mode"] == 4)
+            and (magic == b"PNREVIEW4") == (snapshot["plan"]["mode"] == 5),
+            "game detail mode/version")
     if signed:
         before = r.integer(8)
         if before:
@@ -322,7 +324,8 @@ def decode_detail(raw):
     snapshot["events"] = events
     contains_signed = snapshot.get("reached_before_source") is not None or any(
         event.get("actual_before_source") is not None for event in events)
-    require(magic == b"PNREVIEW3" or signed == contains_signed, "noncanonical signed detail")
+    require(magic in (b"PNREVIEW3", b"PNREVIEW4") or signed == contains_signed,
+            "noncanonical signed detail")
     detail["snapshot"] = snapshot
     detail["plan_sha256"] = digest(plan_raw)
     r.finish()
@@ -888,9 +891,10 @@ def encode_test_detail(detail):
     plan += struct.pack("<I", len(p["phrases"]))
     for phrase in p["phrases"]: plan += struct.pack("<IIB", phrase["start"], phrase["end"], phrase["level"])
     title = detail["title"].encode("utf-8")
-    signed = p["mode"] == 4 or s.get("reached_before_source") is not None or any(
+    signed = p["mode"] in (4, 5) or s.get("reached_before_source") is not None or any(
         event.get("actual_before_source") is not None for event in s["events"])
-    magic = b"PNREVIEW3" if p["mode"] == 4 else b"PNREVIEW2" if signed else b"PNREVIEW1"
+    magic = (b"PNREVIEW4" if p["mode"] == 5 else b"PNREVIEW3" if p["mode"] == 4
+             else b"PNREVIEW2" if signed else b"PNREVIEW1")
     data = bytearray(magic + detail["id"].to_bytes(16, "little")
         + struct.pack("<QH", detail["created_ms"], len(title)) + title)
     data += b"".join(detail["context"][key] for key in ("source", "project", "input"))

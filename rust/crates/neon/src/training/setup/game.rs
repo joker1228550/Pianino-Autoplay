@@ -1,6 +1,6 @@
-//! Pure preparation for ordinary fixed Game Assist. It shares the local
-//! Virtual Piano allocator and freezes its exact mask before any target or
-//! native helper is opened. Adaptive game/tempo selection remain unavailable.
+//! Pure preparation for ordinary Game Assist. Fixed and adaptive choices
+//! retain the selected profile and are checked before any target or native
+//! helper is opened. Game tempo remains an explicit 100% choice.
 use super::{Choice, fixed_virtual_session};
 use crate::keys;
 use pianino_assist::fixed::Skill;
@@ -28,15 +28,25 @@ impl Prepared {
         if keyboard != keys::Mapping::Virtual {
             return Err("Для игрового Assist выберите раскладку Virtual Piano.".into());
         }
-        if !choice.fixed || choice.speed != 100 {
+        if choice.speed != 100 {
             return Err(
-                "В игре доступны пять фиксированных уровней при темпе 100%. Адаптивный режим и тренировочный темп выберите «На ПК».".into(),
+                "Игровой Assist исполняется при темпе 100%. Тренировочный темп выберите «На ПК»."
+                    .into(),
             );
         }
         let mut song = project.song().clone();
         song.notes.retain(|note| note.channel != 9);
         let clock = crate::virtual_score::sheet_clock(project);
-        let mut session = fixed_virtual_session(&song, clock.as_deref(), choice, skill)?;
+        let mut session = if choice.fixed {
+            fixed_virtual_session(&song, clock.as_deref(), choice, skill)?
+        } else {
+            pianino_preview::practice::Session::new_virtual_adaptive(
+                &song,
+                choice.name(),
+                choice.speed,
+                skill,
+            )?
+        };
         session.set_hints(hints);
         let payload = Payload::capture(
             project,
@@ -128,13 +138,6 @@ mod tests {
             (
                 keys::Mapping::Virtual,
                 Choice {
-                    fixed: false,
-                    ..Choice::default()
-                },
-            ),
-            (
-                keys::Mapping::Virtual,
-                Choice {
                     speed: 85,
                     ..Choice::default()
                 },
@@ -154,5 +157,44 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn ordinary_adaptive_preparation_retains_ceiling_source_and_all_checked_phrases() {
+        let project = Project::new(include_bytes!(
+            "../../../../../fixtures/p09/assist-adaptive-exercise.mid"
+        ))
+        .unwrap();
+        let original = project.bytes().to_vec();
+        for level in Level::ALL {
+            let choice = Choice {
+                level,
+                fixed: false,
+                speed: 100,
+            };
+            let prepared = Prepared::new(
+                &project,
+                keys::Mapping::Virtual,
+                choice,
+                None,
+                true,
+                settings(None),
+            )
+            .unwrap();
+            let summary = prepared.payload.summary();
+            assert!(summary.adaptive);
+            assert_eq!(summary.level, level);
+            assert_eq!(summary.phrase_count, 6);
+            assert_eq!(summary.original_notes, 144);
+            assert_eq!(summary.human_notes + summary.accompaniment_notes, 144);
+            assert!(summary.maximum_expected_attacks >= summary.expected_attacks);
+            assert!(summary.maximum_program_edges >= summary.program_edges);
+            assert!(prepared.payload.fixed_plan().is_adaptive());
+            // A parent wall clock has no authority to display an adaptive
+            // mask. Only a child's committed observation may reveal it.
+            assert_eq!(prepared.guide.at(Some(0)), None);
+        }
+        assert_eq!(project.bytes(), original);
+        assert_eq!(project.revision(), 0);
     }
 }

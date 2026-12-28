@@ -1,21 +1,27 @@
-//! Read-only admission of an existing whole-song fixed Virtual assignment.
+//! Read-only admission of whole-song fixed or adaptive Virtual assignments.
 //! This bridge uses the canonical playback frame clock and never replans the
 //! human mask. It does not start a transport, score, or authorize game input.
 use super::{RATE, Session, Song, Timing, micros, scaled_frame};
-use pianino_assist::{GameFixedPlan, GameVirtualTiming, Owner, fixed::Skill, majestic::Layout};
+use pianino_assist::{
+    GameAdaptivePlan, GameFixedPlan, GameVirtualTiming, Level, Owner, fixed::Skill,
+    majestic::Layout,
+};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 mod pre_roll;
 
 const CONTEXT: &str = "Игровая партия или её профиль изменились. Подготовьте её заново.";
 const SCOPE: &str =
-    "Для этой игровой подготовки нужна новая целая фиксированная партия Virtual Piano.";
+    "Для игровой подготовки нужна новая целая партия Virtual Piano выбранного режима.";
 
 /// Complete immutable data for a future owner. The owner must separately
 /// bind its document/session epoch, selected game target and input observer.
 /// A semantic match here is not an input authorization or a physical test.
+/// The historical type name is retained for fixed callers; adaptive owners
+/// must additionally consume `adaptive_plan`, never just its initial view.
 pub struct PreparedGameFixed {
     plan: GameFixedPlan,
+    adaptive: Option<GameAdaptivePlan>,
     duration_frames: u64,
     assigned: Vec<bool>,
     source_identity: [u8; 32],
@@ -24,9 +30,12 @@ pub struct PreparedGameFixed {
     pending: Timing,
 }
 
-fn fresh(session: &Session) -> bool {
-    session.fixed_song()
-        && session.take.virtual_keys
+fn fresh(session: &Session, adaptive: bool) -> bool {
+    (if adaptive {
+        session.take.plan.is_some() && session.source.fixed.is_none()
+    } else {
+        session.fixed_song()
+    }) && session.take.virtual_keys
         && session.take.timing.is_none()
         && !session.take.closed
         && !session.take.paused
@@ -47,6 +56,14 @@ fn timing(offset_ms: f64, identity: u64) -> Result<Timing, &'static str> {
 impl PreparedGameFixed {
     pub fn plan(&self) -> &GameFixedPlan {
         &self.plan
+    }
+    /// All five immutable variants are admitted before the native owner is
+    /// opened. The initial fixed view remains available to existing readers.
+    pub fn adaptive_plan(&self) -> Option<&GameAdaptivePlan> {
+        self.adaptive.as_ref()
+    }
+    pub fn is_adaptive(&self) -> bool {
+        self.adaptive.is_some()
     }
     /// Scaled original end marker, including every trailing rest. Shift
     /// release tails and an explicit transport lead are added elsewhere.
@@ -69,7 +86,7 @@ impl PreparedGameFixed {
     /// validation; a cached UI preference is not applied calibration.
     pub fn matches(&self, session: &Session, song: &Song, effective_timing: (f64, u64)) -> bool {
         let skill = session.virtual_skill_identity();
-        fresh(session)
+        fresh(session, self.is_adaptive())
             && session.source.matches_song(song)
             && session.source.identity == self.source_identity
             && session.source.tempo == self.tempo
@@ -83,6 +100,38 @@ impl PreparedGameFixed {
 }
 
 impl Session {
+    /// An explicit whole-song adaptive Virtual Piano take. Baseline capacity
+    /// is not reported as a measured skill, and the complete 61-key layout is
+    /// retained independently of the local studio's narrower preset.
+    pub fn new_virtual_adaptive(
+        song: &Song,
+        name: &str,
+        speed: u8,
+        skill: Option<&Skill>,
+    ) -> Result<Self, &'static str> {
+        let source = match skill {
+            Some(skill) => super::Source::with_virtual_skill(song, skill)?,
+            None => super::Source::with_virtual_baseline(song)?,
+        };
+        let mut session = Self::prepare(source, super::level(name)?, speed)?;
+        session.take.virtual_keys = true;
+        if let Some(skill) = skill {
+            session.stage_skill(skill.offset_ms())?;
+        }
+        Ok(session)
+    }
+
+    /// Read-only observations of decisions already committed by this take.
+    pub fn game_phrase_levels(&self) -> Option<&[Level]> {
+        self.take.plan.as_ref().map(|plan| plan.levels())
+    }
+
+    /// Largest source frame whose assignment can no longer be revised.
+    pub fn game_frozen_until_frame(&self) -> u64 {
+        let us = self.take.frozen_us.max(4_250_000);
+        ((u128::from(us) * u128::from(RATE)).div_ceil(1_000_000)) as u64
+    }
+
     /// Last position actually committed by this take. An unstarted take
     /// has no frame; pre-roll retains its negative source position. Reading
     /// this value never advances the scorer or substitutes a UI clock.
@@ -127,10 +176,31 @@ impl Session {
         effective_timing: (f64, u64),
         stop: &AtomicBool,
     ) -> Result<PreparedGameFixed, &'static str> {
+        self.prepare_game_virtual(song, mapping, effective_timing, stop, false)
+    }
+
+    pub fn prepare_game_adaptive_virtual(
+        &self,
+        song: &Song,
+        mapping: &Layout,
+        effective_timing: (f64, u64),
+        stop: &AtomicBool,
+    ) -> Result<PreparedGameFixed, &'static str> {
+        self.prepare_game_virtual(song, mapping, effective_timing, stop, true)
+    }
+
+    fn prepare_game_virtual(
+        &self,
+        song: &Song,
+        mapping: &Layout,
+        effective_timing: (f64, u64),
+        stop: &AtomicBool,
+        adaptive: bool,
+    ) -> Result<PreparedGameFixed, &'static str> {
         if stop.load(Ordering::Relaxed) {
             return Err("Подготовка игровой партии отменена.");
         }
-        if !fresh(self) {
+        if !fresh(self, adaptive) {
             return Err(SCOPE);
         }
         if !self.source.matches_song(song) || self.assigned().len() != self.source.mapping.len() {
@@ -204,11 +274,30 @@ impl Session {
             stop,
         )
         .map_err(|error| error.message())?;
+        let adaptive = if adaptive {
+            Some(
+                GameAdaptivePlan::from_virtual_local(
+                    self.take.plan.as_ref().ok_or(CONTEXT)?,
+                    &notes,
+                    mapping,
+                    self.source.virtual_skill.as_ref(),
+                    GameVirtualTiming {
+                        speed_percent: u16::from(self.speed()),
+                        offset_ms: effective_timing.0,
+                    },
+                    stop,
+                )
+                .map_err(|error| error.message())?,
+            )
+        } else {
+            None
+        };
         if stop.load(Ordering::Relaxed) {
             return Err("Подготовка игровой партии отменена.");
         }
         Ok(PreparedGameFixed {
             plan,
+            adaptive,
             duration_frames,
             assigned: self.assigned().to_vec(),
             source_identity: self.source.identity,

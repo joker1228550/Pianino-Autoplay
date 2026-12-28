@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ordinary fixed Game Assist choices, target binding and cancellation.
+"""Ordinary fixed/adaptive Game Assist choices, target binding and cancellation.
 
 The exact product opens from Home and the library. Every app action uses its
 real UIA controls. A temporary visible target is owned by this test process;
@@ -36,20 +36,20 @@ class Proof(AssistProof):
         known = {row["file"] for row in self.evidence["source_files"]}
         self.evidence["source_files"].extend(row for row in source_binding(commit) if row["file"] not in known)
         self.evidence.update(schema=SCHEMA, passed=False, game_output_started=False,
-            adaptive_game_accepted=False, scope="ordinary fixed100 preparation and cancellation only",
+            adaptive_game_accepted=False, scope="ordinary fixed/adaptive 100% preparation and cancellation only",
             game_observations=[], guards={}, targets=[])
 
     def launch(self, label):
         super().launch(label, assist_profile=self.local_profile, game_assist_profile=self.game_profile)
 
-    def native(self, step, level, target=PLACEHOLDER, *, check=None):
+    def native(self, step, level, target=PLACEHOLDER, *, adaptive=False, check=None):
         for attempt in range(SNAPSHOT_ATTEMPTS):
             self.owned()
             response = self.call(f"{step}-snapshot-{attempt}", "snapshot", allow_error=True)
             if snapshot_reply(response):
                 rows = native_tree(response["result"], self.process.pid)
                 try:
-                    preview_contract(rows, level, target)
+                    preview_contract(rows, level, target, adaptive=adaptive)
                     if check is None or check(rows):
                         break
                 except ValueError:
@@ -61,11 +61,14 @@ class Proof(AssistProof):
                      training=self.metric(981), audition=self.metric(43))
         require(all(value == 0 for value in quiet.values()), "Game Assist preparation started playback")
         panel = {str(key): self.ui.message(self.panel.hwnd, 0x81e4, key) for key in range(1, 16)}
-        require(panel["10"] == 1 and panel["4"] == 100 and panel["13"] == 0
+        require(panel["1"] == 1 and panel["2"] == (5 if adaptive else level)
+                and panel["3"] == level and panel["5"] == 1 and panel["6"] == 8
+                and panel["10"] == 1 and panel["4"] == 100 and panel["13"] == 0
                 and panel["14"] == panel["15"] == -1, "Game Assist preparation started a live owner")
         self.panel.geometry()
         self.evidence["game_observations"].append(dict(step=step, command=len(self.evidence["commands"]),
-            pid=self.process.pid, hwnd=int(self.panel.hwnd), level=level, target=target, quiet=quiet, panel=panel))
+            pid=self.process.pid, hwnd=int(self.panel.hwnd), level=level, adaptive=adaptive,
+            target=target, quiet=quiet, panel=panel))
         return rows
 
     def panel_capture(self, name):
@@ -134,14 +137,14 @@ class Proof(AssistProof):
         require(not (self.work / "Music" / "P09").exists(), "diagnostic preparation created an output lease")
         require(self.midi.read_bytes() == fixture_bytes(), "game preparation changed original notes")
 
-    def selected_target(self, prefix, level):
+    def selected_target(self, prefix, level, *, adaptive=False):
         self.create_target()
         self.invoke(prefix + "-game-refresh", "1010")
-        self.native(prefix + "-game-unselected-target", level)
+        self.native(prefix + "-game-unselected-target", level, adaptive=adaptive)
         items = self.select_game(prefix + "-game-list-placeholder", 1009, 0)
         require(items.count(self.target_label) == 1, "owned target missing or ambiguous")
         self.select_game(prefix + "-game-select-target", 1009, items.index(self.target_label))
-        self.native(prefix + "-game-selected-target", level, self.target_label)
+        self.native(prefix + "-game-selected-target", level, self.target_label, adaptive=adaptive)
 
     def leave_and_local(self, prefix):
         self.panel_close(prefix + "-cancel-game", 1007)
@@ -174,6 +177,21 @@ class Proof(AssistProof):
         self.destroy_target()
         self.invoke("fresh-game-refresh-vanished", "1010")
         self.native("fresh-game-vanished-target-cleared", 4)
+        self.select_game("fresh-game-select-adaptive", 1001, 5)
+        self.native("fresh-game-adaptive-initial", 4, adaptive=True)
+        for level in range(5):
+            self.select_game(f"fresh-game-select-ceiling-{level}", 1002, level)
+            self.native(f"fresh-game-adaptive-ceiling-{level}", level, adaptive=True)
+        self.panel_capture("game-adaptive.png")
+        self.selected_target("fresh-adaptive", 4, adaptive=True)
+        self.invoke("fresh-adaptive-game-explicit-prepare", "1006")
+        self.native("fresh-adaptive-game-diagnostic-refusal", 4, self.target_label, adaptive=True,
+                    check=lambda rows: "В диагностическом режиме доступен расчёт партии; игровой ввод не запускается."
+                    in rows["1005"]["name"])
+        self.no_writes(False)
+        self.destroy_target()
+        self.invoke("fresh-adaptive-game-refresh-vanished", "1010")
+        self.native("fresh-adaptive-game-vanished-target-cleared", 4, adaptive=True)
         self.leave_and_local("fresh")
         self.no_writes(False)
         self.retain(self.midi, "fresh-source.mid")
@@ -197,6 +215,7 @@ class Proof(AssistProof):
         self.close()
         self.client.finish()
         self.evidence.update(execution_completed=True, passed=True, guards=dict(no_target_refused=True,
+            adaptive_diagnostic_start_refused=True, adaptive_draft_no_write=True,
             diagnostic_start_refused=True, vanished_target_cleared=True, cancellation_no_write=True,
             recovery_no_write=True, local_choice_preserved=True, original_source_preserved=True,
             no_output_lease_created=True))

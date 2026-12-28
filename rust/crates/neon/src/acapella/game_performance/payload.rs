@@ -1,7 +1,7 @@
 //! Bounded, immutable preparation input for the independent Game helper.
 //! The current project is carried in its existing Pianino envelope, never
 //! reopened by path. The exact Human mask is restored, not selected again.
-//! Decoding builds the whole fixed coordinator plan before any native owner
+//! Decoding admits the fixed plan or all adaptive variants before any native owner
 //! exists. A payload digest is a binding for PREPARED/ARM, not input authority.
 use super::{Prepared, Settings};
 use crate::{acapella::input::game_supervisor::Mapping, keys};
@@ -21,6 +21,7 @@ use std::{
 };
 
 const MAGIC: &[u8; 4] = b"G9P1";
+const ADAPTIVE_MAGIC: &[u8; 4] = b"G9P2";
 const PREFIX: usize = 8;
 const HEADER: usize = 300;
 const DIGEST: usize = 32;
@@ -58,6 +59,166 @@ pub struct Summary {
     pub program_edges: usize,
     /// Exact scaled original end marker, including the full rest tail.
     pub source_duration_frames: u64,
+    pub adaptive: bool,
+    pub phrase_count: usize,
+    pub maximum_expected_attacks: usize,
+    pub maximum_program_edges: usize,
+}
+
+#[derive(Clone)]
+pub struct ReviewContract(Arc<ReviewContractData>);
+
+struct ReviewContractData {
+    summary: Summary,
+    initial: pianino_preview::practice::ReviewPlan,
+    variants: Option<Vec<[Vec<bool>; 5]>>,
+    program_edges: Option<Vec<[usize; 5]>>,
+}
+
+impl ReviewContract {
+    pub fn summary(&self) -> Summary {
+        self.0.summary
+    }
+
+    /// A final archive may choose only an admitted variant for each original
+    /// phrase. Identities, windows, timings, ceiling and folded-note geometry
+    /// stay exact. A score or a matching total alone never authenticates it.
+    pub fn validate_review_plan(
+        &self,
+        plan: &pianino_preview::practice::ReviewPlan,
+    ) -> Result<(), &'static str> {
+        plan.validate()?;
+        let initial = &self.0.initial;
+        if self.0.variants.is_none() {
+            return if plan == initial { Ok(()) } else { Err(BAD) };
+        }
+        if plan.source_duration != initial.source_duration
+            || plan.range != initial.range
+            || plan.speed != initial.speed
+            || plan.ceiling != initial.ceiling
+            || plan.level > initial.ceiling
+            || plan.mode != initial.mode
+            || plan.virtual_keys != initial.virtual_keys
+            || plan.hints != initial.hints
+            || plan.offset_ms.to_bits() != initial.offset_ms.to_bits()
+            || plan.timing_identity != initial.timing_identity
+            || plan.mapping != initial.mapping
+            || plan.windows != initial.windows
+            || plan.targets.len() != initial.targets.len()
+            || plan.phrases.len() != initial.phrases.len()
+        {
+            return Err(BAD);
+        }
+        for (target, original) in plan.targets.iter().zip(&initial.targets) {
+            if target.id != original.id
+                || target.pitch != original.pitch
+                || target.start != original.start
+                || target.end != original.end
+            {
+                return Err(BAD);
+            }
+        }
+        let variants = self.0.variants.as_ref().ok_or(BAD)?;
+        for (index, (phrase, original)) in plan.phrases.iter().zip(&initial.phrases).enumerate() {
+            if phrase.start != original.start
+                || phrase.end != original.end
+                || phrase.level > plan.ceiling
+            {
+                return Err(BAD);
+            }
+            if (index == 0
+                || pianino_preview::scaled_frame(
+                    initial.targets[phrase.start as usize].start,
+                    initial.speed,
+                ) <= u64::from(pianino_preview::RATE) * 17 / 4)
+                && phrase.level != original.level
+            {
+                return Err(BAD);
+            }
+            let expected = &variants[index][phrase.level as usize];
+            let actual = &plan.targets[phrase.start as usize..phrase.end as usize];
+            if actual.len() != expected.len()
+                || actual
+                    .iter()
+                    .zip(expected)
+                    .any(|(note, owner)| note.human != *owner)
+            {
+                return Err(BAD);
+            }
+        }
+        if !plan.phrases.iter().any(|phrase| phrase.level == plan.level) {
+            return Err(BAD);
+        }
+        Ok(())
+    }
+
+    pub fn expected_attacks(
+        &self,
+        plan: &pianino_preview::practice::ReviewPlan,
+    ) -> Result<usize, &'static str> {
+        self.validate_review_plan(plan)?;
+        Ok(plan.targets.iter().filter(|target| target.human).count())
+    }
+
+    pub fn program_edges(
+        &self,
+        plan: &pianino_preview::practice::ReviewPlan,
+    ) -> Result<usize, &'static str> {
+        self.validate_review_plan(plan)?;
+        Ok(self
+            .0
+            .program_edges
+            .as_ref()
+            .map_or(self.0.summary.program_edges, |counts| {
+                plan.phrases
+                    .iter()
+                    .enumerate()
+                    .map(|(i, phrase)| counts[i][phrase.level as usize])
+                    .sum()
+            }))
+    }
+
+    /// Independent native readers receive concrete admitted phrase variants,
+    /// not inferred masks or counters. This helper exists only in the proof
+    /// binary and cannot enable a runtime output route.
+    #[cfg(test)]
+    pub(crate) fn fixture_allowed_plans(&self) -> Vec<pianino_preview::practice::ReviewPlan> {
+        let Some(variants) = &self.0.variants else {
+            return vec![self.0.initial.clone()];
+        };
+        Level::ALL[..=self.0.initial.ceiling as usize]
+            .iter()
+            .map(|&level| {
+                let mut plan = self.0.initial.clone();
+                for (index, phrase) in plan.phrases.iter_mut().enumerate() {
+                    if index == 0
+                        || pianino_preview::scaled_frame(
+                            plan.targets[phrase.start as usize].start,
+                            plan.speed,
+                        ) <= u64::from(pianino_preview::RATE) * 17 / 4
+                    {
+                        continue;
+                    }
+                    phrase.level = level;
+                    for (target, &human) in plan.targets[phrase.start as usize..phrase.end as usize]
+                        .iter_mut()
+                        .zip(&variants[index][level as usize])
+                    {
+                        target.human = human;
+                    }
+                }
+                plan.level = plan.phrases.last().unwrap().level;
+                self.validate_review_plan(&plan)
+                    .expect("checked variant fixture");
+                plan
+            })
+            .collect()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn fixture_program_edges(&self) -> Option<Vec<[usize; 5]>> {
+        self.0.program_edges.clone()
+    }
 }
 
 /// Contains an already admitted fresh plan. It has no OS handles, output,
@@ -66,6 +227,7 @@ pub struct Payload {
     bytes: Vec<u8>,
     prepared: Prepared,
     summary: Summary,
+    review: ReviewContract,
 }
 
 fn cancelled(stop: &AtomicBool) -> Result<(), String> {
@@ -185,9 +347,13 @@ impl Payload {
     ) -> Result<Self, String> {
         cancelled(stop)?;
         let song = melodic(project);
-        // Reject adaptive/fragment/used takes and changed source/profile
-        // before serializing any proposed replacement for a child.
-        session.prepare_game_fixed_virtual(&song, layout, settings.timing, stop)?;
+        let adaptive = !session.fixed_song();
+        // Every mutable branch is frozen and checked before serializing.
+        if adaptive {
+            session.prepare_game_adaptive_virtual(&song, layout, settings.timing, stop)?;
+        } else {
+            session.prepare_game_fixed_virtual(&song, layout, settings.timing, stop)?;
+        }
         let mapping = mapping_bytes(layout)?;
         let project = project_file::encode_layers(project, [None, None], 0, "game-assist-source")?;
         let skill = session
@@ -204,14 +370,19 @@ impl Payload {
         bytes
             .try_reserve_exact(PREFIX + body_len)
             .map_err(|_| "Недостаточно памяти для подготовки игрового Assist")?;
-        bytes.extend(MAGIC);
+        bytes.extend(if adaptive { ADAPTIVE_MAGIC } else { MAGIC });
         bytes.extend((body_len as u32).to_le_bytes());
         bytes.extend(settings.document.to_le_bytes());
         bytes.extend(settings.timing.0.to_bits().to_le_bytes());
         bytes.extend(settings.timing.1.to_le_bytes());
         bytes.extend(settings.source_lead_ms.to_le_bytes());
         bytes.extend(settings.max_late_ms.to_le_bytes());
-        bytes.extend([session.ceiling() as u8, session.speed(), u8::from(hints), 0]);
+        bytes.extend([
+            session.ceiling() as u8,
+            session.speed(),
+            u8::from(hints),
+            u8::from(adaptive),
+        ]);
         for size in [project.len(), skill.len(), count] {
             bytes.extend((size as u32).to_le_bytes());
         }
@@ -247,6 +418,17 @@ impl Payload {
 
     pub fn summary(&self) -> Summary {
         self.summary
+    }
+
+    pub fn review_contract(&self) -> ReviewContract {
+        self.review.clone()
+    }
+
+    pub fn validate_review_plan(
+        &self,
+        plan: &pianino_preview::practice::ReviewPlan,
+    ) -> Result<(), &'static str> {
+        self.review.validate_review_plan(plan)
     }
 
     pub fn settings(&self) -> Settings {
@@ -286,7 +468,9 @@ impl Payload {
         let mut prefix = [0; PREFIX];
         reader.read_exact(&mut prefix).map_err(|_| BAD)?;
         let size = u32::from_le_bytes(prefix[4..].try_into().unwrap()) as usize;
-        if &prefix[..4] != MAGIC || !(HEADER + DIGEST..=MAX_BYTES - PREFIX).contains(&size) {
+        if (&prefix[..4] != MAGIC && &prefix[..4] != ADAPTIVE_MAGIC)
+            || !(HEADER + DIGEST..=MAX_BYTES - PREFIX).contains(&size)
+        {
             return Err(BAD.into());
         }
         let mut bytes = Vec::new();
@@ -302,12 +486,13 @@ impl Payload {
     fn decode_owned(bytes: Vec<u8>, stop: &AtomicBool) -> Result<Self, String> {
         cancelled(stop)?;
         if !(PREFIX + HEADER + DIGEST..=MAX_BYTES).contains(&bytes.len())
-            || &bytes[..4] != MAGIC
+            || (&bytes[..4] != MAGIC && &bytes[..4] != ADAPTIVE_MAGIC)
             || u32::from_le_bytes(bytes[4..8].try_into().unwrap()) as usize != bytes.len() - PREFIX
         {
             return Err(BAD.into());
         }
         let (signed, digest) = bytes.split_last_chunk::<DIGEST>().ok_or(BAD)?;
+        let adaptive = &bytes[..4] == ADAPTIVE_MAGIC;
         if project_file::sha256(signed) != *digest {
             return Err("Подготовка игрового Assist изменилась при передаче".into());
         }
@@ -325,7 +510,7 @@ impl Payload {
             || !(-250.0..=250.0).contains(&settings.timing.0)
             || !matches!(h[29], 50 | 70 | 85 | 100)
             || h[30] > 1
-            || h[31] != 0
+            || h[31] != u8::from(adaptive)
         {
             return Err(BAD.into());
         }
@@ -361,11 +546,30 @@ impl Payload {
         if used != 0 && mask[mask.len() - 1] >> used != 0 {
             return Err(BAD.into());
         }
-        let session = restore_session(&song, level, speed, skill.as_ref(), hints, mask, stop)?;
+        let session = if adaptive {
+            let mut session =
+                Session::new_virtual_adaptive(&song, level_name(level), speed, skill.as_ref())?;
+            session.set_hints(hints);
+            if session
+                .assigned()
+                .iter()
+                .enumerate()
+                .any(|(i, human)| *human != (mask[i / 8] & (1 << (i % 8)) != 0))
+            {
+                return Err(BAD.into());
+            }
+            session
+        } else {
+            restore_session(&song, level, speed, skill.as_ref(), hints, mask, stop)?
+        };
         let human_notes = session.assigned().iter().filter(|&&human| human).count();
         let expected_attacks = session.total();
         let mut review_plan = session.review_plan(&song, settings.timing)?;
-        review_plan.mode = pianino_preview::practice::ReviewMode::GameFixed;
+        review_plan.mode = if adaptive {
+            pianino_preview::practice::ReviewMode::GameAdaptive
+        } else {
+            pianino_preview::practice::ReviewMode::GameFixed
+        };
         let review_plan_digest = crate::review_archive::plan_identity(&review_plan)?;
         let project_digest = project_file::sha256(&project_file::encode_layers(
             &project,
@@ -384,6 +588,41 @@ impl Payload {
         let input_digest = project_file::sha256(&input);
         let prepared = Prepared::new(session, song, &layout, settings, stop)
             .map_err(|rejected| rejected.error)?;
+        let variants = prepared.fixed.adaptive_plan().map(|plan| {
+            (0..plan.phrase_count())
+                .map(|i| {
+                    std::array::from_fn(|level| {
+                        plan.phrase(i, Level::ALL[level])
+                            .unwrap()
+                            .owners()
+                            .iter()
+                            .map(|owner| *owner == pianino_assist::Owner::Human)
+                            .collect()
+                    })
+                })
+                .collect::<Vec<[Vec<bool>; 5]>>()
+        });
+        let program_edges = prepared.fixed.adaptive_plan().map(|plan| {
+            (0..plan.phrase_count())
+                .map(|i| {
+                    std::array::from_fn(|level| {
+                        plan.phrase(i, Level::ALL[level]).unwrap().edges().len()
+                    })
+                })
+                .collect::<Vec<[usize; 5]>>()
+        });
+        let maximum_expected_attacks = variants.as_ref().map_or(expected_attacks, |variants| {
+            variants
+                .iter()
+                .map(|parts| {
+                    parts[..=level as usize]
+                        .iter()
+                        .map(|part| part.iter().filter(|human| **human).count())
+                        .max()
+                        .unwrap()
+                })
+                .sum()
+        });
         let summary = Summary {
             digest: *digest,
             source_digest: project_file::sha256(project.bytes()),
@@ -399,11 +638,22 @@ impl Payload {
             expected_attacks,
             program_edges: prepared.program_edges(),
             source_duration_frames: prepared.fixed.source_duration_frames(),
+            adaptive,
+            phrase_count: review_plan.phrases.len(),
+            maximum_expected_attacks,
+            maximum_program_edges: prepared.maximum_program_edges(),
         };
+        let review = ReviewContract(Arc::new(ReviewContractData {
+            summary,
+            initial: review_plan,
+            variants,
+            program_edges,
+        }));
         Ok(Self {
             bytes,
             prepared,
             summary,
+            review,
         })
     }
 }

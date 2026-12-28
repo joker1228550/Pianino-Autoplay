@@ -1,0 +1,20 @@
+{
+  "command": [
+    "cargo",
+    "+1.88.0",
+    "test",
+    "--frozen",
+    "-p",
+    "pianino-neon",
+    "--lib",
+    "--bins"
+  ],
+  "exit_code": 0,
+  "seconds": 144.55,
+  "source_files": 911,
+  "source_unchanged": true,
+  "passed": 2400,
+  "failed": 0,
+  "ignored": 48,
+  "suites": 3
+}

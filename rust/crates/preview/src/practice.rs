@@ -229,7 +229,12 @@ impl Source {
         if self.duration_us.saturating_mul(100) > 14_400_000_000 * u64::from(speed) {
             return Err("Тренировка на этой скорости превышает четыре часа");
         }
-        let plan = if let Some(skill) = &self.virtual_skill {
+        let baseline = pianino_assist::fixed::Skill::default();
+        let virtual_skill = self
+            .virtual_skill
+            .as_ref()
+            .or(self.virtual_baseline.then_some(&baseline));
+        let plan = if let Some(skill) = virtual_skill {
             LocalPlan::prepare_with_virtual_skill(
                 &self.attacks,
                 skill,

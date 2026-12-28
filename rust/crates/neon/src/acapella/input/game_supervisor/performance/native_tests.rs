@@ -35,13 +35,14 @@ use std::{
 type Raw = *mut c_void;
 const FIXTURE: &str =
     "acapella::input::game_supervisor::performance::native_tests::native_launcher_fixture";
-const ROLE: &str = "PIANINO_G9F3_FIXTURE_ROOT";
-const CASE: &str = "PIANINO_G9F3_FIXTURE_CASE";
-const HWND: &str = "PIANINO_G9F3_FIXTURE_HWND";
-const RECEIVER_PID: &str = "PIANINO_G9F3_RECEIVER_PID";
+const ROLE: &str = "PIANINO_G9F4_FIXTURE_ROOT";
+const CASE: &str = "PIANINO_G9F4_FIXTURE_CASE";
+const HWND: &str = "PIANINO_G9F4_FIXTURE_HWND";
+const RECEIVER_PID: &str = "PIANINO_G9F4_RECEIVER_PID";
 const EXE: &str = "PIANINO_GAME_SUPERVISOR_EXE";
 const ARTIFACTS: &str = "PIANINO_GAME_PERFORMANCE_HELPER_ARTIFACTS";
 const WAIT: Duration = Duration::from_secs(20);
+const ADAPTIVE_WAIT: Duration = Duration::from_secs(75);
 static TARGET: AtomicIsize = AtomicIsize::new(0);
 static OTHER: AtomicIsize = AtomicIsize::new(0);
 static EDGES: Mutex<Vec<(u8, bool)>> = Mutex::new(Vec::new());
@@ -236,14 +237,17 @@ fn pump() {
         unsafe { DispatchMessageW(&message) };
     }
 }
-fn await_value<T>(what: &str, mut next: impl FnMut() -> Option<T>) -> T {
-    let until = Instant::now() + WAIT;
+fn await_value<T>(what: &str, next: impl FnMut() -> Option<T>) -> T {
+    await_value_for(what, WAIT, next)
+}
+fn await_value_for<T>(what: &str, timeout: Duration, mut next: impl FnMut() -> Option<T>) -> T {
+    let until = Instant::now() + timeout;
     loop {
         pump();
         if let Some(value) = next() {
             return value;
         }
-        assert!(Instant::now() < until, "native G9F3 timeout: {what}");
+        assert!(Instant::now() < until, "native G9F4 timeout: {what}");
         thread::sleep(Duration::from_millis(2));
     }
 }
@@ -345,6 +349,29 @@ fn fixture_payload() -> Payload {
     payload
 }
 
+fn adaptive_payload() -> Payload {
+    let project = Project::new(include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/p09/assist-adaptive-exercise.mid"
+    )))
+    .unwrap();
+    let session = Session::new_virtual_adaptive(project.song(), "medium", 100, None).unwrap();
+    Payload::capture(
+        &project,
+        &session,
+        &Mapping::Virtual.preparation(),
+        Settings {
+            document: 77,
+            timing: (0., 0),
+            source_lead_ms: 400,
+            max_late_ms: 40,
+        },
+        true,
+        &AtomicBool::new(false),
+    )
+    .unwrap()
+}
+
 struct Launcher(Child);
 impl Drop for Launcher {
     fn drop(&mut self) {
@@ -428,7 +455,7 @@ fn result_json(root: &Path, child_pid: u32, result: &Finished, source_duration_f
         "result.json",
         format!(
             concat!(
-                "{{\"schema\":\"pianino.game-performance-helper-native.v3\",",
+                "{{\"schema\":\"pianino.game-performance-helper-native.v4\",",
                 "\"launcher_pid\":{},\"child_pid\":{},\"generation\":{},\"document\":{},",
                 "\"epoch\":{},\"musical_frame\":{},\"source_duration_frames\":{},\"completed\":{},\"cause\":\"{:?}\",",
                 "\"program_clean\":{},\"lease_clean\":{},\"storage_error\":{},",
@@ -475,8 +502,41 @@ fn native_launcher_fixture() {
     let case = std::env::var(CASE).unwrap();
     let hwnd = std::env::var(HWND).unwrap().parse().unwrap();
     let selection = selected(hwnd);
-    let payload = fixture_payload();
+    let payload = if case == "adaptive" {
+        adaptive_payload()
+    } else {
+        fixture_payload()
+    };
     let summary = payload.summary();
+    let contract = payload.review_contract();
+    write(&root, "payload.bin", payload.bytes());
+    let plans = contract
+        .fixture_allowed_plans()
+        .iter()
+        .map(|plan| {
+            format!(
+                "\"{}\"",
+                hex(&crate::review_archive::canonical_plan_bytes(plan).unwrap())
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    let edges = contract.fixture_program_edges().map_or_else(
+        || "null".into(),
+        |counts| {
+            format!(
+                "[{}]",
+                counts
+                    .iter()
+                    .map(|row| format!("{row:?}"))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            )
+        },
+    );
+    write(&root, "plan-variants.json", format!(
+        "{{\"schema\":\"pianino.game-performance-plan-variants.v1\",\"plans_hex\":[{plans}],\"program_edges\":{edges}}}\n"
+    ).as_bytes());
     let digest: String = summary
         .digest
         .iter()
@@ -505,6 +565,7 @@ fn native_launcher_fixture() {
     )
     .unwrap();
     assert_eq!(prepared.summary(), summary);
+    write(&root, "binding.bin", &prepared.fixture_binding_bytes());
     assert!(prepared.target_current());
     let child_pid = prepared.child_pid();
     let receiver_pid = std::env::var(RECEIVER_PID).unwrap().parse().unwrap();
@@ -544,7 +605,7 @@ fn native_launcher_fixture() {
             "result.json",
             format!(
                 concat!(
-                    "{{\"schema\":\"pianino.game-performance-helper-native.v3\",",
+                    "{{\"schema\":\"pianino.game-performance-helper-native.v4\",",
                     "\"launcher_pid\":{},\"child_pid\":{},\"pre_arm_refused\":true,",
                     "\"output_possible\":false,\"terminal_claimed\":false,",
                     "\"physical_input\":false,\"physical_game\":false,\"production_ui_launch\":false}}\n"
@@ -558,10 +619,16 @@ fn native_launcher_fixture() {
     }
     let run = prepared.arm(true, summary.digest).unwrap();
     write(&root, "armed", b"1");
-    let deadline = Instant::now() + WAIT;
+    let deadline = Instant::now()
+        + if case == "adaptive" {
+            ADAPTIVE_WAIT
+        } else {
+            WAIT
+        };
     let mut source_changed = false;
     let mut progress_seen = false;
     let mut positions = Vec::new();
+    let mut progress_bytes = Vec::new();
     let result = loop {
         if let Some(result) = run.finished() {
             break result;
@@ -575,6 +642,7 @@ fn native_launcher_fixture() {
                 .is_none_or(|&(sequence, _)| sequence != progress.sequence())
             {
                 positions.push((progress.sequence(), progress.musical_frame()));
+                progress_bytes.extend(Packet::Progress(progress).encode());
             }
             if case == "partial" && progress.score().results.miss == 1 {
                 assert!(progress.musical_frame().unwrap() < summary.source_duration_frames as i64);
@@ -616,6 +684,7 @@ fn native_launcher_fixture() {
         })
         .collect();
     write(&root, "progress.txt", progress_text.as_bytes());
+    write(&root, "progress.bin", &progress_bytes);
     write(
         &root,
         "terminal.txt",
@@ -638,11 +707,12 @@ fn native_launcher_fixture() {
     assert!(result.progress().musical_frame().is_some());
     assert_eq!(result.progress().document(), summary.document);
     assert_eq!(result.progress().score().results.hits(), 0);
-    let has_detail = matches!(case.as_str(), "normal" | "partial");
+    let has_detail = matches!(case.as_str(), "normal" | "partial" | "adaptive");
     assert_eq!(result.detail_available(), has_detail);
     let publication = crate::acapella::game_performance_live::archive::publish(
         &result,
         summary,
+        &contract,
         Some(
             &crate::acapella::game_performance_live::archive::Destination {
                 root: root.join("Practice"),
@@ -653,7 +723,7 @@ fn native_launcher_fixture() {
     if has_detail {
         assert!(matches!(
             publication,
-            crate::acapella::game_performance_live::archive::Publication::Saved(_)
+            crate::acapella::game_performance_live::archive::Publication::Saved { .. }
         ));
     } else {
         assert_eq!(
@@ -665,14 +735,40 @@ fn native_launcher_fixture() {
     // Empty interruptions cannot invent events. The separate partial case
     // cancels after an actual Miss but before the unchanged source end.
     assert_eq!(result.detail_captured(), has_detail);
-    assert_eq!(result.scheduler().total, summary.program_edges);
-    if case == "normal" {
+    if case == "adaptive" {
+        let detail = result.review().unwrap().unwrap();
+        let plan = &detail.snapshot.plan;
+        contract.validate_review_plan(plan).unwrap();
+        assert!(
+            plan.phrases
+                .iter()
+                .any(|phrase| phrase.level < plan.ceiling)
+        );
+        assert_ne!(
+            crate::review_archive::plan_identity(plan).unwrap(),
+            summary.review_plan_digest
+        );
+        assert_eq!(
+            result.progress().expected_attacks(),
+            contract.expected_attacks(plan).unwrap()
+        );
+        assert_eq!(
+            result.scheduler().total,
+            contract.program_edges(plan).unwrap()
+        );
+    } else {
+        assert_eq!(result.scheduler().total, summary.program_edges);
+    }
+    if matches!(case.as_str(), "normal" | "adaptive") {
         assert_eq!(result.outcome(), ReviewOutcome::Completed);
         assert!(
             result.progress().musical_frame().unwrap() >= summary.source_duration_frames as i64
         );
         assert_eq!(result.cause(), Cause::Completed);
-        assert_eq!(result.progress().score().results.miss, 1);
+        assert_eq!(
+            result.progress().score().results.miss as usize,
+            result.progress().expected_attacks()
+        );
     } else {
         assert_eq!(result.outcome(), ReviewOutcome::Interrupted);
         assert_eq!(
@@ -755,6 +851,7 @@ fn native_performance_helper_preserves_results_and_cleans_up_independently() {
         "watchdog",
         "pre-arm",
         "stale-arm",
+        "adaptive",
     ] {
         let root = base.join(case);
         fs::create_dir(&root).unwrap();
@@ -815,9 +912,15 @@ fn native_performance_helper_preserves_results_and_cleans_up_independently() {
                 other.focus();
             }
         }
-        let status = await_value("launcher terminal result", || {
-            launcher.0.try_wait().unwrap()
-        });
+        let status = await_value_for(
+            "launcher terminal result",
+            if case == "adaptive" {
+                ADAPTIVE_WAIT
+            } else {
+                WAIT
+            },
+            || launcher.0.try_wait().unwrap(),
+        );
         await_value("real helper process exit", || {
             (safety.process.wait(0) != TIMEOUT).then_some(())
         });
@@ -863,10 +966,13 @@ fn native_performance_helper_preserves_results_and_cleans_up_independently() {
             assert_eq!(result.progress().document(), 77);
             assert_eq!(result.progress().score().results.hits(), 0);
             let lease = fs::read(lease_path).unwrap();
-            if case == "normal" {
+            if matches!(case, "normal" | "adaptive") {
                 assert_eq!(exit, 0);
-                assert_eq!(received.len(), 16);
-                assert_eq!(result.scheduler().delivered, 16);
+                if case == "normal" {
+                    assert_eq!(received.len(), 16);
+                }
+                assert_eq!(result.scheduler().delivered, received.len());
+                assert_eq!(result.scheduler().delivered, result.scheduler().total);
                 assert_eq!(result.outcome(), ReviewOutcome::Completed);
             } else if case == "focus-loss" {
                 assert_eq!(exit, 73);

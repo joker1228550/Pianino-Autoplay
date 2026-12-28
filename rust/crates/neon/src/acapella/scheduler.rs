@@ -9,6 +9,7 @@ use pianino_preview::RATE;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 mod game_assist;
+pub(crate) use game_assist::AdaptiveSchedule;
 
 fn check(stop: &AtomicBool) -> Result<(), &'static str> {
     if stop.load(Ordering::Acquire) {

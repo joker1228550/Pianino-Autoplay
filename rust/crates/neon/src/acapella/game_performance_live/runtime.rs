@@ -1,7 +1,7 @@
 use super::*;
 use crate::acapella::{
     commands::{CommandState, CommandTicket},
-    game_performance::payload::Payload,
+    game_performance::payload::{Payload, ReviewContract},
     input::{
         InputBackend,
         game_supervisor::performance,
@@ -47,7 +47,7 @@ impl UiHandle {
     }
     pub fn request(&self, ticket: CommandTicket, command: UiCommand) -> Result<(), &'static str> {
         if self.control.stopped() || command != UiCommand::Start {
-            return Err("Для фиксированной партии доступны Старт и Стоп.");
+            return Err("Для игрового Assist доступны Старт и Стоп.");
         }
         self.control.commands.request(ticket, command)?;
         self.worker.unpark();
@@ -151,10 +151,11 @@ impl Drop for Job {
 fn publish_returned(
     control: &Control,
     result: &Finished,
+    contract: &ReviewContract,
     destination: Option<&archive::Destination>,
 ) {
     control.phase(Phase::Cleaning);
-    let publication = archive::publish(result, control.read().summary, destination);
+    let publication = archive::publish(result, control.read().summary, contract, destination);
     control
         .snapshot
         .lock()
@@ -165,10 +166,11 @@ fn publish_returned(
 fn start_failure(
     control: &Control,
     failure: performance::StartFailure,
+    contract: &ReviewContract,
     destination: Option<&archive::Destination>,
 ) {
     let terminal = if let Some(result) = failure.final_result {
-        publish_returned(control, &result, destination);
+        publish_returned(control, &result, contract, destination);
         Terminal::Returned(Arc::from(result))
     } else if !failure.output_possible && failure.lease_clean != Some(false) {
         Terminal::NotStarted
@@ -186,6 +188,7 @@ fn start_failure(
 }
 
 fn run(request: Request, control: &Control) {
+    let review_contract = request.payload.review_contract();
     if control.stopped() {
         control.close(Terminal::NotStarted, None);
         return;
@@ -206,7 +209,7 @@ fn run(request: Request, control: &Control) {
     ) {
         Ok(prepared) => prepared,
         Err(error) => {
-            start_failure(control, error, request.review.as_ref());
+            start_failure(control, error, &review_contract, request.review.as_ref());
             return;
         }
     };
@@ -262,7 +265,7 @@ fn run(request: Request, control: &Control) {
     let running = match prepared.arm(true, control.digest) {
         Ok(running) => running,
         Err(error) => {
-            start_failure(control, error, request.review.as_ref());
+            start_failure(control, error, &review_contract, request.review.as_ref());
             return;
         }
     };
@@ -319,7 +322,7 @@ fn run(request: Request, control: &Control) {
     match result {
         Ok(result) => {
             let error = result.failure().map(str::to_owned);
-            publish_returned(control, &result, request.review.as_ref());
+            publish_returned(control, &result, &review_contract, request.review.as_ref());
             control.close(Terminal::Returned(Arc::new(result)), error);
         }
         Err(error) => control.close(Terminal::Unconfirmed, Some(error.to_string())),
