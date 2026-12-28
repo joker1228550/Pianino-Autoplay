@@ -1,0 +1,107 @@
+name: Pianino T34 owned USER API qualification
+on:
+  push:
+    branches:
+      - implementation/neon-studio-20261207
+      - verification/c29-owned-user-20261228
+    paths:
+      - '.github/workflows/pianino-t34-user-fixture.yml'
+      - 'rust/baseline/tools/t34_user_fixture.rs'
+      - 'rust/baseline/tools/t34_user_observer.py'
+      - 'rust/baseline/tools/t34_user_receipt.py'
+      - 'rust/baseline/tools/test_t34_user_receipt.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# This fixture does not build or launch Studio and does not replace any T34 gate.
+# Keep the product candidate's workflow concurrency entirely separate.
+concurrency:
+  group: pianino-t34-owned-user-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Independent native-field, lifetime and evidence refusal controls
+        run: python -B -m unittest discover -s rust/baseline/tools -p test_t34_user_receipt.py -v
+
+  native:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 12
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile only the owned fixture with frozen Rust 1.88.0
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 't34-owned-user'
+          New-Item -ItemType Directory -Force "$root/bin" | Out-Null
+          Push-Location rust
+          try {
+            $version = rustc --version
+            if ($LASTEXITCODE -ne 0 -or $version -notmatch '^rustc 1\.88\.0 ') { throw 'Frozen Rust toolchain differs' }
+            $version | Set-Content -LiteralPath "$root/rustc-version.txt" -Encoding utf8
+            rustc --edition=2024 --target x86_64-pc-windows-msvc -D warnings -C opt-level=0 -C debuginfo=2 --crate-name t34_user_fixture baseline/tools/t34_user_fixture.rs -o "$root/bin/t34_user_fixture.exe" 2>&1 | Tee-Object -FilePath "$root/compile.txt"
+            if ($LASTEXITCODE -ne 0) { throw 'Owned fixture build failed' }
+          } finally { Pop-Location }
+      - name: Observe real owned USER API entry, return, validity and destruction
+        shell: pwsh
+        timeout-minutes: 7
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 't34-owned-user'
+          python -B rust/baseline/tools/t34_user_observer.py "$root/bin/t34_user_fixture.exe" "$root/proof" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Owned USER qualification unsupported or failed; raw evidence retained' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34-owned-user-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/t34-owned-user/proof/**
+            ${{ runner.temp }}/t34-owned-user/rustc-version.txt
+            ${{ runner.temp }}/t34-owned-user/compile.txt
+          retention-days: 14
+          if-no-files-found: error
+
+  readback:
+    needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t34-owned-user-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifact
+      - name: Independent exact-source readback of actual Windows evidence
+        run: |
+          python -B rust/baseline/tools/t34_user_receipt.py artifact/proof "$GITHUB_SHA" > owned-user-readback.json
+          cat owned-user-readback.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34-owned-user-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: owned-user-readback.json
+          retention-days: 14
+          if-no-files-found: warn
