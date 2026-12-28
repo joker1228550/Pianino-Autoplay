@@ -116,10 +116,14 @@ impl Builder<'_> {
                 }
             }
         } else {
-            self.status(if !training.reviews.status.is_empty() {
+            self.status(if let Some(error) = training.desk.as_ref().and_then(|desk| desk.error) {
+                error
+            } else if !training.reviews.status.is_empty() {
                 training.reviews.status.as_str()
+            } else if let Some(status) = training.history_status {
+                status
             } else {
-                "Разбор и упражнение. Сохранение подробных событий выполняется только по выбранной команде"
+                training.notice.unwrap_or("Разбор и упражнение. Сохранение подробных событий выполняется только по выбранной команде")
             });
         }
     }

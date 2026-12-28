@@ -1,12 +1,19 @@
 name: Pianino remembered Assist choices and explicit recovery
 on:
   push:
-    branches: ['implementation/neon-studio-20261207', 'verification/assist-preferences-*']
+    branches: ['implementation/neon-studio-20261207', 'verification/assist-preferences-*', 'verification/c31-learning-choice-20261228']
     paths:
       - 'rust/crates/neon/src/win/assist_settings.rs'
+      - 'rust/crates/neon/src/win/lesson.rs'
+      - 'rust/crates/neon/src/win/accessibility/lesson.rs'
+      - 'rust/crates/neon/src/canvas/lesson.rs'
+      - 'rust/crates/neon/src/training/saved_clip.rs'
       - 'rust/crates/neon/src/training/setup.rs'
       - 'rust/crates/neon/src/training/setup/**'
       - 'rust/baseline/tools/assist_choice_window.py'
+      - 'rust/baseline/tools/learning_choice_window.py'
+      - 'rust/baseline/tools/learning_choice_receipt.py'
+      - 'rust/baseline/tools/test_learning_choice_receipt.py'
       - 'rust/baseline/tools/assist_owner_window.py'
       - 'rust/baseline/tools/assist_owner_receipt.py'
       - 'rust/baseline/tools/test_assist_owner_receipt.py'
@@ -40,6 +47,27 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            .github/scripts
+            rust/.cargo
+            rust/baseline
+            rust/crates
+            rust/fixtures
+            rust/reference
+            rust/scripts
+            rust/vendor
+            rust/progress/M1-legacy31/fixtures
+            rust/progress/studio-3187-20261219-j/native/draft-bridge-v2
+            Release3180
+            Release3181
+            Release3182
+            Release3183
+            Release3184
+            Release3185
+            Release3186
+            Release3187
+            Release3187Upgrade/Current
       - name: Recover pinned application source without a playlist or corpus
         shell: pwsh
         run: |
@@ -53,8 +81,12 @@ jobs:
         run: |
           cargo test --frozen --release -p pianino-neon --bin pianino-neon training::setup::preferences::tests::
           if ($LASTEXITCODE -ne 0) { throw 'Remembered Assist choice regressions failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon training::saved_clip::tests::saved_plan_keeps_authority_over_a_new_learning_choice_and_returns_its_notice
+          if ($LASTEXITCODE -ne 0) { throw 'Saved review choice ownership regression failed' }
           python -B -m unittest discover -s baseline/tools -p test_assist_owner_receipt.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Native recovery identity refusals failed' }
+          python -B -m unittest discover -s baseline/tools -p test_learning_choice_receipt.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Direct Learning choice readback controls failed' }
           cargo build --frozen --release --bin pianino-neon --bin pianino-profile
           if ($LASTEXITCODE -ne 0) { throw 'Exact native build failed' }
       - name: Restart actual native app and restore accepted Assist choices

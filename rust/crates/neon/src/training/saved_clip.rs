@@ -527,6 +527,51 @@ pub(super) mod tests {
     }
 
     #[test]
+    fn saved_plan_keeps_authority_over_a_new_learning_choice_and_returns_its_notice() {
+        use crate::training::setup::{Choice, Options, preferences};
+        let (mut saved, project) = opened();
+        let saved_choice = Choice::current(&saved);
+        let archived = saved.reviews.detail.as_ref().unwrap().1.encode().unwrap();
+        let chart = Chart::new(project.song());
+        let mut current = Options {
+            level: "hard".into(),
+            speed: 70,
+            hints: true,
+            fixed: true,
+            keyboard: keys::Mapping::Studio,
+            skill: None,
+        }
+        .prepare(project.song(), &chart, saved.length, &project)
+        .unwrap();
+        current.source = saved.source;
+        current.reviews = std::mem::take(&mut saved.reviews);
+        current.notice = Some(preferences::LEARNING_BAD);
+        let current_choice = Choice::current(&current);
+        assert_ne!(current_choice, saved_choice);
+        assert!(current.can_saved_clip());
+        let prepared = current.prepare_saved_clip(&project, false).unwrap();
+        assert_eq!(prepared.speed(), saved_choice.speed);
+        assert_eq!(prepared.session.ceiling(), saved_choice.level);
+        assert_eq!(Choice::current(&current), current_choice);
+        let mut chart = chart;
+        let (visit, _) = current
+            .commit_saved_clip(prepared, &project, &mut chart)
+            .unwrap();
+        assert_eq!(current.session.speed(), saved_choice.speed);
+        assert_eq!(current.session.ceiling(), saved_choice.level);
+        assert!(!current.active);
+        current.exit_saved_clip(visit, &project).unwrap();
+        assert_eq!(Choice::current(&current), current_choice);
+        assert_eq!(current.notice, Some(preferences::LEARNING_BAD));
+        assert!(!current.active);
+        assert!(current.session.events().is_empty());
+        assert_eq!(
+            current.reviews.detail.as_ref().unwrap().1.encode().unwrap(),
+            archived
+        );
+    }
+
+    #[test]
     fn saved_clip_stale_owner_revision_receipt_and_input_fail_before_any_commit() {
         let (mut training, project) = opened();
         let before = training.session.score();

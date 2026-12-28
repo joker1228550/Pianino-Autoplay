@@ -20,6 +20,8 @@ pub(crate) const BAD: &str =
 const IO: &str = "Выбор Assist не сохранён: проверьте доступ к папке профиля. Текущая попытка использует ваш выбор.";
 const CHANGED: &str = "Сохранённый выбор Assist уже изменился. Текущая попытка использует ваш выбор без перезаписи файла.";
 const BUSY: &str = "Выбор Assist не сохранён: другая запись ещё не завершена. Текущая попытка использует ваш выбор.";
+pub(crate) const LEARNING_BAD: &str = "Средний, 100%: выбор повреждён";
+pub(crate) const LEARNING_UNAVAILABLE: &str = "Средний, 100%: выбор недоступен";
 const ERRORS: Errors = Errors {
     bad: BAD,
     io: IO,
@@ -260,6 +262,22 @@ impl Editor {
         }
         self.store
             .save(keyboard, choice, &self.current, self.recovery)
+    }
+}
+
+/// A new local Learning owner may borrow the last explicitly accepted choice
+/// for this exact keyboard. Reading never recovers, saves or starts anything.
+/// A failed read leaves the ordinary defaults available with a visible notice.
+pub(crate) fn learning_choice(
+    remembered: Result<Option<Editor>, &'static str>,
+    keyboard: Mapping,
+) -> (Choice, Option<&'static str>) {
+    match remembered {
+        Ok(Some(editor)) if editor.damaged() => (Choice::default(), Some(LEARNING_BAD)),
+        Ok(Some(editor)) => (editor.selected(keyboard).unwrap_or_default(), None),
+        Ok(None) => (Choice::default(), None),
+        Err(BAD) => (Choice::default(), Some(LEARNING_BAD)),
+        Err(_) => (Choice::default(), Some(LEARNING_UNAVAILABLE)),
     }
 }
 

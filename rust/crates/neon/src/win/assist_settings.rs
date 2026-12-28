@@ -316,6 +316,12 @@ fn preferences_for(
     })
 }
 
+pub(super) fn learning_choice(ci: bool, keyboard: keys::Mapping) -> (Choice, Option<&'static str>) {
+    // Learning always creates a local owner, even when the source Studio was
+    // set to Game. Game preferences and measured Skill have separate owners.
+    preferences::learning_choice(preferences_for(ci, studio_mode::Place::Computer), keyboard)
+}
+
 fn remember(
     ci: bool,
     place: studio_mode::Place,

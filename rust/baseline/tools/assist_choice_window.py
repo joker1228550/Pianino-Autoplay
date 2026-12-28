@@ -15,6 +15,8 @@ from accessibility_receipt import require
 from assist_owner_window import Proof as AssistProof
 from assist_owner_receipt import LEVELS, MODES, SPEEDS
 from attempt_review_receipt import fixture_bytes
+from learning_choice_window import LearningChoiceFlow
+from learning_choice_receipt import DEFAULT, native_choice
 
 ROOT = Path(__file__).resolve().parents[3]
 SOURCES = (
@@ -23,13 +25,19 @@ SOURCES = (
     "rust/crates/neon/src/training/setup.rs",
     "rust/crates/neon/src/training/setup/preferences.rs",
     "rust/crates/neon/src/training/setup/preferences/tests.rs",
+    "rust/crates/neon/src/win/lesson.rs",
+    "rust/crates/neon/src/canvas/lesson.rs",
+    "rust/crates/neon/src/win/accessibility/lesson.rs",
+    "rust/baseline/tools/learning_choice_window.py",
+    "rust/baseline/tools/learning_choice_receipt.py",
 )
 
 
-class Proof(AssistProof):
+class Proof(LearningChoiceFlow, AssistProof):
     def __init__(self, exe, bank, output, commit):
         super().__init__(exe, bank, output, commit)
         self.preference = self.output / "shared-profile" / "assist-settings.v1"
+        self.game_preference = self.output / "shared-profile" / "game-assist-settings.v1"
         self.evidence.update(schema="pianino.assist-choice.native.v1", passed=False,
             scope="accepted choice restart, cancellation, keyboard isolation and explicit damaged recovery",
             preference_states=[], silent_preparations=[])
@@ -43,7 +51,7 @@ class Proof(AssistProof):
                                                           sha256=sha256(raw).hexdigest()))
 
     def launch(self, label):
-        super().launch(label, assist_profile=self.preference)
+        super().launch(label, assist_profile=self.preference, game_assist_profile=self.game_preference)
 
     def quiet(self, step):
         state = dict(frame=self.metric(0), duration=self.metric(316),
@@ -109,6 +117,39 @@ class Proof(AssistProof):
         self.invoke(step + "-open-virtual-assist", "studio.assist")
         self.bind_panel(step + "-virtual-bind")
 
+    def current_learning_choice(self, retained):
+        self.ordinary("learning-current-owner")
+        self.configure("current-owner-explicit", 1, 1, 2)
+        self.start_stop("current-owner-explicit")
+        self.config("current-owner-accepted", (1, 1, 85), (1, 1, 85))
+        # A separately accepted preference can change while a take is retained.
+        # Use the exact earlier native Start's bytes, never alter that take.
+        self.preference.write_bytes(retained)
+        source = [self.metric(key) for key in (0, 316, 741, 740, 981, 3, 20)]
+        self.invoke("current-owner-learning", "studio.learning")
+        self.observe("current-owner-learning-ready", phase="Stopped", check=lambda n:
+                     n.get("learning.step.2", {}).get("enabled") is True)
+        self.invoke("current-owner-fragment", "learning.step.2")
+        self.observe("current-owner-setup", phase="Stopped", check=lambda n:
+                     "lesson.command.1795" in n and self.metric(12) == 2)
+        require([self.metric(key) for key in (0, 316, 741, 740, 981, 3, 20)] == source,
+                "Learning replaced the retained current take")
+        self.invoke("current-owner-difficulty", "lesson.command.1795")
+        self.bind_panel("current-owner-difficulty-bind")
+        nodes = self.observe("current-owner-selected", phase="Stopped", check=lambda n:
+                             n.get("1006", {}).get("enabled") is True)
+        require(native_choice(nodes) == (True, 1, 85), "Stored preferences replaced the current Training choice")
+        self.panel_close("current-owner-cancel", 1007)
+        self.observe("current-owner-setup-return", phase="Stopped", check=lambda n: "review.back" in n)
+        self.invoke("current-owner-back", "review.back")
+        self.observe("current-owner-source-return", phase="Stopped", check=lambda n: "studio.learning" in n)
+        returned = [self.metric(key) for key in (0, 316, 741, 740, 981, 3, 20)]
+        require(returned == source and self.preference.read_bytes() == retained,
+                "Current Learning cancellation changed its source or stored preferences")
+        self.evidence["current_learning_choice"] = dict(choice=[True, 1, 85], before=source,
+            after=returned, external_accepted_sha256=sha256(retained).hexdigest())
+        self.close_source("current-owner-closed")
+
     def run(self):
         self.ordinary("fresh-cancel")
         self.selection("fresh-default", 2, 2, 3)
@@ -124,6 +165,9 @@ class Proof(AssistProof):
         self.start_stop("accepted-adaptive")
         retained = self.config("adaptive-retained", (0, 3, 70), None)
         self.close_source("accepted-closed")
+
+        self.learning_choice_visit("learning-studio-adaptive", (False, 3, 70))
+        self.learning_choice_visit("learning-virtual-default", DEFAULT, layout="virtual")
 
         self.ordinary("restart-cancel")
         self.selection("restarted-adaptive", 5, 3, 1)
@@ -150,6 +194,13 @@ class Proof(AssistProof):
         self.panel_close("cancel-restarted-virtual", 1007)
         require(self.preference.read_bytes() == retained, "restoring preferences rewrote their file")
         self.close_source("both-restarted-closed")
+
+        game = b"PNASST1\0" + bytes((1, 1, 4, 100)) * 2
+        self.game_preference.write_bytes(game)
+        self.learning_choice_visit("learning-virtual-local-from-game", (True, 1, 85),
+                                   layout="virtual", from_game=True)
+        require(self.game_preference.read_bytes() == game, "Local Learning touched Game preferences")
+        self.current_learning_choice(retained)
 
         damaged = b"PNASST9\0unknown preferences kept for explicit recovery"
         self.preference.write_bytes(damaged)
