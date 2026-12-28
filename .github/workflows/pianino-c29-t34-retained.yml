@@ -1,0 +1,169 @@
+name: Pianino C29 exact retained Portable strict T34 and named handle calibration
+on:
+  push:
+    branches: [verification/dot-c29-t34-retained-20261228]
+    paths:
+      - '.github/workflows/pianino-c29-t34-retained.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  PN_SOURCE_COMMIT: 'a975491b926d5c80cc5ba41df03437219f7e261b'
+  PN_PORTABLE_SHA: 'f887c7df39bc987da3339fc8311ad1fa48233cb8332b7794dd5a6673260a34db'
+concurrency:
+  group: pianino-c29-t34-retained-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [short, steady]
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CYCLE_MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 'a975491b926d5c80cc5ba41df03437219f7e261b'
+          persist-credentials: false
+      - name: Check pinned exact independent portable receipt prior to use
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo,run_id=52382206270;
+            const run=await github.rest.actions.getWorkflowRun({owner,repo,run_id});
+            if(run.data.head_sha!=='f809e16d879a2ba2374e9f2636f4e0aa63ecf075') throw Error('Pin workflow identity differs');
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id,per_page:100});
+            if(jobs.filter(j=>j.name==='current-pin'&&j.conclusion==='success').length!==1) throw Error('Missing successful independent pin');
+            const a=(await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{owner,repo,run_id,per_page:100})).filter(x=>x.name==='current-exact-portable-input'&&!x.expired);
+            if(a.length!==1||a[0].id!==18087156013||a[0].size_in_bytes!==30790581||a[0].digest!=='sha256:dd3e84289fddc8427c31cf936a434c28a94836d94b6b0278a402f59ab4cc07e2') throw Error('Pinned exact ZIP artifact differs');
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52382206270'
+          name: current-exact-portable-input
+          path: ${{ runner.temp }}/diag3187/pin
+      - name: Verify package, original strict reader controls and materialize exact owned executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_cycle_receipt.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Strict reader controls failed' }
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_search.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Search controls failed' }
+          @'
+          import hashlib, json, os, sys
+          from pathlib import Path
+          sys.path.insert(0,'rust/baseline/tools')
+          from portable_stock import stage_portable
+          root=Path(os.environ['RUNNER_TEMP'])/'diag3187'
+          archive=root/'pin/Pianino_Studio_3.18.7_Rust_Portable.zip'
+          binding=json.loads((root/'pin/binding.json').read_text())
+          assert binding['source_commit']==os.environ['PN_SOURCE_COMMIT']
+          assert binding['portable_sha256']==os.environ['PN_PORTABLE_SHA']
+          assert binding['producer_run']==52376165967 and binding['producer_artifact']==18085043588
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()==os.environ['PN_PORTABLE_SHA']
+          stage_portable(archive,root/'bundle',os.environ['PN_SOURCE_COMMIT'])
+          assert hashlib.sha256((root/'bundle/Pianino_Studio.exe').read_bytes()).hexdigest()=='36e0bd4155f553799e3852bc5b738b0cfb224dc9e041b18f91d38f7200f49353'
+          (root/'proof/window').mkdir(parents=True)
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Exact Portable staging refused' }
+      - name: Original 50 or 1000 cycles with same-run observer-owned type calibration
+        shell: pwsh
+        timeout-minutes: 22
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $root = Join-Path $env:RUNNER_TEMP 'diag3187'
+          $calibrate = @'
+          import json,sys
+          sys.path.insert(0,'rust/baseline/tools')
+          from diagnostic_handle_types import calibrate_known_types
+          try:
+              print(json.dumps(calibrate_known_types(),sort_keys=True))
+          except Exception as e:
+              print(json.dumps({'status':'unavailable','error_type':type(e).__name__}))
+          '@
+          $calibrate | python -B - | Set-Content -Encoding utf8 "$root/proof/calibration-before.json"
+          $opts=@()
+          if ($env:CYCLE_MODE -eq 'steady') { $opts += '--steady' }
+          python -B rust/baseline/tools/diagnostic_close_cycles.py "$root/bundle/Pianino_Studio.exe" "$root/bundle/bank.bin" "$root/proof/window" $env:PN_SOURCE_COMMIT @opts
+          $strictCode=$LASTEXITCODE
+          $calibrate | python -B - | Set-Content -Encoding utf8 "$root/proof/calibration-after.json"
+          Get-Content "$root/proof/calibration-before.json","$root/proof/calibration-after.json"
+          if ($strictCode -ne 0) { throw 'Original exact strict resource gate failed; evidence retained' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: c29-retained-t34-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/diag3187/bundle/Pianino_Studio.exe
+            ${{ runner.temp }}/diag3187/proof/**
+            ${{ runner.temp }}/diag3187/pin/binding.json
+          retention-days: 14
+          if-no-files-found: error
+  readback:
+    needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [short, steady]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      CYCLE_MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 'a975491b926d5c80cc5ba41df03437219f7e261b'
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: c29-retained-t34-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifact
+      - name: Read actual complete measurements and separately map observed handle types
+        run: |
+          opts=()
+          if [ "$CYCLE_MODE" = steady ]; then opts+=(--steady); fi
+          python -B rust/baseline/tools/diagnostic_cycle_receipt.py artifact/proof/window/diagnostic-export "$PN_SOURCE_COMMIT" artifact/bundle/Pianino_Studio.exe "${opts[@]}" --diagnose > diagnosis.json
+          cat diagnosis.json
+          python -B - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('diagnosis.json').read_text())
+          before=json.loads(Path('artifact/proof/calibration-before.json').read_text(encoding='utf-8-sig'))
+          after=json.loads(Path('artifact/proof/calibration-after.json').read_text(encoding='utf-8-sig'))
+          valid=(before==after and before.get('status')=='observed'
+                 and isinstance(before.get('types'),dict)
+                 and len(set(before['types'].values()))==len(before['types']))
+          mapping={str(v):k for k,v in before['types'].items()} if valid else {}
+          delta=d.get('diagnosis',{}).get('settled_handle_type_delta',{})
+          report={'same_runner_calibration':valid,'type_delta':delta,
+                  'named_delta':{mapping.get(k,'unclassified:'+k):v for k,v in delta.items()},
+                  'root_cause_proven':False,'strict_screen_unchanged':True}
+          Path('type-readback.json').write_text(json.dumps(report,sort_keys=True,indent=2))
+          print(json.dumps(report,sort_keys=True))
+          PY
+      - name: Enforce original strict resource screen separately
+        if: always()
+        run: |
+          opts=()
+          if [ "$CYCLE_MODE" = steady ]; then opts+=(--steady); fi
+          python -B rust/baseline/tools/diagnostic_cycle_receipt.py artifact/proof/window/diagnostic-export "$PN_SOURCE_COMMIT" artifact/bundle/Pianino_Studio.exe "${opts[@]}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: c29-retained-t34-readback-${{ matrix.mode }}
+          path: |
+            diagnosis.json
+            type-readback.json
+          if-no-files-found: warn
+          retention-days: 14

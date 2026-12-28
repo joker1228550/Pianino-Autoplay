@@ -1,0 +1,3 @@
+# Exact retained C29 T34 strict screen
+
+The 100 lessons and independent package pin passed on artifact 18087156013 of run [52382206270](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52382206270), source `a975491b926d5c80cc5ba41df03437219f7e261b`. Run original 50/1000 diagnostic lifecycle on that exact M0 Portable, independently bind the package/PE and repeat the exact strict reader; no recompilation or resource threshold changes. In each Windows runner, calibrate numeric type indices using only observer-owned known handles before and after; map only if calibration agrees. An observed named delta is not an allocation attribution or root cause. The previous failed T34 baseline remains retained. No physical or production acceptance, no publication.
