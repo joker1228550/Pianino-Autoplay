@@ -11,7 +11,7 @@ import subprocess
 
 from accessibility_receipt import node_bounds, parse_json, require, tree
 from appearance_receipt import checked
-from assist_owner_receipt import (FALSE_FLAGS, LEVELS, PANEL_CLASS, geometry,
+from assist_owner_receipt import (FALSE_FLAGS, LEVELS, PANEL_CLASS, feedback_toggle, geometry,
     choice_contract as local_choice_contract, launch_contract, mode_switch_contract,
     native_tree as local_tree, preview_contract as local_preview_contract)
 from attempt_review_receipt import fixture_bytes
@@ -76,8 +76,8 @@ def source_binding(commit):
 def native_tree(snapshot, pid):
     require(isinstance(snapshot, dict) and type(pid) is int and pid > 0
             and snapshot.get("process_id") == pid, "Game Assist native owner")
-    known = {str(i) for i in (*range(201, 206), *range(1001, 1012))}
-    required = known - {"204", "1002", "1003", "1008", "1011"}
+    known = {str(i) for i in (*range(201, 206), *range(1001, 1013))}
+    required = known - {"204", "1002", "1003", "1008", "1011", "1012"}
     rows = snapshot.get("nodes")
     require(isinstance(rows, list) and len(required) <= len(rows) <= len(known),
             "Game Assist native child bound")
@@ -95,6 +95,7 @@ def native_tree(snapshot, pid):
                 "Game Assist child HWND/runtime")
         role, klass = ((50003, "combobox") if ident in ("1001", "1002", "1003", "1009") else
                        (50000, "button") if ident in ("1006", "1007", "1008", "1010", "1011") else
+                       (50002, "button") if ident == "1012" else
                        (50020, "static"))
         require(row.get("control_type") == role and isinstance(row.get("class_name"), str)
                 and row["class_name"].casefold() == klass
@@ -114,6 +115,8 @@ def native_tree(snapshot, pid):
                     "Game Assist real ComboBox selection")
         elif role == 50000:
             require(10000 in patterns, "Game Assist real button Invoke")
+        elif role == 50002:
+            feedback_toggle(row)
         nodes[ident] = row
         handles.add(hwnd)
         runtimes.add(tuple(runtime))

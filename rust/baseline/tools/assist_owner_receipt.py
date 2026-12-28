@@ -24,6 +24,7 @@ PANEL_CLASS = "Pianino.Neon.Assist.Settings"
 LEVELS = ("Новичок", "Лёгкий", "Средний", "Сложный", "Эксперт")
 MODES = (*LEVELS, "Адаптивный")
 SPEEDS = ("50%", "70%", "85%", "100%")
+HINTS_LABEL = "Показывать подсказки об успехах"
 METRICS = (0, 1, 2, 3, 5, 7, 8, 9, 11, 12, 14, 15, 20, 29, 43, 70, 286, 981)
 FALSE_FLAGS = ("physical_input", "physical_sound", "physical_game", "full_tz_accepted",
                "production_acceptance", "forced_completion")
@@ -170,8 +171,10 @@ def native_tree(snapshot, pid):
     require(isinstance(snapshot, dict) and snapshot.get("process_id") == pid
             and type(pid) is int and pid > 0, "Assist native snapshot owner")
     rows = snapshot.get("nodes")
-    known = {str(i) for i in (*range(201, 206), *range(1001, 1009))}
-    required = known - {"204", "1002", "1008"}
+    known = {str(i) for i in (*range(201, 206), *range(1001, 1009), 1012)}
+    # Older exact-source artifacts predate the checkbox. The new opt-out
+    # proof requires it explicitly; a present control is always checked.
+    required = known - {"204", "1002", "1008", "1012"}
     require(isinstance(rows, list) and len(required) <= len(rows) <= len(known), "Assist native child bound")
     nodes, runtimes, handles = {}, set(), set()
     for row in rows:
@@ -183,7 +186,8 @@ def native_tree(snapshot, pid):
                 and all(type(value) is int for value in runtime) and tuple(runtime) not in runtimes
                 and type(hwnd) is int and hwnd > 0 and hwnd not in handles, "Assist native child HWND/runtime identity")
         role, klass = ((50003, "combobox") if ident in ("1001", "1002", "1003") else
-                       (50000, "button") if ident in ("1006", "1007", "1008") else (50020, "static"))
+                       (50000, "button") if ident in ("1006", "1007", "1008") else
+                       (50002, "button") if ident == "1012" else (50020, "static"))
         require(row.get("control_type") == role and isinstance(row.get("class_name"), str)
                 and row["class_name"].casefold() == klass
                 and isinstance(row.get("name"), str) and 0 < len(row["name"]) <= 4096,
@@ -201,6 +205,8 @@ def native_tree(snapshot, pid):
                     "Assist native ComboBox patterns/selection")
         elif role == 50000:
             require(10000 in patterns, "Assist native button has no Invoke pattern")
+        elif role == 50002:
+            feedback_toggle(row)
         runtimes.add(tuple(runtime)); handles.add(hwnd); nodes[ident] = row
     require(required <= set(nodes) and isinstance(snapshot.get("focused"), str), "Assist native controls missing")
     if "1008" in nodes:
@@ -211,6 +217,15 @@ def native_tree(snapshot, pid):
                     and "повреждён" in nodes["1005"]["name"]),
                 "Assist recovery visibility lacks a damaged preference")
     return nodes
+
+
+def feedback_toggle(row):
+    require(row.get("automation_id") == "1012" and row.get("control_type") == 50002
+            and row.get("name") == HINTS_LABEL and row.get("class_name", "").casefold() == "button"
+            and 10015 in row.get("patterns", []) and type(row.get("toggle")) is int
+            and row["toggle"] in (0, 1) and row.get("focusable") is True,
+            "Assist feedback checkbox must expose its real two-state Toggle")
+    return bool(row["toggle"])
 
 
 def preview_contract(nodes, mode, ceiling, speed):

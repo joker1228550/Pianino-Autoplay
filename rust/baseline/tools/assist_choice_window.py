@@ -82,9 +82,9 @@ class Proof(LearningChoiceFlow, AssistProof):
         return self.selection(step + "-preview", mode, ceiling, speed)
 
     def config(self, step, studio, virtual):
-        expected = bytearray(b"PNASST1\0")
+        expected = bytearray(b"PNASST2\0")
         for choice in (studio, virtual):
-            expected.extend(b"\0\0\0\0" if choice is None else bytes((1, *choice)))
+            expected.extend(bytes(5) if choice is None else bytes((1, *choice, 1)))
         raw = self.preference.read_bytes()
         require(raw == expected, "accepted Assist choice differs after restart: " + step)
         self.retain(self.preference, step + ".bin")

@@ -1,7 +1,7 @@
 name: Pianino remembered Assist choices and explicit recovery
 on:
   push:
-    branches: ['implementation/neon-studio-20261207', 'verification/assist-preferences-*', 'verification/c31-learning-choice-20261228']
+    branches: ['implementation/neon-studio-20261207', 'verification/assist-preferences-*', 'verification/c31-learning-choice-20261228', 'verification/c33-assist-hints-20261228']
     paths:
       - 'rust/crates/neon/src/win/assist_settings.rs'
       - 'rust/crates/neon/src/win/lesson.rs'
@@ -14,6 +14,12 @@ on:
       - 'rust/baseline/tools/learning_choice_window.py'
       - 'rust/baseline/tools/learning_choice_receipt.py'
       - 'rust/baseline/tools/test_learning_choice_receipt.py'
+      - 'rust/baseline/tools/assist_hints_window.py'
+      - 'rust/baseline/tools/assist_hints_receipt.py'
+      - 'rust/baseline/tools/test_assist_hints_receipt.py'
+      - 'rust/baseline/tools/fragment_feedback_window.py'
+      - 'rust/baseline/tools/fragment_feedback_receipt.py'
+      - 'rust/crates/preview/src/practice/session/tests.rs'
       - 'rust/baseline/tools/assist_owner_window.py'
       - 'rust/baseline/tools/assist_owner_receipt.py'
       - 'rust/baseline/tools/test_assist_owner_receipt.py'
@@ -81,12 +87,16 @@ jobs:
         run: |
           cargo test --frozen --release -p pianino-neon --bin pianino-neon training::setup::preferences::tests::
           if ($LASTEXITCODE -ne 0) { throw 'Remembered Assist choice regressions failed' }
+          cargo test --frozen --release -p pianino-preview --lib feedback_opt_out_keeps_real_adaptive_transitions_and_accepts_the_same_offer
+          if ($LASTEXITCODE -ne 0) { throw 'Feedback opt-out changed actual adaptive transitions or scoring' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon training::saved_clip::tests::saved_plan_keeps_authority_over_a_new_learning_choice_and_returns_its_notice
           if ($LASTEXITCODE -ne 0) { throw 'Saved review choice ownership regression failed' }
           python -B -m unittest discover -s baseline/tools -p test_assist_owner_receipt.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Native recovery identity refusals failed' }
           python -B -m unittest discover -s baseline/tools -p test_learning_choice_receipt.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Direct Learning choice readback controls failed' }
+          python -B -m unittest discover -s baseline/tools -p test_assist_hints_receipt.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Feedback Toggle, keyboard, v1/v2 and actual history refusal controls failed' }
           cargo build --frozen --release --bin pianino-neon --bin pianino-profile
           if ($LASTEXITCODE -ne 0) { throw 'Exact native build failed' }
       - name: Restart actual native app and restore accepted Assist choices
@@ -100,6 +110,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Exact assets unavailable' }
           python -B rust/baseline/tools/assist_choice_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/assist-preferences" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Native Assist persistence route failed; preserve all observations' }
+      - name: Toggle ordinary success feedback, cancel, restart and compare actual Learning results
+        shell: pwsh
+        run: |
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $root = "$env:RUNNER_TEMP/assist-preferences"
+          python -B rust/baseline/tools/assist_hints_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/assist-hints" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Native feedback opt-out route failed; preserve original observations' }
+          python -B rust/baseline/tools/assist_hints_receipt.py "$root/proof/assist-hints" | Out-File "$root/proof/assist-hints/verified.json" -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw 'Independent feedback preference/input/history readback failed' }
       - name: Retain actual dialogs, source files and native action receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -109,6 +128,7 @@ jobs:
           retention-days: 14
           path: |
             ${{ runner.temp }}/assist-preferences/proof/assist-preferences/**
+            ${{ runner.temp }}/assist-preferences/proof/assist-hints/**
             ${{ runner.temp }}/assist-preferences/proof/inputs.json
             ${{ runner.temp }}/assist-preferences/Evidence/input-scope.json
             ${{ runner.temp }}/assist-preferences/Evidence/source-identity.json

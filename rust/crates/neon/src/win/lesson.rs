@@ -119,7 +119,8 @@ fn prepare_learning(app: &mut App) -> Result<Option<&'static str>, &'static str>
     if app.saved_review_visit.is_some() {
         return Err("Сначала вернитесь из текущего упражнения");
     }
-    let (choice, notice) = assist_settings::learning_choice(app.ci, app.keyboard);
+    let (selected, notice) = assist_settings::learning_choice(app.ci, app.keyboard);
+    let choice = selected.choice;
     let prepared = source::PreparedDocument::for_learning(
         &app.book.project,
         app.bank.clone(),
@@ -127,7 +128,7 @@ fn prepare_learning(app: &mut App) -> Result<Option<&'static str>, &'static str>
         source::StartupTraining {
             level: choice.name().into(),
             speed: choice.speed,
-            hints: true,
+            hints: selected.hints,
             fixed: choice.fixed,
             keyboard: app.keyboard,
             skill: calibrate::exercise::selected(app).cloned(),

@@ -58,7 +58,8 @@ def grades(strikes, speed, hits, run_id, owner):
     return counts
 
 
-def validate_rows(rows, attempts, *, stopped=False):
+def validate_rows(rows, attempts, *, stopped=False, hints=True):
+    require(type(hints) is bool, "Unknown feedback visibility")
     require(len(rows) == len(attempts) and len({row.get("id") for row in rows}) == len(rows),
             "Summary count or identity differs")
     previous = -1
@@ -72,11 +73,11 @@ def validate_rows(rows, attempts, *, stopped=False):
                 "Stored attempt identity/timestamp differs")
         previous = identity
         binding = adaptive_binding()
-        binding.update(start=0, end=211680, speed=speed, ceiling=2, level=2,
+        binding.update(start=0, end=211680, speed=speed, ceiling=2, level=2, hints=hints,
                        assigned=[False] + [True] * 8)
         require(fields[1] and fields[2:7] == ["Отрезок", "Завершено" if complete else "Прервано",
                 str(speed), "Средний", "Средний"] and fields[7] == sha256(adaptive_plan(binding)).hexdigest()
-                and fields[8:13] == ["0", "211680", "0", "1", "8"],
+                and fields[8:13] == ["0", "211680", "0", str(int(hints)), "8"],
                 "Saved feedback does not own the exact source, assignment, timing and range")
         require(len(counts) == 3 and sum(counts) == hits and all(type(n) is int and n >= 0 for n in counts),
                 "Invalid independent hit totals")
@@ -91,7 +92,7 @@ def validate_rows(rows, attempts, *, stopped=False):
     return rows
 
 
-def transcript(root, report):
+def transcript(root, report, *, extra_operations=(), panel_reader=native_tree):
     commands = report.get("commands", [])
     raw = checked(root, report.get("transcript", {})).splitlines(keepends=True)
     replies = [parse_json(line) for line in raw]
@@ -110,7 +111,8 @@ def transcript(root, report):
         labels.add(command["label"])
         request = command.get("request", {})
         op = request.get("op")
-        require(op in ("bind", "bind-native-settings", "snapshot", "invoke", "range", "select-index", "quit"),
+        require(op in ("bind", "bind-native-settings", "snapshot", "invoke", "range", "select-index", "quit",
+                       *extra_operations),
                 "Unexpected native proof command")
         if op == "snapshot":
             if snapshot_reply(reply):
@@ -130,7 +132,7 @@ def transcript(root, report):
         owner, response = snapshots[command]
         expected_hwnd = row.get("panel_hwnd") if row.get("kind") == "panel" else row.get("hwnd")
         require(owner == (row.get("pid"), expected_hwnd), "Observation and UIA owner differ")
-        nodes = (native_tree if row.get("kind") == "panel" else tree)(response, row["pid"])
+        nodes = (panel_reader if row.get("kind") == "panel" else tree)(response, row["pid"])
         geometry(nodes, row.get("size") if row.get("kind") == "studio" else None)
         require(row.get("status") == nodes.get("screen.status", {}).get("name"),
                 "Recorded result is not the actual visible UIA text")

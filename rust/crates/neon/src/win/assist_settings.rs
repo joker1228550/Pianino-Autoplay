@@ -28,11 +28,12 @@ const RECOVER: usize = 1008;
 const TARGET: usize = 1009;
 const TARGET_REFRESH: usize = 1010;
 const REVIEW: usize = 1011;
+const HINTS: usize = 1012;
 const GAME_TIMER: usize = 1;
 const LEVEL_LABEL: usize = 204;
 const METRIC: u32 = 0x81e4;
 const WIDTH: i32 = 680;
-const HEIGHT: i32 = 452;
+const HEIGHT: i32 = 488;
 const STYLE: u32 = 0x00ca0000;
 const EX: u32 = 0x00010000;
 const TAB: u32 = 0x10000;
@@ -316,7 +317,10 @@ fn preferences_for(
     })
 }
 
-pub(super) fn learning_choice(ci: bool, keyboard: keys::Mapping) -> (Choice, Option<&'static str>) {
+pub(super) fn learning_choice(
+    ci: bool,
+    keyboard: keys::Mapping,
+) -> (preferences::Selection, Option<&'static str>) {
     // Learning always creates a local owner, even when the source Studio was
     // set to Game. Game preferences and measured Skill have separate owners.
     preferences::learning_choice(preferences_for(ci, studio_mode::Place::Computer), keyboard)
@@ -327,7 +331,7 @@ fn remember(
     place: studio_mode::Place,
     editor: &Result<Option<preferences::Editor>, &'static str>,
     keyboard: keys::Mapping,
-    choice: Choice,
+    choice: preferences::Selection,
 ) -> Result<(), &'static str> {
     match editor {
         Ok(Some(editor)) => editor.save(
@@ -506,6 +510,13 @@ impl Panel {
                 EnableWindow(child(self.hwnd, id), i32::from(is_game && editable));
             }
             EnableWindow(child(self.hwnd, DIFFICULTY), i32::from(editable));
+            EnableWindow(child(self.hwnd, HINTS), i32::from(editable));
+            SendMessageW(
+                child(self.hwnd, HINTS),
+                0xf1,
+                usize::from(self.input.hints),
+                0,
+            );
             ShowWindow(child(self.hwnd, RECOVER), if recover { 5 } else { 0 });
             EnableWindow(child(self.hwnd, RECOVER), i32::from(recover));
             if is_game {
@@ -598,10 +609,18 @@ impl Panel {
             {
                 editor.recover();
                 self.choice = Choice::default();
+                self.input.hints = true;
                 self.preview = self.input.prepare(self.choice);
                 select_choice(self.hwnd, self.choice);
                 self.update();
             }
+            return false;
+        }
+        if id == HINTS && notification == 0 {
+            self.clear_game_result();
+            self.input.hints = unsafe { SendMessageW(child(self.hwnd, HINTS), 0xf0, 0, 0) == 1 };
+            self.preview = self.input.prepare(self.choice);
+            self.update();
             return false;
         }
         if matches!(id, DIFFICULTY | LEVEL | SPEED) && notification == 1 {
@@ -663,6 +682,7 @@ impl Panel {
                     .and_then(game::Run::saved_review)
                     .is_some(),
             ),
+            17 => isize::from(self.input.hints),
             _ => -1,
         }
     }
@@ -730,24 +750,31 @@ fn controls(game: bool) -> Vec<Control> {
             TAB | 0xb,
             [500, 184, 160, 36],
         ),
-        c(PREVIEW, "STATIC", "", 0, [20, 236, 640, 42]),
-        c(STATUS, "STATIC", "", 0, [20, 286, 640, 86]),
+        c(
+            HINTS,
+            "BUTTON",
+            "Показывать подсказки об успехах",
+            TAB | 3,
+            [20, 232, 640, 28],
+        ),
+        c(PREVIEW, "STATIC", "", 0, [20, 272, 640, 42]),
+        c(STATUS, "STATIC", "", 0, [20, 322, 640, 86]),
         c(
             RECOVER,
             "BUTTON",
             "Восстановить выбор",
             TAB | 0xb,
-            [20, 392, 300, 38],
+            [20, 428, 300, 38],
         ),
         c(
             REVIEW,
             "BUTTON",
             "Открыть разбор",
             TAB | 0xb,
-            [20, 392, 300, 38],
+            [20, 428, 300, 38],
         ),
-        c(CANCEL, "BUTTON", "Отмена", TAB | 0xb, [360, 392, 130, 38]),
-        c(START, "BUTTON", "Начать", TAB | 0xb, [500, 392, 160, 38]),
+        c(CANCEL, "BUTTON", "Отмена", TAB | 0xb, [360, 428, 130, 38]),
+        c(START, "BUTTON", "Начать", TAB | 0xb, [500, 428, 160, 38]),
     ]
     .into_iter()
     .filter(|control| game || !matches!(control.id, TARGET | TARGET_REFRESH | REVIEW))
@@ -996,14 +1023,17 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
     if !available(app) || unsafe { IsWindowEnabled(owner) == 0 } {
         return Err("Остановите исполнение и закройте другое окно перед выбором сложности.".into());
     }
-    let input = Input::capture(app).map_err(str::to_owned)?;
+    let mut input = Input::capture(app).map_err(str::to_owned)?;
     let remembered = preferences_for(app.ci, app.studio.place);
-    let mut choice = (input.place != studio_mode::Place::Game)
+    let selected = (input.place != studio_mode::Place::Game)
         .then_some(app.practice.as_ref())
         .flatten()
         .filter(|training| training.layout == app.keyboard)
-        .map(Choice::current)
-        .filter(|choice| crate::desk::SPEEDS.contains(&choice.speed))
+        .map(|training| preferences::Selection {
+            choice: Choice::current(training),
+            hints: training.hints,
+        })
+        .filter(|selected| crate::desk::SPEEDS.contains(&selected.choice.speed))
         .or_else(|| {
             remembered
                 .as_ref()
@@ -1012,6 +1042,8 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
                 .and_then(|editor| editor.selected(app.keyboard))
         })
         .unwrap_or_default();
+    input.hints = selected.hints;
+    let mut choice = selected.choice;
     if input.place == studio_mode::Place::Game {
         choice.speed = 100;
     }
@@ -1273,7 +1305,10 @@ pub(super) fn drain() {
                     pending.input.place,
                     &pending.remembered,
                     pending.input.keyboard,
-                    pending.choice,
+                    preferences::Selection {
+                        choice: pending.choice,
+                        hints: pending.input.hints,
+                    },
                 )
                 .err();
                 take.ordinary_assist();

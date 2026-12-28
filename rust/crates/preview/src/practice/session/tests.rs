@@ -107,6 +107,42 @@ fn play(t: &mut Session, quotas: &[usize]) -> String {
 }
 
 #[test]
+fn feedback_opt_out_keeps_real_adaptive_transitions_and_accepts_the_same_offer() {
+    let song = phrases(6);
+    let mut visible = Session::new(&song, "easy", 100).unwrap();
+    let mut hidden = Session::new(&song, "easy", 100).unwrap();
+    hidden.set_hints(false);
+    for session in [&mut visible, &mut hidden] {
+        play(session, &[0, 0, 4, 4, 8, 8]);
+        assert_eq!(
+            session.take.plan.as_ref().unwrap().levels(),
+            [
+                Level::Easy,
+                Level::Easy,
+                Level::Beginner,
+                Level::Beginner,
+                Level::Easy,
+                Level::Easy
+            ]
+        );
+        assert_eq!(session.offer(), Some(Level::Medium));
+        assert_eq!(session.offer_total(), Some(72));
+        assert_eq!(session.score().points, 3900);
+    }
+    assert_eq!(hidden.assigned(), visible.assigned());
+    assert_eq!(hidden.score(), visible.score());
+    assert_eq!(hidden.events(), visible.events());
+    assert_eq!(hidden.message(), None);
+    assert_eq!(visible.message(), Some("Облегчённая фраза — все 4 из 4"));
+    hidden.accept_offer().unwrap();
+    visible.accept_offer().unwrap();
+    assert_eq!(hidden.level(), Level::Medium);
+    assert_eq!(hidden.assigned(), visible.assigned());
+    assert_eq!(hidden.score(), visible.score());
+    assert!(!hidden.hints);
+}
+
+#[test]
 fn live_scenarios() {
     let mut data = String::from(
         "scenario,phrase,speed_percent,ceiling,level,simulated_key_down_pitch_at_frame,human_note_ids,piano_note_ids,hits,expected,strength,review_frame,assignment,offer,feedback\n",
