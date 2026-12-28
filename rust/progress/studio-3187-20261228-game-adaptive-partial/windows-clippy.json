@@ -1,0 +1,25 @@
+{
+  "command": [
+    "cargo",
+    "clippy",
+    "--frozen",
+    "-p",
+    "pianino-neon",
+    "--all-targets",
+    "--target",
+    "x86_64-pc-windows-msvc",
+    "--",
+    "-D",
+    "warnings"
+  ],
+  "exit_code": 0,
+  "wall_seconds": 68.354,
+  "source_sha256": {
+    "rust/crates/neon/src/acapella/input/game_supervisor/performance/native_tests.rs": "70979ff48b347ea7bc98b404578a155ee3858703f43f785753451acc43a4ee63",
+    ".github/scripts/game_performance_helper.py": "092e3a238d0addb59bf845db847faae346f297f892502efe41720866d8478297"
+  },
+  "source_unchanged": true,
+  "isolated_rustup_home": "/workspace/scratch/5c6e350d0ec1/.tooling/rustup",
+  "log_sha256": "69e7b27b5f6e1226c79b93562ae1a4df7105b2f602204344fb04387d0fdc2a2c",
+  "scope": "Local Windows MSVC type/lint check for Neon including the native test; not Windows execution"
+}

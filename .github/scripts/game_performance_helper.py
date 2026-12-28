@@ -42,7 +42,8 @@ CORE = {PREFIX + "tests::" + name for name in (
     "adaptive_terminal_requires_the_retained_exact_plan_contract",
     "retired_performance_flags_include_all_previous_wire_versions",
 )}
-CASES = ("normal", "partial", "cancel", "focus-loss", "source-change", "watchdog", "pre-arm", "stale-arm", "adaptive")
+ADAPTIVE_CASES = ("adaptive", "adaptive-partial")
+CASES = ("normal", "partial", "cancel", "focus-loss", "source-change", "watchdog", "pre-arm", "stale-arm", *ADAPTIVE_CASES)
 CAUSES = (None, "Completed", "Cancelled", "ParentExited", "Watchdog", "InputClosed",
           "OutputClosed", "Protocol", "Coordinator")
 SCANS = set(range(2, 12)) | set(range(16, 26)) | set(range(30, 39)) | {42, 54} | set(range(44, 51))
@@ -584,6 +585,84 @@ def verify_child_cues(rows, terminal_plan, contract):
                 allowed_expected_and_onset_totals=sorted(totals))
 
 
+def native_program_edges(plan, binding):
+    """Independently order the retained exercise's unshifted Program edges.
+
+    Its exact source hash and admitted phrase variants are checked by the caller.
+    This deliberately refuses folded targets or Shift; it is not an oracle for
+    arbitrary game schedules. Source start/end and physical mapping stay exact.
+    """
+    require(plan["mapping"] == list(range(len(plan["targets"]))) and plan["speed"] == 100,
+            "native exercise projection requires original distinct targets at its exact tempo")
+    keys = dict(zip((*range(2, 12), *range(16, 26), *range(30, 39), *range(44, 51)),
+                    map(ord, "1234567890QWERTYUIOPASDFGHJKLZXCVBNM")))
+    events = []
+    for target in plan["targets"]:
+        if target["human"]:
+            continue
+        code, shift = binding["layout"][target["pitch"]]
+        require(code in keys and shift == 0 and target["start"] < target["end"],
+                "native exercise Program projection is not an unshifted mapped note")
+        events.extend(((target["start"], 1, keys[code], target["id"], code),
+                       (target["end"], 0, keys[code], target["id"], code)))
+    # Equal-time releases precede attacks; existing Virtual Piano ties use
+    # the legacy key value and then original identity, never scan ordering.
+    return [(code, down) for _, down, _, _, code in sorted(events)]
+
+
+def adaptive_cancel_observation(raw, binding, observations, returned, timing, edges, plan):
+    """Bind a normal cancellation to the first actually observed changed child plan.
+
+    The caller has already validated the full raw result, saved plan and native
+    timing. This record cannot create a level decision or advance the child clock.
+    """
+    trigger = raw_progress(raw, binding)
+    require(binding["adaptive"] and len(observations) >= 2 and trigger == observations[-1]
+            and all(row["expected_attacks"] == binding["expected_attacks"] for row in observations[:-1]),
+            "adaptive cancel was not the first retained changed child observation")
+    require(0 < trigger["expected_attacks"] == returned["expected_attacks"] < binding["expected_attacks"]
+            and trigger["score_hits"] == trigger["score_wrong"] == 0
+            and 0 < trigger["score_miss"] == returned["score_miss"] < trigger["expected_attacks"]
+            and trigger["score"] == returned["score"],
+            "adaptive cancel did not preserve a partial Human score after a real future change")
+    require(trigger["sequence"] < returned["sequence"]
+            and trigger["musical_frame"] is not None and returned["musical_frame"] is not None
+            and 0 <= trigger["musical_frame"] <= returned["musical_frame"] < binding["source_duration_frames"]
+            and trigger["admitted_horizon"] <= returned["admitted_horizon"],
+            "adaptive cancellation did not follow the changed live child position")
+    require(returned["cause"] == "Cancelled" and not returned["completed"]
+            and returned["program_clean"] and returned["lease_clean"] and not returned["storage_error"]
+            and returned["output_possible"] == 0 and not returned["failure"] and not returned["deadline_failed"]
+            and returned["detail_captured"] and returned["detail_available"] and returned["review_mode"] == 5
+            and returned["review_plan_sha256"] != binding["initial_plan_sha256"]
+            and timing["replacements"] > 0, "adaptive partial result lost its changed plan or clean cancellation")
+    delivered = returned["scheduler_delivered"]
+    require(0 < delivered == returned["scheduler_processed"] < returned["scheduler_total"]
+            and returned["scheduler_total"] != binding["program_edges"] and delivered <= len(edges),
+            "adaptive interruption did not retain a changed incomplete Program prefix")
+    planned = native_program_edges(plan, binding)
+    require(len(planned) == returned["scheduler_total"] and edges[:delivered] == planned[:delivered],
+            "native interrupted Program prefix differs from the exact changed plan and physical layout")
+    held = 0
+    for code, down in edges[:delivered]:
+        bit = 1 << code
+        require(bool(held & bit) != bool(down), "invalid interrupted Program prefix")
+        held = held | bit if down else held & ~bit
+    pending = held
+    for code, down in edges[delivered:]:
+        bit = 1 << code
+        require(not down and held & bit, "adaptive cancellation added output beyond pending releases")
+        held &= ~bit
+    require(held == 0 and len(edges) == delivered + pending.bit_count(),
+            "adaptive cancellation did not close the exact native held prefix")
+    return dict(trigger_sequence=trigger["sequence"], trigger_frame=trigger["musical_frame"],
+                initial_expected_attacks=binding["expected_attacks"], changed_expected_attacks=trigger["expected_attacks"],
+                resolved_human=trigger["score_miss"], remaining_human=trigger["expected_attacks"] - trigger["score_miss"],
+                final_frame=returned["musical_frame"], delivered_edges=delivered,
+                cleanup_edges=len(edges) - delivered, actual_replacements=timing["replacements"],
+                changed_plan_sha256=returned["review_plan_sha256"], normal_cancellation=True)
+
+
 def check_tests(text, expected):
     names = re.findall(r"^test (\S+) \.\.\.", text, re.M)
     require(len(names) == len(expected) and set(names) == expected, "unexpected exact test selection")
@@ -747,14 +826,14 @@ def native_cases(base):
         require((folder / "continue").read_bytes() == b"1", "ARM preparation barrier missing")
         binding = raw_binding((folder / "binding.bin").read_bytes())
         require(binding["target_pid"] == receiver and binding["document"] == 77
-                and binding["adaptive"] is (name == "adaptive"), "Prepared did not retain the exact owned native target/policy")
+                and binding["adaptive"] is (name in ADAPTIVE_CASES), "Prepared did not retain the exact owned native target/policy")
         binding_text = (folder / "source-binding.txt").read_text().split()
         require(binding_text == [str(binding["document"]), binding["binding"],
                 str(binding["source_duration_frames"]), *binding["context"].values(), binding["initial_plan_sha256"]],
                 "source summary differs from retained exact Prepared bytes")
         payload = payload_contract((folder / "payload.bin").read_bytes(), binding)
         contract = plan_contract((folder / "plan-variants.json").read_bytes(), binding, payload)
-        if name == "adaptive":
+        if name in ADAPTIVE_CASES:
             require(payload["source_sha256"] == digest(ROOT / "rust/fixtures/p09/assist-adaptive-exercise.mid"),
                     "adaptive source differs from the retained technical exercise")
         else:
@@ -776,6 +855,8 @@ def native_cases(base):
         marker = folder / "profile/active-session.p09"
         common = dict(receipt=row, binding=binding, payload=payload, plan_variant_sha256=contract["plan_sha256"],
                       receiver_pid=receiver, native_edges=edges, child_exit=exit_code)
+        if name != "adaptive-partial":
+            require(not (folder / "adaptive-cancel-progress.bin").exists(), "unexpected adaptive cancellation trigger")
         if name in ("pre-arm", "stale-arm"):
             require(row["pre_arm_refused"] is True and row["output_possible"] is False
                     and row["terminal_claimed"] is False, "pre-arm refusal fabricated a terminal result")
@@ -812,7 +893,7 @@ def native_cases(base):
         for field in set(row) & set(returned):
             require(row[field] == returned[field], f"summary differs from actual G9F4 final: {field}")
         completed = name in ("normal", "adaptive")
-        has_detail = completed or name == "partial"
+        has_detail = completed or name in ("partial", "adaptive-partial")
         require(row["document"] == 77 and row["score_hits"] == returned["score_wrong"] == 0
                 and row["detail_available"] is has_detail, "wrong source, self-scoring or invented detailed review")
         terminal_plan = contract["initial"]
@@ -830,7 +911,7 @@ def native_cases(base):
                     and detail["id"] == returned["review_id"] and detail["created_ms"] == returned["review_created_ms"]
                     and snapshot_digest(detail["snapshot"]) == returned["review_snapshot_sha256"]
                     and detail["title"] == "Game Assist native exercise", "published game review differs")
-            if name == "adaptive":
+            if name in ADAPTIVE_CASES:
                 require(detail["plan_sha256"] != binding["initial_plan_sha256"]
                         and any(phrase["level"] < terminal_plan["ceiling"] for phrase in terminal_plan["phrases"]),
                         "native adaptive take never made an actual future phrase decision")
@@ -840,11 +921,14 @@ def native_cases(base):
         require(not (folder / "Practice/Records").exists() and not (folder / "Practice/practice.pnh").exists(),
                 "game review modified local records or summaries")
         require(row["detail_captured"] is has_detail, "empty interrupted prefix became a journal")
-        require(row["score_miss"] == (returned["expected_attacks"] if completed else int(has_detail)),
-                "future Human attack scored after interruption or completed score lost attacks")
+        if name != "adaptive-partial":
+            require(row["score_miss"] == (returned["expected_attacks"] if completed else int(has_detail)),
+                    "future Human attack scored after interruption or completed score lost attacks")
         expected_cause = {"normal": "Completed", "adaptive": "Completed", "partial": "Cancelled",
-            "cancel": "Cancelled", "focus-loss": "Coordinator", "source-change": "Cancelled", "watchdog": "Watchdog"}[name]
+            "adaptive-partial": "Cancelled", "cancel": "Cancelled", "focus-loss": "Coordinator",
+            "source-change": "Cancelled", "watchdog": "Watchdog"}[name]
         require(row["cause"] == expected_cause and row["completed"] is completed, "wrong terminal cause")
+        cancelled_adaptation = None
         if completed:
             require(exit_code == 0 and len(edges) == row["scheduler_delivered"] == row["scheduler_total"]
                     and len(edges) > 0 and sum(down for _, down in edges) * 2 == len(edges)
@@ -856,6 +940,11 @@ def native_cases(base):
             require(exit_code == 72 and len(edges) == 16 and row["scheduler_delivered"] == 16
                     and row["musical_frame"] < row["source_duration_frames"] and not row["failure"],
                     "partial journal lost interruption before source end")
+        elif name == "adaptive-partial":
+            require(exit_code == 72, "adaptive partial helper changed its interrupted exit status")
+            cancelled_adaptation = adaptive_cancel_observation(
+                (folder / "adaptive-cancel-progress.bin").read_bytes(), binding, observations, returned, timing, edges,
+                terminal_plan)
         elif name == "focus-loss":
             require(exit_code == 73 and len(edges) == 1 and row["scheduler_delivered"] == 1
                     and held == row["output_possible"] != 0 and row["failure"]
@@ -875,6 +964,8 @@ def native_cases(base):
         results[name] = dict(common, raw_result=returned, receiver_held_before_fixture_teardown=held,
                              child_progress_positions=positions, child_progress_observations=observations,
                              actual_child_cues=cues, child_timing=timing)
+        if cancelled_adaptation is not None:
+            results[name]["cancelled_adaptation"] = cancelled_adaptation
     return results
 
 
@@ -1189,6 +1280,86 @@ def contract_self_test():
                 actual_child_cue_controls=True, negative_controls=rejected)
 
 
+def adaptive_cancel_self_test():
+    """Synthetic cross-record refusal controls, never a native cancellation."""
+    detail = decode_detail((ROOT / SELF_FIXTURE).read_bytes())
+    detail["snapshot"]["plan"].update(mode=5, virtual_keys=True)
+    binding = raw_binding(test_binding(detail, adaptive=True))
+    initial = binding["expected_attacks"]
+    require(initial > 2, "partial cancellation control needs unresolved Human attacks")
+    score = dict(points=0, combo=0, best_combo=0, results=[0, 0, 0, 1, 0])
+    first = test_frame(4, test_observation(binding, -100, sequence=1))
+    changed = test_frame(4, test_observation(binding, 40000, score=score, expected=initial - 1,
+                                            sequence=2, horizon=187430))
+    observed = progress_stream(first + changed, binding)
+    final = dict(observed[-1], sequence=3, musical_frame=40020, admitted_horizon=187450,
+                 cause="Cancelled", completed=False, program_clean=True, lease_clean=True,
+                 storage_error=False, output_possible=0, failure=False, deadline_failed=False,
+                 detail_captured=True, detail_available=True, review_mode=5, review_plan_sha256="ab" * 32,
+                 scheduler_delivered=3, scheduler_processed=3, scheduler_total=binding["program_edges"] + 2)
+    timing = dict(replacements=1)
+    edges = [(30, 1), (30, 0), (16, 1), (16, 0)]
+    # An isolated synthetic edge-projection control, not a saved/native take.
+    targets = [dict(id=i+1, pitch=36 if i % 2 == 0 else 60, human=False,
+                    start=0 if i == 0 else 40000 + (i - 1) * 20000,
+                    end=10000 if i == 0 else 50000 + (i - 1) * 20000) for i in range(9)]
+    plan = dict(speed=100, targets=targets, mapping=list(range(len(targets))))
+    args = (changed, binding, observed, final, timing, edges, plan)
+    positive = adaptive_cancel_observation(*args)
+    require(positive["resolved_human"] == positive["cleanup_edges"] == 1
+            and positive["remaining_human"] == initial - 2, "adaptive partial cross-record control")
+    rejected = 0
+
+    def refuse(values):
+        nonlocal rejected
+        try:
+            adaptive_cancel_observation(*values)
+        except (ValueError, UnicodeError, struct.error, KeyError, IndexError, TypeError):
+            rejected += 1
+        else:
+            raise AssertionError("forged adaptive partial cancellation accepted")
+
+    for raw in (b"", changed[:-1], changed + changed, first):
+        refuse((raw, *args[1:]))
+    for rows in ([], [observed[-1]], list(reversed(observed)), [*observed, observed[-1]]):
+        refuse((changed, binding, rows, *args[3:]))
+    for field, value in (("adaptive", False), ("initial_plan_sha256", final["review_plan_sha256"]),
+                         ("expected_attacks", initial - 1), ("source_duration_frames", 40020),
+                         ("program_edges", final["scheduler_total"])):
+        refuse((changed, dict(binding, **{field: value}), *args[2:]))
+    for field, value in (("cause", "Completed"), ("completed", True), ("program_clean", False),
+                         ("lease_clean", False), ("storage_error", True), ("output_possible", 1),
+                         ("failure", True), ("deadline_failed", True), ("detail_captured", False),
+                         ("detail_available", False), ("review_mode", 4),
+                         ("review_plan_sha256", binding["initial_plan_sha256"]),
+                         ("expected_attacks", initial), ("score_miss", 2),
+                         ("sequence", 2), ("musical_frame", 39999),
+                         ("musical_frame", binding["source_duration_frames"]), ("admitted_horizon", 187429),
+                         ("scheduler_delivered", 0), ("scheduler_processed", 2),
+                         ("scheduler_total", 3), ("scheduler_total", binding["program_edges"])):
+        refuse((*args[:3], dict(final, **{field: value}), *args[4:]))
+    wrong_score = copy.deepcopy(final)
+    wrong_score["score"]["results"][3] = 2
+    refuse((*args[:3], wrong_score, *args[4:]))
+    refuse((*args[:4], dict(replacements=0), edges, plan))
+    for actual in ([], edges[:2], edges[:3], [*edges, (30, 1)],
+                   [*edges[:3], (30, 0)], [*edges[:3], (16, 1)],
+                   [(30, 1), (30, 1), (16, 1), (16, 0)],
+                   [(16 if code == 30 else 30, down) for code, down in edges]):
+        refuse((*args[:5], actual, plan))
+    bad = copy.deepcopy(plan)
+    bad["targets"][0]["pitch"] = 60
+    refuse((*args[:6], bad))
+    bad = copy.deepcopy(plan)
+    bad["mapping"][0] = 1
+    refuse((*args[:6], bad))
+    bad = copy.deepcopy(binding)
+    bad["layout"][36] = (30, 1)
+    refuse((changed, bad, *args[2:]))
+    return dict(passed=True, negative_controls=rejected, synthetic_only=True,
+                current_native_case_requires_actual_changed_child_progress=True)
+
+
 def self_test():
     """Current version admission plus explicitly historical format controls."""
     binding_raw = test_binding()
@@ -1301,6 +1472,7 @@ def self_test():
                 valid_cue_positions=len(cue_controls), negatives_rejected=len(rejected),
                 child_timing=timing_reader_self_test(),
                 exact_source_and_variants=contract_self_test(),
+                adaptive_partial=adaptive_cancel_self_test(),
                 historical_v3=dict(scope="historical-only; never current-candidate admission", **historical))
 
 

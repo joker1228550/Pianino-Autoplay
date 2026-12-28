@@ -1,0 +1,55 @@
+{
+  "schema": "pianino.game-adaptive-partial-local.v1",
+  "base_commit": "97ab9ad115e12b539f5f439b04c9e4e1a8e751a3",
+  "source_sha256": {
+    "rust/crates/neon/src/acapella/input/game_supervisor/performance/native_tests.rs": "70979ff48b347ea7bc98b404578a155ee3858703f43f785753451acc43a4ee63",
+    ".github/scripts/game_performance_helper.py": "092e3a238d0addb59bf845db847faae346f297f892502efe41720866d8478297"
+  },
+  "source_unchanged": true,
+  "windows_msvc_clippy_exit": 0,
+  "current_protocol_negatives": 5075,
+  "exact_variant_controls": 41,
+  "timing_negatives": 47,
+  "adaptive_partial_controls": {
+    "current_native_case_requires_actual_changed_child_progress": true,
+    "negative_controls": 48,
+    "passed": true,
+    "synthetic_only": true
+  },
+  "projection_control": {
+    "retained_source_commit": "97ab9ad115e12b539f5f439b04c9e4e1a8e751a3",
+    "workflow_run": 52307798961,
+    "artifact": 18055571524,
+    "received_edges": 240,
+    "every_edge_matches_terminal_plan_and_prepared_layout": true,
+    "scope": "Already retained completed adaptive take; not the new partial native case"
+  },
+  "proof": {
+    "cases_before": 9,
+    "cases_now": 10,
+    "trigger": "First retained actual child Progress with expected_attacks below Prepared; all preceding retained observations have the initial total",
+    "cancellation": "Existing runtime cancel_and_wait; no new production flags, no parent-clock advancement or Human injection",
+    "result": "Cancelled, exact mode5/outcome2 changed plan, same partial score with remaining Human attacks, changed incomplete scheduler prefix, only exact pending Ups, CLEAN lease, no local records",
+    "prefix_projection": "Source-bound unshifted exercise, distinct targets, speed100; start/end then release-before-attack, legacy physical-key tie and original identity",
+    "fixture_deadline_ms": 40,
+    "ordinary_deadline_ms": 20,
+    "cleanup_ns": 2000000000,
+    "existing_adaptive_fixture_wait_seconds": 75
+  },
+  "independent_review": "Allowed-scan substitution gap found and closed; subsequent read-only review found no remaining concrete blocker",
+  "initial_clippy_probe": {
+    "status": "environment-only failure before product checking",
+    "reason": "Isolated RUSTUP_HOME was omitted; default toolchain lacked Windows std",
+    "retained_in_scratch": true
+  },
+  "native_adaptive_partial_executed": false,
+  "native_adaptive_partial_accepted": false,
+  "physical_input": false,
+  "physical_game": false,
+  "production_ui_launch": false,
+  "logs_sha256": {
+    "reader-controls.log": "1591e2397f1f5ea868c8189149affb97d4e799471ce58edc1c014ea3fd350415",
+    "windows-clippy.log": "69e7b27b5f6e1226c79b93562ae1a4df7105b2f602204344fb04387d0fdc2a2c",
+    "windows-clippy.json": "31fdf608c85b3efbeb8df495fdaf90fbb84bc344300e4378e78613a9678fc64f"
+  }
+}

@@ -16,7 +16,7 @@ use crate::{
 };
 use pianino_assist::fixed::Assignment;
 use pianino_midi::Project;
-use pianino_preview::practice::{ReviewOutcome, Session};
+use pianino_preview::practice::{ReviewMode, ReviewOutcome, Session};
 use std::{
     ffi::c_void,
     fs,
@@ -502,7 +502,8 @@ fn native_launcher_fixture() {
     let case = std::env::var(CASE).unwrap();
     let hwnd = std::env::var(HWND).unwrap().parse().unwrap();
     let selection = selected(hwnd);
-    let payload = if case == "adaptive" {
+    let adaptive = matches!(case.as_str(), "adaptive" | "adaptive-partial");
+    let payload = if adaptive {
         adaptive_payload()
     } else {
         fixture_payload()
@@ -620,14 +621,11 @@ fn native_launcher_fixture() {
     }
     let run = prepared.arm(true, summary.digest).unwrap();
     write(&root, "armed", b"1");
-    let deadline = Instant::now()
-        + if case == "adaptive" {
-            ADAPTIVE_WAIT
-        } else {
-            WAIT
-        };
+    let deadline = Instant::now() + if adaptive { ADAPTIVE_WAIT } else { WAIT };
     let mut source_changed = false;
     let mut progress_seen = false;
+    let mut initial_expected_seen = false;
+    let mut adaptive_cancel = None;
     let mut positions = Vec::new();
     let mut progress_bytes = Vec::new();
     let result = loop {
@@ -638,6 +636,7 @@ fn native_launcher_fixture() {
             assert_eq!(progress.document(), summary.document);
             assert_eq!(progress.score().results.hits(), 0);
             progress_seen = true;
+            initial_expected_seen |= progress.expected_attacks() == summary.expected_attacks;
             if positions
                 .last()
                 .is_none_or(|&(sequence, _)| sequence != progress.sequence())
@@ -647,6 +646,23 @@ fn native_launcher_fixture() {
             }
             if case == "partial" && progress.score().results.miss == 1 {
                 assert!(progress.musical_frame().unwrap() < summary.source_duration_frames as i64);
+                break run.cancel_and_wait().unwrap();
+            }
+            if case == "adaptive-partial" && progress.expected_attacks() < summary.expected_attacks
+            {
+                // This is an actual child Progress after the scorer and
+                // scheduler admitted their changed future plan. The parent
+                // supplies no level, clock or Human event to cause it.
+                assert!(initial_expected_seen);
+                assert!(progress.score().results.miss > 0);
+                assert!((progress.score().results.miss as usize) < progress.expected_attacks());
+                assert!(progress.musical_frame().unwrap() < summary.source_duration_frames as i64);
+                write(
+                    &root,
+                    "adaptive-cancel-progress.bin",
+                    &Packet::Progress(progress).encode(),
+                );
+                adaptive_cancel = Some(progress);
                 break run.cancel_and_wait().unwrap();
             }
         }
@@ -708,7 +724,10 @@ fn native_launcher_fixture() {
     assert!(result.progress().musical_frame().is_some());
     assert_eq!(result.progress().document(), summary.document);
     assert_eq!(result.progress().score().results.hits(), 0);
-    let has_detail = matches!(case.as_str(), "normal" | "partial" | "adaptive");
+    let has_detail = matches!(
+        case.as_str(),
+        "normal" | "partial" | "adaptive" | "adaptive-partial"
+    );
     assert_eq!(result.detail_available(), has_detail);
     let publication = crate::acapella::game_performance_live::archive::publish(
         &result,
@@ -741,10 +760,14 @@ fn native_launcher_fixture() {
     if matches!(case.as_str(), "normal" | "adaptive") {
         assert_eq!(result.outcome(), ReviewOutcome::Completed);
         assert_eq!(result.cause(), Cause::Completed);
+    } else if case == "adaptive-partial" {
+        assert_eq!(result.outcome(), ReviewOutcome::Interrupted);
+        assert_eq!(result.cause(), Cause::Cancelled);
     }
-    if case == "adaptive" {
+    if adaptive {
         let detail = result.review().unwrap().unwrap();
         let plan = &detail.snapshot.plan;
+        assert_eq!(plan.mode, ReviewMode::GameAdaptive);
         contract.validate_review_plan(plan).unwrap();
         assert!(
             plan.phrases
@@ -763,6 +786,24 @@ fn native_launcher_fixture() {
             result.scheduler().total,
             contract.program_edges(plan).unwrap()
         );
+        if case == "adaptive-partial" {
+            let trigger = adaptive_cancel.expect("actual changed child progress before cancel");
+            assert_eq!(detail.snapshot.outcome, ReviewOutcome::Interrupted);
+            assert_eq!(
+                result.progress().expected_attacks(),
+                trigger.expected_attacks()
+            );
+            assert_eq!(result.progress().score(), trigger.score());
+            assert!(result.progress().sequence() > trigger.sequence());
+            assert!(result.progress().musical_frame().unwrap() >= trigger.musical_frame().unwrap());
+            assert!(result.scheduler().delivered > 0);
+            assert!(result.scheduler().delivered < result.scheduler().total);
+            assert_eq!(result.scheduler().processed, result.scheduler().delivered);
+            assert!(!result.scheduler().deadline_failed);
+            assert!(result.failure().is_none());
+            assert!(!root.join("Practice/Records").exists());
+            assert!(!root.join("Practice/practice.pnh").exists());
+        }
     } else {
         assert_eq!(result.scheduler().total, summary.program_edges);
     }
@@ -776,11 +817,13 @@ fn native_launcher_fixture() {
         );
     } else {
         assert_eq!(result.outcome(), ReviewOutcome::Interrupted);
-        assert_eq!(
-            result.progress().score().results.miss,
-            u32::from(case == "partial")
-        );
-        if case == "partial" {
+        if case != "adaptive-partial" {
+            assert_eq!(
+                result.progress().score().results.miss,
+                u32::from(case == "partial")
+            );
+        }
+        if matches!(case.as_str(), "partial" | "adaptive-partial") {
             assert!(
                 result.progress().musical_frame().unwrap() < summary.source_duration_frames as i64
             );
@@ -788,7 +831,7 @@ fn native_launcher_fixture() {
         assert_eq!(
             result.cause(),
             match case.as_str() {
-                "cancel" | "partial" | "source-change" => Cause::Cancelled,
+                "cancel" | "partial" | "adaptive-partial" | "source-change" => Cause::Cancelled,
                 "watchdog" => Cause::Watchdog,
                 "focus-loss" => Cause::Coordinator,
                 _ => panic!("unknown native case"),
@@ -857,6 +900,7 @@ fn native_performance_helper_preserves_results_and_cleans_up_independently() {
         "pre-arm",
         "stale-arm",
         "adaptive",
+        "adaptive-partial",
     ] {
         let root = base.join(case);
         fs::create_dir(&root).unwrap();
@@ -919,7 +963,7 @@ fn native_performance_helper_preserves_results_and_cleans_up_independently() {
         }
         let status = await_value_for(
             "launcher terminal result",
-            if case == "adaptive" {
+            if matches!(case, "adaptive" | "adaptive-partial") {
                 ADAPTIVE_WAIT
             } else {
                 WAIT
@@ -993,6 +1037,18 @@ fn native_performance_helper_preserves_results_and_cleans_up_independently() {
                 if case == "partial" {
                     assert_eq!(received.len(), 16);
                     assert_eq!(result.scheduler().delivered, 16);
+                    assert!(result.detail_available());
+                } else if case == "adaptive-partial" {
+                    let delivered = result.scheduler().delivered;
+                    assert!(delivered > 0 && delivered < result.scheduler().total);
+                    assert_eq!(result.scheduler().processed, delivered);
+                    assert!(received.len() >= delivered);
+                    let pending = held_mask(&received[..delivered]);
+                    assert_eq!(received.len(), delivered + pending.count_ones() as usize);
+                    assert!(received[delivered..].iter().all(|(_, down)| !down));
+                    assert_eq!(result.cause(), Cause::Cancelled);
+                    assert!(!result.scheduler().deadline_failed);
+                    assert!(result.failure().is_none());
                     assert!(result.detail_available());
                 } else if case != "watchdog" {
                     assert_eq!(received.len(), 2);
