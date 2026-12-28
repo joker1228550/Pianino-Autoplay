@@ -14,6 +14,10 @@ pub const AHEAD_DOWN: usize = 0x8f5;
 pub const AHEAD_UP: usize = 0x8f6;
 pub const AUTO_SHOW: usize = 0x8f7;
 pub const ALL_KEYS: usize = 0x8f8;
+#[cfg(windows)]
+pub const MONITOR: usize = 0x8f9;
+#[cfg(windows)]
+pub const RESET_POSITION: usize = 0x8fa;
 
 /// Stable original C2–C7 range. A black endpoint reserves the following white
 /// key; the ten-key reference range never follows individual live chords.
@@ -234,6 +238,48 @@ impl Placement {
     pub fn import(&mut self, value: Preferences) {
         if let Some(draft) = &mut self.draft {
             draft.legacy = Some(value);
+        }
+    }
+
+    /// Move only the editable draft, in physical desktop coordinates.
+    #[cfg(any(windows, test))]
+    pub fn move_to(&mut self, area: [i32; 4], dpi: u32, whites: usize, point: [i32; 2]) -> bool {
+        let Some(draft) = &mut self.draft else {
+            return false;
+        };
+        let Some([_, _, width, height]) = draft.bounds(area, dpi, whites) else {
+            return false;
+        };
+        let [x, y, w, h] = area;
+        if let Some(legacy) = &mut draft.legacy {
+            let cx = ((f64::from(point[0]) - f64::from(x)) / f64::from(w)).clamp(0., 1.);
+            let top = ((f64::from(point[1]) - f64::from(y) - f64::from(height) / 2.)
+                / f64::from(h))
+            .clamp(0., 1.);
+            legacy.adjust(0, cx - legacy.value(0));
+            legacy.adjust(1, top - legacy.value(1));
+        } else {
+            let fraction = |point: i32, origin: i32, extent: i32, size: i32| {
+                let free = (extent - size - 8).max(1);
+                let relative = f64::from(point) - f64::from(origin) - 4. - f64::from(size) / 2.;
+                (relative * 100. / f64::from(free)).round().clamp(0., 100.) as i32
+            };
+            draft.x = fraction(point[0], x, w, width);
+            draft.y = fraction(point[1], y, h, height);
+        }
+        true
+    }
+
+    #[cfg(any(windows, test))]
+    pub fn reset_position(&mut self) {
+        if let Some(draft) = &mut self.draft {
+            draft.x = 50;
+            draft.y = 45;
+            if let Some(legacy) = &mut draft.legacy {
+                let defaults = Preferences::default();
+                legacy.adjust(0, defaults.value(0) - legacy.value(0));
+                legacy.adjust(1, defaults.value(1) - legacy.value(1));
+            }
         }
     }
 
@@ -690,5 +736,31 @@ mod tests {
             &p.settings().bounds(area, 96, 36).unwrap()[2..],
             &[604, 272]
         );
+    }
+}
+
+#[cfg(test)]
+mod display_position_tests {
+    use super::*;
+    #[test]
+    fn drag_uses_signed_work_area_and_keeps_cancelled_geometry() {
+        let mut p = Placement::default();
+        let before = p.saved.stored();
+        let area = [-1920, -240, 1920, 1040];
+        assert!(!p.move_to(area, 120, 36, [-960, 280]));
+        p.draft(before);
+        assert!(p.move_to(area, 120, 36, [-960, 280]));
+        let b = p.settings().bounds(area, 120, 36).unwrap();
+        assert!((b[0] + b[2] / 2 + 960).abs() <= 12);
+        assert!((b[1] + b[3] / 2 - 280).abs() <= 12);
+        assert!(p.move_to(area, 144, 36, [-1920, -240]));
+        let b = p.settings().bounds(area, 144, 36).unwrap();
+        assert_eq!([b[0], b[1]], [-1916, -236]);
+        p.cancel();
+        assert_eq!(p.settings().stored(), before);
+        p.draft(before);
+        p.move_to(area, 120, 36, [-1920, -240]);
+        p.reset_position();
+        assert_eq!(p.settings().stored(), before);
     }
 }

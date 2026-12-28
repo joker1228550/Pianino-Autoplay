@@ -109,6 +109,28 @@ fn published_capture_binds_packet_wave_and_sender_without_running_analysis() {
     assert!(g.record(true).report.silent);
 }
 
+#[cfg(unix)]
+#[test]
+fn completed_lease_unlocks_even_with_an_inherited_description() {
+    let f = Fixture::new();
+    let session = f.session();
+    // A duplicate descriptor models the same kernel open-file description
+    // inherited during a concurrent fork. The lock must remain exclusive
+    // until the actual owner ends the transaction.
+    let inherited = session._lease._file.try_clone().unwrap();
+    assert!(Inspection::open(&f.root).is_err());
+    drop(session);
+    let next = Lease::open(&f.root, false).unwrap();
+    assert!(Lease::open(&f.root, false).is_err());
+    drop(inherited);
+    assert!(Lease::open(&f.root, false).is_err());
+    drop(next);
+    assert_eq!(
+        Inspection::open(&f.root).unwrap().report.state,
+        State::Interrupted
+    );
+}
+
 #[test]
 fn active_interrupted_no_packets_and_cancelled_are_distinct() {
     let f = Fixture::new();

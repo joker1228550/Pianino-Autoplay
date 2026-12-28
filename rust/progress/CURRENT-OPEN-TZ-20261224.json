@@ -665,7 +665,7 @@
       "line": 705,
       "id": "T33",
       "title": "Современный Neon во всей программе, плотность и доступность",
-      "status": "Частично",
+      "status": "Открыт: отрицательный отзыв владельца о навигации",
       "full_accepted": false,
       "previous_coverage": {
         "related_runs": [
@@ -677,7 +677,8 @@
         "remaining_external": [
           "physical DPI, Narrator, visual review"
         ]
-      }
+      },
+      "owner_feedback_blocking": true
     },
     {
       "line": 706,
@@ -853,7 +854,7 @@
       "line": 715,
       "id": "T43",
       "title": "P09 · Встроенный аналог Soundpad и исполнение с акапеллой",
-      "status": "Частично, не принят",
+      "status": "Открыт: отрицательный отзыв владельца о навигации",
       "full_accepted": false,
       "previous_coverage": {
         "related_runs": [
@@ -868,7 +869,8 @@
         "remaining_external": [
           "all 46 P09 scenarios require their own acceptance; physical virtual audio cable, actual authorized Majestic RP and Windows 10/11 are not hosted software proofs"
         ]
-      }
+      },
+      "owner_feedback_blocking": true
     }
   ],
   "p09_scenarios": [
@@ -4705,9 +4707,81 @@
       },
       "eligible_requires_actual_split_and_changed_output": true,
       "full_T18_accepted": false
+    },
+    {
+      "commit": "1cc548fe9022c593ed079bbf1b9e95f7f0705124",
+      "branch": "verification/current-retirement-transfer-combined-owner-workflow-20261224",
+      "scope": "Owner-rejected first-use navigation: visible performance/adaptation/local Assist/playlist; direct P09 entry, explicit game mode buttons, native target/device choosers and direct output test. Preserve source, explicit saves and arming guards. Composed with all previously verified safe source blobs.",
+      "runs": [
+        {
+          "id": 51576281504,
+          "name": "Pianino draft archives and independent profile focused Windows proof",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51576281913,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51576281844,
+          "name": "Pianino owner first-use native workflow",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51576281487,
+          "name": "Pianino migration diagnostics focused",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51576281450,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51576281484,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "regression_followup": {
+        "commit": "2272882a19cd947d4a9f987503802e4453d89300",
+        "runs": [
+          {
+            "id": 51576773206,
+            "name": "Pianino Rust M0 source recovery and Windows render",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51576773209,
+            "name": "Pianino 3.18.7 Rust development checks",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51576773168,
+            "name": "Pianino exact owned UIA publication and rejected wake",
+            "status": "in_progress",
+            "conclusion": null
+          }
+        ]
+      },
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "Owner feedback is blocking. Candidate staged, native first-use proof and full gates required. Prior native M0 test failed at old playlist coordinates; follow-up adjusts the real pointer probe to new visible button. Earlier Linux storage capture lease failure requires exact rerun/diagnosis. No updated EXE supplied yet."
     }
   ],
   "blockers": [
+    "Owner rejects first-use navigation on manual 3.18.7: could import and listen to MIDI only; could not find process window, MP3 attachment, manual/semi-auto/automatic modes, audio endpoint/test, adaptation and start. T33/T43 are release-blocking, prior green software gates do not establish usability. Local Assist is separate from Majestic manual chord synchronization.",
     "Verified 28ad431f combined 4/4 including actual Portable and exact local archive readback; current 5380ad1c queue disposal integrated; all-safe 22c52245 seven combined gates, excludes newer queue disposal. Final exact combined gate open.",
     "T18 actual original-weight 1800s durable chain and independent readback now 5/5 SUCCESS (3 attempts, interruptions at 38 and 76, 113 contexts, 338 notes; same exact historical partition MIDI/export). Ordinary uninterrupted run and final annotated MusicNet 26/30 strict, URMP Jupiter and other musical/physical acceptance remain open. Model and thresholds unchanged.",
     "Original strict T34 50/1000 fail preserved. Atomic API boundary diagnostic confirms native stable, full UIA medians +4/+2; Event +4/+2, all retired providers accounted. Later process-wide changes during disconnect boundaries suggest investigation, not proof of allocator/object ownership. No relaxed gate.",
@@ -4716,7 +4790,7 @@
     "Final 65 historical groups and 20 conditions must be linked to final exact candidate; no full acceptance or release authorization."
   ],
   "next_actions": [
-    "Keep user's manual candidate 28ad431f exact source and archive evidence. Incorporate actual owner results only when supplied.",
+    "Priority owner navigation: confirm exact native first-use proof with visible controls and screenshots at compact/large layouts; fix any actual failed route; verify actual loose MIDI attachment/save and target/audio selection on permitted physical Windows. Do not deliver stale UI as updated EXE. No full game semi-auto claim from local Assist.",
     "After 22c52245 and 5380ad1c exact current gates, compose latest queue disposal with accepted combined sources and do one final integrated gate; no cancellation of ongoing jobs.",
     "Reject posterior-split-v1: zero actual splits; three historical upstream metric reconstructions differed. No further identical six-case run. Need new causal learned partition evidence.",
     "T34 stable query-family controls are inconclusive; keep original strict failures. Optional passive owner collector is diagnostic-only, not a replacement for T24/T34 workload and physical proof.",
@@ -4980,20 +5054,20 @@
         {
           "id": 51569594205,
           "name": "Pianino T15/T17/T34 persistent cover owner and 10000-row native library",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 51569594213,
           "name": "Pianino 3.18.7 Rust development checks",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 51569594211,
           "name": "Pianino Rust M0 source recovery and Windows render",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
       ]
     },
@@ -5121,7 +5195,8 @@
       "T18 nearest+overlap remains isolated: exact component gain, original MIDI parity, no established actual one-sided activation or whole-engine benefit.",
       "Explicit UIA watch diagnostic not proof of active notification delivery; retain original strict failures.",
       "User explicitly requests a manual-test version before full completion; provide original unsigned verified Portable 405af19d without repackaging app bytes or substituting final release. New audio identity and borrowed navigation are not in that archive.",
-      "New manually testable 28ad431f archive verified without repackaging. Queue disposal integrated after both OS tests; latest queue and selected-cursor not part of manual archive. No stable/main or production key changes."
+      "New manually testable 28ad431f archive verified without repackaging. Queue disposal integrated after both OS tests; latest queue and selected-cursor not part of manual archive. No stable/main or production key changes.",
+      "Actual owner usability feedback reopens interface acceptance. Do not count documentation, mockups, or pre-feedback automated checks as owner acceptance. Continue from staged source after native proof."
     ],
     "interaction_native_jobs": [
       {
@@ -6593,18 +6668,6 @@
       "scope": "All exact waveform+borrowed UIA+identity+selected cursor source, before separately integrated queue disposal",
       "runs": [
         {
-          "id": 51568416525,
-          "name": "Pianino 3.18.7 Rust development checks",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51568416713,
-          "name": "Pianino Rust M0 source recovery and Windows render",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
           "id": 51568416588,
           "name": "Pianino draft archives and independent profile focused Windows proof",
           "status": "completed",
@@ -6633,9 +6696,21 @@
           "name": "Pianino exact owned UIA publication and rejected wake",
           "status": "completed",
           "conclusion": "success"
+        },
+        {
+          "id": 51568416525,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51568416713,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "completed",
+          "conclusion": "success"
         }
       ],
-      "status": "Seven exact combined gates triggered after correcting branch/path trigger; admission open."
+      "status": "Seven gates SUCCESS on previous exact candidate, combined source separately staged with owner navigation; no manual UX acceptance."
     },
     "tracklet_head_split": {
       "branch": "verification/dettato-tracklet-head-split-20261224",
@@ -6680,6 +6755,77 @@
       },
       "eligible_requires_actual_split_and_changed_output": true,
       "full_T18_accepted": false
+    },
+    "owner_navigation": {
+      "commit": "1cc548fe9022c593ed079bbf1b9e95f7f0705124",
+      "branch": "verification/current-retirement-transfer-combined-owner-workflow-20261224",
+      "scope": "Owner-rejected first-use navigation: visible performance/adaptation/local Assist/playlist; direct P09 entry, explicit game mode buttons, native target/device choosers and direct output test. Preserve source, explicit saves and arming guards. Composed with all previously verified safe source blobs.",
+      "runs": [
+        {
+          "id": 51576281504,
+          "name": "Pianino draft archives and independent profile focused Windows proof",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51576281913,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51576281844,
+          "name": "Pianino owner first-use native workflow",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51576281487,
+          "name": "Pianino migration diagnostics focused",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51576281450,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51576281484,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "regression_followup": {
+        "commit": "2272882a19cd947d4a9f987503802e4453d89300",
+        "runs": [
+          {
+            "id": 51576773206,
+            "name": "Pianino Rust M0 source recovery and Windows render",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51576773209,
+            "name": "Pianino 3.18.7 Rust development checks",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51576773168,
+            "name": "Pianino exact owned UIA publication and rejected wake",
+            "status": "in_progress",
+            "conclusion": null
+          }
+        ]
+      },
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "Owner feedback is blocking. Candidate staged, native first-use proof and full gates required. Prior native M0 test failed at old playlist coordinates; follow-up adjusts the real pointer probe to new visible button. Earlier Linux storage capture lease failure requires exact rerun/diagnosis. No updated EXE supplied yet."
     }
   },
   "t34_b9_retained": {

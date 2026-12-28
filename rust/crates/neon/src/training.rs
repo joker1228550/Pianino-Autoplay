@@ -670,13 +670,12 @@ impl Training {
         if layout == keys::Mapping::Virtual {
             let mut notes = crate::virtual_score::voices(&self.song, self.sheet_clock.as_deref())?;
             let base = pianino_assist::fixed::Skill::default();
-            pianino_assist::fixed::with_skill(
+            crate::virtual_score::allocate_local(
                 &mut notes,
                 self.session.ceiling() as i32,
                 speed,
                 self.skill.as_ref().unwrap_or(&base),
-            )
-            .map_err(|_| "Не удалось распределить партию Virtual Piano")?;
+            )?;
             self.session.restart_virtual(speed, &notes)?;
         } else {
             self.session.restart_fixed(speed)?;

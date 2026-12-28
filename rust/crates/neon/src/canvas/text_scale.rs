@@ -9,26 +9,38 @@ impl Layout {
             .map(|(a, r)| (a, self.accessible_rect(r.x, r.y, r.width, r.height)))
             .collect()
     }
-    fn appearance_areas(&self) -> [(Action, reflow::Rect); 6] {
+    fn appearance_areas(&self) -> Vec<(Action, reflow::Rect)> {
         let left = 48;
         let span = (self.w - 120) / 3;
-        std::array::from_fn(|i| {
-            let rect = if i < 3 {
-                reflow::Rect::new(left + i as i32 * (span + 12), 163, span, 54)
-            } else {
-                reflow::Rect::new(
-                    if i == 3 {
-                        48
-                    } else {
-                        self.w - if i == 4 { 344 } else { 192 }
-                    },
-                    self.h - 66,
-                    if i == 3 { 190 } else { 144 },
-                    42,
+        let mut areas: Vec<_> = (0..6)
+            .map(|i| {
+                let rect = if i < 3 {
+                    reflow::Rect::new(left + i as i32 * (span + 12), 163, span, 54)
+                } else {
+                    reflow::Rect::new(
+                        if i == 3 {
+                            48
+                        } else {
+                            self.w - if i == 4 { 344 } else { 192 }
+                        },
+                        self.h - 66,
+                        if i == 3 { 190 } else { 144 },
+                        42,
+                    )
+                };
+                (Action::ALL[i], rect)
+            })
+            .collect();
+        if self.modern() {
+            let motion = Action::MOTION.into_iter().enumerate().map(|(i, action)| {
+                (
+                    action,
+                    reflow::Rect::new(left + i as i32 * (span + 12), 344, span, 36),
                 )
-            };
-            (Action::ALL[i], rect)
-        })
+            });
+            areas.splice(3..3, motion);
+        }
+        areas
     }
     pub fn appearance_hit(&self, x: i32, y: i32) -> Option<Action> {
         let (x, y) = self.logical_point(x, y);
@@ -60,7 +72,8 @@ impl Canvas<'_> {
             0,
         );
         for (action, r) in self.layout.appearance_areas() {
-            let selected = matches!(action,Action::Scale(s) if s == panel.editor.draft.text_scale);
+            let selected = matches!(action, Action::Scale(s) if s == panel.editor.draft.text_scale)
+                || matches!(action, Action::Motion(p) if p == panel.editor.draft.motion);
             let focused = panel.focus == action;
             self.round(
                 r.x - 2,
@@ -102,22 +115,33 @@ impl Canvas<'_> {
             WHITE,
             0,
         );
-        self.label(
-            (48, 343, w - 96),
-            "Главная, студия и список нот. Шапка, HUD и остальные панели — 100%.",
-            14,
-            600,
-            MUTED,
-            0,
-        );
-        self.label(
-            (48, 371, w - 96),
-            "Высокая контрастность следует настройке Windows автоматически.",
-            14,
-            600,
-            MUTED,
-            0,
-        );
+        if self.layout.modern() {
+            self.label(
+                (48, 330, w - 96),
+                "Анимации интерфейса · ограничения Windows действуют всегда",
+                14,
+                700,
+                WHITE,
+                0,
+            );
+        } else {
+            self.label(
+                (48, 343, w - 96),
+                "Главная, студия и список нот. Шапка, HUD и остальные панели — 100%.",
+                14,
+                600,
+                MUTED,
+                0,
+            );
+            self.label(
+                (48, 371, w - 96),
+                "Высокая контрастность следует настройке Windows автоматически.",
+                14,
+                600,
+                MUTED,
+                0,
+            );
+        }
         self.label(
             (48, h - 98, w - 96),
             if !panel.notice.is_empty() {

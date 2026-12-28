@@ -2,7 +2,7 @@
 //! UI never owns the live decoder or emits a keyboard edge.
 use super::*;
 mod controls;
-mod picker;
+pub(in crate::win) mod picker;
 mod preview;
 use pianino_neon::acapella::{
     audio::analysis::{Preparation, ScanDisplay, ScanProgress, VerifiedReport},

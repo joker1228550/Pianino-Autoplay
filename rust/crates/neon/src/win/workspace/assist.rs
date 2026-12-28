@@ -182,16 +182,6 @@ pub(super) fn prepare(hwnd: Handle, app: &mut App, level: Level) -> Result<(), &
     let job = thread::Builder::new()
         .name("workspace-assist".into())
         .spawn(move || {
-            // Keep the historical FixedLocal assignment and ranking
-            // contract intact. Explain the unsupported range before taking
-            // ownership of the local player.
-            if keyboard == keys::Mapping::Virtual
-                && project.song().notes.iter().any(|note| {
-                    note.channel != 9 && keyboard.label(note.pitch).is_none()
-                })
-            {
-                return Err("Ноты вне диапазона Virtual Piano. Адаптируйте MIDI и откройте копию для Assist.");
-            }
             source::PreparedDocument::with_training(
                 &project,
                 bank,

@@ -38,6 +38,38 @@ struct Monitor {
 }
 
 #[repr(C)]
+struct MonitorEx {
+    base: Monitor,
+    device: [u16; 32],
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Display {
+    pub device: String,
+    pub screen: [i32; 4],
+    pub work: [i32; 4],
+    pub dpi: u32,
+}
+
+impl Display {
+    pub(crate) fn contains(&self, [x, y]: [i32; 2]) -> bool {
+        let [left, top, width, height] = self.screen;
+        (left..left.saturating_add(width)).contains(&x)
+            && (top..top.saturating_add(height)).contains(&y)
+    }
+    pub(crate) fn label(&self) -> String {
+        let name = self.device.rsplit('\\').next().unwrap_or(&self.device);
+        format!(
+            "{} · {}×{} · {}%",
+            name,
+            self.screen[2],
+            self.screen[3],
+            self.dpi * 100 / 96
+        )
+    }
+}
+
+#[repr(C)]
 struct BitmapInfo {
     bytes: u32,
     width: i32,
@@ -79,6 +111,12 @@ unsafe extern "system" {
     fn ClientToScreen(hwnd: H, point: *mut [i32; 2]) -> i32;
     fn MonitorFromWindow(hwnd: H, flags: u32) -> H;
     fn GetMonitorInfoW(monitor: H, info: *mut Monitor) -> i32;
+    fn EnumDisplayMonitors(
+        dc: H,
+        clip: *const Rect,
+        callback: extern "system" fn(H, H, *const Rect, isize) -> i32,
+        data: isize,
+    ) -> i32;
     #[cfg_attr(target_pointer_width = "32", link_name = "GetWindowLongW")]
     fn GetWindowLongPtrW(hwnd: H, index: i32) -> isize;
     #[cfg_attr(target_pointer_width = "32", link_name = "SetWindowLongW")]
@@ -94,6 +132,68 @@ unsafe extern "system" {
         blend: *const [u8; 4],
         flags: u32,
     ) -> i32;
+}
+
+#[link(name = "shcore")]
+unsafe extern "system" {
+    fn GetDpiForMonitor(monitor: H, kind: u32, x: *mut u32, y: *mut u32) -> i32;
+}
+
+pub(crate) fn displays(fallback_dpi: u32) -> Vec<Display> {
+    extern "system" fn visit(monitor: H, _: H, _: *const Rect, data: isize) -> i32 {
+        // SAFETY: synchronous callback with the caller's live exclusive pair.
+        let (out, fallback) = unsafe { &mut *(data as *mut (Vec<Display>, u32)) };
+        if out.len() >= 64 {
+            return 0;
+        }
+        let mut info = MonitorEx {
+            base: Monitor {
+                bytes: size_of::<MonitorEx>() as u32,
+                screen: Rect::default(),
+                work: Rect::default(),
+                flags: 0,
+            },
+            device: [0; 32],
+        };
+        if unsafe { GetMonitorInfoW(monitor, (&raw mut info).cast()) } == 0 {
+            return 1;
+        }
+        let len = info.device.iter().position(|&v| v == 0).unwrap_or(32);
+        let device = String::from_utf16_lossy(&info.device[..len]);
+        let area = |r: Rect| [r.l, r.t, r.r.saturating_sub(r.l), r.b.saturating_sub(r.t)];
+        let (mut x, mut y) = (0, 0);
+        let dpi = if unsafe { GetDpiForMonitor(monitor, 0, &mut x, &mut y) } == 0 && x != 0 {
+            x
+        } else {
+            *fallback
+        }
+        .clamp(72, 384);
+        let screen = area(info.base.screen);
+        let work = area(info.base.work);
+        if !device.is_empty() && work[2] > 0 && work[3] > 0 {
+            out.push(Display {
+                device,
+                screen,
+                work,
+                dpi,
+            });
+        }
+        1
+    }
+    let mut state: (Vec<Display>, u32) = (Vec::new(), fallback_dpi);
+    // SAFETY: the callback is synchronous and does not retain the state.
+    unsafe {
+        EnumDisplayMonitors(
+            0,
+            null(),
+            visit,
+            (&mut state as *mut (Vec<Display>, u32)) as isize,
+        )
+    };
+    state.0.sort_by(|a, b| {
+        (a.screen[0], a.screen[1], &a.device).cmp(&(b.screen[0], b.screen[1], &b.device))
+    });
+    state.0
 }
 
 #[link(name = "gdi32")]

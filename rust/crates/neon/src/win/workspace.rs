@@ -603,7 +603,12 @@ pub(super) fn navigate(hwnd: Handle, app: &mut App, page: Page) -> bool {
             desktop_settings::hud_command(hwnd, app, 0x50, false);
             sync_layer(hwnd, app);
         }
-        Page::Settings => shortcuts::editor(hwnd, app),
+        Page::Settings => {
+            shortcuts::editor(hwnd, app);
+            if let Some(panel) = app.preferences.as_mut() {
+                panel.select(sc::DATA_GROUP);
+            }
+        }
     }
     invalidate(hwnd);
     true

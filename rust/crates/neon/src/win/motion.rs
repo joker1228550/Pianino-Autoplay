@@ -5,7 +5,9 @@ use super::*;
 use std::time::{Duration, Instant};
 
 const TIMER: usize = 0x4e454f4e;
+#[cfg(test)]
 const LENGTH: Duration = Duration::from_millis(180);
+use crate::appearance_settings::MotionPolicy;
 
 #[repr(C)]
 struct MouseTrack {
@@ -21,6 +23,7 @@ unsafe extern "system" {
 
 pub(crate) struct Hover {
     enabled: bool,
+    length: Duration,
     tracking: bool,
     timer: bool,
     started: Option<Instant>,
@@ -29,11 +32,12 @@ pub(crate) struct Hover {
     target: Option<usize>,
 }
 impl Hover {
-    pub(super) fn new(ci: bool) -> Self {
+    pub(super) fn new(ci: bool, policy: MotionPolicy) -> Self {
         Self {
             // Existing exact-frame CI remains deterministic; opt in explicitly
             // for a native animation fixture rather than changing its oracle.
-            enabled: allowed(ci),
+            enabled: policy != MotionPolicy::Off && allowed(ci),
+            length: Duration::from_millis(policy.duration_ms().max(1)),
             tracking: false,
             timer: false,
             started: None,
@@ -55,7 +59,7 @@ impl Hover {
         let Some(start) = self.started else {
             return false;
         };
-        let t = now.saturating_duration_since(start).as_secs_f32() / LENGTH.as_secs_f32();
+        let t = now.saturating_duration_since(start).as_secs_f32() / self.length.as_secs_f32();
         let end = self.end_values();
         if t >= 1.0 {
             self.values = end;
@@ -105,8 +109,15 @@ fn allowed(ci: bool) -> bool {
         && pianino_neon::appearance::system::animations_enabled()
 }
 
+pub(super) fn apply_policy(hwnd: Handle, app: &mut App) {
+    app.motion.reset(hwnd);
+    let policy = app.appearance.applied.motion;
+    app.motion.enabled = policy != MotionPolicy::Off && allowed(app.ci);
+    app.motion.length = Duration::from_millis(policy.duration_ms().max(1));
+}
+
 fn change(hwnd: Handle, motion: &mut Hover, target: Option<usize>) {
-    if !motion.change(Instant::now(), target) {
+    if !motion.enabled || !motion.change(Instant::now(), target) {
         return;
     }
     if motion.started.is_some() && !motion.timer {
@@ -166,8 +177,7 @@ pub(super) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize) -> bool {
         change(hwnd, &mut app.motion, None);
     }
     if matches!(msg, 0x15 | 0x1a | 0x31a) {
-        app.motion.reset(hwnd);
-        app.motion.enabled = allowed(app.ci);
+        apply_policy(hwnd, app);
     }
     if msg == 0x08 || (msg == 0x05 && wp == 1) {
         app.motion.reset(hwnd);
@@ -182,7 +192,7 @@ mod tests {
 
     #[test]
     fn hover_has_exact_endpoints_and_retargets_without_a_jump() {
-        let mut h = Hover::new(true);
+        let mut h = Hover::new(true, MotionPolicy::Standard);
         let now = Instant::now();
         assert!(h.change(now, Some(0)));
         assert_eq!(h.values, [0, 0, 0]);

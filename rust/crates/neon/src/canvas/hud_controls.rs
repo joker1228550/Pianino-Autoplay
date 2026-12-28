@@ -18,14 +18,24 @@ impl Layout {
     pub(super) fn hud_left(&self, group: usize) -> i32 {
         (self.w - 760) / 2 + group as i32 * 190
     }
-    pub fn hud_toolbar_bottom(&self, extended: bool) -> i32 {
-        self.px(if extended {
+    fn hud_base_bottom(&self, extended: bool) -> i32 {
+        if extended {
             218
         } else if self.h < 680 {
             128
         } else {
             139
-        })
+        }
+    }
+    pub fn hud_toolbar_bottom(&self, extended: bool) -> i32 {
+        self.px(self.hud_base_bottom(extended) + if self.modern() { 47 } else { 0 })
+    }
+    fn hud_drag_rect(&self, extended: bool) -> reflow::Rect {
+        reflow::Rect::new(270, self.hud_base_bottom(extended) + 5, 236, 34)
+    }
+    pub(crate) fn hud_drag_hit(&self, x: i32, y: i32, extended: bool) -> bool {
+        let (x, y) = self.logical_point(x, y);
+        self.modern() && self.hud_drag_rect(extended).contains(x, y)
     }
     pub fn hud_tools_y(&self, extended: bool) -> i32 {
         if extended {
@@ -73,6 +83,18 @@ impl Layout {
                 "Все 61 клавиша".into(),
             ));
         }
+        if self.modern() {
+            let top = self.hud_base_bottom(extended) + 5;
+            out.push((hud::MONITOR, 24, top, 232, 34, "Выбрать монитор".into()));
+            out.push((
+                hud::RESET_POSITION,
+                520,
+                top,
+                200,
+                34,
+                "Сбросить положение".into(),
+            ));
+        }
         out
     }
     pub fn hud_hit(&self, x: i32, y: i32, extended: bool) -> Option<usize> {
@@ -90,7 +112,14 @@ impl Canvas<'_> {
     pub(super) fn hud_controls(&mut self, app: &App) {
         let legacy = app.placement.settings().legacy();
         let extended = legacy.is_some();
-        self.bar(0, 0, self.layout.w, if extended { 218 } else { 139 }, BG);
+        let bottom = if self.layout.modern() {
+            self.layout.hud_base_bottom(extended) + 47
+        } else if extended {
+            218
+        } else {
+            139
+        };
+        self.bar(0, 0, self.layout.w, bottom, BG);
         let values = app.placement.settings().percentages();
         for (i, (name, pair)) in GROUPS.iter().enumerate() {
             let x = self.layout.hud_left(i);
@@ -155,6 +184,29 @@ impl Canvas<'_> {
             }
         }
         self.tools(app, self.layout.hud_tools_y(extended));
+        if self.layout.modern() {
+            let top = self.layout.hud_base_bottom(extended) + 5;
+            for (key, x, w, text) in [
+                (hud::MONITOR, 24, 232, app.desktop.monitor_label()),
+                (hud::RESET_POSITION, 520, 200, "Сбросить положение".into()),
+            ] {
+                if app.desktop.hud_focus == Some(key) {
+                    self.smooth_role_round(Role::Focus, (x - 2, top - 2, w + 4, 38), 9, PURPLE);
+                }
+                self.cta(x, top, w, 34, false);
+                self.label((x + 6, top + 17, w - 12), &text, 12, 700, WHITE, 1);
+            }
+            let r = self.layout.hud_drag_rect(extended);
+            self.cta(r.x, r.y, r.width, r.height, false);
+            self.label(
+                (r.x + 6, r.center_y(), r.width - 12),
+                "Зажать и перетащить HUD",
+                12,
+                700,
+                CYAN,
+                1,
+            );
+        }
         let status = app.desktop.hud_status(app.hud_error.as_deref(), extended);
         let mut lines = vec![String::new()];
         let width = self.layout.w - 64;

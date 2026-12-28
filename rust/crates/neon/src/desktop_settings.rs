@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 const MAGIC: &[u8; 8] = b"PNDESK1\0";
 const PROFILE_MAGIC: &[u8; 8] = b"PNDESK2\0";
 const HUD_MAGIC: &[u8; 8] = b"PNDESK3\0";
+const DISPLAY_MAGIC: &[u8; 8] = b"PNDESK4\0";
 const LIMIT: usize = 4096;
 const BAD: &str =
     "Файл desktop-settings.v1 повреждён или неизвестной версии. Исходный файл сохранён.";
@@ -163,6 +164,43 @@ impl Settings {
     }
 }
 
+// A selected display wraps the exact previous settings record. Automatic
+// placement retains the old byte format; unknown records are never overwritten.
+fn decode_record(bytes: &[u8]) -> Result<(Settings, Option<String>), &'static str> {
+    if !bytes.starts_with(DISPLAY_MAGIC) {
+        return Ok((Settings::decode(bytes)?, None));
+    }
+    if bytes.len() > LIMIT || bytes.len() < 10 {
+        return Err(BAD);
+    }
+    let len = usize::from(u16::from_le_bytes([bytes[8], bytes[9]]));
+    let name = std::str::from_utf8(bytes.get(10..10 + len).ok_or(BAD)?).map_err(|_| BAD)?;
+    if !valid_monitor(name) {
+        return Err(BAD);
+    }
+    Ok((Settings::decode(&bytes[10 + len..])?, Some(name.into())))
+}
+
+fn valid_monitor(name: &str) -> bool {
+    !name.is_empty() && name.len() <= 128 && !name.chars().any(char::is_control)
+}
+
+fn encode_record(settings: &Settings, monitor: Option<&str>) -> Result<Vec<u8>, &'static str> {
+    let inner = settings.encode()?;
+    let Some(name) = monitor else {
+        return Ok(inner);
+    };
+    if !valid_monitor(name) {
+        return Err(BAD);
+    }
+    let mut bytes = Vec::with_capacity(10 + name.len() + inner.len());
+    bytes.extend_from_slice(DISPLAY_MAGIC);
+    bytes.extend_from_slice(&(name.len() as u16).to_le_bytes());
+    bytes.extend_from_slice(name.as_bytes());
+    bytes.extend_from_slice(&inner);
+    Ok(bytes)
+}
+
 const ERRORS: disk::Errors = disk::Errors {
     bad: BAD,
     io: IO,
@@ -177,6 +215,7 @@ fn read(path: &Path) -> Result<Option<Vec<u8>>, &'static str> {
 pub struct Snapshot {
     path: PathBuf,
     pub settings: Settings,
+    pub monitor: Option<String>,
     exists: bool,
 }
 
@@ -190,14 +229,15 @@ impl Store {
     }
     pub fn load(&self) -> Result<Snapshot, &'static str> {
         let bytes = read(&self.path)?;
-        let settings = bytes
+        let (settings, monitor) = bytes
             .as_deref()
-            .map(Settings::decode)
+            .map(decode_record)
             .transpose()?
             .unwrap_or_default();
         Ok(Snapshot {
             path: self.path.clone(),
             settings,
+            monitor,
             exists: bytes.is_some(),
         })
     }
@@ -210,13 +250,24 @@ impl Store {
         expected: &Snapshot,
         source: Option<&legacy_hud::Review>,
     ) -> Result<Snapshot, &'static str> {
+        self.save_hud_placement(next, expected.monitor.clone(), expected, source)
+    }
+
+    pub fn save_hud_placement(
+        &self,
+        next: Hud,
+        monitor: Option<String>,
+        expected: &Snapshot,
+        source: Option<&legacy_hud::Review>,
+    ) -> Result<Snapshot, &'static str> {
         self.save_guarded(
             expected,
-            |current| {
-                if current.hud != expected.settings.hud {
+            |current, current_monitor| {
+                if current.hud != expected.settings.hud || *current_monitor != expected.monitor {
                     return Err(CHANGED);
                 }
                 current.hud = next;
+                *current_monitor = monitor;
                 Ok(())
             },
             || source.map_or(Ok(()), legacy_hud::Review::verify),
@@ -239,7 +290,7 @@ impl Store {
     ) -> Result<Snapshot, &'static str> {
         self.save_guarded(
             expected,
-            |current| {
+            |current, _| {
                 if current.preview != expected.settings.preview {
                     return Err(CHANGED);
                 }
@@ -252,7 +303,7 @@ impl Store {
     fn save_guarded(
         &self,
         expected: &Snapshot,
-        change: impl FnOnce(&mut Settings) -> Result<(), &'static str>,
+        change: impl FnOnce(&mut Settings, &mut Option<String>) -> Result<(), &'static str>,
         guard: impl Fn() -> Result<(), &'static str>,
     ) -> Result<Snapshot, &'static str> {
         if expected.path != self.path {
@@ -266,17 +317,16 @@ impl Store {
                 if expected.exists && before.is_none() {
                     return Err(CHANGED);
                 }
-                let mut settings = before
-                    .map(Settings::decode)
-                    .transpose()?
-                    .unwrap_or_default();
-                change(&mut settings)?;
-                let bytes = settings.encode()?;
+                let (mut settings, mut monitor) =
+                    before.map(decode_record).transpose()?.unwrap_or_default();
+                change(&mut settings, &mut monitor)?;
+                let bytes = encode_record(&settings, monitor.as_deref())?;
                 Ok((
                     bytes,
                     Snapshot {
                         path: self.path.clone(),
                         settings,
+                        monitor,
                         exists: true,
                     },
                 ))

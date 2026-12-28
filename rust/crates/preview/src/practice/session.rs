@@ -405,8 +405,11 @@ impl Session {
         for (i, (n, &slot)) in notes.iter().zip(&source.mapping).enumerate() {
             if n.id != i as i64 + 1
                 || n.pitch != i32::from(source.attacks[slot].pitch)
-                || !(36..=96).contains(&n.pitch)
                 || !matches!(n.owner, 0 | 1)
+                || (!(36..=96).contains(&n.pitch)
+                    && (n.owner != 1
+                        || n.auto_supported
+                        || (n.key, n.modifier, n.key_position) != (0, 0, -1)))
             {
                 return Err(INVALID);
             }

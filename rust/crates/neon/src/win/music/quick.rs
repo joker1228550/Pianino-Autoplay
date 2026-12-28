@@ -20,6 +20,9 @@ pub(crate) enum Command {
     Undo,
     Library,
     Performance,
+    AllSongs,
+    Favorites,
+    Queue,
     Row(usize),
     Scroll,
     Dismiss,
@@ -71,6 +74,7 @@ pub struct State {
     // Cache normalized titles only when the live library changes. The
     // per-character filter never sorts or lowercases every song again.
     titles: CompactTitleIndex,
+    pub(crate) favorites_only: bool,
     positions: HashMap<Id, usize>,
     pub selected: Option<Id>,
     pub first: usize,
@@ -99,6 +103,7 @@ impl State {
             library: None,
             rows: Vec::new(),
             titles: CompactTitleIndex::default(),
+            favorites_only: false,
             positions: HashMap::new(),
             selected: None,
             first: 0,
@@ -169,7 +174,9 @@ impl State {
             titles.reserve(songs.len());
             library.for_each_ordered_row(None, |i| {
                 let song = &songs[i];
-                titles.push((song.id, song.title.to_lowercase()));
+                if !self.favorites_only || song.favorite {
+                    titles.push((song.id, song.title.to_lowercase()));
+                }
             });
         }
         self.titles.reset(titles);
@@ -312,6 +319,9 @@ impl State {
             Command::Undo => "Вернуть удалённое",
             Command::Library => "Вся библиотека",
             Command::Performance => "Игра и акапелла",
+            Command::AllSongs => "Все",
+            Command::Favorites => "Избранное",
+            Command::Queue => "Очередь",
             _ => "",
         }
     }
@@ -335,7 +345,8 @@ impl State {
                 ready && self.selected_song().is_some()
             }
             Command::Import | Command::Undo => ready && self.library.is_some(),
-            Command::Search | Command::Library => ready,
+            Command::Search | Command::Library | Command::Queue => ready,
+            Command::AllSongs | Command::Favorites => ready && self.library.is_some(),
             Command::Performance => ready && self.selected_song().is_some(),
             Command::Row(row) => ready && self.item(row).is_some(),
             _ => true,
@@ -547,6 +558,27 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
         }
         return Ok(());
     }
+    if matches!(cmd, AllSongs | Favorites) {
+        let p = &mut app.quick_music;
+        let favorites = cmd == Favorites;
+        if p.favorites_only != favorites {
+            p.favorites_only = favorites;
+            p.first = 0;
+            p.rebuild();
+            p.notice("", false);
+        }
+        return Ok(());
+    }
+    if cmd == Queue {
+        // Open the same durable playback queue as the full library. No song
+        // is started or appended merely by navigating to the queue.
+        app.quick_music.dismiss_menu();
+        super::open(hwnd, app);
+        if app.music.is_none() {
+            return Err("Остановите воспроизведение, чтобы открыть очередь".into());
+        }
+        return playlist::open(hwnd, app);
+    }
     if cmd == Library {
         // Reuse the full manager for batches, folders, sets and export.
         app.quick_music.dismiss_menu();
@@ -582,6 +614,9 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
                 Favorite => {
                     let yes = !p.selected_song().ok_or("Композиция не найдена")?.favorite;
                     p.library_mut()?.favorite(&[id], yes)?;
+                    if p.favorites_only {
+                        p.rebuild();
+                    }
                     p.notice(
                         if yes {
                             "В избранном"
@@ -993,7 +1028,13 @@ pub(in crate::win) fn accessibility_action(
     if page == 0 || app.quick_music.searching || app.quick_music.rename.is_some() {
         return Err("Список сейчас недоступен".into());
     }
-    if app.quick_music.more != MENU.contains(&cmd) && cmd != Command::Dismiss {
+    // Direct and overflow controls can share a command. Check the actual
+    // published control geometry, not membership of the overflow list.
+    if !client_layout(hwnd)
+        .accessible_compact_actions(app)
+        .iter()
+        .any(|(visible, _)| *visible == cmd)
+    {
         return Err("Действие больше не показано".into());
     }
     app.focus = Some(FOCUS);
