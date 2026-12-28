@@ -30,6 +30,8 @@ pub struct Object {
     bridge: Arc<Bridge>,
     ticket: Ticket,
     mask: u16,
+    #[cfg(feature = "t34-native-trace")]
+    trace_id: u64,
 }
 fn protect(f: impl FnOnce() -> Hr) -> Hr {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).unwrap_or(FAILURE)
@@ -127,6 +129,8 @@ pub(super) fn create(bridge: Arc<Bridge>, ticket: Ticket, node: &Node) -> *mut O
         bridge,
         ticket,
         mask,
+        #[cfg(feature = "t34-native-trace")]
+        trace_id: native_trace::new_object_id(),
     });
     let ptr = &mut *value as *mut Object;
     for entry in &mut value.interfaces {
@@ -137,6 +141,24 @@ pub(super) fn create(bridge: Arc<Bridge>, ticket: Ticket, node: &Node) -> *mut O
 pub(super) fn is_live(ptr: *mut Object, state: &Published) -> bool {
     // SAFETY: registry owns a strong reference until the check ends.
     unsafe { ptr.as_ref() }.is_some_and(|object| state.resolve(&object.ticket).is_some())
+}
+
+#[cfg(feature = "t34-native-trace")]
+fn trace_context_from(object: &Object, argument: i64) -> native_trace::Context {
+    native_trace::Context {
+        object: object.trace_id,
+        serial: object.ticket.serial,
+        hwnd: object.bridge.hwnd,
+        owner_tid: object.bridge.thread,
+        argument,
+    }
+}
+
+#[cfg(feature = "t34-native-trace")]
+pub(super) fn trace_context(p: *mut Interface, argument: i64) -> native_trace::Context {
+    object(p).map_or_else(native_trace::Context::default, |o| {
+        trace_context_from(o, argument)
+    })
 }
 
 pub(super) fn interface(ptr: *mut Object, slot: usize) -> *mut Interface {
@@ -155,7 +177,11 @@ pub(super) fn disconnect_owner(ptr: *mut Object) {
         return;
     };
     o.disconnecting.store(true, Ordering::Release);
+    #[cfg(feature = "t34-native-trace")]
+    let trace = native_trace::Span::begin(native_trace::Site::Disconnect, trace_context_from(o, 0));
     let result = unsafe { UiaDisconnectProvider(interface(ptr, SIMPLE_SLOT)) };
+    #[cfg(feature = "t34-native-trace")]
+    trace.finish(i64::from(result), -1, 0);
     o.disconnecting.store(false, Ordering::Release);
     if let Some(trace) = &o.bridge.ci_lifetime {
         if result < 0 {
@@ -175,13 +201,27 @@ pub(super) fn release_interface(ptr: *mut Interface) {
     release(ptr);
 }
 extern "system" fn add(p: *mut Interface) -> u32 {
-    object(p).map_or(0, |o| o.references.fetch_add(1, Ordering::Relaxed) + 1)
+    let Some(o) = object(p) else {
+        return 0;
+    };
+    #[cfg(feature = "t34-native-trace")]
+    let trace = native_trace::Span::begin(native_trace::Site::AddRef, trace_context_from(o, 0));
+    let previous = o.references.fetch_add(1, Ordering::Relaxed);
+    let current = previous + 1;
+    #[cfg(feature = "t34-native-trace")]
+    trace.finish(i64::from(current), i64::from(previous), 0);
+    current
 }
 extern "system" fn release(p: *mut Interface) -> u32 {
     let Some(o) = object(p) else {
         return 0;
     };
-    let left = o.references.fetch_sub(1, Ordering::Release) - 1;
+    // All diagnostic scalar context is copied while the caller's reference is
+    // still live. A final Release below can destroy both Object and Bridge.
+    #[cfg(feature = "t34-native-trace")]
+    let trace = native_trace::Span::begin(native_trace::Site::Release, trace_context_from(o, 0));
+    let previous = o.references.fetch_sub(1, Ordering::Release);
+    let left = previous - 1;
     if left == 0 {
         std::sync::atomic::fence(Ordering::Acquire);
         if let Some(trace) = &o.bridge.ci_lifetime {
@@ -193,6 +233,8 @@ extern "system" fn release(p: *mut Interface) -> u32 {
             drop(Box::from_raw((*p).object.cast::<Object>()));
         }
     }
+    #[cfg(feature = "t34-native-trace")]
+    trace.finish(i64::from(left), i64::from(previous), 0);
     left
 }
 extern "system" fn query(p: *mut Interface, id: *const Guid, out: *mut *mut c_void) -> Hr {
@@ -207,6 +249,8 @@ extern "system" fn query(p: *mut Interface, id: *const Guid, out: *mut *mut c_vo
         let Some(o) = object(p) else {
             return POINTER;
         };
+        #[cfg(feature = "t34-native-trace")]
+        let trace = native_trace::Span::begin(native_trace::Site::Query, trace_context_from(o, 0));
         let id = unsafe { *id };
         let slot = if id == UNKNOWN || id == SIMPLE {
             0
@@ -233,9 +277,13 @@ extern "system" fn query(p: *mut Interface, id: *const Guid, out: *mut *mut c_vo
         } else if id == TEXT {
             11
         } else {
+            #[cfg(feature = "t34-native-trace")]
+            trace.finish(i64::from(NO_INTERFACE), -1, 0);
             return NO_INTERFACE;
         };
         if o.mask & (1 << slot) == 0 {
+            #[cfg(feature = "t34-native-trace")]
+            trace.finish(i64::from(NO_INTERFACE), -1, 0);
             return NO_INTERFACE;
         }
         let target = (&o.interfaces[slot] as *const Interface).cast_mut();
@@ -243,6 +291,8 @@ extern "system" fn query(p: *mut Interface, id: *const Guid, out: *mut *mut c_vo
         unsafe {
             *out = target.cast();
         }
+        #[cfg(feature = "t34-native-trace")]
+        trace.finish(i64::from(OK), -1, 1);
         OK
     })
 }
@@ -428,8 +478,18 @@ extern "system" fn host(p: *mut Interface, out: *mut *mut Interface) -> Hr {
             Err(e) => return e,
         };
         if o.ticket.id == "pianino.studio" {
+            #[cfg(feature = "t34-native-trace")]
+            let trace =
+                native_trace::Span::begin(native_trace::Site::Host, trace_context_from(o, 0));
             // SAFETY: original owner HWND; UIA owns the returned ref.
-            unsafe { UiaHostProviderFromHwnd(o.bridge.hwnd, out) }
+            let result = unsafe { UiaHostProviderFromHwnd(o.bridge.hwnd, out) };
+            #[cfg(feature = "t34-native-trace")]
+            trace.finish(
+                i64::from(result),
+                -1,
+                i64::from(unsafe { !(*out).is_null() }),
+            );
+            result
         } else {
             OK
         }

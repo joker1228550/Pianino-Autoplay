@@ -1,0 +1,102 @@
+{
+  "base_commit": "184964f340f5608f86881ef4fb67832cc28d716d",
+  "passed": true,
+  "source_files": [
+    {
+      "file": ".github/workflows/pianino-t34-uia-native-trace.yml",
+      "bytes": 11458,
+      "sha256": "6bc6ba68b7ad1ddf56faed78320c46a1115a7795754498f35dbfa58dc115df55"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_uia_trace_receipt.py",
+      "bytes": 34620,
+      "sha256": "da3bcfb0572c44c3f2b15c9ca40f0c0ce67a8cdf0d826d159c0a0c0d16a914bb"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_uia_trace_window.py",
+      "bytes": 9888,
+      "sha256": "7914da7995d9c02ee61230371d261dcc91ea308bef64387055b905d0a02a7856"
+    },
+    {
+      "file": "rust/baseline/tools/test_diagnostic_uia_trace_receipt.py",
+      "bytes": 16604,
+      "sha256": "525f0022af0c27837fb67f60597efa0ceb6b5a8c4e6d1a850cb7ede779e510f0"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_close_cycles.py",
+      "bytes": 10210,
+      "sha256": "7151ee1e91778852992736fd7f6123016ce8297312bf8e67f07a72003d8628d8"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_cycle_receipt.py",
+      "bytes": 13419,
+      "sha256": "2c674fe41b4a34eccf3fd65d3427aa5643cdc5d1587c45d0cb81261bf6961de4"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_search.py",
+      "bytes": 795,
+      "sha256": "35194ec4241b2bdfc94656570ba57705029522e9f8fd9162471a744d37bec571"
+    }
+  ],
+  "commands": [
+    {
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_diagnostic_uia_trace_receipt.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "log": "test_diagnostic_uia_trace_receipt.log",
+      "sha256": "e37c278e353563a291f0f64c1d7b667abc05466fd1c813791e611b6204e7bd73"
+    },
+    {
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_diagnostic_cycle_receipt.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "log": "test_diagnostic_cycle_receipt.log",
+      "sha256": "4527314807a0ade311c93be229310dd944fd20056a74e76bc5c0dca84e556fb8"
+    },
+    {
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_diagnostic_search.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "log": "test_diagnostic_search.log",
+      "sha256": "f3425c022379f72b36b3e391c5c3b1d75bdf5c952d52adcbe6061d4c0b4093af"
+    }
+  ],
+  "source_unchanged": true,
+  "native_windows_execution": false,
+  "strict_t34_accepted": false,
+  "archive": {
+    "file": "local-python-evidence.zip",
+    "bytes": 31368,
+    "sha256": "0539624156857b9476b4c0245702d94c08251727b418fa77ae12b66fd5678898"
+  }
+}

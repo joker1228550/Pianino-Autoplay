@@ -2331,6 +2331,8 @@ pub fn launch() -> Result<(), String> {
         }
     }
     let mut owner = AppOwner { cleaned: false };
+    #[cfg(feature = "t34-native-trace")]
+    let mut native_trace = accessibility::native_trace::Session::from_env()?;
     let class_name = wide("Pianino.Neon.Preview.M1");
     // SAFETY: class, title and MSG live through the entire owner-thread pump.
     unsafe {
@@ -2372,6 +2374,8 @@ pub fn launch() -> Result<(), String> {
             finish_diagnostics(0, crate::diagnostics::Kind::StartupFailed);
             return Err("Не удалось создать окно".into());
         }
+        #[cfg(feature = "t34-native-trace")]
+        native_trace.activate_after_window_created()?;
         document::enable(hwnd);
         update_owner::initialize(hwnd);
         let accessible_frame = APP.with(|slot| {
@@ -2406,6 +2410,8 @@ pub fn launch() -> Result<(), String> {
             audio_diagnostics::drain();
             model_manager::drain();
             accessibility::flush();
+            #[cfg(feature = "t34-native-trace")]
+            native_trace.drain();
             match GetMessageW(&mut m, 0, 0, 0) {
                 0 => break,
                 -1 => {
@@ -2456,6 +2462,8 @@ pub fn launch() -> Result<(), String> {
         finish_diagnostics(0, crate::diagnostics::Kind::Closed);
     }
     owner.cleanup();
+    #[cfg(feature = "t34-native-trace")]
+    native_trace.finish_after_cleanup()?;
     update_owner::finish_after_shutdown()?;
     Ok(())
 }

@@ -1,0 +1,176 @@
+{
+  "base_commit": "184964f340f5608f86881ef4fb67832cc28d716d",
+  "checks": [
+    {
+      "command": "rustc +1.88.0 --edition=2024 --test -D warnings rust/baseline/tools/t34_trace_queue_tests.rs -o c33-trace-queue-tests && ./c33-trace-queue-tests",
+      "exit_code": 0,
+      "failed": 0,
+      "log": "logs/queue-controls.log",
+      "name": "portable exact queue/admission controls",
+      "passed": 5
+    },
+    {
+      "command": "cargo +1.88.0 clippy --locked --offline --target x86_64-pc-windows-msvc -p pianino-neon --bin pianino-neon --tests --features t34-native-trace --no-deps -- -D warnings",
+      "exit_code": 0,
+      "log": "logs/feature-msvc-clippy.log",
+      "name": "feature-enabled MSVC target Clippy",
+      "native_execution": false
+    },
+    {
+      "command": "cargo +1.88.0 clippy --locked --offline --target x86_64-pc-windows-msvc -p pianino-neon --bin pianino-neon --tests --no-default-features --no-deps -- -D warnings",
+      "exit_code": 0,
+      "log": "logs/default-msvc-clippy.log",
+      "name": "ordinary no-feature MSVC target Clippy",
+      "native_execution": false,
+      "scope": "Executed before final edits confined to feature-gated native_trace.rs and native_trace/tests.rs; ordinary compiled cfg graph unchanged."
+    },
+    {
+      "command": "cargo +1.88.0 fmt --all -- --check",
+      "exit_code": 0,
+      "log": "logs/format-check.log",
+      "name": "workspace Rust formatting"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "log": "logs/diff-check.log",
+      "name": "git whitespace check"
+    }
+  ],
+  "compiler_target": "x86_64-pc-windows-msvc",
+  "cycle": "C33",
+  "default_feature_off_trace_state": false,
+  "diagnostic_feature": "t34-native-trace",
+  "dual_opt_in": [
+    "PN_T34_UIA_TRACE=1",
+    "PN_T34_UIA_TRACE_FILE=<absolute new file>"
+  ],
+  "full_tz_accepted": false,
+  "native_executed": false,
+  "native_qualification": {
+    "compiled": true,
+    "exact_test": "win::accessibility::native_trace::tests::native_trace_exact_identity_resource_boundaries_and_cleanup",
+    "executed": false,
+    "independent_identity_oracle": true,
+    "marker": "PN_T34_NATIVE_TRACE_QUALIFIED version=1",
+    "menu_warmup_before_capture": true,
+    "qpc_ordering_control_called_by_native_qualification": true,
+    "retained_files": [
+      "uia-native-trace.jsonl",
+      "qualification-oracle.json"
+    ]
+  },
+  "physical_acceptance": false,
+  "production_resource_fix_claimed": false,
+  "retained_logs": [
+    {
+      "bytes": 572,
+      "file": "logs/queue-controls.log",
+      "sha256": "bf4e4bafa56534cf4d9969f79fd44cff175003bfd9b99364da805a50dac45642"
+    },
+    {
+      "bytes": 13558,
+      "file": "logs/feature-msvc-clippy.log",
+      "sha256": "538673ac6713df94eba477bb73ca1b42e96d17651e3f66ea69bbdd809ab97846"
+    },
+    {
+      "bytes": 13558,
+      "file": "logs/default-msvc-clippy.log",
+      "sha256": "b184b151922c099d2de0481d81b68e5b701bc11de600b3a6773cff1bb31fe31a"
+    },
+    {
+      "bytes": 0,
+      "file": "logs/format-check.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "file": "logs/diff-check.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 196,
+      "file": "logs/rustc-version.log",
+      "sha256": "2775ffb86baebfb4c9959501cdd336fe315dd8e1229ffaede4f428f33862f10d"
+    }
+  ],
+  "root_cause_proven": false,
+  "rust_version": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+  "schema": "pianino.c33.uia-native-trace.local-rust.v1",
+  "source_files": [
+    {
+      "bytes": 684,
+      "file": "rust/crates/neon/Cargo.toml",
+      "sha256": "d9c3c273806e01387ee3019ac2bd7f729b9e8f9021b34b31fc0a870becc58af4"
+    },
+    {
+      "bytes": 89997,
+      "file": "rust/crates/neon/src/win.rs",
+      "sha256": "3852291e534805230a934e3fbbf27f213b32f7cc51db25f198d3f0314c83f185"
+    },
+    {
+      "bytes": 44964,
+      "file": "rust/crates/neon/src/win/accessibility.rs",
+      "sha256": "2d8a35594dcaa5120ef56f3464b90e402f9eb6ad66bb6289c924bf34b46fbac1"
+    },
+    {
+      "bytes": 47562,
+      "file": "rust/crates/neon/src/win/accessibility/provider.rs",
+      "sha256": "e27eec9f691c2a6042688b15ae03d3d10facfd1e208b3ba9a637ac5ae0e1bef1"
+    },
+    {
+      "bytes": 25785,
+      "file": "rust/crates/neon/src/win/accessibility/native_trace.rs",
+      "sha256": "2c0c70ebd4de919a7ffff97cf46c5a39f03f107f8652a6533b7fa5a475a64e44"
+    },
+    {
+      "bytes": 12784,
+      "file": "rust/crates/neon/src/win/accessibility/native_trace/tests.rs",
+      "sha256": "9ee3472105c423d0b71c0e9b96175db41462a7272f71f0d139c698b8443f6d84"
+    },
+    {
+      "bytes": 12253,
+      "file": "rust/crates/neon/src/win/accessibility/trace_queue.rs",
+      "sha256": "0af45cec23029d0ce965b8cae7ae09e1a89feffcd7625f47a8da0287b3c590e6"
+    },
+    {
+      "bytes": 159,
+      "file": "rust/baseline/tools/t34_trace_queue_tests.rs",
+      "sha256": "1950ad59ae8f5912d2bc33a3abf7204f8c2c000737c3141d670e1aad027e562b"
+    }
+  ],
+  "source_state": "uncommitted frozen review candidate; root publishes exact verification revision separately",
+  "strict_t34_accepted": false,
+  "unchanged_original_workload": [
+    {
+      "bytes": 10210,
+      "file": "rust/baseline/tools/diagnostic_close_cycles.py",
+      "sha256": "7151ee1e91778852992736fd7f6123016ce8297312bf8e67f07a72003d8628d8"
+    },
+    {
+      "bytes": 13419,
+      "file": "rust/baseline/tools/diagnostic_cycle_receipt.py",
+      "sha256": "2c674fe41b4a34eccf3fd65d3427aa5643cdc5d1587c45d0cb81261bf6961de4"
+    },
+    {
+      "bytes": 21683,
+      "file": "rust/baseline/tools/diagnostic_export_window.py",
+      "sha256": "0251d1dc13dd854d75286c8f3746edd0d18ead083c7a2c86942ba3f070535973"
+    },
+    {
+      "bytes": 26905,
+      "file": "rust/baseline/tools/diagnostic_export_receipt.py",
+      "sha256": "697eb81c9f147cc92c2d0eb68a912d2c72a7e9f1ecafe64e298662aeac15349b"
+    },
+    {
+      "bytes": 795,
+      "file": "rust/baseline/tools/diagnostic_search.py",
+      "sha256": "35194ec4241b2bdfc94656570ba57705029522e9f8fd9162471a744d37bec571"
+    },
+    {
+      "bytes": 5373,
+      "file": "rust/baseline/tools/diagnostic_handle_types.py",
+      "sha256": "0e3a45b676b33469176bcac21c581f3ef09d10065d5b3593854265df79fb749c"
+    }
+  ]
+}

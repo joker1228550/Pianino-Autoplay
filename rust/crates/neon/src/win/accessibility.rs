@@ -3,6 +3,8 @@
 //! Invoke posts an owned command; all writes revalidate the current snapshot.
 mod actions;
 mod ffi;
+#[cfg(feature = "t34-native-trace")]
+pub(super) mod native_trace;
 mod provider;
 mod scene;
 use super::*;
@@ -519,7 +521,12 @@ pub fn get_object(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> Option<isize>
     }
     // SAFETY: a live IRawElementProviderSimple is retained over this marshaling
     // call. UIA takes its own reference; the registry retains the owner reference.
+    #[cfg(feature = "t34-native-trace")]
+    let trace =
+        native_trace::Span::begin(native_trace::Site::ReturnRaw, provider::trace_context(p, 0));
     let result = unsafe { ffi::UiaReturnRawElementProvider(hwnd, wp, lp, p) };
+    #[cfg(feature = "t34-native-trace")]
+    trace.finish(result as i64, -1, 0);
     provider::release_interface(p);
     Some(result)
 }
@@ -866,9 +873,16 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
 /// Release the destroyed diagnostic window's UIA event routing map.
 /// No process-global disconnection or live provider changes.
 pub(super) fn release_window_map(hwnd: Handle) {
-    unsafe {
-        ffi::UiaReturnRawElementProvider(hwnd, 0, 0, null_mut());
-    }
+    #[cfg(feature = "t34-native-trace")]
+    let trace = native_trace::Span::begin(
+        native_trace::Site::ClearMap,
+        native_trace::window_context(hwnd),
+    );
+    let result = unsafe { ffi::UiaReturnRawElementProvider(hwnd, 0, 0, null_mut()) };
+    #[cfg(feature = "t34-native-trace")]
+    trace.finish(result as i64, -1, 0);
+    #[cfg(not(feature = "t34-native-trace"))]
+    let _ = result;
 }
 
 pub fn closing(hwnd: Handle) {
@@ -936,6 +950,15 @@ pub fn flush() {
     let Some((bridge, events, retired)) = work else {
         return;
     };
+    #[cfg(feature = "t34-native-trace")]
+    let _trace_flush = native_trace::Span::void(
+        native_trace::Site::Flush,
+        native_trace::Context {
+            hwnd: bridge.hwnd,
+            owner_tid: bridge.thread,
+            ..native_trace::Context::default()
+        },
+    );
     disconnect(retired);
     let pending = RUNTIME.with(|slot| {
         slot.borrow()
@@ -955,7 +978,19 @@ pub fn flush() {
     if let Some(trace) = &bridge.ci_lifetime {
         trace.listener.fetch_add(1, Relaxed);
     }
-    if unsafe { ffi::UiaClientsAreListening() } == 0 {
+    #[cfg(feature = "t34-native-trace")]
+    let trace = native_trace::Span::begin(
+        native_trace::Site::Listening,
+        native_trace::Context {
+            hwnd: bridge.hwnd,
+            owner_tid: bridge.thread,
+            ..native_trace::Context::default()
+        },
+    );
+    let listening = unsafe { ffi::UiaClientsAreListening() };
+    #[cfg(feature = "t34-native-trace")]
+    trace.finish(i64::from(listening), -1, 0);
+    if listening == 0 {
         return;
     }
     for event in events {
@@ -979,24 +1014,79 @@ pub fn flush() {
         unsafe {
             match event {
                 Event::Structure => {
-                    ffi::UiaRaiseStructureChangedEvent(ptr, 2, std::ptr::null(), 0);
+                    #[cfg(feature = "t34-native-trace")]
+                    let trace = native_trace::Span::begin(
+                        native_trace::Site::Structure,
+                        provider::trace_context(ptr, 2),
+                    );
+                    let result = ffi::UiaRaiseStructureChangedEvent(ptr, 2, std::ptr::null(), 0);
+                    #[cfg(feature = "t34-native-trace")]
+                    trace.finish(i64::from(result), -1, 0);
+                    #[cfg(not(feature = "t34-native-trace"))]
+                    let _ = result;
                 }
                 Event::Focus(_) => {
-                    ffi::UiaRaiseAutomationEvent(ptr, 20005);
+                    #[cfg(feature = "t34-native-trace")]
+                    let trace = native_trace::Span::begin(
+                        native_trace::Site::Automation,
+                        provider::trace_context(ptr, 20005),
+                    );
+                    let result = ffi::UiaRaiseAutomationEvent(ptr, 20005);
+                    #[cfg(feature = "t34-native-trace")]
+                    trace.finish(i64::from(result), -1, 0);
+                    #[cfg(not(feature = "t34-native-trace"))]
+                    let _ = result;
                 }
                 Event::Text(_, event) => {
-                    ffi::UiaRaiseAutomationEvent(ptr, event);
+                    #[cfg(feature = "t34-native-trace")]
+                    let trace = native_trace::Span::begin(
+                        native_trace::Site::Automation,
+                        provider::trace_context(ptr, i64::from(event)),
+                    );
+                    let result = ffi::UiaRaiseAutomationEvent(ptr, event);
+                    #[cfg(feature = "t34-native-trace")]
+                    trace.finish(i64::from(result), -1, 0);
+                    #[cfg(not(feature = "t34-native-trace"))]
+                    let _ = result;
                 }
                 Event::Invoked(_) => {
-                    ffi::UiaRaiseAutomationEvent(ptr, 20009);
+                    #[cfg(feature = "t34-native-trace")]
+                    let trace = native_trace::Span::begin(
+                        native_trace::Site::Automation,
+                        provider::trace_context(ptr, 20009),
+                    );
+                    let result = ffi::UiaRaiseAutomationEvent(ptr, 20009);
+                    #[cfg(feature = "t34-native-trace")]
+                    trace.finish(i64::from(result), -1, 0);
+                    #[cfg(not(feature = "t34-native-trace"))]
+                    let _ = result;
                 }
                 Event::Selected(_, yes) => {
-                    ffi::UiaRaiseAutomationEvent(ptr, if yes { 20012 } else { 20011 });
+                    let event = if yes { 20012 } else { 20011 };
+                    #[cfg(feature = "t34-native-trace")]
+                    let trace = native_trace::Span::begin(
+                        native_trace::Site::Automation,
+                        provider::trace_context(ptr, i64::from(event)),
+                    );
+                    let result = ffi::UiaRaiseAutomationEvent(ptr, event);
+                    #[cfg(feature = "t34-native-trace")]
+                    trace.finish(i64::from(result), -1, 0);
+                    #[cfg(not(feature = "t34-native-trace"))]
+                    let _ = result;
                 }
                 Event::Property(_, pair, id) => {
                     if let Ok(mut a) = pair.0.variant() {
                         if let Ok(mut b) = pair.1.variant() {
-                            ffi::UiaRaiseAutomationPropertyChangedEvent(ptr, id, a, b);
+                            #[cfg(feature = "t34-native-trace")]
+                            let trace = native_trace::Span::begin(
+                                native_trace::Site::Property,
+                                provider::trace_context(ptr, i64::from(id)),
+                            );
+                            let result = ffi::UiaRaiseAutomationPropertyChangedEvent(ptr, id, a, b);
+                            #[cfg(feature = "t34-native-trace")]
+                            trace.finish(i64::from(result), -1, 0);
+                            #[cfg(not(feature = "t34-native-trace"))]
+                            let _ = result;
                             ffi::VariantClear(&mut b);
                         }
                         ffi::VariantClear(&mut a);

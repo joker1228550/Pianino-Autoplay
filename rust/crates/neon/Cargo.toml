@@ -5,6 +5,11 @@ edition = "2024"
 rust-version = "1.88"
 publish = false
 
+[features]
+default = []
+# Diagnostic builds still require the explicit PN_T34_UIA_TRACE=1 opt-in.
+t34-native-trace = []
+
 [dependencies]
 pianino-preview = { path = "../preview" }
 pianino-midi = { path = "../midi" }
