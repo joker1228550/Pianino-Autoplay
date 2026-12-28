@@ -1,0 +1,2 @@
+# C31 exact Portable T35
+Actual M0 52391664819 / artifact 18093012181 was downloaded and independently CRC/SHA checked. Source 184964f340f5608f86881ef4fb67832cc28d716d. Match the exact inner ZIP and native receipt; run unchanged actual 100-start/stop built-in five-attack preset grid using its synthetic fixtures, then validate coverage and actual package identity independently. Current C29 long test 52382206270 continues, no duplicate long test, no physical or full T35 acceptance and no release. C32 may develop independently.

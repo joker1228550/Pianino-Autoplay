@@ -1,0 +1,218 @@
+name: Pianino C31 exact retained Portable lesson acceptance
+on:
+  push:
+    branches: [verification/dot-c31-retained-lessons-20261228]
+    paths:
+      - '.github/workflows/pianino-c31-retained-lessons.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  PN_SOURCE_COMMIT: '184964f340f5608f86881ef4fb67832cc28d716d'
+concurrency:
+  group: pianino-c31-retained-lessons-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  current-pin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      portable_sha: ${{ steps.bind.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '184964f340f5608f86881ef4fb67832cc28d716d'
+          persist-credentials: false
+      - name: Bind the successful same-run native producer artifact
+        id: producer
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo,run_id=52391664819;
+            const run=await github.rest.actions.getWorkflowRun({owner,repo,run_id});
+            if(run.data.head_sha!==process.env.PN_SOURCE_COMMIT || run.data.conclusion!=='success') throw Error('Retained M0 source/status differs');
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id,per_page:100});
+            if(jobs.filter(j=>j.name==='verify'&&j.conclusion==='success').length!==1) throw Error('Missing actual successful M0');
+            const name='windows-piano-proof-52391664819-1';
+            const a=(await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{owner,repo,run_id,per_page:100})).filter(x=>x.name===name&&!x.expired);
+            if(a.length!==1||a[0].workflow_run?.head_sha!==process.env.PN_SOURCE_COMMIT||a[0].id!==18093012181||a[0].size_in_bytes!==88353188||a[0].digest!=='sha256:c3caa886205eece861493200e9b6abda6b724d237797fb571367410485d6deaf') throw Error('Wrong producer artifact');
+            core.setOutput('artifact_id',String(a[0].id));
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52391664819'
+          name: windows-piano-proof-52391664819-1
+          path: ${{ runner.temp }}/current-proof
+      - name: Independently bind the tested PE and stock and window receipts
+        id: bind
+        env:
+          PN_ARTIFACT_ID: ${{ steps.producer.outputs.artifact_id }}
+          PN_EXPECTED_SHA: 'a5d72154c6001a7c092cadeb615aba8b200fec753f0c09824b28cd534ff3d2b7'
+        run: |
+          python -B - <<'PY'
+          import json, os, pathlib, shutil, sys
+          sys.path.insert(0, 'rust/baseline/tools')
+          from portable_zip_receipt import verify
+          root = pathlib.Path(os.environ['RUNNER_TEMP'])
+          proof = root/'current-proof'
+          commit = os.environ['PN_SOURCE_COMMIT']
+          def one(pattern):
+              paths = [p for p in proof.rglob(pattern) if p.is_file()]
+              if len(paths) != 1:
+                  raise ValueError('Expected exactly one '+pattern)
+              return paths[0]
+          archive = one('Pianino_Studio_3.18.7_Rust_Portable.zip')
+          windows = one('portable-stock.json')
+          native = [p for p in proof.rglob('check.json') if p.parent.name == 'portable-zip']
+          if len(native) != 1:
+              raise ValueError('Missing exact extracted Portable proof')
+          receipt = verify(native[0], archive, commit)
+          stock = json.loads(windows.read_text(encoding='utf-8'))
+          sha = receipt['portable']['portable_sha256']
+          if sha != os.environ['PN_EXPECTED_SHA']:
+              raise ValueError('Verified producer hash changed')
+          if not (receipt['passed'] is True and stock['commit'] == commit and stock['portable_sha256'] == sha and
+                  stock['checked_zip'] == stock['checked_folder'] == stock['checked_rust_folder'] == 128 and
+                  stock['overwrite_refused'] is True and stock['tamper_refused'] is True):
+              raise ValueError('Native Portable and stock proof mismatch')
+          out = root/'pinned-portable'
+          out.mkdir()
+          shutil.copyfile(archive, out/archive.name)
+          (out/'binding.json').write_text(json.dumps({'source_commit':commit,'portable_sha256':sha,
+                  'producer_run':52391664819,'producer_artifact':int(os.environ['PN_ARTIFACT_ID']),
+                  'native_receipt':receipt['receipt_sha256'],'production_acceptance':False}, indent=2)+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('sha256='+sha+'\n')
+          print((out/'binding.json').read_text())
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current-exact-portable-input
+          path: ${{ runner.temp }}/pinned-portable/
+          if-no-files-found: error
+          retention-days: 14
+
+
+  current-lessons:
+    needs: current-pin
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      PN_EXPECTED_PORTABLE: ${{ needs.current-pin.outputs.portable_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '184964f340f5608f86881ef4fb67832cc28d716d'
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: current-exact-portable-input
+          path: ${{ runner.temp }}/pinned-portable
+      - name: Actual 100 lessons on the same tested Portable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          @'
+          import hashlib, os, sys
+          from pathlib import Path
+          sys.path.insert(0, 'rust/baseline/tools')
+          from portable_stock import stage_portable
+          root=Path(os.environ['RUNNER_TEMP'])
+          archive=root/'pinned-portable/Pianino_Studio_3.18.7_Rust_Portable.zip'
+          if hashlib.sha256(archive.read_bytes()).hexdigest()!=os.environ['PN_EXPECTED_PORTABLE']:
+              raise ValueError('Portable changed')
+          slots=root/'slots'
+          slots.mkdir()
+          stage_portable(archive, slots/'Студия A', os.environ['PN_SOURCE_COMMIT'])
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Exact current lesson staging refused' }
+          python -B .github/scripts/portable_lessons.py "$env:RUNNER_TEMP/slots" A "$env:RUNNER_TEMP/current-lessons.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Current Portable lesson gate failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: current-exact-lessons
+          path: ${{ runner.temp }}/current-lessons.json
+          retention-days: 14
+
+  current-lessons-readback:
+    needs: [current-pin, current-lessons]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '184964f340f5608f86881ef4fb67832cc28d716d'
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: current-exact-portable-input
+          path: ${{ runner.temp }}/pinned-portable
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: current-exact-lessons
+          path: ${{ runner.temp }}/lessons
+      - name: Independently read exact 100-case coverage and executable identity
+        env:
+          PN_EXPECTED_PORTABLE: ${{ needs.current-pin.outputs.portable_sha }}
+        run: |
+          python -B - <<'PY'
+          import csv, hashlib, itertools, json, math, os, pathlib, re, zipfile
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          archive=root/'pinned-portable/Pianino_Studio_3.18.7_Rust_Portable.zip'
+          def require(ok, reason):
+              if not ok:
+                  raise ValueError(reason)
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          require(sha(archive.read_bytes())==os.environ['PN_EXPECTED_PORTABLE'],'wrong exact Portable')
+          with zipfile.ZipFile(archive) as z:
+              require(len(z.namelist())==15 and not z.testzip(),'Portable archive integrity')
+              exe=sha(z.read('Pianino_Studio.exe'))
+          require(exe=='11b0ec62079acb04a757394e45e0e94871df82ced4352c8e19c68034ee8503b5','wrong exact Studio')
+          raw=(root/'lessons/current-lessons.json').read_bytes()
+          require(0<len(raw)<1000000,'unbounded receipt')
+          def unique(pairs):
+              result={}
+              for k,v in pairs:
+                  require(k not in result,'duplicate JSON field')
+                  result[k]=v
+              return result
+          def badconst(s):
+              raise ValueError('nonfinite JSON')
+          receipt=json.loads(raw,object_pairs_hook=unique,parse_constant=badconst)
+          require(receipt['slot']=='A' and receipt['exe']==exe and receipt['synthetic'] is True and
+                  receipt['physical_input'] is False and receipt['full_T35_accepted'] is False,'incorrect native scope')
+          with open('rust/progress/M1-hud/matrix.csv',encoding='utf-8-sig',newline='') as f:
+              plan={(row['texture'],int(row['tempo_percent']),row['ceiling'].lower()):int(row['total_notes']) for row in csv.DictReader(f)}
+          expected=set(itertools.product(['single','chords','repeats','tempo','legato'],[50,70,85,100],['beginner','easy','medium','hard','expert']))
+          require(set(plan)==expected and len(plan)==100,'matrix coverage')
+          seen=set()
+          sources={}
+          for row in receipt['cases']:
+              key=(row['texture'],row['speed'],row['level'])
+              require(key in expected and key not in seen and row['notes']==plan[key],'missing, duplicate or wrong case')
+              require(type(row['human']) is int and 0<row['human']<row['notes'],'human assignment')
+              require(type(row['start_to_probe_ms']) in (int,float) and math.isfinite(row['start_to_probe_ms']) and row['start_to_probe_ms']>=0,'native elapsed')
+              require(isinstance(row['source'],str) and re.fullmatch('[0-9a-f]{64}',row['source']),'invalid fixture hash')
+              require(sources.setdefault(row['texture'],row['source'])==row['source'],'inconsistent fixture')
+              seen.add(key)
+          require(seen==expected and len(set(sources.values()))==5 and len(receipt['cases'])==100,'incomplete case receipt')
+          result={'source_commit':os.environ['PN_SOURCE_COMMIT'],'portable_sha256':os.environ['PN_EXPECTED_PORTABLE'],
+                  'exe_sha256':exe,'receipt_sha256':sha(raw),'cases':100,'synthetic_sources':5,'coverage_readback':True,
+                  'physical_acceptance':False,'full_T35_accepted':False}
+          (root/'current-lessons-readback.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(json.dumps(result,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current-exact-lessons-readback
+          path: ${{ runner.temp }}/current-lessons-readback.json
+          if-no-files-found: error
+          retention-days: 14
