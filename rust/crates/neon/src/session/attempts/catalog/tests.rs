@@ -1,20 +1,77 @@
 use super::detail::open_detail;
 use super::link::ReviewLink;
 use super::*;
-use std::{fs, path::PathBuf, sync::atomic::Ordering};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicU64, Ordering},
+};
+
+static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 
 struct Temp(PathBuf);
 impl Temp {
     fn new() -> Self {
-        let root = std::env::temp_dir().join(format!("pianino-p05-{}", super::super::clock()));
-        fs::create_dir(&root).unwrap();
-        Self(root)
+        Self::create_in(&std::env::temp_dir(), &NEXT_TEMP)
+    }
+
+    fn create_in(parent: &Path, next: &AtomicU64) -> Self {
+        for _ in 0..32 {
+            let root = parent.join(format!(
+                "pianino-p05-{}-{}",
+                std::process::id(),
+                next.fetch_add(1, Ordering::Relaxed),
+            ));
+            match fs::create_dir(&root) {
+                Ok(()) => return Self(root),
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(error) => panic!("Cannot create catalog fixture {root:?}: {error}"),
+            }
+        }
+        panic!("Cannot allocate a unique catalog fixture after 32 collisions")
     }
 }
 impl Drop for Temp {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
     }
+}
+
+#[test]
+fn temporary_catalog_roots_keep_parallel_owners_and_existing_files_independent() {
+    let roots: Vec<_> = (0..8u8)
+        .map(|marker| {
+            std::thread::spawn(move || {
+                let root = Temp::new();
+                fs::write(root.0.join("owned"), [marker]).unwrap();
+                (root, marker)
+            })
+        })
+        .collect::<Vec<_>>()
+        .into_iter()
+        .map(|task| task.join().unwrap())
+        .collect();
+    let paths: std::collections::HashSet<_> = roots.iter().map(|(root, _)| &root.0).collect();
+    assert_eq!(paths.len(), roots.len());
+    for (root, marker) in &roots {
+        assert_eq!(fs::read(root.0.join("owned")).unwrap(), [*marker]);
+    }
+
+    let parent = Temp::new();
+    let existing = parent
+        .0
+        .join(format!("pianino-p05-{}-0", std::process::id()));
+    fs::create_dir(&existing).unwrap();
+    fs::write(existing.join("foreign"), b"keep existing fixture").unwrap();
+    let counter = AtomicU64::new(0);
+    let allocated = Temp::create_in(&parent.0, &counter);
+    assert_ne!(allocated.0, existing);
+    assert_eq!(counter.load(Ordering::Relaxed), 2);
+    drop(allocated);
+    assert_eq!(
+        fs::read(existing.join("foreign")).unwrap(),
+        b"keep existing fixture"
+    );
 }
 
 fn detail(id: u128) -> Detail {

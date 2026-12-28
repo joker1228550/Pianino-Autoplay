@@ -1,0 +1,115 @@
+{
+  "schema": "pianino.c29.game-clock.native-failure.v1",
+  "candidate_sha": "97ab9ad115e12b539f5f439b04c9e4e1a8e751a3",
+  "run_id": 52307798798,
+  "job_id": 161770475382,
+  "conclusion": "failure",
+  "artifact": {
+    "id": 18054839795,
+    "bytes": 239434,
+    "sha256": "e41862f3b9e6c4e5322d59d779891d6af8c2b49c4d09d764a865f14a2c2ba2ac",
+    "crc_clean": true,
+    "file_count": 50
+  },
+  "exe_sha256": "3782a83f7d3c7181caeef9eb3d500a262d6fc5cd5eaafd3a00b2193cb1a69b34",
+  "frozen_readback": {
+    "source_files_verified": 43,
+    "reply_hashes_verified": 29,
+    "native_snapshots_verified": 14,
+    "recognized_stale_snapshots": [
+      6
+    ],
+    "preparation_reader": "PASS",
+    "preparation_snapshots": 73,
+    "local_mode_round_trips": 5,
+    "game_mode_round_trips": 5,
+    "full_live_reader": "REFUSED: live proof incomplete or overstated"
+  },
+  "observed_activation": {
+    "target": {
+      "pid": 6428,
+      "hwnd": 655868,
+      "other_hwnd": 786728,
+      "label": "alt:V Pianino owned live proof · PID 6428",
+      "class": "Pianino.Proof.GameReceiver.6428",
+      "physical_game": false
+    },
+    "foreground_before": 983540,
+    "foreground_after_raise": 983540,
+    "foreground_before_input": 983540,
+    "foreground_after": 655868,
+    "actual_mouse_messages": [
+      513,
+      514
+    ],
+    "actual_client_point": [
+      422,
+      290
+    ],
+    "actual_cursor_hwnd": 655868,
+    "actual_cursor_pid": 6428,
+    "inserted_mouse_inputs": 2,
+    "program_edges": 0,
+    "other_edges": 0,
+    "lease_clean": true
+  },
+  "failure": {
+    "kind": "coarse timestamp equality",
+    "before_start_at_ns": 861140000000,
+    "send_at_ns": 861140000000,
+    "mouse_down_at_ns": 861140000000,
+    "mouse_up_at_ns": 861140000000,
+    "observed_at_ns": 861156000000,
+    "timestamp_api": "time.monotonic_ns",
+    "python_version_not_recorded": true,
+    "strict_order_refusal_preserved": true
+  },
+  "cleanup": {
+    "actions": [
+      {
+        "hwnd": 983540,
+        "pid": 1628,
+        "class": "Pianino.Neon.Assist.Settings",
+        "message": 16,
+        "posted": true,
+        "at_ns": 861156000000
+      }
+    ],
+    "retained_child": {
+      "pid": 8104,
+      "parent_pid": 1628,
+      "image": "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+      "image_sha256": "3782a83f7d3c7181caeef9eb3d500a262d6fc5cd5eaafd3a00b2193cb1a69b34",
+      "created_filetime": 134429395910488784,
+      "ready_wait": 258,
+      "final_wait": 0,
+      "exit_code": 72
+    },
+    "errors": [],
+    "forced_child_termination": false,
+    "main_process_exit_not_recorded": true
+  },
+  "scope": {
+    "ordinary_start_clicked": false,
+    "program_output_observed": false,
+    "saved_reviews": 0,
+    "full_route_accepted": false,
+    "physical_game": false
+  },
+  "repair": {
+    "timestamp_sites": "all 9 time.perf_counter_ns calls",
+    "retained_metadata": "time.get_clock_info(perf_counter)",
+    "strict_order_unchanged": true,
+    "synthetic_increment_used": false,
+    "deadline_clock": "time.monotonic seconds, all 4 calls unchanged",
+    "deadline_values_changed": false,
+    "product_rust_changed": false
+  },
+  "local_validation": {
+    "reader_tests": 29,
+    "failed": 0,
+    "syntax": "PASS",
+    "git_diff_check": "PASS",
+    "native_reexecution": "pending"
+  }
+}

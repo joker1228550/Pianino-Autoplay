@@ -1,0 +1,252 @@
+[
+  {
+    "path": "proof/game-assist-ui/accessibility-client-transcript.jsonl",
+    "bytes": 582166,
+    "sha256": "20e1a2fedd83cdb1992b9ec8bb78a4118a2dfb6c4fff48a5ce36744e924071a4"
+  },
+  {
+    "path": "proof/game-assist-ui/check.json",
+    "bytes": 284071,
+    "sha256": "5642ebe38b430c2ef06d0a40c27b5fd64ea10e4bdd6a6c9dfd6b526bbaaca93f"
+  },
+  {
+    "path": "proof/game-assist-ui/accessibility-client-stderr.txt",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "proof/game-assist-ui/damaged-source.mid",
+    "bytes": 126,
+    "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+  },
+  {
+    "path": "proof/game-assist-ui/fresh-source.mid",
+    "bytes": 126,
+    "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+  },
+  {
+    "path": "proof/game-assist-ui/game-damaged-after.bin",
+    "bytes": 67,
+    "sha256": "c5136465b5a9fa0b942629c75b35c1768618d2ed75a4a512075f616b53d315ed"
+  },
+  {
+    "path": "proof/game-assist-ui/game-damaged-before.bin",
+    "bytes": 67,
+    "sha256": "c5136465b5a9fa0b942629c75b35c1768618d2ed75a4a512075f616b53d315ed"
+  },
+  {
+    "path": "proof/game-assist-ui/game-adaptive.png",
+    "bytes": 16881,
+    "sha256": "42dd82ed0e23ebe3b759152115469c92a282854e50e85e0956567bb6ca02e1f3"
+  },
+  {
+    "path": "proof/game-assist-ui/game-explicit-target.png",
+    "bytes": 14289,
+    "sha256": "18e4cce006238c8cd6d25dea40ed5bc3437df6288f0d38d0a89fcc80e1e308bd"
+  },
+  {
+    "path": "proof/game-assist-ui/game-fixed.png",
+    "bytes": 14644,
+    "sha256": "e33a71c92cb5d0e5934de5053eccb3db339c6d70aa45a41b5745fbf6c48c05a6"
+  },
+  {
+    "path": "proof/game-assist-ui/game-recovery.png",
+    "bytes": 15627,
+    "sha256": "7caa02eb73e0dc1a7a8ac930482d31d75a233e0abeee4a3e088940eaf41aa784"
+  },
+  {
+    "path": "proof/game-assist-ui/local-after.bin",
+    "bytes": 16,
+    "sha256": "26ba0128497da191b3fc91fe8655a7ae2204f6878b929a30deb65c7015a91d30"
+  },
+  {
+    "path": "proof/game-assist-ui/local-before.bin",
+    "bytes": 16,
+    "sha256": "26ba0128497da191b3fc91fe8655a7ae2204f6878b929a30deb65c7015a91d30"
+  },
+  {
+    "path": "proof/game-assist-ui/shared-profile/assist-settings.v1",
+    "bytes": 16,
+    "sha256": "26ba0128497da191b3fc91fe8655a7ae2204f6878b929a30deb65c7015a91d30"
+  },
+  {
+    "path": "proof/game-assist-ui/shared-profile/game-assist-settings.v1",
+    "bytes": 67,
+    "sha256": "c5136465b5a9fa0b942629c75b35c1768618d2ed75a4a512075f616b53d315ed"
+  },
+  {
+    "path": "proof/game-assist-ui/verified.json",
+    "bytes": 378,
+    "sha256": "e7594199a009ac2008ceec368a42a92e92dc1a6cbab0ca022441916b6b9e58ee"
+  },
+  {
+    "path": "proof/game-assist-ui/work/damaged/Music/music.pnlib",
+    "bytes": 229,
+    "sha256": "d88ae60ba4c636c44a05e62bf40eb3ec79a5421ae6597976bbd524efba6ebacd"
+  },
+  {
+    "path": "proof/game-assist-ui/work/damaged/Music/Original nine-note exercise.mid",
+    "bytes": 126,
+    "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+  },
+  {
+    "path": "proof/game-assist-ui/work/damaged/Music/studio.pns",
+    "bytes": 89,
+    "sha256": "36b5a2cd95e9eedfcc8dae2bd6651641e45c15e03c417a333b6d76ce9eb7f097"
+  },
+  {
+    "path": "proof/game-assist-ui/work/damaged/Music/studio.pns.lease",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "proof/game-assist-ui/work/damaged/Practice/Records/neon-performance-results3187.json",
+    "bytes": 1357,
+    "sha256": "77490def3874423c232bf26a2b51207e1f5c1d83efe016d95a6d0269f2cfef18"
+  },
+  {
+    "path": "proof/game-assist-ui/work/damaged/Practice/Records/neon-performance-results3187.json.bak",
+    "bytes": 1357,
+    "sha256": "77490def3874423c232bf26a2b51207e1f5c1d83efe016d95a6d0269f2cfef18"
+  },
+  {
+    "path": "proof/game-assist-ui/work/damaged/Versions/pn-000001a2bced0ff8.pnversion",
+    "bytes": 371,
+    "sha256": "97e6904367d2f99a84811534ac6a35f9bd3e83086ec06e873534d0ce336cfe19"
+  },
+  {
+    "path": "proof/game-assist-ui/work/fresh/Music/music.pnlib",
+    "bytes": 227,
+    "sha256": "12a0a137204fb2a599183b5586655eb036582842c52cd654b9964216f9c4d39c"
+  },
+  {
+    "path": "proof/game-assist-ui/work/fresh/Music/Original nine-note exercise.mid",
+    "bytes": 126,
+    "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+  },
+  {
+    "path": "proof/game-assist-ui/work/fresh/Music/studio.pns",
+    "bytes": 89,
+    "sha256": "36b5a2cd95e9eedfcc8dae2bd6651641e45c15e03c417a333b6d76ce9eb7f097"
+  },
+  {
+    "path": "proof/game-assist-ui/work/fresh/Music/studio.pns.lease",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "proof/game-assist-ui/work/fresh/Practice/Records/neon-performance-results3187.json",
+    "bytes": 1357,
+    "sha256": "77490def3874423c232bf26a2b51207e1f5c1d83efe016d95a6d0269f2cfef18"
+  },
+  {
+    "path": "proof/game-assist-ui/work/fresh/Practice/Records/neon-performance-results3187.json.bak",
+    "bytes": 1357,
+    "sha256": "77490def3874423c232bf26a2b51207e1f5c1d83efe016d95a6d0269f2cfef18"
+  },
+  {
+    "path": "proof/game-assist-ui/work/fresh/Versions/pn-000001a2bcecfd39.pnversion",
+    "bytes": 371,
+    "sha256": "f0c4758326f35fee1bbe397d5c8d5934afa5b2af52da4308e5d47381619f15c3"
+  },
+  {
+    "path": "proof/game-assist-live/accessibility-client-stderr.txt",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "proof/game-assist-live/accessibility-client-transcript.jsonl",
+    "bytes": 135003,
+    "sha256": "87a9f964b210b2de138fab4da36a4fa57bd6098551920e6a61e3053381294e7e"
+  },
+  {
+    "path": "proof/game-assist-live/check.json",
+    "bytes": 23025,
+    "sha256": "ba0c29e0adf618cd61843bd8ef32c5f2631f0ea30c3247664bada8eb1587c683"
+  },
+  {
+    "path": "proof/game-assist-live/failure-child.json",
+    "bytes": 334,
+    "sha256": "8ece23fe41cd7245ca36d50efb96eb663fd5b4b0cb9ba53a0d230ede8f701dc4"
+  },
+  {
+    "path": "proof/game-assist-live/failure-mouse-received.json",
+    "bytes": 313,
+    "sha256": "f416f362c82080900b79780e4a4fb59e6126105fe3422c8b219141cc4d8f8912"
+  },
+  {
+    "path": "proof/game-assist-live/failure-received.json",
+    "bytes": 4,
+    "sha256": "a5338d955b09046ec0b16f3a9625b7955c763aae07dc722e474e6078745f932f"
+  },
+  {
+    "path": "proof/game-assist-live/failure-other-received.json",
+    "bytes": 4,
+    "sha256": "a5338d955b09046ec0b16f3a9625b7955c763aae07dc722e474e6078745f932f"
+  },
+  {
+    "path": "proof/game-assist-live/inputs.json",
+    "bytes": 1508,
+    "sha256": "be3186c5288a38082bb9b75b301cde5105bcf99b79cc3220a7ce6185fc0113d1"
+  },
+  {
+    "path": "proof/game-assist-live/ranking-before.bin",
+    "bytes": 1357,
+    "sha256": "77490def3874423c232bf26a2b51207e1f5c1d83efe016d95a6d0269f2cfef18"
+  },
+  {
+    "path": "proof/game-assist-live/source-before.mid",
+    "bytes": 126,
+    "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+  },
+  {
+    "path": "proof/game-assist-live/studio.stderr",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "proof/game-assist-live/studio.stdout",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "proof/game-assist-live/work/Local/PianinoStudio/NeonPreview/Diagnostics/runtime/session-000000000000000018f56f4964c414c4-0000065c-00.pndiag",
+    "bytes": 841,
+    "sha256": "17811c25cade047db44378c703a3bd46be69368261a33f9325a70113ab1724ad"
+  },
+  {
+    "path": "proof/game-assist-live/work/Local/PianinoStudio/NeonPreview/Music/Original nine-note exercise.mid",
+    "bytes": 126,
+    "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+  },
+  {
+    "path": "proof/game-assist-live/work/Local/PianinoStudio/NeonPreview/Music/music.pnlib",
+    "bytes": 255,
+    "sha256": "89d2d24236e79047b7dbad4f52aeab4d67eb9182cf13974062892af17247e630"
+  },
+  {
+    "path": "proof/game-assist-live/work/Local/PianinoStudio/NeonPreview/Practice/Records/neon-performance-results3187.json",
+    "bytes": 1357,
+    "sha256": "77490def3874423c232bf26a2b51207e1f5c1d83efe016d95a6d0269f2cfef18"
+  },
+  {
+    "path": "proof/game-assist-live/work/Local/PianinoStudio/NeonPreview/Practice/Records/neon-performance-results3187.json.bak",
+    "bytes": 1357,
+    "sha256": "77490def3874423c232bf26a2b51207e1f5c1d83efe016d95a6d0269f2cfef18"
+  },
+  {
+    "path": "proof/inputs.json",
+    "bytes": 1508,
+    "sha256": "be3186c5288a38082bb9b75b301cde5105bcf99b79cc3220a7ce6185fc0113d1"
+  },
+  {
+    "path": "Evidence/input-scope.json",
+    "bytes": 295,
+    "sha256": "ff5022d0990a888808f714c262f125d1fe4a1d30c5705060be501dffc43fe104"
+  },
+  {
+    "path": "Evidence/source-identity.json",
+    "bytes": 181624,
+    "sha256": "7cce1618c2699eb117e0a8e1ff3050e0e5e17e82dedcd625e0039b958996185d"
+  }
+]

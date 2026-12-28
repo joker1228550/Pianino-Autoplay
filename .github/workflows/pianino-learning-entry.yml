@@ -1,7 +1,7 @@
 name: Pianino direct Learning entry and nested source return
 on:
   push:
-    branches: ['implementation/neon-studio-20261207', 'verification/learning-entry-*']
+    branches: ['implementation/neon-studio-20261207', 'verification/learning-entry-*', 'verification/dot-c29-integrated-20261228']
     paths:
       - 'rust/crates/neon/src/win/lesson.rs'
       - 'rust/crates/neon/src/win/lesson/**'

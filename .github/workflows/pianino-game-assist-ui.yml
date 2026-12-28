@@ -1,7 +1,7 @@
 name: Pianino ordinary fixed and adaptive Game Assist lifecycle
 on:
   push:
-    branches: ['implementation/neon-studio-20261207', 'verification/game-assist-ui-*']
+    branches: ['implementation/neon-studio-20261207', 'verification/game-assist-ui-*', 'verification/dot-c29-integrated-20261228']
     paths:
       - 'rust/crates/assist/src/**'
       - 'rust/crates/preview/src/practice/**'

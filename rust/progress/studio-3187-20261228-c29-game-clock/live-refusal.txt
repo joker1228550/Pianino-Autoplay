@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/0bc7e44f5ab5/third-native-gate/rust/baseline/tools/game_assist_live_receipt.py", line 424, in <module>
+    print(json.dumps(verify(parser.parse_args().root), ensure_ascii=False, indent=2))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/0bc7e44f5ab5/third-native-gate/rust/baseline/tools/game_assist_live_receipt.py", line 340, in verify
+    require(report.get("schema") == SCHEMA and report.get("passed") is True
+  File "/workspace/scratch/0bc7e44f5ab5/third-native-gate/rust/baseline/tools/accessibility_receipt.py", line 93, in require
+    raise ValueError(reason)
+ValueError: live proof incomplete or overstated

@@ -1,0 +1,1620 @@
+﻿2026-12-28T13:45:26.7344267Z Current runner version: '2.338.2'
+2026-12-28T13:45:26.7363069Z ##[group]Runner Image Provisioner
+2026-12-28T13:45:26.7363581Z Hosted Compute Agent
+2026-12-28T13:45:26.7363904Z Version: 20261207.648
+2026-12-28T13:45:26.7364262Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-28T13:45:26.7364668Z Build Date: 2026-12-07T12:11:09Z
+2026-12-28T13:45:26.7365060Z Worker ID: {b50a4507-7331-4354-96a9-08b1f5369a75}
+2026-12-28T13:45:26.7365465Z Region: centralus
+2026-12-28T13:45:26.7365768Z Cloud: Azure
+2026-12-28T13:45:26.7366056Z ##[endgroup]
+2026-12-28T13:45:26.7366830Z ##[group]Operating System
+2026-12-28T13:45:26.7367172Z Microsoft Windows Server 2022
+2026-12-28T13:45:26.7367551Z 10.0.20348
+2026-12-28T13:45:26.7367832Z Datacenter
+2026-12-28T13:45:26.7368122Z ##[endgroup]
+2026-12-28T13:45:26.7368432Z ##[group]Runner Image
+2026-12-28T13:45:26.7368754Z Image: windows-2022
+2026-12-28T13:45:26.7369067Z Version: 20261213.394.1
+2026-12-28T13:45:26.7370019Z Included Software: https://github.com/actions/runner-images/blob/win22/20261213.394/images/windows/Windows2022-Readme.md
+2026-12-28T13:45:26.7370855Z Image Release: https://github.com/actions/runner-images/releases/tag/win22%2F20261213.394
+2026-12-28T13:45:26.7371380Z ##[endgroup]
+2026-12-28T13:45:26.7372017Z ##[group]GITHUB_TOKEN Permissions
+2026-12-28T13:45:26.7373145Z Contents: read
+2026-12-28T13:45:26.7373470Z Metadata: read
+2026-12-28T13:45:26.7373772Z ##[endgroup]
+2026-12-28T13:45:26.7375121Z Secret source: Actions
+2026-12-28T13:45:26.7375601Z Cache mode: write
+2026-12-28T13:45:26.7376027Z Prepare workflow directory
+2026-12-28T13:45:26.7644758Z Prepare all required actions
+2026-12-28T13:45:26.7678684Z Getting action download info
+2026-12-28T13:45:27.0987810Z Download action repository 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683' (SHA:11bd71901bbe5b1630ceea73d27597364c9af683)
+2026-12-28T13:45:27.1693230Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-28T13:45:27.3592264Z Complete job name: native
+2026-12-28T13:45:27.4992426Z ##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+2026-12-28T13:45:27.4994376Z with:
+2026-12-28T13:45:27.4995180Z   ref: 97ab9ad115e12b539f5f439b04c9e4e1a8e751a3
+2026-12-28T13:45:27.4995576Z   persist-credentials: false
+2026-12-28T13:45:27.4995864Z   repository: joker1228550/Pianino-Autoplay
+2026-12-28T13:45:27.5001145Z   token: ***
+2026-12-28T13:45:27.5001521Z   ssh-strict: true
+2026-12-28T13:45:27.5001769Z   ssh-user: git
+2026-12-28T13:45:27.5001985Z   clean: true
+2026-12-28T13:45:27.5002897Z   sparse-checkout-cone-mode: true
+2026-12-28T13:45:27.5003466Z   fetch-depth: 1
+2026-12-28T13:45:27.5004276Z   fetch-tags: false
+2026-12-28T13:45:27.5004571Z   show-progress: true
+2026-12-28T13:45:27.5005411Z   lfs: false
+2026-12-28T13:45:27.5005683Z   submodules: false
+2026-12-28T13:45:27.5005960Z   set-safe-directory: true
+2026-12-28T13:45:27.5006294Z env:
+2026-12-28T13:45:27.5006516Z   GIT_CONFIG_COUNT: 3
+2026-12-28T13:45:27.5006786Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-28T13:45:27.5007058Z   GIT_CONFIG_VALUE_0: false
+2026-12-28T13:45:27.5007313Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-28T13:45:27.5007663Z   GIT_CONFIG_VALUE_1: lf
+2026-12-28T13:45:27.5008036Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-28T13:45:27.5008304Z   GIT_CONFIG_VALUE_2: true
+2026-12-28T13:45:27.5008549Z   PYTHONUTF8: 1
+2026-12-28T13:45:27.5008779Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-28T13:45:27.5009034Z   CARGO_INCREMENTAL: 0
+2026-12-28T13:45:27.5009264Z ##[endgroup]
+2026-12-28T13:45:27.6016362Z Syncing repository: joker1228550/Pianino-Autoplay
+2026-12-28T13:45:27.6017443Z ##[group]Getting Git version info
+2026-12-28T13:45:27.6017827Z Working directory is 'D:\a\Pianino-Autoplay\Pianino-Autoplay'
+2026-12-28T13:45:27.6641846Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-28T13:45:27.9413158Z git version 2.56.1.windows.2
+2026-12-28T13:45:27.9441107Z ##[endgroup]
+2026-12-28T13:45:27.9455638Z Temporarily overriding HOME='D:\a\_temp\17e641a5-3c7d-49f1-adae-7425f1d643d0' before making global git config changes
+2026-12-28T13:45:27.9456347Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-28T13:45:27.9463755Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Pianino-Autoplay\Pianino-Autoplay
+2026-12-28T13:45:27.9935157Z Deleting the contents of 'D:\a\Pianino-Autoplay\Pianino-Autoplay'
+2026-12-28T13:45:27.9938686Z ##[group]Initializing the repository
+2026-12-28T13:45:27.9945394Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\Pianino-Autoplay\Pianino-Autoplay
+2026-12-28T13:45:28.0504886Z Initialized empty Git repository in D:/a/Pianino-Autoplay/Pianino-Autoplay/.git/
+2026-12-28T13:45:28.0528602Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/joker1228550/Pianino-Autoplay
+2026-12-28T13:45:28.1040602Z ##[endgroup]
+2026-12-28T13:45:28.1041078Z ##[group]Disabling automatic garbage collection
+2026-12-28T13:45:28.1047523Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+2026-12-28T13:45:28.1251163Z ##[endgroup]
+2026-12-28T13:45:28.1251571Z ##[group]Setting up auth
+2026-12-28T13:45:28.1260276Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-28T13:45:28.1462530Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-28T13:45:29.4483695Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-28T13:45:29.4730213Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-28T13:45:29.8038095Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+2026-12-28T13:45:29.8238264Z ##[endgroup]
+2026-12-28T13:45:29.8238785Z ##[group]Fetching the repository
+2026-12-28T13:45:29.8246578Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 97ab9ad115e12b539f5f439b04c9e4e1a8e751a3
+2026-12-28T13:45:32.6112233Z From https://github.com/joker1228550/Pianino-Autoplay
+2026-12-28T13:45:32.6113009Z  * branch            97ab9ad115e12b539f5f439b04c9e4e1a8e751a3 -> FETCH_HEAD
+2026-12-28T13:45:32.6134861Z ##[endgroup]
+2026-12-28T13:45:32.6135795Z ##[group]Determining the checkout info
+2026-12-28T13:45:32.6136876Z ##[endgroup]
+2026-12-28T13:45:32.6143888Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+2026-12-28T13:45:32.6481579Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+2026-12-28T13:45:32.6682676Z ##[group]Checking out the ref
+2026-12-28T13:45:32.6688620Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force 97ab9ad115e12b539f5f439b04c9e4e1a8e751a3
+2026-12-28T13:45:33.7040882Z Updating files:  38% (5434/14074)
+2026-12-28T13:45:33.7155797Z Updating files:  39% (5489/14074)
+2026-12-28T13:45:33.7293266Z Updating files:  40% (5630/14074)
+2026-12-28T13:45:33.7411694Z Updating files:  41% (5771/14074)
+2026-12-28T13:45:33.7606949Z Updating files:  42% (5912/14074)
+2026-12-28T13:45:33.7766448Z Updating files:  43% (6052/14074)
+2026-12-28T13:45:33.7933264Z Updating files:  44% (6193/14074)
+2026-12-28T13:45:33.8059475Z Updating files:  45% (6334/14074)
+2026-12-28T13:45:33.8190751Z Updating files:  46% (6475/14074)
+2026-12-28T13:45:33.8346544Z Updating files:  47% (6615/14074)
+2026-12-28T13:45:33.8497257Z Updating files:  48% (6756/14074)
+2026-12-28T13:45:33.8705408Z Updating files:  49% (6897/14074)
+2026-12-28T13:45:33.8863378Z Updating files:  50% (7037/14074)
+2026-12-28T13:45:33.9009359Z Updating files:  51% (7178/14074)
+2026-12-28T13:45:33.9192917Z Updating files:  52% (7319/14074)
+2026-12-28T13:45:33.9582828Z Updating files:  53% (7460/14074)
+2026-12-28T13:45:33.9723919Z Updating files:  54% (7600/14074)
+2026-12-28T13:45:33.9894205Z Updating files:  55% (7741/14074)
+2026-12-28T13:45:34.0960513Z Updating files:  56% (7882/14074)
+2026-12-28T13:45:34.1080641Z Updating files:  57% (8023/14074)
+2026-12-28T13:45:34.1232026Z Updating files:  58% (8163/14074)
+2026-12-28T13:45:34.1369797Z Updating files:  59% (8304/14074)
+2026-12-28T13:45:34.1506711Z Updating files:  60% (8445/14074)
+2026-12-28T13:45:34.1618505Z Updating files:  61% (8586/14074)
+2026-12-28T13:45:34.1719434Z Updating files:  62% (8726/14074)
+2026-12-28T13:45:34.1862247Z Updating files:  63% (8867/14074)
+2026-12-28T13:45:34.2115397Z Updating files:  64% (9008/14074)
+2026-12-28T13:45:34.2238473Z Updating files:  65% (9149/14074)
+2026-12-28T13:45:34.2380814Z Updating files:  66% (9289/14074)
+2026-12-28T13:45:34.2510507Z Updating files:  67% (9430/14074)
+2026-12-28T13:45:34.2624010Z Updating files:  68% (9571/14074)
+2026-12-28T13:45:34.2746491Z Updating files:  69% (9712/14074)
+2026-12-28T13:45:34.2884719Z Updating files:  70% (9852/14074)
+2026-12-28T13:45:34.3017430Z Updating files:  71% (9993/14074)
+2026-12-28T13:45:34.3157410Z Updating files:  72% (10134/14074)
+2026-12-28T13:45:34.3268183Z Updating files:  73% (10275/14074)
+2026-12-28T13:45:34.3364351Z Updating files:  74% (10415/14074)
+2026-12-28T13:45:34.3524558Z Updating files:  75% (10556/14074)
+2026-12-28T13:45:34.3677917Z Updating files:  76% (10697/14074)
+2026-12-28T13:45:34.3819443Z Updating files:  77% (10837/14074)
+2026-12-28T13:45:34.3976180Z Updating files:  78% (10978/14074)
+2026-12-28T13:45:34.4114981Z Updating files:  79% (11119/14074)
+2026-12-28T13:45:34.4246833Z Updating files:  80% (11260/14074)
+2026-12-28T13:45:34.5826848Z Updating files:  81% (11400/14074)
+2026-12-28T13:45:34.5960158Z Updating files:  82% (11541/14074)
+2026-12-28T13:45:34.6095487Z Updating files:  83% (11682/14074)
+2026-12-28T13:45:34.6208779Z Updating files:  84% (11823/14074)
+2026-12-28T13:45:34.6392988Z Updating files:  85% (11963/14074)
+2026-12-28T13:45:34.6527375Z Updating files:  86% (12104/14074)
+2026-12-28T13:45:34.6668085Z Updating files:  87% (12245/14074)
+2026-12-28T13:45:34.6801935Z Updating files:  88% (12386/14074)
+2026-12-28T13:45:34.6961545Z Updating files:  89% (12526/14074)
+2026-12-28T13:45:34.7011094Z Updating files:  90% (12667/14074)
+2026-12-28T13:45:34.7123114Z Updating files:  90% (12708/14074)
+2026-12-28T13:45:34.7284702Z Updating files:  91% (12808/14074)
+2026-12-28T13:45:34.7531455Z Updating files:  92% (12949/14074)
+2026-12-28T13:45:34.7719199Z Updating files:  93% (13089/14074)
+2026-12-28T13:45:34.7907731Z Updating files:  94% (13230/14074)
+2026-12-28T13:45:34.8050667Z Updating files:  95% (13371/14074)
+2026-12-28T13:45:34.9122322Z Updating files:  96% (13512/14074)
+2026-12-28T13:45:34.9329722Z Updating files:  97% (13652/14074)
+2026-12-28T13:45:34.9518456Z Updating files:  98% (13793/14074)
+2026-12-28T13:45:34.9680531Z Updating files:  99% (13934/14074)
+2026-12-28T13:45:34.9681207Z Updating files: 100% (14074/14074)
+2026-12-28T13:45:34.9681393Z Updating files: 100% (14074/14074), done.
+2026-12-28T13:45:34.9890080Z Note: switching to '97ab9ad115e12b539f5f439b04c9e4e1a8e751a3'.
+2026-12-28T13:45:34.9890263Z 
+2026-12-28T13:45:34.9890572Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-28T13:45:34.9890838Z changes and commit them, and you can discard any commits you make in this
+2026-12-28T13:45:34.9891096Z state without impacting any branches by switching back to a branch.
+2026-12-28T13:45:34.9891250Z 
+2026-12-28T13:45:34.9891352Z If you want to create a new branch to retain commits you create, you may
+2026-12-28T13:45:34.9891599Z do so (now or later) by using -c with the switch command. Example:
+2026-12-28T13:45:34.9891736Z 
+2026-12-28T13:45:34.9892143Z   git switch -c <new-branch-name>
+2026-12-28T13:45:34.9892255Z 
+2026-12-28T13:45:34.9892314Z Or undo this operation with:
+2026-12-28T13:45:34.9892404Z 
+2026-12-28T13:45:34.9892447Z   git switch -
+2026-12-28T13:45:34.9892514Z 
+2026-12-28T13:45:34.9892631Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-28T13:45:34.9892801Z 
+2026-12-28T13:45:34.9894318Z HEAD is now at 97ab9ad ci(t34): keep native observer qualification on its diagnostic branch
+2026-12-28T13:45:35.0379554Z ##[endgroup]
+2026-12-28T13:45:35.0385314Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+2026-12-28T13:45:35.0570380Z 97ab9ad115e12b539f5f439b04c9e4e1a8e751a3
+2026-12-28T13:45:35.0595294Z ##[group]Removing auth
+2026-12-28T13:45:35.0602186Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-28T13:45:35.0811006Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-28T13:45:35.4256547Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-28T13:45:35.4436636Z http.https://github.com/.extraheader
+2026-12-28T13:45:35.4460472Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+2026-12-28T13:45:35.4669022Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-28T13:45:35.8182679Z ##[endgroup]
+2026-12-28T13:45:35.8535124Z ##[group]Run python -B -m unittest discover -s Release3180 -p test_source_only_prepare.py -v
+2026-12-28T13:45:35.8535648Z [36;1mpython -B -m unittest discover -s Release3180 -p test_source_only_prepare.py -v[0m
+2026-12-28T13:45:35.8535985Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Source-only input isolation failed' }[0m
+2026-12-28T13:45:35.8536327Z [36;1mpython -B Release3187/native.py prepare-source-only --root "$env:RUNNER_TEMP/learning-entry"[0m
+2026-12-28T13:45:35.8536662Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Pinned application assets unavailable' }[0m
+2026-12-28T13:45:35.8819039Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-28T13:45:35.8819244Z env:
+2026-12-28T13:45:35.8819352Z   GIT_CONFIG_COUNT: 3
+2026-12-28T13:45:35.8819480Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-28T13:45:35.8819617Z   GIT_CONFIG_VALUE_0: false
+2026-12-28T13:45:35.8819761Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-28T13:45:35.8819916Z   GIT_CONFIG_VALUE_1: lf
+2026-12-28T13:45:35.8820051Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-28T13:45:35.8820190Z   GIT_CONFIG_VALUE_2: true
+2026-12-28T13:45:35.8820312Z   PYTHONUTF8: 1
+2026-12-28T13:45:35.8820432Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-28T13:45:35.8820571Z   CARGO_INCREMENTAL: 0
+2026-12-28T13:45:35.8820689Z ##[endgroup]
+2026-12-28T13:45:37.7073322Z test_default_full_preparation_preserves_both_pinned_inputs (test_source_only_prepare.PreparationScopeTests.test_default_full_preparation_preserves_both_pinned_inputs) ... ok
+2026-12-28T13:45:37.7095675Z test_existing_root_is_preserved_before_any_request (test_source_only_prepare.PreparationScopeTests.test_existing_root_is_preserved_before_any_request) ... ok
+2026-12-28T13:45:37.7120830Z test_missing_full_playlist_fails_instead_of_becoming_source_only (test_source_only_prepare.PreparationScopeTests.test_missing_full_playlist_fails_instead_of_becoming_source_only) ... ok
+2026-12-28T13:45:37.7142669Z test_scope_is_boolean_and_refuses_before_any_request (test_source_only_prepare.PreparationScopeTests.test_scope_is_boolean_and_refuses_before_any_request) ... ok
+2026-12-28T13:45:37.7470202Z test_source_only_cache_hit_needs_no_downloader_and_preserves_cache (test_source_only_prepare.PreparationScopeTests.test_source_only_cache_hit_needs_no_downloader_and_preserves_cache) ... ok
+2026-12-28T13:45:37.7577171Z test_source_only_keeps_source_identity_without_requesting_playlist (test_source_only_prepare.PreparationScopeTests.test_source_only_keeps_source_identity_without_requesting_playlist) ... ok
+2026-12-28T13:45:37.7616145Z test_source_only_still_refuses_wrong_baseline_tree (test_source_only_prepare.PreparationScopeTests.test_source_only_still_refuses_wrong_baseline_tree) ... ok
+2026-12-28T13:45:37.7646871Z test_source_only_still_refuses_wrong_source_archive (test_source_only_prepare.PreparationScopeTests.test_source_only_still_refuses_wrong_source_archive) ... ok
+2026-12-28T13:45:37.7813109Z test_cli_exposes_separate_source_only_stage_without_changing_prepare (test_source_only_prepare.Release3187ScopeTests.test_cli_exposes_separate_source_only_stage_without_changing_prepare) ... ok
+2026-12-28T13:45:37.7816455Z test_explicit_scope_reaches_oldest_prepare_through_every_overlay (test_source_only_prepare.Release3187ScopeTests.test_explicit_scope_reaches_oldest_prepare_through_every_overlay) ... ok
+2026-12-28T13:45:37.7817153Z 
+2026-12-28T13:45:37.7817310Z ----------------------------------------------------------------------
+2026-12-28T13:45:37.7817711Z Ran 10 tests in 0.179s
+2026-12-28T13:45:37.7817832Z 
+2026-12-28T13:45:37.7817908Z OK
+2026-12-28T13:45:52.5795795Z {"prepared": true, "source_files": 1001, "changed_files": 115}
+2026-12-28T13:45:52.5796246Z {"prepared": true, "version": "3.18.1.0", "patch_files": 20, "source_tree_sha256": "235a40827dd731f97b03094c34417a2ca640a98e25246e71bcc24f541f6bd0c3"}
+2026-12-28T13:45:52.5798539Z {"prepared": true, "version": "3.18.2.0", "patch_files": 24, "source_tree_sha256": "b1dc14ff83489a4636581bcf369d2bc0576650f91e4fe4ef1c27ce37f5c7aed6"}
+2026-12-28T13:45:52.5799312Z {"prepared": true, "version": "3.18.3.0", "patch_files": 11, "source_tree_sha256": "9dbc317192f92e93b465cb78b4bef1c108fe0073ff08adbe2bb3e6fec328d2a1"}
+2026-12-28T13:45:52.5800105Z {"prepared": true, "version": "3.18.4.0", "patch_files": 11, "source_tree_sha256": "d7236f5d8d547f6e7b551de221462cefdf4876220039d114fe7de5bc6cc22c39"}
+2026-12-28T13:45:52.5800860Z {"prepared": true, "version": "3.18.5.0", "patch_files": 13, "source_tree_sha256": "5984b4440cc634d0cc4174d85911094b99e813c26b2b58cf3ec31ae27a403720"}
+2026-12-28T13:45:52.5801529Z {"prepared": true, "version": "3.18.6.0", "patch_files": 13, "source_tree_sha256": "e891561c8d86f8bfa36eacbf51dcd4cf2b9ae5b30d126ccf055ecb886f2fa9df"}
+2026-12-28T13:45:52.5802037Z {"prepared": true, "version": "3.18.7.0", "patch_files": 42, "source_tree_sha256": "0a8b1616f51b79963863b196d41e4084b274f76728786f52c0f69063b36b0909"}
+2026-12-28T13:45:52.6588605Z ##[group]Run cargo test --frozen --release -p pianino-neon --bin pianino-neon training::entry::tests::
+2026-12-28T13:45:52.6589067Z [36;1mcargo test --frozen --release -p pianino-neon --bin pianino-neon training::entry::tests::[0m
+2026-12-28T13:45:52.6589382Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Learning entry guards failed' }[0m
+2026-12-28T13:45:52.6589735Z [36;1mcargo test --frozen --release -p pianino-neon --bin pianino-neon notes::selection::learning::tests::[0m
+2026-12-28T13:45:52.6590068Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Source selection return guards failed' }[0m
+2026-12-28T13:45:52.6590402Z [36;1mcargo test --frozen --release -p pianino-neon --bin pianino-neon session::attempts::catalog::tests::[0m
+2026-12-28T13:45:52.6590762Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Read-only history and comparison guards failed' }[0m
+2026-12-28T13:45:52.6591091Z [36;1mcargo test --frozen --release -p pianino-neon --bin pianino-neon win::lesson::tests::[0m
+2026-12-28T13:45:52.6591427Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Retained player regression failed' }[0m
+2026-12-28T13:45:52.6591734Z [36;1mcargo test --frozen --release -p pianino-neon --bin pianino-neon training::clip_tests::[0m
+2026-12-28T13:45:52.6592060Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Local retry and saved review regression failed' }[0m
+2026-12-28T13:45:52.6592879Z [36;1mcargo build --frozen --release --bin pianino-neon --bin pianino-profile[0m
+2026-12-28T13:45:52.6593157Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Exact native build failed' }[0m
+2026-12-28T13:45:52.6620169Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-28T13:45:52.6620367Z env:
+2026-12-28T13:45:52.6620482Z   GIT_CONFIG_COUNT: 3
+2026-12-28T13:45:52.6620618Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-28T13:45:52.6620768Z   GIT_CONFIG_VALUE_0: false
+2026-12-28T13:45:52.6620903Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-28T13:45:52.6621032Z   GIT_CONFIG_VALUE_1: lf
+2026-12-28T13:45:52.6621176Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-28T13:45:52.6621323Z   GIT_CONFIG_VALUE_2: true
+2026-12-28T13:45:52.6621451Z   PYTHONUTF8: 1
+2026-12-28T13:45:52.6621581Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-28T13:45:52.6621716Z   CARGO_INCREMENTAL: 0
+2026-12-28T13:45:52.6621841Z ##[endgroup]
+2026-12-28T13:45:53.3943166Z info: syncing channel updates for 1.88.0-x86_64-pc-windows-msvc
+2026-12-28T13:45:53.9247564Z info: latest update on 2025-06-26 for version 1.88.0 (6b00bc388 2025-06-23)
+2026-12-28T13:45:53.9362193Z info: downloading 5 components
+2026-12-28T13:46:00.3122372Z warn: the missing active toolchain `1.88.0-x86_64-pc-windows-msvc` has been auto-installed
+2026-12-28T13:46:00.3122760Z warn: this might cause rustup commands to take longer time to finish than expected
+2026-12-28T13:46:00.3123080Z info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+2026-12-28T13:46:01.7055792Z    Compiling pianino-midi v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\crates\midi)
+2026-12-28T13:46:01.7056718Z    Compiling tinyvec_macros v0.1.1 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\vendor\tinyvec_macros)
+2026-12-28T13:46:01.7057338Z    Compiling byteorder v1.5.0 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\vendor\byteorder)
+2026-12-28T13:46:01.7321353Z    Compiling tinyvec v1.8.1 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\vendor\tinyvec)
+2026-12-28T13:46:01.8040351Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8041015Z  --> vendor\tinyvec\src\array\const_generic_impl.rs:8:3
+2026-12-28T13:46:01.8041335Z   |
+2026-12-28T13:46:01.8043512Z 8 |   #[must_use]
+2026-12-28T13:46:01.8043934Z   |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8044142Z   |
+2026-12-28T13:46:01.8046385Z   = note: `#[warn(unused_attributes)]` on by default
+2026-12-28T13:46:01.8051339Z 
+2026-12-28T13:46:01.8051584Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8054290Z   --> vendor\tinyvec\src\array\const_generic_impl.rs:14:3
+2026-12-28T13:46:01.8054610Z    |
+2026-12-28T13:46:01.8054816Z 14 |   #[must_use]
+2026-12-28T13:46:01.8055014Z    |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8055155Z 
+2026-12-28T13:46:01.8055361Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8055763Z    --> vendor\tinyvec\src\arrayvec.rs:158:3
+2026-12-28T13:46:01.8056038Z     |
+2026-12-28T13:46:01.8056235Z 158 |   #[must_use]
+2026-12-28T13:46:01.8056433Z     |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8056567Z 
+2026-12-28T13:46:01.8056778Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8059461Z    --> vendor\tinyvec\src\arrayvec.rs:166:3
+2026-12-28T13:46:01.8059738Z     |
+2026-12-28T13:46:01.8062217Z 166 |   #[must_use]
+2026-12-28T13:46:01.8062628Z     |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8062989Z 
+2026-12-28T13:46:01.8063205Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8063608Z    --> vendor\tinyvec\src\arrayvec.rs:175:3
+2026-12-28T13:46:01.8063876Z     |
+2026-12-28T13:46:01.8064056Z 175 |   #[must_use]
+2026-12-28T13:46:01.8064254Z     |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8064403Z 
+2026-12-28T13:46:01.8064594Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8065164Z    --> vendor\tinyvec\src\arrayvec.rs:183:3
+2026-12-28T13:46:01.8065610Z     |
+2026-12-28T13:46:01.8065869Z 183 |   #[must_use]
+2026-12-28T13:46:01.8066068Z     |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8066211Z 
+2026-12-28T13:46:01.8069322Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8069748Z     --> vendor\tinyvec\src\arrayvec.rs:1308:3
+2026-12-28T13:46:01.8070033Z      |
+2026-12-28T13:46:01.8071933Z 1308 |   #[must_use]
+2026-12-28T13:46:01.8072164Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8072306Z 
+2026-12-28T13:46:01.8072511Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8072890Z     --> vendor\tinyvec\src\arrayvec.rs:1316:3
+2026-12-28T13:46:01.8073155Z      |
+2026-12-28T13:46:01.8073338Z 1316 |   #[must_use]
+2026-12-28T13:46:01.8073536Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8077061Z 
+2026-12-28T13:46:01.8077287Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8081051Z     --> vendor\tinyvec\src\arrayvec.rs:1324:3
+2026-12-28T13:46:01.8081346Z      |
+2026-12-28T13:46:01.8081523Z 1324 |   #[must_use]
+2026-12-28T13:46:01.8081721Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8081860Z 
+2026-12-28T13:46:01.8082049Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8082421Z     --> vendor\tinyvec\src\arrayvec.rs:1332:3
+2026-12-28T13:46:01.8082673Z      |
+2026-12-28T13:46:01.8082846Z 1332 |   #[must_use]
+2026-12-28T13:46:01.8083037Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8083177Z 
+2026-12-28T13:46:01.8083380Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8083768Z     --> vendor\tinyvec\src\arrayvec.rs:1349:3
+2026-12-28T13:46:01.8084030Z      |
+2026-12-28T13:46:01.8084214Z 1349 |   #[must_use]
+2026-12-28T13:46:01.8084404Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8084547Z 
+2026-12-28T13:46:01.8084731Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8085098Z     --> vendor\tinyvec\src\arrayvec.rs:1410:3
+2026-12-28T13:46:01.8085350Z      |
+2026-12-28T13:46:01.8085540Z 1410 |   #[must_use]
+2026-12-28T13:46:01.8085740Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8085871Z 
+2026-12-28T13:46:01.8086067Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8086428Z     --> vendor\tinyvec\src\arrayvec.rs:1447:3
+2026-12-28T13:46:01.8086684Z      |
+2026-12-28T13:46:01.8086861Z 1447 |   #[must_use]
+2026-12-28T13:46:01.8087061Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8087205Z 
+2026-12-28T13:46:01.8088076Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8088447Z     --> vendor\tinyvec\src\arrayvec.rs:1527:3
+2026-12-28T13:46:01.8088699Z      |
+2026-12-28T13:46:01.8088878Z 1527 |   #[must_use]
+2026-12-28T13:46:01.8089074Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8089209Z 
+2026-12-28T13:46:01.8089402Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8089767Z     --> vendor\tinyvec\src\arrayvec.rs:1537:3
+2026-12-28T13:46:01.8090014Z      |
+2026-12-28T13:46:01.8090196Z 1537 |   #[must_use]
+2026-12-28T13:46:01.8090383Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8090524Z 
+2026-12-28T13:46:01.8090712Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8091069Z     --> vendor\tinyvec\src\arrayvec.rs:1547:3
+2026-12-28T13:46:01.8091321Z      |
+2026-12-28T13:46:01.8091503Z 1547 |   #[must_use]
+2026-12-28T13:46:01.8091691Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8091821Z 
+2026-12-28T13:46:01.8092018Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8092376Z     --> vendor\tinyvec\src\arrayvec.rs:1558:3
+2026-12-28T13:46:01.8092625Z      |
+2026-12-28T13:46:01.8092798Z 1558 |   #[must_use]
+2026-12-28T13:46:01.8092986Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8093254Z 
+2026-12-28T13:46:01.8093449Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8093808Z     --> vendor\tinyvec\src\arrayvec.rs:1570:3
+2026-12-28T13:46:01.8094081Z      |
+2026-12-28T13:46:01.8094274Z 1570 |   #[must_use]
+2026-12-28T13:46:01.8094477Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8094610Z 
+2026-12-28T13:46:01.8094811Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8095191Z     --> vendor\tinyvec\src\arrayvec.rs:1580:3
+2026-12-28T13:46:01.8095454Z      |
+2026-12-28T13:46:01.8095647Z 1580 |   #[must_use]
+2026-12-28T13:46:01.8095843Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8095984Z 
+2026-12-28T13:46:01.8096184Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8096556Z     --> vendor\tinyvec\src\arrayvec.rs:1591:3
+2026-12-28T13:46:01.8096812Z      |
+2026-12-28T13:46:01.8096989Z 1591 |   #[must_use]
+2026-12-28T13:46:01.8097193Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8097334Z 
+2026-12-28T13:46:01.8097531Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8097903Z     --> vendor\tinyvec\src\arrayvec.rs:1602:3
+2026-12-28T13:46:01.8098160Z      |
+2026-12-28T13:46:01.8098335Z 1602 |   #[must_use]
+2026-12-28T13:46:01.8098529Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8098675Z 
+2026-12-28T13:46:01.8098859Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8099214Z   --> vendor\tinyvec\src\slicevec.rs:23:3
+2026-12-28T13:46:01.8099476Z    |
+2026-12-28T13:46:01.8099659Z 23 |   #[must_use]
+2026-12-28T13:46:01.8099860Z    |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8099987Z 
+2026-12-28T13:46:01.8100182Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8100543Z   --> vendor\tinyvec\src\slicevec.rs:32:3
+2026-12-28T13:46:01.8100792Z    |
+2026-12-28T13:46:01.8100969Z 32 |   #[must_use]
+2026-12-28T13:46:01.8101170Z    |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8101300Z 
+2026-12-28T13:46:01.8101497Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8101861Z   --> vendor\tinyvec\src\slicevec.rs:40:3
+2026-12-28T13:46:01.8102105Z    |
+2026-12-28T13:46:01.8102283Z 40 |   #[must_use]
+2026-12-28T13:46:01.8102474Z    |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8102609Z 
+2026-12-28T13:46:01.8102797Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8103165Z   --> vendor\tinyvec\src\slicevec.rs:52:3
+2026-12-28T13:46:01.8103416Z    |
+2026-12-28T13:46:01.8103590Z 52 |   #[must_use]
+2026-12-28T13:46:01.8103883Z    |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8104023Z 
+2026-12-28T13:46:01.8104214Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8104577Z   --> vendor\tinyvec\src\slicevec.rs:63:3
+2026-12-28T13:46:01.8104829Z    |
+2026-12-28T13:46:01.8105012Z 63 |   #[must_use]
+2026-12-28T13:46:01.8105210Z    |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8105336Z 
+2026-12-28T13:46:01.8105534Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8105903Z    --> vendor\tinyvec\src\slicevec.rs:755:3
+2026-12-28T13:46:01.8106158Z     |
+2026-12-28T13:46:01.8106338Z 755 |   #[must_use]
+2026-12-28T13:46:01.8106535Z     |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8106677Z 
+2026-12-28T13:46:01.8106873Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8107231Z    --> vendor\tinyvec\src\slicevec.rs:763:3
+2026-12-28T13:46:01.8107485Z     |
+2026-12-28T13:46:01.8107665Z 763 |   #[must_use]
+2026-12-28T13:46:01.8107857Z     |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8107997Z 
+2026-12-28T13:46:01.8108181Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8108556Z    --> vendor\tinyvec\src\slicevec.rs:771:3
+2026-12-28T13:46:01.8108809Z     |
+2026-12-28T13:46:01.8109099Z 771 |   #[must_use]
+2026-12-28T13:46:01.8109292Z     |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8109429Z 
+2026-12-28T13:46:01.8109617Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8109977Z    --> vendor\tinyvec\src\slicevec.rs:779:3
+2026-12-28T13:46:01.8110225Z     |
+2026-12-28T13:46:01.8110409Z 779 |   #[must_use]
+2026-12-28T13:46:01.8110597Z     |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8110723Z 
+2026-12-28T13:46:01.8112311Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8112676Z    --> vendor\tinyvec\src\slicevec.rs:798:3
+2026-12-28T13:46:01.8112924Z     |
+2026-12-28T13:46:01.8113101Z 798 |   #[must_use]
+2026-12-28T13:46:01.8113289Z     |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8113427Z 
+2026-12-28T13:46:01.8113622Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8113976Z    --> vendor\tinyvec\src\slicevec.rs:809:3
+2026-12-28T13:46:01.8114230Z     |
+2026-12-28T13:46:01.8114408Z 809 |   #[must_use]
+2026-12-28T13:46:01.8114602Z     |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8114736Z 
+2026-12-28T13:46:01.8114925Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8115284Z    --> vendor\tinyvec\src\slicevec.rs:821:3
+2026-12-28T13:46:01.8115544Z     |
+2026-12-28T13:46:01.8115716Z 821 |   #[must_use]
+2026-12-28T13:46:01.8115905Z     |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8116041Z 
+2026-12-28T13:46:01.8116237Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8116597Z    --> vendor\tinyvec\src\slicevec.rs:831:3
+2026-12-28T13:46:01.8116850Z     |
+2026-12-28T13:46:01.8117032Z 831 |   #[must_use]
+2026-12-28T13:46:01.8117235Z     |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8117362Z 
+2026-12-28T13:46:01.8117560Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8117922Z    --> vendor\tinyvec\src\slicevec.rs:842:3
+2026-12-28T13:46:01.8118174Z     |
+2026-12-28T13:46:01.8118350Z 842 |   #[must_use]
+2026-12-28T13:46:01.8118543Z     |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8118685Z 
+2026-12-28T13:46:01.8118872Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8119247Z    --> vendor\tinyvec\src\tinyvec.rs:133:3
+2026-12-28T13:46:01.8119505Z     |
+2026-12-28T13:46:01.8119686Z 133 |   #[must_use]
+2026-12-28T13:46:01.8119874Z     |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8120011Z 
+2026-12-28T13:46:01.8120199Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8120560Z    --> vendor\tinyvec\src\tinyvec.rs:162:3
+2026-12-28T13:46:01.8120806Z     |
+2026-12-28T13:46:01.8121094Z 162 |   #[must_use]
+2026-12-28T13:46:01.8121293Z     |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8121426Z 
+2026-12-28T13:46:01.8121625Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8121979Z    --> vendor\tinyvec\src\tinyvec.rs:170:3
+2026-12-28T13:46:01.8122239Z     |
+2026-12-28T13:46:01.8122412Z 170 |   #[must_use]
+2026-12-28T13:46:01.8122601Z     |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8122742Z 
+2026-12-28T13:46:01.8122951Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8123313Z     --> vendor\tinyvec\src\tinyvec.rs:1225:3
+2026-12-28T13:46:01.8123558Z      |
+2026-12-28T13:46:01.8123735Z 1225 |   #[must_use]
+2026-12-28T13:46:01.8123929Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8124067Z 
+2026-12-28T13:46:01.8124250Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8124620Z     --> vendor\tinyvec\src\tinyvec.rs:1233:3
+2026-12-28T13:46:01.8124875Z      |
+2026-12-28T13:46:01.8125057Z 1233 |   #[must_use]
+2026-12-28T13:46:01.8125250Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8125388Z 
+2026-12-28T13:46:01.8125572Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8125936Z     --> vendor\tinyvec\src\tinyvec.rs:1241:3
+2026-12-28T13:46:01.8126980Z      |
+2026-12-28T13:46:01.8127168Z 1241 |   #[must_use]
+2026-12-28T13:46:01.8127360Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8127494Z 
+2026-12-28T13:46:01.8127689Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8128045Z     --> vendor\tinyvec\src\tinyvec.rs:1249:3
+2026-12-28T13:46:01.8128291Z      |
+2026-12-28T13:46:01.8128476Z 1249 |   #[must_use]
+2026-12-28T13:46:01.8128670Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8128814Z 
+2026-12-28T13:46:01.8129005Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8129374Z     --> vendor\tinyvec\src\tinyvec.rs:1284:3
+2026-12-28T13:46:01.8129631Z      |
+2026-12-28T13:46:01.8129807Z 1284 |   #[must_use]
+2026-12-28T13:46:01.8130008Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8130148Z 
+2026-12-28T13:46:01.8130339Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8130703Z     --> vendor\tinyvec\src\tinyvec.rs:1303:3
+2026-12-28T13:46:01.8130966Z      |
+2026-12-28T13:46:01.8131143Z 1303 |   #[must_use]
+2026-12-28T13:46:01.8131348Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8131487Z 
+2026-12-28T13:46:01.8131681Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8132041Z     --> vendor\tinyvec\src\tinyvec.rs:1319:3
+2026-12-28T13:46:01.8132290Z      |
+2026-12-28T13:46:01.8132466Z 1319 |   #[must_use]
+2026-12-28T13:46:01.8132665Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8132811Z 
+2026-12-28T13:46:01.8132999Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8133359Z     --> vendor\tinyvec\src\tinyvec.rs:1327:3
+2026-12-28T13:46:01.8133617Z      |
+2026-12-28T13:46:01.8133795Z 1327 |   #[must_use]
+2026-12-28T13:46:01.8133987Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8134114Z 
+2026-12-28T13:46:01.8134309Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8134679Z     --> vendor\tinyvec\src\tinyvec.rs:1414:3
+2026-12-28T13:46:01.8134928Z      |
+2026-12-28T13:46:01.8135103Z 1414 |   #[must_use]
+2026-12-28T13:46:01.8135307Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8135439Z 
+2026-12-28T13:46:01.8135643Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8135994Z     --> vendor\tinyvec\src\tinyvec.rs:1427:3
+2026-12-28T13:46:01.8136242Z      |
+2026-12-28T13:46:01.8136419Z 1427 |   #[must_use]
+2026-12-28T13:46:01.8136614Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8136752Z 
+2026-12-28T13:46:01.8137403Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8137774Z     --> vendor\tinyvec\src\tinyvec.rs:1437:3
+2026-12-28T13:46:01.8138023Z      |
+2026-12-28T13:46:01.8138194Z 1437 |   #[must_use]
+2026-12-28T13:46:01.8138396Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8138535Z 
+2026-12-28T13:46:01.8138723Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8139085Z     --> vendor\tinyvec\src\tinyvec.rs:1448:3
+2026-12-28T13:46:01.8139334Z      |
+2026-12-28T13:46:01.8139538Z 1448 |   #[must_use]
+2026-12-28T13:46:01.8139736Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8139866Z 
+2026-12-28T13:46:01.8140063Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8140430Z     --> vendor\tinyvec\src\tinyvec.rs:1460:3
+2026-12-28T13:46:01.8140683Z      |
+2026-12-28T13:46:01.8140861Z 1460 |   #[must_use]
+2026-12-28T13:46:01.8141060Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8141202Z 
+2026-12-28T13:46:01.8141402Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8141758Z     --> vendor\tinyvec\src\tinyvec.rs:1470:3
+2026-12-28T13:46:01.8142012Z      |
+2026-12-28T13:46:01.8142184Z 1470 |   #[must_use]
+2026-12-28T13:46:01.8142377Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8142517Z 
+2026-12-28T13:46:01.8142702Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8143165Z     --> vendor\tinyvec\src\tinyvec.rs:1481:3
+2026-12-28T13:46:01.8143421Z      |
+2026-12-28T13:46:01.8143598Z 1481 |   #[must_use]
+2026-12-28T13:46:01.8143812Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8143966Z 
+2026-12-28T13:46:01.8144156Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:46:01.8144514Z     --> vendor\tinyvec\src\tinyvec.rs:1492:3
+2026-12-28T13:46:01.8144772Z      |
+2026-12-28T13:46:01.8144968Z 1492 |   #[must_use]
+2026-12-28T13:46:01.8145161Z      |   ^^^^^^^^^^^
+2026-12-28T13:46:01.8145292Z 
+2026-12-28T13:46:02.0691244Z    Compiling lewton v0.10.2 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\vendor\lewton)
+2026-12-28T13:46:02.0965434Z warning: `tinyvec` (lib) generated 54 warnings
+2026-12-28T13:46:02.1264991Z warning: unexpected `cfg` condition name: `cargo_c`
+2026-12-28T13:46:02.1265554Z  --> vendor\lewton\src\lib.rs:9:17
+2026-12-28T13:46:02.1265882Z   |
+2026-12-28T13:46:02.1266090Z 9 | #![cfg_attr(not(cargo_c), forbid(unsafe_code))]
+2026-12-28T13:46:02.1266368Z   |                 ^^^^^^^
+2026-12-28T13:46:02.1266553Z   |
+2026-12-28T13:46:02.1267002Z   = help: expected names are: `docsrs`, `feature`, and `test` and 31 more
+2026-12-28T13:46:02.1267506Z   = help: consider using a Cargo feature instead
+2026-12-28T13:46:02.1267825Z   = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+2026-12-28T13:46:02.1268067Z            [lints.rust]
+2026-12-28T13:46:02.1268263Z            unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+2026-12-28T13:46:02.1273579Z   = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+2026-12-28T13:46:02.1274128Z   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+2026-12-28T13:46:02.1274509Z   = note: `#[warn(unexpected_cfgs)]` on by default
+2026-12-28T13:46:02.1274657Z 
+2026-12-28T13:46:02.1274730Z warning: unexpected `cfg` condition name: `cargo_c`
+2026-12-28T13:46:02.1274918Z    --> vendor\lewton\src\lib.rs:111:7
+2026-12-28T13:46:02.1275063Z     |
+2026-12-28T13:46:02.1275167Z 111 | #[cfg(cargo_c)]
+2026-12-28T13:46:02.1275291Z     |       ^^^^^^^
+2026-12-28T13:46:02.1275394Z     |
+2026-12-28T13:46:02.1275517Z     = help: consider using a Cargo feature instead
+2026-12-28T13:46:02.1275763Z     = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+2026-12-28T13:46:02.1275994Z              [lints.rust]
+2026-12-28T13:46:02.1276439Z              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+2026-12-28T13:46:02.1276781Z     = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+2026-12-28T13:46:02.1277254Z     = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+2026-12-28T13:46:02.1277560Z 
+2026-12-28T13:46:02.1277637Z warning: unexpected `cfg` condition name: `cargo_c`
+2026-12-28T13:46:02.1277815Z    --> vendor\lewton\src\lib.rs:114:7
+2026-12-28T13:46:02.1277960Z     |
+2026-12-28T13:46:02.1278062Z 114 | #[cfg(cargo_c)]
+2026-12-28T13:46:02.1278185Z     |       ^^^^^^^
+2026-12-28T13:46:02.1278296Z     |
+2026-12-28T13:46:02.1278420Z     = help: consider using a Cargo feature instead
+2026-12-28T13:46:02.1278659Z     = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+2026-12-28T13:46:02.1278888Z              [lints.rust]
+2026-12-28T13:46:02.1279075Z              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+2026-12-28T13:46:02.1279405Z     = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+2026-12-28T13:46:02.1279871Z     = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+2026-12-28T13:46:02.1280288Z 
+2026-12-28T13:46:02.1291111Z warning: elided lifetime has a name
+2026-12-28T13:46:02.1291436Z    --> vendor\lewton\src\bitpacking.rs:364:31
+2026-12-28T13:46:02.1291750Z     |
+2026-12-28T13:46:02.1291931Z 361 | impl <'a> BitpackCursor <'a> {
+2026-12-28T13:46:02.1292187Z     |       -- lifetime `'a` declared here
+2026-12-28T13:46:02.1292334Z ...
+2026-12-28T13:46:02.1292464Z 364 |     pub fn new(arr : &'a[u8]) -> BitpackCursor {
+2026-12-28T13:46:02.1292676Z     |                                  ^^^^^^^^^^^^^ this elided lifetime gets resolved as `'a`
+2026-12-28T13:46:02.1292859Z     |
+2026-12-28T13:46:02.1293001Z     = note: `#[warn(elided_named_lifetimes)]` on by default
+2026-12-28T13:46:02.1293134Z 
+2026-12-28T13:46:02.4511275Z warning: field `codebook_entries` is never read
+2026-12-28T13:46:02.4511824Z    --> vendor\lewton\src\header.rs:363:6
+2026-12-28T13:46:02.4512465Z     |
+2026-12-28T13:46:02.4512845Z 361 | pub(crate) struct Codebook {
+2026-12-28T13:46:02.4513587Z     |                   -------- field in this struct
+2026-12-28T13:46:02.4513939Z 362 |     pub codebook_dimensions :u16,
+2026-12-28T13:46:02.4514254Z 363 |     pub codebook_entries :u32,
+2026-12-28T13:46:02.4514553Z     |         ^^^^^^^^^^^^^^^^
+2026-12-28T13:46:02.4514815Z     |
+2026-12-28T13:46:02.4515071Z     = note: `#[warn(dead_code)]` on by default
+2026-12-28T13:46:02.4515335Z 
+2026-12-28T13:46:02.4515526Z warning: field `mapping_submaps` is never read
+2026-12-28T13:46:02.4515877Z    --> vendor\lewton\src\header.rs:382:6
+2026-12-28T13:46:02.4516183Z     |
+2026-12-28T13:46:02.4516445Z 381 | pub(crate) struct Mapping {
+2026-12-28T13:46:02.4516777Z     |                   ------- field in this struct
+2026-12-28T13:46:02.4517119Z 382 |     pub mapping_submaps :u8,
+2026-12-28T13:46:02.4517416Z     |         ^^^^^^^^^^^^^^^
+2026-12-28T13:46:02.4517627Z 
+2026-12-28T13:46:02.4517883Z warning: fields `floor0_rate` and `floor0_bark_map_size` are never read
+2026-12-28T13:46:02.4518348Z    --> vendor\lewton\src\header.rs:402:6
+2026-12-28T13:46:02.4518670Z     |
+2026-12-28T13:46:02.4518931Z 400 | pub(crate) struct FloorTypeZero {
+2026-12-28T13:46:02.4519297Z     |                   ------------- fields in this struct
+2026-12-28T13:46:02.4519635Z 401 |     pub floor0_order :u8,
+2026-12-28T13:46:02.4519920Z 402 |     pub floor0_rate :u16,
+2026-12-28T13:46:02.4520199Z     |         ^^^^^^^^^^^
+2026-12-28T13:46:02.4520495Z 403 |     pub floor0_bark_map_size :u16,
+2026-12-28T13:46:02.4520806Z     |         ^^^^^^^^^^^^^^^^^^^^
+2026-12-28T13:46:02.4521018Z 
+2026-12-28T13:46:03.5778370Z    Compiling pianino-assist v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\crates\assist)
+2026-12-28T13:46:03.5792141Z    Compiling pianino-recognition v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\crates\recognition)
+2026-12-28T13:46:03.6207137Z warning: `lewton` (lib) generated 7 warnings
+2026-12-28T13:46:07.6149052Z    Compiling pianino-preview v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\crates\preview)
+2026-12-28T13:46:15.3961536Z    Compiling pianino-output v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\crates\output)
+2026-12-28T13:46:18.2880915Z    Compiling pianino-neon v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\crates\neon)
+2026-12-28T13:48:20.8082338Z     Finished `release` profile [optimized] target(s) in 2m 20s
+2026-12-28T13:48:20.8114069Z      Running unittests src\main.rs (target\release\deps\pianino_neon-2109bcbd2abe3345.exe)
+2026-12-28T13:48:20.8467558Z 
+2026-12-28T13:48:20.8467989Z running 6 tests
+2026-12-28T13:48:20.8480589Z test training::entry::tests::final_selected_note_uses_rational_ticks_and_keeps_the_held_end ... ok
+2026-12-28T13:48:20.8481640Z test training::entry::tests::direct_fragment_entry_keeps_idle_player_score_source_and_explicit_range ... ok
+2026-12-28T13:48:20.8482543Z test training::entry::tests::interrupted_result_and_active_exercise_cannot_be_opened_as_completed ... ok
+2026-12-28T13:48:20.8483495Z test training::entry::tests::completed_review_entry_requires_the_exact_retained_completed_session ... ok
+2026-12-28T13:48:20.8484147Z test training::entry::tests::selected_note_ids_keep_tempo_changes_and_refuse_stale_rows ... ok
+2026-12-28T13:48:20.8522870Z test training::entry::tests::stale_fragment_selection_preserves_the_existing_setup ... ok
+2026-12-28T13:48:20.8523497Z 
+2026-12-28T13:48:20.8523840Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1288 filtered out; finished in 0.00s
+2026-12-28T13:48:20.8524121Z 
+2026-12-28T13:48:20.9225359Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9225894Z  --> vendor\tinyvec\src\array\const_generic_impl.rs:8:3
+2026-12-28T13:48:20.9226911Z   |
+2026-12-28T13:48:20.9227100Z 8 |   #[must_use]
+2026-12-28T13:48:20.9227273Z   |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9227454Z   |
+2026-12-28T13:48:20.9227642Z   = note: `#[warn(unused_attributes)]` on by default
+2026-12-28T13:48:20.9227880Z 
+2026-12-28T13:48:20.9228061Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9228466Z   --> vendor\tinyvec\src\array\const_generic_impl.rs:14:3
+2026-12-28T13:48:20.9228734Z    |
+2026-12-28T13:48:20.9228990Z 14 |   #[must_use]
+2026-12-28T13:48:20.9229155Z    |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9229255Z 
+2026-12-28T13:48:20.9229417Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9229781Z    --> vendor\tinyvec\src\arrayvec.rs:158:3
+2026-12-28T13:48:20.9230010Z     |
+2026-12-28T13:48:20.9230151Z 158 |   #[must_use]
+2026-12-28T13:48:20.9230307Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9230402Z 
+2026-12-28T13:48:20.9230571Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9230901Z    --> vendor\tinyvec\src\arrayvec.rs:166:3
+2026-12-28T13:48:20.9231116Z     |
+2026-12-28T13:48:20.9231254Z 166 |   #[must_use]
+2026-12-28T13:48:20.9231418Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9231525Z 
+2026-12-28T13:48:20.9231676Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9231999Z    --> vendor\tinyvec\src\arrayvec.rs:175:3
+2026-12-28T13:48:20.9232233Z     |
+2026-12-28T13:48:20.9232369Z 175 |   #[must_use]
+2026-12-28T13:48:20.9232518Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9232607Z 
+2026-12-28T13:48:20.9232779Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9233106Z    --> vendor\tinyvec\src\arrayvec.rs:183:3
+2026-12-28T13:48:20.9233336Z     |
+2026-12-28T13:48:20.9233476Z 183 |   #[must_use]
+2026-12-28T13:48:20.9233874Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9233976Z 
+2026-12-28T13:48:20.9234124Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9234469Z     --> vendor\tinyvec\src\arrayvec.rs:1308:3
+2026-12-28T13:48:20.9234697Z      |
+2026-12-28T13:48:20.9234843Z 1308 |   #[must_use]
+2026-12-28T13:48:20.9235009Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9235109Z 
+2026-12-28T13:48:20.9235269Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9235594Z     --> vendor\tinyvec\src\arrayvec.rs:1316:3
+2026-12-28T13:48:20.9235813Z      |
+2026-12-28T13:48:20.9235949Z 1316 |   #[must_use]
+2026-12-28T13:48:20.9236105Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9236208Z 
+2026-12-28T13:48:20.9236357Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9236698Z     --> vendor\tinyvec\src\arrayvec.rs:1324:3
+2026-12-28T13:48:20.9236927Z      |
+2026-12-28T13:48:20.9237063Z 1324 |   #[must_use]
+2026-12-28T13:48:20.9237224Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9237319Z 
+2026-12-28T13:48:20.9237484Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9237815Z     --> vendor\tinyvec\src\arrayvec.rs:1332:3
+2026-12-28T13:48:20.9238058Z      |
+2026-12-28T13:48:20.9238339Z 1332 |   #[must_use]
+2026-12-28T13:48:20.9238507Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9238611Z 
+2026-12-28T13:48:20.9238777Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9239108Z     --> vendor\tinyvec\src\arrayvec.rs:1349:3
+2026-12-28T13:48:20.9239321Z      |
+2026-12-28T13:48:20.9239460Z 1349 |   #[must_use]
+2026-12-28T13:48:20.9239618Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9239712Z 
+2026-12-28T13:48:20.9239871Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9240193Z     --> vendor\tinyvec\src\arrayvec.rs:1410:3
+2026-12-28T13:48:20.9240406Z      |
+2026-12-28T13:48:20.9240547Z 1410 |   #[must_use]
+2026-12-28T13:48:20.9240715Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9240817Z 
+2026-12-28T13:48:20.9240973Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9241301Z     --> vendor\tinyvec\src\arrayvec.rs:1447:3
+2026-12-28T13:48:20.9241525Z      |
+2026-12-28T13:48:20.9241658Z 1447 |   #[must_use]
+2026-12-28T13:48:20.9241811Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9241905Z 
+2026-12-28T13:48:20.9242064Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9242439Z     --> vendor\tinyvec\src\arrayvec.rs:1527:3
+2026-12-28T13:48:20.9242697Z      |
+2026-12-28T13:48:20.9242883Z 1527 |   #[must_use]
+2026-12-28T13:48:20.9243069Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9243185Z 
+2026-12-28T13:48:20.9243370Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9243737Z     --> vendor\tinyvec\src\arrayvec.rs:1537:3
+2026-12-28T13:48:20.9244000Z      |
+2026-12-28T13:48:20.9244172Z 1537 |   #[must_use]
+2026-12-28T13:48:20.9244365Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9244537Z 
+2026-12-28T13:48:20.9244725Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9245100Z     --> vendor\tinyvec\src\arrayvec.rs:1547:3
+2026-12-28T13:48:20.9245350Z      |
+2026-12-28T13:48:20.9245489Z 1547 |   #[must_use]
+2026-12-28T13:48:20.9245653Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9245756Z 
+2026-12-28T13:48:20.9245943Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9246301Z     --> vendor\tinyvec\src\arrayvec.rs:1558:3
+2026-12-28T13:48:20.9246549Z      |
+2026-12-28T13:48:20.9246725Z 1558 |   #[must_use]
+2026-12-28T13:48:20.9246926Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9247050Z 
+2026-12-28T13:48:20.9247233Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9248520Z     --> vendor\tinyvec\src\arrayvec.rs:1570:3
+2026-12-28T13:48:20.9248776Z      |
+2026-12-28T13:48:20.9248946Z 1570 |   #[must_use]
+2026-12-28T13:48:20.9249138Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9249240Z 
+2026-12-28T13:48:20.9249424Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9249789Z     --> vendor\tinyvec\src\arrayvec.rs:1580:3
+2026-12-28T13:48:20.9250035Z      |
+2026-12-28T13:48:20.9250218Z 1580 |   #[must_use]
+2026-12-28T13:48:20.9250450Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9250558Z 
+2026-12-28T13:48:20.9250736Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9251109Z     --> vendor\tinyvec\src\arrayvec.rs:1591:3
+2026-12-28T13:48:20.9251373Z      |
+2026-12-28T13:48:20.9251520Z 1591 |   #[must_use]
+2026-12-28T13:48:20.9251678Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9251789Z 
+2026-12-28T13:48:20.9251949Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9252301Z     --> vendor\tinyvec\src\arrayvec.rs:1602:3
+2026-12-28T13:48:20.9252602Z      |
+2026-12-28T13:48:20.9252781Z 1602 |   #[must_use]
+2026-12-28T13:48:20.9253003Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9253125Z 
+2026-12-28T13:48:20.9253338Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9254208Z   --> vendor\tinyvec\src\slicevec.rs:23:3
+2026-12-28T13:48:20.9254493Z    |
+2026-12-28T13:48:20.9254702Z 23 |   #[must_use]
+2026-12-28T13:48:20.9254908Z    |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9255041Z 
+2026-12-28T13:48:20.9255207Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9255621Z   --> vendor\tinyvec\src\slicevec.rs:32:3
+2026-12-28T13:48:20.9255920Z    |
+2026-12-28T13:48:20.9256103Z 32 |   #[must_use]
+2026-12-28T13:48:20.9256306Z    |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9256423Z 
+2026-12-28T13:48:20.9256636Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9257107Z   --> vendor\tinyvec\src\slicevec.rs:40:3
+2026-12-28T13:48:20.9257400Z    |
+2026-12-28T13:48:20.9257575Z 40 |   #[must_use]
+2026-12-28T13:48:20.9257757Z    |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9257877Z 
+2026-12-28T13:48:20.9258027Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9258401Z   --> vendor\tinyvec\src\slicevec.rs:52:3
+2026-12-28T13:48:20.9258622Z    |
+2026-12-28T13:48:20.9258751Z 52 |   #[must_use]
+2026-12-28T13:48:20.9258899Z    |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9258986Z 
+2026-12-28T13:48:20.9259179Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9259531Z   --> vendor\tinyvec\src\slicevec.rs:63:3
+2026-12-28T13:48:20.9259772Z    |
+2026-12-28T13:48:20.9259926Z 63 |   #[must_use]
+2026-12-28T13:48:20.9260107Z    |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9260221Z 
+2026-12-28T13:48:20.9260378Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9260734Z    --> vendor\tinyvec\src\slicevec.rs:755:3
+2026-12-28T13:48:20.9260991Z     |
+2026-12-28T13:48:20.9261162Z 755 |   #[must_use]
+2026-12-28T13:48:20.9261351Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9261443Z 
+2026-12-28T13:48:20.9261632Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9262004Z    --> vendor\tinyvec\src\slicevec.rs:763:3
+2026-12-28T13:48:20.9262251Z     |
+2026-12-28T13:48:20.9262427Z 763 |   #[must_use]
+2026-12-28T13:48:20.9262611Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9262744Z 
+2026-12-28T13:48:20.9262914Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9263303Z    --> vendor\tinyvec\src\slicevec.rs:771:3
+2026-12-28T13:48:20.9263549Z     |
+2026-12-28T13:48:20.9263738Z 771 |   #[must_use]
+2026-12-28T13:48:20.9263906Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9264007Z 
+2026-12-28T13:48:20.9264297Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9264673Z    --> vendor\tinyvec\src\slicevec.rs:779:3
+2026-12-28T13:48:20.9264939Z     |
+2026-12-28T13:48:20.9265100Z 779 |   #[must_use]
+2026-12-28T13:48:20.9265319Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9265436Z 
+2026-12-28T13:48:20.9265595Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9265978Z    --> vendor\tinyvec\src\slicevec.rs:798:3
+2026-12-28T13:48:20.9266215Z     |
+2026-12-28T13:48:20.9266349Z 798 |   #[must_use]
+2026-12-28T13:48:20.9266492Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9266584Z 
+2026-12-28T13:48:20.9266750Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9267070Z    --> vendor\tinyvec\src\slicevec.rs:809:3
+2026-12-28T13:48:20.9267284Z     |
+2026-12-28T13:48:20.9267433Z 809 |   #[must_use]
+2026-12-28T13:48:20.9267590Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9267679Z 
+2026-12-28T13:48:20.9267843Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9268158Z    --> vendor\tinyvec\src\slicevec.rs:821:3
+2026-12-28T13:48:20.9268363Z     |
+2026-12-28T13:48:20.9268496Z 821 |   #[must_use]
+2026-12-28T13:48:20.9268650Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9268749Z 
+2026-12-28T13:48:20.9268899Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9269359Z    --> vendor\tinyvec\src\slicevec.rs:831:3
+2026-12-28T13:48:20.9269566Z     |
+2026-12-28T13:48:20.9269715Z 831 |   #[must_use]
+2026-12-28T13:48:20.9269870Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9269961Z 
+2026-12-28T13:48:20.9270113Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9270431Z    --> vendor\tinyvec\src\slicevec.rs:842:3
+2026-12-28T13:48:20.9270640Z     |
+2026-12-28T13:48:20.9270772Z 842 |   #[must_use]
+2026-12-28T13:48:20.9270920Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9271015Z 
+2026-12-28T13:48:20.9271170Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9271494Z    --> vendor\tinyvec\src\tinyvec.rs:133:3
+2026-12-28T13:48:20.9271712Z     |
+2026-12-28T13:48:20.9271852Z 133 |   #[must_use]
+2026-12-28T13:48:20.9271999Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9272088Z 
+2026-12-28T13:48:20.9272257Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9272576Z    --> vendor\tinyvec\src\tinyvec.rs:162:3
+2026-12-28T13:48:20.9272799Z     |
+2026-12-28T13:48:20.9272900Z 162 |   #[must_use]
+2026-12-28T13:48:20.9272999Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9273062Z 
+2026-12-28T13:48:20.9273160Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9273363Z    --> vendor\tinyvec\src\tinyvec.rs:170:3
+2026-12-28T13:48:20.9273497Z     |
+2026-12-28T13:48:20.9273592Z 170 |   #[must_use]
+2026-12-28T13:48:20.9273690Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9273748Z 
+2026-12-28T13:48:20.9273852Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9274084Z     --> vendor\tinyvec\src\tinyvec.rs:1225:3
+2026-12-28T13:48:20.9274230Z      |
+2026-12-28T13:48:20.9274332Z 1225 |   #[must_use]
+2026-12-28T13:48:20.9274499Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9274613Z 
+2026-12-28T13:48:20.9274790Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9275008Z     --> vendor\tinyvec\src\tinyvec.rs:1233:3
+2026-12-28T13:48:20.9275190Z      |
+2026-12-28T13:48:20.9275327Z 1233 |   #[must_use]
+2026-12-28T13:48:20.9275484Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9275589Z 
+2026-12-28T13:48:20.9275736Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9276060Z     --> vendor\tinyvec\src\tinyvec.rs:1241:3
+2026-12-28T13:48:20.9276275Z      |
+2026-12-28T13:48:20.9276422Z 1241 |   #[must_use]
+2026-12-28T13:48:20.9276591Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9276790Z 
+2026-12-28T13:48:20.9276950Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9277285Z     --> vendor\tinyvec\src\tinyvec.rs:1249:3
+2026-12-28T13:48:20.9277522Z      |
+2026-12-28T13:48:20.9277662Z 1249 |   #[must_use]
+2026-12-28T13:48:20.9277818Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9277921Z 
+2026-12-28T13:48:20.9278071Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9278409Z     --> vendor\tinyvec\src\tinyvec.rs:1284:3
+2026-12-28T13:48:20.9278623Z      |
+2026-12-28T13:48:20.9278767Z 1284 |   #[must_use]
+2026-12-28T13:48:20.9278919Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9279012Z 
+2026-12-28T13:48:20.9279166Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9279484Z     --> vendor\tinyvec\src\tinyvec.rs:1303:3
+2026-12-28T13:48:20.9279692Z      |
+2026-12-28T13:48:20.9279821Z 1303 |   #[must_use]
+2026-12-28T13:48:20.9279975Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9280074Z 
+2026-12-28T13:48:20.9280221Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9280539Z     --> vendor\tinyvec\src\tinyvec.rs:1319:3
+2026-12-28T13:48:20.9280751Z      |
+2026-12-28T13:48:20.9280899Z 1319 |   #[must_use]
+2026-12-28T13:48:20.9281197Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9281289Z 
+2026-12-28T13:48:20.9281443Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9281785Z     --> vendor\tinyvec\src\tinyvec.rs:1327:3
+2026-12-28T13:48:20.9281994Z      |
+2026-12-28T13:48:20.9282126Z 1327 |   #[must_use]
+2026-12-28T13:48:20.9282292Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9282392Z 
+2026-12-28T13:48:20.9282542Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9282861Z     --> vendor\tinyvec\src\tinyvec.rs:1414:3
+2026-12-28T13:48:20.9283075Z      |
+2026-12-28T13:48:20.9283220Z 1414 |   #[must_use]
+2026-12-28T13:48:20.9283382Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9283474Z 
+2026-12-28T13:48:20.9283644Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9283979Z     --> vendor\tinyvec\src\tinyvec.rs:1427:3
+2026-12-28T13:48:20.9284196Z      |
+2026-12-28T13:48:20.9284336Z 1427 |   #[must_use]
+2026-12-28T13:48:20.9284490Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9284592Z 
+2026-12-28T13:48:20.9284755Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9285089Z     --> vendor\tinyvec\src\tinyvec.rs:1437:3
+2026-12-28T13:48:20.9285310Z      |
+2026-12-28T13:48:20.9285452Z 1437 |   #[must_use]
+2026-12-28T13:48:20.9285628Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9285757Z 
+2026-12-28T13:48:20.9285911Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9286254Z     --> vendor\tinyvec\src\tinyvec.rs:1448:3
+2026-12-28T13:48:20.9286473Z      |
+2026-12-28T13:48:20.9286612Z 1448 |   #[must_use]
+2026-12-28T13:48:20.9286773Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9286868Z 
+2026-12-28T13:48:20.9287034Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9287359Z     --> vendor\tinyvec\src\tinyvec.rs:1460:3
+2026-12-28T13:48:20.9287580Z      |
+2026-12-28T13:48:20.9287720Z 1460 |   #[must_use]
+2026-12-28T13:48:20.9287873Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9287972Z 
+2026-12-28T13:48:20.9288119Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9288434Z     --> vendor\tinyvec\src\tinyvec.rs:1470:3
+2026-12-28T13:48:20.9288685Z      |
+2026-12-28T13:48:20.9288828Z 1470 |   #[must_use]
+2026-12-28T13:48:20.9288988Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9289051Z 
+2026-12-28T13:48:20.9289155Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9289366Z     --> vendor\tinyvec\src\tinyvec.rs:1481:3
+2026-12-28T13:48:20.9289510Z      |
+2026-12-28T13:48:20.9289735Z 1481 |   #[must_use]
+2026-12-28T13:48:20.9289888Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9289998Z 
+2026-12-28T13:48:20.9290094Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:20.9290304Z     --> vendor\tinyvec\src\tinyvec.rs:1492:3
+2026-12-28T13:48:20.9290445Z      |
+2026-12-28T13:48:20.9290539Z 1492 |   #[must_use]
+2026-12-28T13:48:20.9290715Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:20.9290826Z 
+2026-12-28T13:48:20.9290922Z warning: `tinyvec` (lib) generated 54 warnings
+2026-12-28T13:48:20.9291196Z warning: unexpected `cfg` condition name: `cargo_c`
+2026-12-28T13:48:20.9291513Z  --> vendor\lewton\src\lib.rs:9:17
+2026-12-28T13:48:20.9291716Z   |
+2026-12-28T13:48:20.9291897Z 9 | #![cfg_attr(not(cargo_c), forbid(unsafe_code))]
+2026-12-28T13:48:20.9292145Z   |                 ^^^^^^^
+2026-12-28T13:48:20.9292337Z   |
+2026-12-28T13:48:20.9292588Z   = help: expected names are: `docsrs`, `feature`, and `test` and 31 more
+2026-12-28T13:48:20.9292955Z   = help: consider using a Cargo feature instead
+2026-12-28T13:48:20.9293371Z   = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+2026-12-28T13:48:20.9293760Z            [lints.rust]
+2026-12-28T13:48:20.9294068Z            unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+2026-12-28T13:48:20.9295379Z   = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+2026-12-28T13:48:20.9296256Z   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+2026-12-28T13:48:20.9296887Z   = note: `#[warn(unexpected_cfgs)]` on by default
+2026-12-28T13:48:20.9297074Z 
+2026-12-28T13:48:20.9297190Z warning: unexpected `cfg` condition name: `cargo_c`
+2026-12-28T13:48:20.9297478Z    --> vendor\lewton\src\lib.rs:111:7
+2026-12-28T13:48:20.9297704Z     |
+2026-12-28T13:48:20.9297857Z 111 | #[cfg(cargo_c)]
+2026-12-28T13:48:20.9298038Z     |       ^^^^^^^
+2026-12-28T13:48:20.9298198Z     |
+2026-12-28T13:48:20.9298381Z     = help: consider using a Cargo feature instead
+2026-12-28T13:48:20.9298774Z     = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+2026-12-28T13:48:20.9299148Z              [lints.rust]
+2026-12-28T13:48:20.9299438Z              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+2026-12-28T13:48:20.9300020Z     = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+2026-12-28T13:48:20.9300813Z     = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+2026-12-28T13:48:20.9301334Z 
+2026-12-28T13:48:20.9301442Z warning: unexpected `cfg` condition name: `cargo_c`
+2026-12-28T13:48:20.9301723Z    --> vendor\lewton\src\lib.rs:114:7
+2026-12-28T13:48:20.9301944Z     |
+2026-12-28T13:48:20.9302090Z 114 | #[cfg(cargo_c)]
+2026-12-28T13:48:20.9302262Z     |       ^^^^^^^
+2026-12-28T13:48:20.9302424Z     |
+2026-12-28T13:48:20.9302602Z     = help: consider using a Cargo feature instead
+2026-12-28T13:48:20.9302984Z     = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+2026-12-28T13:48:20.9303353Z              [lints.rust]
+2026-12-28T13:48:20.9303637Z              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+2026-12-28T13:48:20.9304171Z     = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+2026-12-28T13:48:20.9304975Z     = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+2026-12-28T13:48:20.9305505Z 
+2026-12-28T13:48:20.9305592Z warning: elided lifetime has a name
+2026-12-28T13:48:20.9305847Z    --> vendor\lewton\src\bitpacking.rs:364:31
+2026-12-28T13:48:20.9306085Z     |
+2026-12-28T13:48:20.9306387Z 361 | impl <'a> BitpackCursor <'a> {
+2026-12-28T13:48:20.9306656Z     |       -- lifetime `'a` declared here
+2026-12-28T13:48:20.9306884Z ...
+2026-12-28T13:48:20.9307083Z 364 |     pub fn new(arr : &'a[u8]) -> BitpackCursor {
+2026-12-28T13:48:20.9307428Z     |                                  ^^^^^^^^^^^^^ this elided lifetime gets resolved as `'a`
+2026-12-28T13:48:20.9307733Z     |
+2026-12-28T13:48:20.9307939Z     = note: `#[warn(elided_named_lifetimes)]` on by default
+2026-12-28T13:48:20.9308156Z 
+2026-12-28T13:48:20.9308259Z warning: field `codebook_entries` is never read
+2026-12-28T13:48:20.9308534Z    --> vendor\lewton\src\header.rs:363:6
+2026-12-28T13:48:20.9308764Z     |
+2026-12-28T13:48:20.9308932Z 361 | pub(crate) struct Codebook {
+2026-12-28T13:48:20.9309191Z     |                   -------- field in this struct
+2026-12-28T13:48:20.9309453Z 362 |     pub codebook_dimensions :u16,
+2026-12-28T13:48:20.9309702Z 363 |     pub codebook_entries :u32,
+2026-12-28T13:48:20.9309930Z     |         ^^^^^^^^^^^^^^^^
+2026-12-28T13:48:20.9310123Z     |
+2026-12-28T13:48:20.9310297Z     = note: `#[warn(dead_code)]` on by default
+2026-12-28T13:48:20.9310479Z 
+2026-12-28T13:48:20.9310580Z warning: field `mapping_submaps` is never read
+2026-12-28T13:48:20.9310855Z    --> vendor\lewton\src\header.rs:382:6
+2026-12-28T13:48:20.9311163Z     |
+2026-12-28T13:48:20.9311326Z 381 | pub(crate) struct Mapping {
+2026-12-28T13:48:20.9311590Z     |                   ------- field in this struct
+2026-12-28T13:48:20.9311848Z 382 |     pub mapping_submaps :u8,
+2026-12-28T13:48:20.9312067Z     |         ^^^^^^^^^^^^^^^
+2026-12-28T13:48:20.9312191Z 
+2026-12-28T13:48:20.9312360Z warning: fields `floor0_rate` and `floor0_bark_map_size` are never read
+2026-12-28T13:48:20.9312701Z    --> vendor\lewton\src\header.rs:402:6
+2026-12-28T13:48:20.9312922Z     |
+2026-12-28T13:48:20.9313086Z 400 | pub(crate) struct FloorTypeZero {
+2026-12-28T13:48:20.9313344Z     |                   ------------- fields in this struct
+2026-12-28T13:48:20.9313609Z 401 |     pub floor0_order :u8,
+2026-12-28T13:48:20.9313828Z 402 |     pub floor0_rate :u16,
+2026-12-28T13:48:20.9314026Z     |         ^^^^^^^^^^^
+2026-12-28T13:48:20.9314234Z 403 |     pub floor0_bark_map_size :u16,
+2026-12-28T13:48:20.9314466Z     |         ^^^^^^^^^^^^^^^^^^^^
+2026-12-28T13:48:20.9314604Z 
+2026-12-28T13:48:20.9314704Z warning: `lewton` (lib) generated 7 warnings
+2026-12-28T13:48:20.9315020Z     Finished `release` profile [optimized] target(s) in 0.03s
+2026-12-28T13:48:20.9330824Z      Running unittests src\main.rs (target\release\deps\pianino_neon-2109bcbd2abe3345.exe)
+2026-12-28T13:48:20.9407654Z 
+2026-12-28T13:48:20.9407787Z running 4 tests
+2026-12-28T13:48:20.9416849Z test notes::selection::learning::tests::empty_or_pending_selection_does_not_hide_the_source ... ok
+2026-12-28T13:48:20.9417558Z test notes::selection::learning::tests::learning_return_restores_marks_cursor_scroll_and_action_without_editing ... ok
+2026-12-28T13:48:20.9418005Z test notes::selection::learning::tests::an_already_open_source_view_is_not_overwritten_on_return ... ok
+2026-12-28T13:48:20.9418413Z test notes::selection::learning::tests::same_bytes_reopened_as_another_document_cannot_receive_the_old_selection ... ok
+2026-12-28T13:48:20.9418663Z 
+2026-12-28T13:48:20.9418808Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1290 filtered out; finished in 0.00s
+2026-12-28T13:48:20.9419013Z 
+2026-12-28T13:48:21.0046846Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0047335Z  --> vendor\tinyvec\src\array\const_generic_impl.rs:8:3
+2026-12-28T13:48:21.0047605Z   |
+2026-12-28T13:48:21.0047761Z 8 |   #[must_use]
+2026-12-28T13:48:21.0047957Z   |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0048125Z   |
+2026-12-28T13:48:21.0048322Z   = note: `#[warn(unused_attributes)]` on by default
+2026-12-28T13:48:21.0048526Z 
+2026-12-28T13:48:21.0048704Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0049410Z   --> vendor\tinyvec\src\array\const_generic_impl.rs:14:3
+2026-12-28T13:48:21.0049705Z    |
+2026-12-28T13:48:21.0049868Z 14 |   #[must_use]
+2026-12-28T13:48:21.0050055Z    |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0050155Z 
+2026-12-28T13:48:21.0050347Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0051040Z    --> vendor\tinyvec\src\arrayvec.rs:158:3
+2026-12-28T13:48:21.0051326Z     |
+2026-12-28T13:48:21.0051506Z 158 |   #[must_use]
+2026-12-28T13:48:21.0051699Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0051823Z 
+2026-12-28T13:48:21.0052008Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0052398Z    --> vendor\tinyvec\src\arrayvec.rs:166:3
+2026-12-28T13:48:21.0052654Z     |
+2026-12-28T13:48:21.0052806Z 166 |   #[must_use]
+2026-12-28T13:48:21.0052977Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0053078Z 
+2026-12-28T13:48:21.0053274Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0053654Z    --> vendor\tinyvec\src\arrayvec.rs:175:3
+2026-12-28T13:48:21.0053909Z     |
+2026-12-28T13:48:21.0054057Z 175 |   #[must_use]
+2026-12-28T13:48:21.0054226Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0054339Z 
+2026-12-28T13:48:21.0054514Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0055156Z    --> vendor\tinyvec\src\arrayvec.rs:183:3
+2026-12-28T13:48:21.0055417Z     |
+2026-12-28T13:48:21.0055580Z 183 |   #[must_use]
+2026-12-28T13:48:21.0055756Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0055869Z 
+2026-12-28T13:48:21.0056057Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0056439Z     --> vendor\tinyvec\src\arrayvec.rs:1308:3
+2026-12-28T13:48:21.0056673Z      |
+2026-12-28T13:48:21.0056831Z 1308 |   #[must_use]
+2026-12-28T13:48:21.0057020Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0057138Z 
+2026-12-28T13:48:21.0057322Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0057703Z     --> vendor\tinyvec\src\arrayvec.rs:1316:3
+2026-12-28T13:48:21.0057961Z      |
+2026-12-28T13:48:21.0058116Z 1316 |   #[must_use]
+2026-12-28T13:48:21.0058283Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0058395Z 
+2026-12-28T13:48:21.0058575Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0058996Z     --> vendor\tinyvec\src\arrayvec.rs:1324:3
+2026-12-28T13:48:21.0059251Z      |
+2026-12-28T13:48:21.0059408Z 1324 |   #[must_use]
+2026-12-28T13:48:21.0059578Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0059688Z 
+2026-12-28T13:48:21.0059880Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0060264Z     --> vendor\tinyvec\src\arrayvec.rs:1332:3
+2026-12-28T13:48:21.0060511Z      |
+2026-12-28T13:48:21.0060662Z 1332 |   #[must_use]
+2026-12-28T13:48:21.0060838Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0060950Z 
+2026-12-28T13:48:21.0061133Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0061504Z     --> vendor\tinyvec\src\arrayvec.rs:1349:3
+2026-12-28T13:48:21.0061760Z      |
+2026-12-28T13:48:21.0061906Z 1349 |   #[must_use]
+2026-12-28T13:48:21.0062071Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0062182Z 
+2026-12-28T13:48:21.0062360Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0062721Z     --> vendor\tinyvec\src\arrayvec.rs:1410:3
+2026-12-28T13:48:21.0062969Z      |
+2026-12-28T13:48:21.0063149Z 1410 |   #[must_use]
+2026-12-28T13:48:21.0063323Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0063427Z 
+2026-12-28T13:48:21.0063598Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0063948Z     --> vendor\tinyvec\src\arrayvec.rs:1447:3
+2026-12-28T13:48:21.0064192Z      |
+2026-12-28T13:48:21.0064360Z 1447 |   #[must_use]
+2026-12-28T13:48:21.0064543Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0064783Z 
+2026-12-28T13:48:21.0064974Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0065352Z     --> vendor\tinyvec\src\arrayvec.rs:1527:3
+2026-12-28T13:48:21.0065587Z      |
+2026-12-28T13:48:21.0065739Z 1527 |   #[must_use]
+2026-12-28T13:48:21.0065909Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0066029Z 
+2026-12-28T13:48:21.0066191Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0066547Z     --> vendor\tinyvec\src\arrayvec.rs:1537:3
+2026-12-28T13:48:21.0066800Z      |
+2026-12-28T13:48:21.0066951Z 1537 |   #[must_use]
+2026-12-28T13:48:21.0067117Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0067220Z 
+2026-12-28T13:48:21.0067399Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0067770Z     --> vendor\tinyvec\src\arrayvec.rs:1547:3
+2026-12-28T13:48:21.0068013Z      |
+2026-12-28T13:48:21.0068161Z 1547 |   #[must_use]
+2026-12-28T13:48:21.0068339Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0068458Z 
+2026-12-28T13:48:21.0068623Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0068997Z     --> vendor\tinyvec\src\arrayvec.rs:1558:3
+2026-12-28T13:48:21.0069252Z      |
+2026-12-28T13:48:21.0069405Z 1558 |   #[must_use]
+2026-12-28T13:48:21.0069678Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0069786Z 
+2026-12-28T13:48:21.0069967Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0070340Z     --> vendor\tinyvec\src\arrayvec.rs:1570:3
+2026-12-28T13:48:21.0070587Z      |
+2026-12-28T13:48:21.0070744Z 1570 |   #[must_use]
+2026-12-28T13:48:21.0070913Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0071032Z 
+2026-12-28T13:48:21.0071207Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0071583Z     --> vendor\tinyvec\src\arrayvec.rs:1580:3
+2026-12-28T13:48:21.0071818Z      |
+2026-12-28T13:48:21.0071972Z 1580 |   #[must_use]
+2026-12-28T13:48:21.0072150Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0072260Z 
+2026-12-28T13:48:21.0072444Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0072823Z     --> vendor\tinyvec\src\arrayvec.rs:1591:3
+2026-12-28T13:48:21.0073054Z      |
+2026-12-28T13:48:21.0073199Z 1591 |   #[must_use]
+2026-12-28T13:48:21.0073389Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0073505Z 
+2026-12-28T13:48:21.0073693Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0074097Z     --> vendor\tinyvec\src\arrayvec.rs:1602:3
+2026-12-28T13:48:21.0074358Z      |
+2026-12-28T13:48:21.0074519Z 1602 |   #[must_use]
+2026-12-28T13:48:21.0074681Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0074785Z 
+2026-12-28T13:48:21.0074954Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0075312Z   --> vendor\tinyvec\src\slicevec.rs:23:3
+2026-12-28T13:48:21.0075543Z    |
+2026-12-28T13:48:21.0075698Z 23 |   #[must_use]
+2026-12-28T13:48:21.0075856Z    |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0075965Z 
+2026-12-28T13:48:21.0076137Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0076532Z   --> vendor\tinyvec\src\slicevec.rs:32:3
+2026-12-28T13:48:21.0076774Z    |
+2026-12-28T13:48:21.0076934Z 32 |   #[must_use]
+2026-12-28T13:48:21.0077113Z    |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0077219Z 
+2026-12-28T13:48:21.0077414Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0077784Z   --> vendor\tinyvec\src\slicevec.rs:40:3
+2026-12-28T13:48:21.0078013Z    |
+2026-12-28T13:48:21.0078187Z 40 |   #[must_use]
+2026-12-28T13:48:21.0078365Z    |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0078469Z 
+2026-12-28T13:48:21.0078641Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0079034Z   --> vendor\tinyvec\src\slicevec.rs:52:3
+2026-12-28T13:48:21.0079273Z    |
+2026-12-28T13:48:21.0079515Z 52 |   #[must_use]
+2026-12-28T13:48:21.0079691Z    |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0079790Z 
+2026-12-28T13:48:21.0079974Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0080395Z   --> vendor\tinyvec\src\slicevec.rs:63:3
+2026-12-28T13:48:21.0080636Z    |
+2026-12-28T13:48:21.0080797Z 63 |   #[must_use]
+2026-12-28T13:48:21.0080958Z    |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0081051Z 
+2026-12-28T13:48:21.0081234Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0081604Z    --> vendor\tinyvec\src\slicevec.rs:755:3
+2026-12-28T13:48:21.0081857Z     |
+2026-12-28T13:48:21.0082017Z 755 |   #[must_use]
+2026-12-28T13:48:21.0082200Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0082313Z 
+2026-12-28T13:48:21.0082500Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0082868Z    --> vendor\tinyvec\src\slicevec.rs:763:3
+2026-12-28T13:48:21.0083097Z     |
+2026-12-28T13:48:21.0083238Z 763 |   #[must_use]
+2026-12-28T13:48:21.0083391Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0083483Z 
+2026-12-28T13:48:21.0083649Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0083977Z    --> vendor\tinyvec\src\slicevec.rs:771:3
+2026-12-28T13:48:21.0084324Z     |
+2026-12-28T13:48:21.0084493Z 771 |   #[must_use]
+2026-12-28T13:48:21.0084653Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0084749Z 
+2026-12-28T13:48:21.0084927Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0085263Z    --> vendor\tinyvec\src\slicevec.rs:779:3
+2026-12-28T13:48:21.0085500Z     |
+2026-12-28T13:48:21.0085647Z 779 |   #[must_use]
+2026-12-28T13:48:21.0085821Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0085935Z 
+2026-12-28T13:48:21.0086116Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0086477Z    --> vendor\tinyvec\src\slicevec.rs:798:3
+2026-12-28T13:48:21.0086715Z     |
+2026-12-28T13:48:21.0086875Z 798 |   #[must_use]
+2026-12-28T13:48:21.0087053Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0087175Z 
+2026-12-28T13:48:21.0087366Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0087749Z    --> vendor\tinyvec\src\slicevec.rs:809:3
+2026-12-28T13:48:21.0087991Z     |
+2026-12-28T13:48:21.0088143Z 809 |   #[must_use]
+2026-12-28T13:48:21.0088316Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0088421Z 
+2026-12-28T13:48:21.0088607Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0088982Z    --> vendor\tinyvec\src\slicevec.rs:821:3
+2026-12-28T13:48:21.0089220Z     |
+2026-12-28T13:48:21.0089360Z 821 |   #[must_use]
+2026-12-28T13:48:21.0089534Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0089649Z 
+2026-12-28T13:48:21.0089831Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0090197Z    --> vendor\tinyvec\src\slicevec.rs:831:3
+2026-12-28T13:48:21.0090443Z     |
+2026-12-28T13:48:21.0090602Z 831 |   #[must_use]
+2026-12-28T13:48:21.0090789Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0090900Z 
+2026-12-28T13:48:21.0091098Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0091497Z    --> vendor\tinyvec\src\slicevec.rs:842:3
+2026-12-28T13:48:21.0091766Z     |
+2026-12-28T13:48:21.0091934Z 842 |   #[must_use]
+2026-12-28T13:48:21.0092122Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0092244Z 
+2026-12-28T13:48:21.0092422Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0092786Z    --> vendor\tinyvec\src\tinyvec.rs:133:3
+2026-12-28T13:48:21.0093026Z     |
+2026-12-28T13:48:21.0093176Z 133 |   #[must_use]
+2026-12-28T13:48:21.0093356Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0093453Z 
+2026-12-28T13:48:21.0093634Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0094970Z    --> vendor\tinyvec\src\tinyvec.rs:162:3
+2026-12-28T13:48:21.0095215Z     |
+2026-12-28T13:48:21.0095364Z 162 |   #[must_use]
+2026-12-28T13:48:21.0095525Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0095633Z 
+2026-12-28T13:48:21.0095808Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0096179Z    --> vendor\tinyvec\src\tinyvec.rs:170:3
+2026-12-28T13:48:21.0096411Z     |
+2026-12-28T13:48:21.0096559Z 170 |   #[must_use]
+2026-12-28T13:48:21.0096731Z     |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0096843Z 
+2026-12-28T13:48:21.0096995Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0097333Z     --> vendor\tinyvec\src\tinyvec.rs:1225:3
+2026-12-28T13:48:21.0097562Z      |
+2026-12-28T13:48:21.0097702Z 1225 |   #[must_use]
+2026-12-28T13:48:21.0097865Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0097971Z 
+2026-12-28T13:48:21.0098136Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0098481Z     --> vendor\tinyvec\src\tinyvec.rs:1233:3
+2026-12-28T13:48:21.0098694Z      |
+2026-12-28T13:48:21.0098846Z 1233 |   #[must_use]
+2026-12-28T13:48:21.0098968Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0099040Z 
+2026-12-28T13:48:21.0099137Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0099481Z     --> vendor\tinyvec\src\tinyvec.rs:1241:3
+2026-12-28T13:48:21.0099690Z      |
+2026-12-28T13:48:21.0099831Z 1241 |   #[must_use]
+2026-12-28T13:48:21.0099995Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0100105Z 
+2026-12-28T13:48:21.0100277Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0100623Z     --> vendor\tinyvec\src\tinyvec.rs:1249:3
+2026-12-28T13:48:21.0100859Z      |
+2026-12-28T13:48:21.0101017Z 1249 |   #[must_use]
+2026-12-28T13:48:21.0101201Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0101314Z 
+2026-12-28T13:48:21.0101492Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0101881Z     --> vendor\tinyvec\src\tinyvec.rs:1284:3
+2026-12-28T13:48:21.0102127Z      |
+2026-12-28T13:48:21.0102285Z 1284 |   #[must_use]
+2026-12-28T13:48:21.0102467Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0102588Z 
+2026-12-28T13:48:21.0102771Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0103145Z     --> vendor\tinyvec\src\tinyvec.rs:1303:3
+2026-12-28T13:48:21.0103378Z      |
+2026-12-28T13:48:21.0103521Z 1303 |   #[must_use]
+2026-12-28T13:48:21.0103686Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0103793Z 
+2026-12-28T13:48:21.0103955Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0104302Z     --> vendor\tinyvec\src\tinyvec.rs:1319:3
+2026-12-28T13:48:21.0104525Z      |
+2026-12-28T13:48:21.0104669Z 1319 |   #[must_use]
+2026-12-28T13:48:21.0104830Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0104938Z 
+2026-12-28T13:48:21.0105110Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0105455Z     --> vendor\tinyvec\src\tinyvec.rs:1327:3
+2026-12-28T13:48:21.0105677Z      |
+2026-12-28T13:48:21.0105817Z 1327 |   #[must_use]
+2026-12-28T13:48:21.0105977Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0106083Z 
+2026-12-28T13:48:21.0106243Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0106595Z     --> vendor\tinyvec\src\tinyvec.rs:1414:3
+2026-12-28T13:48:21.0106820Z      |
+2026-12-28T13:48:21.0106960Z 1414 |   #[must_use]
+2026-12-28T13:48:21.0107122Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0107228Z 
+2026-12-28T13:48:21.0107397Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0107743Z     --> vendor\tinyvec\src\tinyvec.rs:1427:3
+2026-12-28T13:48:21.0107964Z      |
+2026-12-28T13:48:21.0108105Z 1427 |   #[must_use]
+2026-12-28T13:48:21.0108266Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0108373Z 
+2026-12-28T13:48:21.0108618Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0108965Z     --> vendor\tinyvec\src\tinyvec.rs:1437:3
+2026-12-28T13:48:21.0109193Z      |
+2026-12-28T13:48:21.0109337Z 1437 |   #[must_use]
+2026-12-28T13:48:21.0109512Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0109613Z 
+2026-12-28T13:48:21.0109785Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0110137Z     --> vendor\tinyvec\src\tinyvec.rs:1448:3
+2026-12-28T13:48:21.0110395Z      |
+2026-12-28T13:48:21.0110540Z 1448 |   #[must_use]
+2026-12-28T13:48:21.0110706Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0110813Z 
+2026-12-28T13:48:21.0110974Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0111332Z     --> vendor\tinyvec\src\tinyvec.rs:1460:3
+2026-12-28T13:48:21.0111561Z      |
+2026-12-28T13:48:21.0111704Z 1460 |   #[must_use]
+2026-12-28T13:48:21.0111867Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0111966Z 
+2026-12-28T13:48:21.0112139Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0112485Z     --> vendor\tinyvec\src\tinyvec.rs:1470:3
+2026-12-28T13:48:21.0112716Z      |
+2026-12-28T13:48:21.0112861Z 1470 |   #[must_use]
+2026-12-28T13:48:21.0113025Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0113203Z 
+2026-12-28T13:48:21.0113365Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0113717Z     --> vendor\tinyvec\src\tinyvec.rs:1481:3
+2026-12-28T13:48:21.0113944Z      |
+2026-12-28T13:48:21.0114083Z 1481 |   #[must_use]
+2026-12-28T13:48:21.0114246Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0114345Z 
+2026-12-28T13:48:21.0114511Z warning: `#[must_use]` has no effect when applied to a provided trait method
+2026-12-28T13:48:21.0114856Z     --> vendor\tinyvec\src\tinyvec.rs:1492:3
+2026-12-28T13:48:21.0115078Z      |
+2026-12-28T13:48:21.0115219Z 1492 |   #[must_use]
+2026-12-28T13:48:21.0115376Z      |   ^^^^^^^^^^^
+2026-12-28T13:48:21.0115483Z 
+2026-12-28T13:48:21.0115578Z warning: `tinyvec` (lib) generated 54 warnings
+2026-12-28T13:48:21.0115871Z warning: unexpected `cfg` condition name: `cargo_c`
+2026-12-28T13:48:21.0116151Z  --> vendor\lewton\src\lib.rs:9:17
+2026-12-28T13:48:21.0116358Z   |
+2026-12-28T13:48:21.0116539Z 9 | #![cfg_attr(not(cargo_c), forbid(unsafe_code))]
+2026-12-28T13:48:21.0116794Z   |                 ^^^^^^^
+2026-12-28T13:48:21.0116971Z   |
+2026-12-28T13:48:21.0117215Z   = help: expected names are: `docsrs`, `feature`, and `test` and 31 more
+2026-12-28T13:48:21.0117575Z   = help: consider using a Cargo feature instead
+2026-12-28T13:48:21.0117956Z   = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+2026-12-28T13:48:21.0118314Z            [lints.rust]
+2026-12-28T13:48:21.0118652Z            unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+2026-12-28T13:48:21.0119321Z   = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+2026-12-28T13:48:21.0120182Z   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+2026-12-28T13:48:21.0120902Z   = note: `#[warn(unexpected_cfgs)]` on by default
+2026-12-28T13:48:21.0121104Z 
+2026-12-28T13:48:21.0121253Z warning: unexpected `cfg` condition name: `cargo_c`
+2026-12-28T13:48:21.0121588Z    --> vendor\lewton\src\lib.rs:111:7
+2026-12-28T13:48:21.0121867Z     |
+2026-12-28T13:48:21.0122059Z 111 | #[cfg(cargo_c)]
+2026-12-28T13:48:21.0176829Z     |       ^^^^^^^
+2026-12-28T13:48:21.0177000Z     |
+2026-12-28T13:48:21.0177181Z     = help: consider using a Cargo feature instead
+2026-12-28T13:48:21.0177573Z     = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+2026-12-28T13:48:21.0177923Z              [lints.rust]
+2026-12-28T13:48:21.0178401Z              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+2026-12-28T13:48:21.0179128Z     = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+2026-12-28T13:48:21.0179930Z     = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+2026-12-28T13:48:21.0180762Z 
+2026-12-28T13:48:21.0180879Z warning: unexpected `cfg` condition name: `cargo_c`
+2026-12-28T13:48:21.0181162Z    --> vendor\lewton\src\lib.rs:114:7
+2026-12-28T13:48:21.0181384Z     |
+2026-12-28T13:48:21.0181536Z 114 | #[cfg(cargo_c)]
+2026-12-28T13:48:21.0181707Z     |       ^^^^^^^
+2026-12-28T13:48:21.0181859Z     |
+2026-12-28T13:48:21.0183407Z     = help: consider using a Cargo feature instead
+2026-12-28T13:48:21.0183814Z     = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+2026-12-28T13:48:21.0184184Z              [lints.rust]
+2026-12-28T13:48:21.0184459Z              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+2026-12-28T13:48:21.0192338Z     = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+2026-12-28T13:48:21.0196606Z     = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+2026-12-28T13:48:21.0197297Z 
+2026-12-28T13:48:21.0197362Z warning: elided lifetime has a name
+2026-12-28T13:48:21.0197532Z    --> vendor\lewton\src\bitpacking.rs:364:31
+2026-12-28T13:48:21.0197683Z     |
+2026-12-28T13:48:21.0197793Z 361 | impl <'a> BitpackCursor <'a> {
+2026-12-28T13:48:21.0197944Z     |       -- lifetime `'a` declared here
+2026-12-28T13:48:21.0198145Z ...
+2026-12-28T13:48:21.0198308Z 364 |     pub fn new(arr : &'a[u8]) -> BitpackCursor {
+2026-12-28T13:48:21.0198524Z     |                                  ^^^^^^^^^^^^^ this elided lifetime gets resolved as `'a`
+2026-12-28T13:48:21.0198750Z     |
+2026-12-28T13:48:21.0198947Z     = note: `#[warn(elided_named_lifetimes)]` on by default
+2026-12-28T13:48:21.0199138Z 
+2026-12-28T13:48:21.0199242Z warning: field `codebook_entries` is never read
+2026-12-28T13:48:21.0199526Z    --> vendor\lewton\src\header.rs:363:6
+2026-12-28T13:48:21.0199749Z     |
+2026-12-28T13:48:21.0199915Z 361 | pub(crate) struct Codebook {
+2026-12-28T13:48:21.0200147Z     |                   -------- field in this struct
+2026-12-28T13:48:21.0200400Z 362 |     pub codebook_dimensions :u16,
+2026-12-28T13:48:21.0200627Z 363 |     pub codebook_entries :u32,
+2026-12-28T13:48:21.0200855Z     |         ^^^^^^^^^^^^^^^^
+2026-12-28T13:48:21.0201047Z     |
+2026-12-28T13:48:21.0201217Z     = note: `#[warn(dead_code)]` on by default
+2026-12-28T13:48:21.0201392Z 
+2026-12-28T13:48:21.0201503Z warning: field `mapping_submaps` is never read
+2026-12-28T13:48:21.0201787Z    --> vendor\lewton\src\header.rs:382:6
+2026-12-28T13:48:21.0202014Z     |
+2026-12-28T13:48:21.0202169Z 381 | pub(crate) struct Mapping {
+2026-12-28T13:48:21.0202408Z     |                   ------- field in this struct
+2026-12-28T13:48:21.0202650Z 382 |     pub mapping_submaps :u8,
+2026-12-28T13:48:21.0202849Z     |         ^^^^^^^^^^^^^^^
+2026-12-28T13:48:21.0202976Z 
+2026-12-28T13:48:21.0203130Z warning: fields `floor0_rate` and `floor0_bark_map_size` are never read
+2026-12-28T13:48:21.0203454Z    --> vendor\lewton\src\header.rs:402:6
+2026-12-28T13:48:21.0203665Z     |
+2026-12-28T13:48:21.0203827Z 400 | pub(crate) struct FloorTypeZero {
+2026-12-28T13:48:21.0204075Z     |                   ------------- fields in this struct
+2026-12-28T13:48:21.0204330Z 401 |     pub floor0_order :u8,
+2026-12-28T13:48:21.0204533Z 402 |     pub floor0_rate :u16,
+2026-12-28T13:48:21.0204726Z     |         ^^^^^^^^^^^
+2026-12-28T13:48:21.0204925Z 403 |     pub floor0_bark_map_size :u16,
+2026-12-28T13:48:21.0205146Z     |         ^^^^^^^^^^^^^^^^^^^^
+2026-12-28T13:48:21.0205284Z 
+2026-12-28T13:48:21.0205380Z warning: `lewton` (lib) generated 7 warnings
+2026-12-28T13:48:21.0205792Z     Finished `release` profile [optimized] target(s) in 0.02s
+2026-12-28T13:48:21.0206232Z      Running unittests src\main.rs (target\release\deps\pianino_neon-2109bcbd2abe3345.exe)
+2026-12-28T13:48:21.0234183Z 
+2026-12-28T13:48:21.0234307Z running 11 tests
+2026-12-28T13:48:21.0487352Z test session::attempts::catalog::tests::changed_selected_receipt_is_refused_without_loading_a_replacement ... FAILED
+2026-12-28T13:48:21.0496489Z test session::attempts::catalog::tests::empty_read_creates_nothing_and_cancellation_keeps_all_stores ... ok
+2026-12-28T13:48:21.0500222Z test session::attempts::catalog::tests::fixed_progress_ignores_newer_other_charts_and_is_separate_from_attempts ... ok
+2026-12-28T13:48:21.0879162Z test session::attempts::catalog::tests::damaged_summary_uses_verified_backup_without_hiding_details_or_writing ... ok
+2026-12-28T13:48:21.1008621Z test session::attempts::catalog::tests::adaptive_game_history_uses_the_final_plan_and_keeps_it_out_of_local_records ... ok
+2026-12-28T13:48:21.1089441Z test session::attempts::catalog::tests::detail_comparison_uses_exact_plan_and_context_not_title_or_latest_date ... ok
+2026-12-28T13:48:21.1632005Z test session::attempts::catalog::tests::partial_game_result_link_remains_read_only_and_rejects_incomplete_identity ... ok
+2026-12-28T13:48:21.1667238Z test session::attempts::catalog::tests::same_summary_hash_never_invents_complete_provenance_or_a_detail_link ... ok
+2026-12-28T13:48:21.1668447Z test session::attempts::catalog::tests::game_result_link_refuses_missing_replaced_and_foreign_details_without_a_fallback ... ok
+2026-12-28T13:48:21.1810123Z test session::attempts::catalog::tests::game_history_is_labelled_and_compares_only_completed_game_takes_of_the_same_plan ... ok
+2026-12-28T13:48:21.1823162Z test session::attempts::catalog::tests::game_result_link_selects_the_exact_saved_receipt_across_reordering_and_duplicate_titles ... ok
+2026-12-28T13:48:21.1824125Z 
+2026-12-28T13:48:21.1824172Z failures:
+2026-12-28T13:48:21.1824238Z 
+2026-12-28T13:48:21.1824474Z ---- session::attempts::catalog::tests::changed_selected_receipt_is_refused_without_loading_a_replacement stdout ----
+2026-12-28T13:48:21.1824728Z 
+2026-12-28T13:48:21.1825040Z thread 'session::attempts::catalog::tests::changed_selected_receipt_is_refused_without_loading_a_replacement' panicked at crates\neon\src\session\attempts\catalog\tests.rs:10:31:
+2026-12-28T13:48:21.1825843Z called `Result::unwrap()` on an `Err` value: Os { code: 183, kind: AlreadyExists, message: "Cannot create a file when that file already exists." }
+2026-12-28T13:48:21.1826473Z note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+2026-12-28T13:48:21.1826756Z 
+2026-12-28T13:48:21.1826759Z 
+2026-12-28T13:48:21.1826834Z failures:
+2026-12-28T13:48:21.1827192Z     session::attempts::catalog::tests::changed_selected_receipt_is_refused_without_loading_a_replacement
+2026-12-28T13:48:21.1827564Z 
+2026-12-28T13:48:21.1827820Z test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 1283 filtered out; finished in 0.16s
+2026-12-28T13:48:21.1828152Z 
+2026-12-28T13:48:21.1844592Z error: test failed, to rerun pass `-p pianino-neon --bin pianino-neon`
+2026-12-28T13:48:21.3539503Z [31;1mException: [0mD:\a\_temp\07f1d044-3412-44e2-b4a3-20e9d073207b.ps1:7[0m
+2026-12-28T13:48:21.3539855Z [31;1m[0m[36;1mLine |[0m
+2026-12-28T13:48:21.3540284Z [31;1m[0m[36;1m[36;1m   7 | [0m … ODE -ne 0) { [36;1mthrow 'Read-only history and comparison guards failed'[0m }[0m
+2026-12-28T13:48:21.3540690Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m     | [31;1m                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+2026-12-28T13:48:21.3541071Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m[31;1m[31;1m[36;1m     | [31;1mRead-only history and comparison guards failed[0m
+2026-12-28T13:48:21.3711982Z ##[error]Process completed with exit code 1.
+2026-12-28T13:48:21.3849235Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-28T13:48:21.3849492Z with:
+2026-12-28T13:48:21.3849629Z   name: pianino-learning-entry-52307798921-1
+2026-12-28T13:48:21.3849801Z   if-no-files-found: error
+2026-12-28T13:48:21.3849930Z   retention-days: 14
+2026-12-28T13:48:21.3850475Z   path: D:\a\_temp/learning-entry/proof/learning/**
+D:\a\_temp/learning-entry/proof/practice-history/**
+D:\a\_temp/learning-entry/proof/inputs.json
+D:\a\_temp/learning-entry/Evidence/input-scope.json
+D:\a\_temp/learning-entry/Evidence/source-identity.json
+
+2026-12-28T13:48:21.3851040Z   compression-level: 6
+2026-12-28T13:48:21.3851156Z   overwrite: false
+2026-12-28T13:48:21.3851277Z   include-hidden-files: false
+2026-12-28T13:48:21.3851401Z env:
+2026-12-28T13:48:21.3851497Z   GIT_CONFIG_COUNT: 3
+2026-12-28T13:48:21.3851616Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-28T13:48:21.3851750Z   GIT_CONFIG_VALUE_0: false
+2026-12-28T13:48:21.3851902Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-28T13:48:21.3852026Z   GIT_CONFIG_VALUE_1: lf
+2026-12-28T13:48:21.3852153Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-28T13:48:21.3852287Z   GIT_CONFIG_VALUE_2: true
+2026-12-28T13:48:21.3852403Z   PYTHONUTF8: 1
+2026-12-28T13:48:21.3852517Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-28T13:48:21.3852648Z   CARGO_INCREMENTAL: 0
+2026-12-28T13:48:21.3852759Z ##[endgroup]
+2026-12-28T13:48:21.5097266Z (node:7760) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-28T13:48:21.5097958Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-28T13:48:21.5141975Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-28T13:48:21.5144017Z The least common ancestor is D:\a\_temp\learning-entry. This will be the root directory of the artifact
+2026-12-28T13:48:21.5144523Z With the provided path, there will be 2 files uploaded
+2026-12-28T13:48:21.5147426Z Artifact name is valid!
+2026-12-28T13:48:21.5149035Z Root directory input is valid!
+2026-12-28T13:48:21.8092387Z Beginning upload of artifact content to blob storage
+2026-12-28T13:48:21.8287482Z (node:7760) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-28T13:48:22.0048065Z Uploaded bytes 64393
+2026-12-28T13:48:22.0462388Z Finished uploading artifact content to blob storage!
+2026-12-28T13:48:22.0463158Z SHA256 digest of uploaded artifact zip is 9df0e0e1d4385ec69085b1fdd5fa98f92eb403cd5d3f19dd0641ff168415230c
+2026-12-28T13:48:22.0465178Z Finalizing artifact upload
+2026-12-28T13:48:22.3755244Z Artifact pianino-learning-entry-52307798921-1.zip successfully finalized. Artifact ID 18055916166
+2026-12-28T13:48:22.3755875Z Artifact pianino-learning-entry-52307798921-1 has been successfully uploaded! Final size is 64393 bytes. Artifact ID is 18055916166
+2026-12-28T13:48:22.3762410Z Artifact download URL: https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52307798921/artifacts/18055916166
+2026-12-28T13:48:22.4021434Z Post job cleanup.
+2026-12-28T13:48:22.5050383Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-28T13:48:22.5243359Z git version 2.56.1.windows.2
+2026-12-28T13:48:22.5280941Z Temporarily overriding HOME='D:\a\_temp\99291ffa-3bc6-4f39-817a-b51475f577d6' before making global git config changes
+2026-12-28T13:48:22.5281589Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-28T13:48:22.5288364Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Pianino-Autoplay\Pianino-Autoplay
+2026-12-28T13:48:22.5494416Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-28T13:48:22.5701611Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-28T13:48:22.8994573Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-28T13:48:22.9191128Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-28T13:48:23.2707644Z Cleaning up orphan processes
+2026-12-28T13:48:23.3064517Z Terminate orphan process: pid (4864) (vctip)
+2026-12-28T13:48:23.3138012Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

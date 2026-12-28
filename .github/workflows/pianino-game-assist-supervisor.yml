@@ -1,7 +1,7 @@
 name: Pianino GameAssist independent input owner
 on:
   push:
-    branches: ['implementation/neon-studio-20261207', 'verification/game-assist-supervisor-*']
+    branches: ['implementation/neon-studio-20261207', 'verification/game-assist-supervisor-*', 'verification/dot-c29-integrated-20261228']
     paths:
       - 'rust/crates/neon/src/acapella.rs'
       - 'rust/crates/neon/src/acapella/**'

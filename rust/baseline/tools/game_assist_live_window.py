@@ -26,7 +26,7 @@ from attempt_review_receipt import fixture_bytes, ranking_bytes
 from browser_window import MAIN_CLASS, Win32
 from draft_transfer_inputs import inventory
 from game_assist_live_receipt import (CASES, FLAGS, HISTORY_CLASS, SCHEMA, STRIP_CLASS,
-    TITLE, activation_contract, history_contract, native_tree, receiver_contract, review_contract, source_binding, verify)
+    TITLE, activation_contract, clock_contract, history_contract, native_tree, receiver_contract, review_contract, source_binding, verify)
 from game_assist_receipt import choice_contract
 from midi_output_receipt import snapshot_reply
 
@@ -69,7 +69,7 @@ class Receiver:
                         else:
                             self.mouse.append(dict(hwnd=int(hwnd), message=message,
                                 point=[C.c_short(lp & 0xffff).value, C.c_short((lp >> 16) & 0xffff).value],
-                                foreground=int(ui.get_foreground() or 0), at_ns=time.monotonic_ns()))
+                                foreground=int(ui.get_foreground() or 0), at_ns=time.perf_counter_ns()))
                     return 0
                 if message in (0x100, 0x101, 0x104, 0x105):
                     with self.lock:
@@ -77,7 +77,7 @@ class Receiver:
                         if len(rows) >= 128:
                             self.error = "receiver event bound"
                         else:
-                            rows.append(dict(ordinal=len(rows) + 1, hwnd=int(hwnd), at_ns=time.monotonic_ns(),
+                            rows.append(dict(ordinal=len(rows) + 1, hwnd=int(hwnd), at_ns=time.perf_counter_ns(),
                                 foreground=int(ui.get_foreground() or 0), scan=(lp >> 16) & 255,
                                 down=message in (0x100, 0x104), extended=bool(lp & (1 << 24)),
                                 repeat=message in (0x100, 0x104) and bool(lp & (1 << 30))))
@@ -201,6 +201,13 @@ class Proof:
         self.evidence = dict(schema=SCHEMA, commit=commit, execution_completed=False, passed=False,
             exe_sha256=sha256(self.exe.read_bytes()).hexdigest(), bank_sha256=sha256(self.bank.read_bytes()).hexdigest(),
             source_files=source_binding(commit), commands=[], bindings=[], cases=[], files=[], cleanup_errors=[], **dict.fromkeys(FLAGS, False))
+        # Older Python Windows runtimes expose coarse GetTickCount64 values
+        # through monotonic_ns. Every compared observation below uses QPC;
+        # deadline durations remain on their separate monotonic clock.
+        clock = time.get_clock_info("perf_counter")
+        self.evidence["timestamp_clock"] = dict(api="time.perf_counter_ns", implementation=clock.implementation,
+            resolution_seconds=clock.resolution, monotonic=clock.monotonic, adjustable=clock.adjustable)
+        clock_contract(self.evidence["timestamp_clock"])
         inputs = parse_json((self.output.parent / "inputs.json").read_bytes())
         require(all(inputs.get(key) == self.evidence[key] for key in ("commit", "exe_sha256", "bank_sha256"))
                 and inputs.get("fonts") == inventory(self.exe.parent / "fonts")
@@ -378,7 +385,7 @@ class Proof:
             send.restype, send.argtypes = W.UINT, (W.UINT, C.POINTER(Input), C.c_int)
             inputs = (Input * 2)(*(Input(0, Data(Mouse(0, 0, 0, flag, 0, 0))) for flag in (2, 4)))
             row.update(input_size=C.sizeof(Input), input_types=[0, 0], mouse_flags=[2, 4],
-                at_ns=time.monotonic_ns())
+                at_ns=time.perf_counter_ns())
             require(row["input_size"] == 40, "native x64 mouse input layout")
             row["foreground_before_input"] = int(self.ui.get_foreground() or 0)
             require(row["foreground_before_input"] == row["foreground_before"],
@@ -395,7 +402,7 @@ class Proof:
         finally:
             row["normal_z_order_restored"] = bool(self.ui.set_pos(hwnd, C.c_void_p(-2), 0, 0, 0, 0, 0x53))
             row["foreground_after"] = int(self.ui.get_foreground() or 0)
-            row["observed_at_ns"] = time.monotonic_ns()
+            row["observed_at_ns"] = time.perf_counter_ns()
         received, other = self.receiver.read()
         row.update(program_edges=len(received), other_edges=len(other),
                    lease_clean=not lease.exists() or lease.read_bytes() == b"PNP09S01C")
@@ -421,7 +428,7 @@ class Proof:
         lp = point[0] | (point[1] << 16)
         row = dict(command=command, api="PostMessageW mouse down/up", hwnd=int(strip), pid=self.process.pid,
             **{"class": STRIP_CLASS}, foreground=int(self.ui.get_foreground()), dpi=96, point=point,
-            messages=[0x201, 0x202], at_ns=time.monotonic_ns(), cursor_api="SetCursorPos/ClientToScreen/WindowFromPoint",
+            messages=[0x201, 0x202], at_ns=time.perf_counter_ns(), cursor_api="SetCursorPos/ClientToScreen/WindowFromPoint",
             cursor_hwnd=cursor, screen_point=[screen.x, screen.y])
         require(self.ui.post(strip, 0x201, 1, lp), "ordinary transport mouse down")
         require(self.ui.post(strip, 0x202, 0, lp), "ordinary transport mouse up")
@@ -458,7 +465,7 @@ class Proof:
         received, other = self.receiver.read(); require(not received and not other, "Prepare produced game input")
         lease = self.music / "P09" / "active-session.p09"
         case.update(before_start_edges=len(received), before_start_foreground=int(self.ui.get_foreground() or 0),
-                    before_start_at_ns=time.monotonic_ns(),
+                    before_start_at_ns=time.perf_counter_ns(),
                     before_start_clean=not lease.exists() or lease.read_bytes() == b"PNP09S01C")
         require(case["before_start_clean"], "Prepare acquired an output lease before Start")
         self.activate_receiver(case, lease)
@@ -506,12 +513,12 @@ class Proof:
         require(self.ui.post(self.hwnd, 0x10, 0, 0), "ordinary application close")
         self.evidence["process"]["exit_code"] = self.process.wait(timeout=20)
         require(self.evidence["process"]["exit_code"] == 0, "ordinary application exit")
-        self.evidence["process"]["exit_at_ns"] = time.monotonic_ns()
+        self.evidence["process"]["exit_at_ns"] = time.perf_counter_ns()
         # Shutdown is part of the protected-data boundary: no queued final
         # publication may escape the last retained comparison.
         self.evidence["files"].extend((self.retain(self.midi, "source-after.mid"),
             self.retain(self.ranking, "ranking-after.bin"), self.retain(self.backup, "ranking-backup-after.bin")))
-        self.evidence["protected_after_exit_at_ns"] = time.monotonic_ns()
+        self.evidence["protected_after_exit_at_ns"] = time.perf_counter_ns()
         self.receiver.close(); self.receiver = None
         self.evidence.update(execution_completed=True, passed=True)
 
@@ -529,7 +536,7 @@ class Proof:
                     posted = bool(self.ui.post(hwnd, 0x10, 0, 0))
                     self.evidence.setdefault("cleanup_actions", []).append(dict(
                         hwnd=int(hwnd), pid=self.process.pid, **{"class": klass},
-                        message=0x10, posted=posted, at_ns=time.monotonic_ns()))
+                        message=0x10, posted=posted, at_ns=time.perf_counter_ns()))
                     require(posted, "ordinary owned dialog cancellation")
                 if self.child is not None:
                     self.ui.wait_process(self.child.handle, 3500)

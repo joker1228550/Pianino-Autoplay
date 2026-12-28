@@ -1,0 +1,68 @@
+{
+  "schema": "pianino.c29.catalog-temp.native-failure.v1",
+  "candidate_sha": "97ab9ad115e12b539f5f439b04c9e4e1a8e751a3",
+  "candidate_tree": "03860e604d6f054cecc6ed6c5c580e84024947b3",
+  "run_id": 52307798921,
+  "job_id": 161770475927,
+  "conclusion": "failure",
+  "artifact": {
+    "id": 18055916166,
+    "file": "native-artifact.zip",
+    "bytes": 64393,
+    "sha256": "9df0e0e1d4385ec69085b1fdd5fa98f92eb403cd5d3f19dd0641ff168415230c",
+    "crc_clean": true,
+    "files": 2
+  },
+  "log": {
+    "file": "native.log",
+    "bytes": 110205,
+    "sha256": "76d430cb340c8e470e30573d6d16f383eaec6a0b1a3d24fbdd9734fe779031fc",
+    "original_decoded_utf8_bytes_retained": true
+  },
+  "failure": {
+    "test": "session::attempts::catalog::tests::changed_selected_receipt_is_refused_without_loading_a_replacement",
+    "file": "rust/crates/neon/src/session/attempts/catalog/tests.rs",
+    "line": 10,
+    "operation": "fs::create_dir(temp timestamp-only name).unwrap()",
+    "windows_error_code": 183,
+    "error_kind": "AlreadyExists",
+    "catalog_passed": 10,
+    "catalog_failed": 1,
+    "guards_before_catalog_passed": [
+      6,
+      4
+    ]
+  },
+  "source_binding": {
+    "artifact_source_identity_commit": "97ab9ad115e12b539f5f439b04c9e4e1a8e751a3",
+    "frozen_checkout_file_sha256": "6c8a6bdc95f30e18791a9ba1912b9b9acae51601bef3ff03e2365fe599e6f9eb",
+    "native_artifact_contains_rust_source": false
+  },
+  "scope": {
+    "learning_clip_group_executed": false,
+    "learning_ui_executed": false,
+    "practice_history_ui_executed": false,
+    "tls_native_regression_executed_by_this_job": false,
+    "native_route_accepted": false
+  },
+  "repair": {
+    "files": [
+      "rust/crates/neon/src/session/attempts/catalog/tests.rs"
+    ],
+    "identity": "process PID plus static AtomicU64 sequence",
+    "allocation": "create_dir; up to 32 attempts, continue only on AlreadyExists",
+    "foreign_path_removed": false,
+    "parallel_tests_serialized": false,
+    "deadlines_changed": false,
+    "production_code_changed": false
+  },
+  "local_validation": {
+    "platform": "Linux",
+    "toolchain": "Rust 1.88.0",
+    "catalog_tests_passed": 12,
+    "catalog_tests_failed": 0,
+    "log": "focused-tests.txt",
+    "new_regression": "parallel ownership and deterministic preexisting-directory collision preserves sentinel",
+    "windows_acceptance_claimed": false
+  }
+}
