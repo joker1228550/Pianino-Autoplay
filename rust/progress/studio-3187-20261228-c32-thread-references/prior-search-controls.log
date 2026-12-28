@@ -1,0 +1,8 @@
+test_cached_result_cannot_bypass_pending_invoke_or_retry_it (test_diagnostic_search.DiagnosticSearchTransition.test_cached_result_cannot_bypass_pending_invoke_or_retry_it) ... ok
+test_different_setting_result_remains_a_bounded_failure (test_diagnostic_search.DiagnosticSearchTransition.test_different_setting_result_remains_a_bounded_failure) ... ok
+test_first_and_reopened_search_wait_for_edit_before_one_value_write (test_diagnostic_search.DiagnosticSearchTransition.test_first_and_reopened_search_wait_for_edit_before_one_value_write) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK

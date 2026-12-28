@@ -1,0 +1,88 @@
+{
+  "actions_exact_sha": true,
+  "base_commit": "580668e2529ea6ed813ce27204d2e6a3ae1169cb",
+  "controls": [
+    {
+      "bytes": 3531,
+      "exit_code": 0,
+      "file": "new-controls.log",
+      "sha256": "526a7e3605122d2ecfa6b19cc1cc6eda04611ffb09203826477c0c907d098884",
+      "tests": 20
+    },
+    {
+      "bytes": 3284,
+      "exit_code": 0,
+      "file": "prior-thread-controls.log",
+      "sha256": "b1174a6f0cc279fcc4db848a849605574f9fac70c86e2b0a46e96da516f9c688",
+      "tests": 17
+    },
+    {
+      "bytes": 2217,
+      "exit_code": 0,
+      "file": "prior-window-controls.log",
+      "sha256": "42d9525a7a75d7744220b4277cb493d0b5f78176b5b30c132f23ba8da0ea9cc2",
+      "tests": 10
+    },
+    {
+      "bytes": 712,
+      "exit_code": 0,
+      "file": "prior-cycle-controls.log",
+      "sha256": "4527314807a0ade311c93be229310dd944fd20056a74e76bc5c0dca84e556fb8",
+      "tests": 4
+    },
+    {
+      "bytes": 643,
+      "exit_code": 0,
+      "file": "prior-search-controls.log",
+      "sha256": "f3425c022379f72b36b3e391c5c3b1d75bdf5c952d52adcbe6061d4c0b4093af",
+      "tests": 3
+    }
+  ],
+  "new_native_qualification_executed": false,
+  "original_workload_changed": false,
+  "production_crates_changed": false,
+  "python_ast_modules": 5,
+  "root_cause_proven": false,
+  "schema": "pianino.c32.local-thread-reference-validation.v1",
+  "sources": [
+    {
+      "bytes": 15363,
+      "file": "rust/baseline/tools/diagnostic_thread_handles.py",
+      "sha256": "bf2117b77b50eff3fa14a24cf02882a763125eaac85fae3b600dc70c81a2a567"
+    },
+    {
+      "bytes": 24788,
+      "file": "rust/baseline/tools/diagnostic_thread_handle_ownership.py",
+      "sha256": "816e00a5e1f92eb205571c7b09d944f19b6e3aa87cf258324544f99af439789f"
+    },
+    {
+      "bytes": 6696,
+      "file": "rust/baseline/tools/t34_thread_handle_qualification.py",
+      "sha256": "6b70c899685d1a04c0551057e637641abc0052abae5974570252306f7e793a9b"
+    },
+    {
+      "bytes": 2685,
+      "file": "rust/baseline/tools/diagnostic_thread_handle_ownership_window.py",
+      "sha256": "141e027944ec4e6bbf9a82335fe351853bae7dda5208399f5c51b07d501ae56b"
+    },
+    {
+      "bytes": 22692,
+      "file": "rust/baseline/tools/test_diagnostic_thread_handles.py",
+      "sha256": "645b1c3d490e036ac8c495f2043ee555ffa111be58c7bdac4cbac52cfc957670"
+    },
+    {
+      "bytes": 9611,
+      "file": ".github/workflows/pianino-t34-thread-references.yml",
+      "sha256": "a55d5d73a25cd1c32c01c7f0ffdde6d42aca370fd44ad35ac9968f141e06eda8"
+    }
+  ],
+  "strict_t34_accepted": false,
+  "tracked_source_changes": [],
+  "unchanged_fixture": {
+    "bytes": 18239,
+    "file": "rust/baseline/tools/t34_thread_fixture.rs",
+    "sha256": "02b34718f7c87fcb7b41f5fbf15dfcff57d6d89e030acddfa2eea6ef70511b80"
+  },
+  "verification_branch": "verification/c32-thread-handles-20261228",
+  "workflow_parsed": true
+}
