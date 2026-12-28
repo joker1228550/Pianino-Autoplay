@@ -2046,6 +2046,17 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     Some(0)
 }
 
+// Opt-in diagnostic for an owned synthetic CI window only. The normal paint,
+// return value and the external SendMessageTimeout budget remain unchanged.
+fn trace_ci_capture(started: Option<&std::time::Instant>, stage: &str) {
+    if let Some(started) = started {
+        eprintln!(
+            "PIANINO_CI_CAPTURE_TRACE {stage} elapsed_us={}",
+            started.elapsed().as_micros()
+        );
+    }
+}
+
 // The CI runner's memory DC is not a reliable cross-process print target.
 // Allocate a separate DIB in the owning thread and dispatch the real
 // WM_PRINTCLIENT there. Export its destination, not the renderer's cache.
@@ -2058,6 +2069,8 @@ fn ci_direct_client(hwnd: Handle) -> Option<()> {
     if !enabled {
         return None;
     }
+    let trace = std::env::var_os("PIANINO_CI_CAPTURE_TRACE").map(|_| std::time::Instant::now());
+    trace_ci_capture(trace.as_ref(), "direct-enter");
     let mut rect = Rect::default();
     // SAFETY: the HWND belongs to this thread and rect is writable.
     if unsafe { GetClientRect(hwnd, &mut rect) } == 0 {
@@ -2066,11 +2079,14 @@ fn ci_direct_client(hwnd: Handle) -> Option<()> {
     let size = [rect.r - rect.l, rect.b - rect.t];
     let mut target = layer::Dib::new(size).ok()?;
     target.pixels_mut().fill(0x00ff00);
+    trace_ci_capture(trace.as_ref(), "dib-ready");
     // SAFETY: the target DC remains live on this thread through synchronous
     // dispatch. No APP borrow is held while the real handler runs.
+    trace_ci_capture(trace.as_ref(), "print-client-before");
     unsafe {
         SendMessageW(hwnd, 0x0318, target.context(), 4);
     }
+    trace_ci_capture(trace.as_ref(), "print-client-after");
     let mut after = Rect::default();
     // SAFETY: as above. Reject a size transition during capture.
     if unsafe { GetClientRect(hwnd, &mut after) } == 0
@@ -2082,12 +2098,17 @@ fn ci_direct_client(hwnd: Handle) -> Option<()> {
     // Pair the destination with the exact source of this WM_PRINTCLIENT
     // while still inside the owner-thread request. A second cross-process
     // query can run after an animation timer has repainted the cache.
+    trace_ci_capture(trace.as_ref(), "direct-write-before");
     target.write_frame("PIANINO_DIRECT_CLIENT_FRAME")?;
-    APP.with(|slot| {
+    trace_ci_capture(trace.as_ref(), "direct-write-after");
+    let result = APP.with(|slot| {
         let borrowed = slot.try_borrow().ok()?;
         let app = borrowed.as_ref()?;
+        trace_ci_capture(trace.as_ref(), "submitted-before");
         app.cache.submitted(&app_layout(hwnd, app))
-    })
+    });
+    trace_ci_capture(trace.as_ref(), "submitted-after");
+    result
 }
 
 extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
@@ -2171,6 +2192,7 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     let mut catalog_link = None;
     let mut accessible_frame = None;
     let mut close_routed = false;
+    let mut print_trace = None;
     let reply = APP.with(|slot| {
         let mut guard = slot.try_borrow_mut().ok()?;
         let app = guard.as_mut()?;
@@ -2184,7 +2206,12 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         if msg == 0x10 {
             close_routed = true;
         }
+        if app.ci && msg == 0x318 && std::env::var_os("PIANINO_CI_CAPTURE_TRACE").is_some() {
+            print_trace = Some(std::time::Instant::now());
+        }
+        trace_ci_capture(print_trace.as_ref(), "route-before");
         let reply = route(hwnd, msg, wp, lp, app);
+        trace_ci_capture(print_trace.as_ref(), "route-after");
         if !was_modal
             && matches!(
                 msg,
@@ -2194,6 +2221,7 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
             versions::edited(hwnd, app);
         }
         observe_diagnostics(hwnd, app);
+        trace_ci_capture(print_trace.as_ref(), "diagnostics-after");
         if !matches!(
             msg,
             0x0f | 0x14 | 0x317 | 0x318 | 0x200 | 0x8152 | 0x8153 | 0x8158 | rehearsal::CI_METRIC
@@ -2202,7 +2230,9 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         }
         deferred = app.notifications.take_deferred();
         catalog_link = app.catalog.as_mut().and_then(catalog::Panel::take_link);
+        trace_ci_capture(print_trace.as_ref(), "uia-dispatch-before");
         accessible_frame = Some(accessibility::capture_dispatch(hwnd, app, msg, wp));
+        trace_ci_capture(print_trace.as_ref(), "uia-dispatch-after");
         if ci_character {
             Some(isize::from(reply.is_some()))
         } else {
@@ -2218,9 +2248,11 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         }
     }
     sync_updates(hwnd);
+    trace_ci_capture(print_trace.as_ref(), "sync-updates-after");
     if let Some(frame) = accessible_frame {
         accessibility::publish(hwnd, frame);
     }
+    trace_ci_capture(print_trace.as_ref(), "uia-publish-after");
     if let Some(deferred) = deferred {
         deferred.flush();
     }

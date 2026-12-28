@@ -90,8 +90,17 @@ class Proof(NativeProof):
         args = [str(self.exe), "--ci", "--extended-keys", str(self.bank)]
         if opened is not None:
             args.append(str(opened))
-        self.process = subprocess.Popen(args, cwd=self.exe.parent, env=env,
-                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if os.environ.get("PIANINO_CI_DRAFT_TRACE") == "1":
+            env["PIANINO_CI_CAPTURE_TRACE"] = "1"
+            traces = self.output / "capture-trace"
+            traces.mkdir(exist_ok=True)
+            with (traces / (label + ".stdout.log")).open("xb") as stdout, \
+                    (traces / (label + ".stderr.log")).open("xb") as stderr:
+                self.process = subprocess.Popen(args, cwd=self.exe.parent, env=env,
+                                                stdout=stdout, stderr=stderr)
+        else:
+            self.process = subprocess.Popen(args, cwd=self.exe.parent, env=env,
+                                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.wait(lambda: bool(self.ui.find(self.process, MAIN_CLASS)), "draft-transfer owned main", 20)
         windows = self.ui.find(self.process, MAIN_CLASS)
         require(len(windows) == 1, "ambiguous draft-transfer process window")
