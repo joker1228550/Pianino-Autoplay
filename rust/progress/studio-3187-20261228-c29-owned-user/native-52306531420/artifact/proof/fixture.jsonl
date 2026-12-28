@@ -1,0 +1,3 @@
+{"schema":"pianino.owned-user-fixture.v1","ready":true,"pid":7216,"main_tid":2708,"owner_tids":[7288,7980],"created_filetime":134429387149762754,"image_base":140696888606720,"user_baseline":3,"apis":{"CreateMenu":140729002110720,"DestroyMenu":140729002116544,"CreateAcceleratorTableW":140729002116400,"DestroyAcceleratorTable":140729002076752}}
+{"ordinal":1,"lane":0,"tid":7288,"operation":"menu_create","slot":1,"handle":131587,"result":131587,"valid":true,"probe":1,"user_before":3,"user_after":4,"remaining":1,"elapsed_ns":877600800}
+{"ordinal":2,"lane":1,"tid":7980,"operation":"menu_create","slot":2,"handle":262643,"result":262643,"valid":true,"probe":1,"user_before":4,"user_after":5,"remaining":1,"elapsed_ns":885279600}

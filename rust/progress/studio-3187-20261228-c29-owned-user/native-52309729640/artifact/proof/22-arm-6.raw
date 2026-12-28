@@ -1,0 +1,8 @@
+(167c.1f48): Break instruction exception - code 80000003 (first chance)
+ntdll!DbgBreakPoint:
+00007ffc`fe0a3f30 cc              int     3
+0:006> PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 22
+0:006> Current expression evaluator: MASM - Microsoft Assembler expressions
+0:006> 0:006> 0:006>  0 e 00007ffc`fc2caa50 e 1 0001 (0001)  0:**** USER32!DestroyAcceleratorTable ".printf \"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY 6 DestroyAcceleratorTable %x %x %p %p %p %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY_DONE 6"
+0:006> PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 22
+0:006> 

@@ -1,0 +1,379 @@
+{
+  "schema": "pianino.t34-owned-user.native.v1",
+  "commit": "8ec14e3dd8a79296b7d2873d59776b4480b87369",
+  "nonce": "345cf01a2d8cf608d8462f113b74b516",
+  "status": "unsupported",
+  "qualified": false,
+  "execution_completed": false,
+  "capture_kind": "hardware-execution-breakpoints",
+  "captures": [
+    {
+      "ordinal": 1,
+      "label": "attach",
+      "command": {
+        "file": "01-attach.cdb",
+        "bytes": 267,
+        "sha256": "c3c8da272a386db5677348bf871d01547fc341673786df6073f4b4c191f35035"
+      },
+      "reply": {
+        "file": "01-attach.raw",
+        "bytes": 9023,
+        "sha256": "ea4f31022e20ae8730beb56f79f7bbc01094c02c85cbe73f23a83dc29f077f19"
+      },
+      "span": [
+        0,
+        9023
+      ]
+    },
+    {
+      "ordinal": 2,
+      "label": "arm-1",
+      "command": {
+        "file": "02-arm-1.cdb",
+        "bytes": 372,
+        "sha256": "0b7224d7cf708137477c6df12f19c2f7e24dcd46dbf1d687af7e56992a613d0f"
+      },
+      "reply": {
+        "file": "02-arm-1.raw",
+        "bytes": 489,
+        "sha256": "329f42286bf0f989b94cdbbc6a8247c7017a2ed324250463da3cf11fb285a5de"
+      },
+      "span": [
+        9023,
+        9512
+      ]
+    },
+    {
+      "ordinal": 3,
+      "label": "stack-1",
+      "command": {
+        "file": "03-stack-1.cdb",
+        "bytes": 180,
+        "sha256": "2b95a384cbac9b70f68ee2e01412d7d3fc6cdb1006b1487c91952748ab086125"
+      },
+      "reply": {
+        "file": "03-stack-1.raw",
+        "bytes": 2452,
+        "sha256": "64714155bd9043a09cb360fd719b0b41c105ba19aa78a6fe6a27789048b7576e"
+      },
+      "span": [
+        9738,
+        12190
+      ]
+    },
+    {
+      "ordinal": 4,
+      "label": "return-1",
+      "command": {
+        "file": "04-return-1.cdb",
+        "bytes": 326,
+        "sha256": "65055844b22156c4d202e1a13c57b52f62f4ac1e6c92defbe74b9095542d44e8"
+      },
+      "reply": {
+        "file": "04-return-1.raw",
+        "bytes": 423,
+        "sha256": "95373f4658b513e0eb16d257cff6bb9fbfa62f496837304c747cfd90153f25fe"
+      },
+      "span": [
+        12190,
+        12613
+      ]
+    },
+    {
+      "ordinal": 5,
+      "label": "clear-1",
+      "command": {
+        "file": "05-clear-1.cdb",
+        "bytes": 116,
+        "sha256": "8f375a5a1a828e5bfc13132c9313e7b612b7ad52f6b5995e80609d63ea4d6379"
+      },
+      "reply": {
+        "file": "05-clear-1.raw",
+        "bytes": 239,
+        "sha256": "68b8c469ad025e23d47991299787cfe61b7051164c47bc082423822da2045de9"
+      },
+      "span": [
+        12790,
+        13029
+      ]
+    },
+    {
+      "ordinal": 6,
+      "label": "arm-2",
+      "command": {
+        "file": "06-arm-2.cdb",
+        "bytes": 372,
+        "sha256": "c612b881983a492e2a2fc0b4b8b96d69e61ff42a4c48ca864385383f3128a7a1"
+      },
+      "reply": {
+        "file": "06-arm-2.raw",
+        "bytes": 633,
+        "sha256": "a1a6315b864359d9563bfdcfacbd6d407a0b12411089d87f05caab75dacc253e"
+      },
+      "span": [
+        13029,
+        13662
+      ]
+    },
+    {
+      "ordinal": 7,
+      "label": "stack-2",
+      "command": {
+        "file": "07-stack-2.cdb",
+        "bytes": 180,
+        "sha256": "7c8961eb5af4352b195debf0f23bbf7da9a63a3e8dbe85e3e63bdd5342be745c"
+      },
+      "reply": {
+        "file": "07-stack-2.raw",
+        "bytes": 2252,
+        "sha256": "37e46fe04f3079877fe4eebd271009061dbe290935bb6f7384c86d858f590a2a"
+      },
+      "span": [
+        14088,
+        16340
+      ]
+    },
+    {
+      "ordinal": 8,
+      "label": "return-2",
+      "command": {
+        "file": "08-return-2.cdb",
+        "bytes": 326,
+        "sha256": "17e3760f002cc6cbe582c9cbac813a532318fb786334c20a02103748ed2e97f2"
+      },
+      "reply": {
+        "file": "08-return-2.raw",
+        "bytes": 423,
+        "sha256": "3878f0d5e1d9ae87a29ee526d61a0396debaa2478a0d4641b6a5998eec7728f1"
+      },
+      "span": [
+        16340,
+        16763
+      ]
+    },
+    {
+      "ordinal": 9,
+      "label": "clear-2",
+      "command": {
+        "file": "09-clear-2.cdb",
+        "bytes": 116,
+        "sha256": "7af5842b25fce67bb6012f125385add8e9dea5b807aeee562a55e96caadc84c3"
+      },
+      "reply": {
+        "file": "09-clear-2.raw",
+        "bytes": 124,
+        "sha256": "473adb4d3220f024614fc3189e515ca69749ee666d9fd2424fe6aeae02fd8d0c"
+      },
+      "span": [
+        17055,
+        17179
+      ]
+    },
+    {
+      "ordinal": 10,
+      "label": "arm-3",
+      "command": {
+        "file": "10-arm-3.cdb",
+        "bytes": 400,
+        "sha256": "c135bcaf1bed7d245dd9efef4172e39ed6b5e0901f54871e6fcf81c3b13f9641"
+      },
+      "reply": {
+        "file": "10-arm-3.raw",
+        "bytes": 661,
+        "sha256": "6e3a04e426a5cd8096095880c5b03f7badbf9444006e9a8790bf201652affeb6"
+      },
+      "span": [
+        17179,
+        17840
+      ]
+    },
+    {
+      "ordinal": 11,
+      "label": "stack-3",
+      "command": {
+        "file": "11-stack-3.cdb",
+        "bytes": 182,
+        "sha256": "d621610df9c8c880a4585be70b04ee632122ad8be4b30220fe497f4afbb65650"
+      },
+      "reply": {
+        "file": "11-stack-3.raw",
+        "bytes": 2267,
+        "sha256": "1b99838fddfd1f1a42659802571472377c59e72405afffc44511d4782610d5c3"
+      },
+      "span": [
+        18304,
+        20571
+      ]
+    },
+    {
+      "ordinal": 12,
+      "label": "return-3",
+      "command": {
+        "file": "12-return-3.cdb",
+        "bytes": 341,
+        "sha256": "9dd664e9e6b0ce337fa187dc93776172b32645c7a15acdb740e7e4c7f85850e6"
+      },
+      "reply": {
+        "file": "12-return-3.raw",
+        "bytes": 438,
+        "sha256": "5c6fa7265497a345010e4ccb7ab66cbc62996f60b80a6717fac83b5f57fbab36"
+      },
+      "span": [
+        20571,
+        21009
+      ]
+    },
+    {
+      "ordinal": 13,
+      "label": "clear-3",
+      "command": {
+        "file": "13-clear-3.cdb",
+        "bytes": 118,
+        "sha256": "fa0202dd50952dc9df77e7f5ef008fb41c0e8779f1afe96702d74ae7326a39ca"
+      },
+      "reply": {
+        "file": "13-clear-3.raw",
+        "bytes": 126,
+        "sha256": "b74e2fb1a6158c9be0eba1d5b4b74bb7fcf40a8ca9076e476b36be0fe177ca88"
+      },
+      "span": [
+        21314,
+        21440
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "ordinal": 1,
+      "api": "CreateMenu",
+      "entry": {
+        "file": "call-01-entry.raw",
+        "bytes": 226,
+        "sha256": "420ac4837b9ebe82c81b3e10b858641afa511f922d33955d25dd618b0090a8d9"
+      },
+      "returned": {
+        "file": "call-01-return.raw",
+        "bytes": 177,
+        "sha256": "e3306d519b410616804d192adfefcc2cb70dba065cd246cc5c59a1d8f2876e80"
+      },
+      "stack": {
+        "file": "03-stack-1.raw",
+        "bytes": 2452,
+        "sha256": "64714155bd9043a09cb360fd719b0b41c105ba19aa78a6fe6a27789048b7576e"
+      },
+      "entry_span": [
+        9512,
+        9738
+      ],
+      "return_span": [
+        12613,
+        12790
+      ]
+    },
+    {
+      "ordinal": 2,
+      "api": "CreateMenu",
+      "entry": {
+        "file": "call-02-entry.raw",
+        "bytes": 226,
+        "sha256": "9c0e301682f31c499299c1298cd3554c9b15657bb7ed1df75bc9eb9512fd4138"
+      },
+      "returned": {
+        "file": "call-02-return.raw",
+        "bytes": 177,
+        "sha256": "cea38df606d2d725a0a692a90763290d1d4517c76bcd96b3ca56ade48abcf679"
+      },
+      "stack": {
+        "file": "07-stack-2.raw",
+        "bytes": 2252,
+        "sha256": "37e46fe04f3079877fe4eebd271009061dbe290935bb6f7384c86d858f590a2a"
+      },
+      "entry_span": [
+        13662,
+        13888
+      ],
+      "return_span": [
+        16763,
+        16940
+      ]
+    }
+  ],
+  "cleanup_errors": [],
+  "studio_executed": false,
+  "studio_attribution_proven": false,
+  "strict_t34_accepted": false,
+  "kernel_adapter_qualified": false,
+  "concurrent_capture_qualified": false,
+  "numeric_reuse_qualified": false,
+  "source_files": [
+    {
+      "file": "rust/baseline/tools/t34_user_fixture.rs",
+      "bytes": 14280,
+      "sha256": "15055a33a8ecde7547fe34ef14f7f3a128cb62b7e2946c43d935788c84d7e1b8"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_observer.py",
+      "bytes": 21763,
+      "sha256": "b5f59fc944e8f447a81f5cbdc52e967f2412a092a0b9ddf1492e26e5d5a58900"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_receipt.py",
+      "bytes": 21186,
+      "sha256": "fbfb2c3e0f95af5ce8565194ca96511be2aa93c0b09a197ac8d5b806b4e07fa4"
+    },
+    {
+      "file": "rust/baseline/tools/test_t34_user_receipt.py",
+      "bytes": 20856,
+      "sha256": "c7fcb7f0d2d5abd511690973a785a1343e580e307ea348859e188746ba1f6acf"
+    },
+    {
+      "file": ".github/workflows/pianino-t34-user-fixture.yml",
+      "bytes": 4490,
+      "sha256": "46cc3203c0fe7bda3ddada6826e30b69d7f4be2f1fa756f092daf8df8b63229d"
+    }
+  ],
+  "debugger": {
+    "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Debuggers\\x64\\cdb.exe",
+    "sha256": "b4cf6696e73f586658c7e4cb22ee2f1546dd13c4066802d2a0d114bbb1a8a06b",
+    "installed_only": true
+  },
+  "fixture_exe": {
+    "file": "t34_user_fixture.exe",
+    "bytes": 558080,
+    "sha256": "3d5beddbe001c8841755d5d5d33bcb844329975ac86667319293013afa06a553"
+  },
+  "process": {
+    "pid": 7216,
+    "args": [
+      "D:\\a\\_temp\\t34-owned-user\\bin\\t34_user_fixture.exe",
+      "--owned-user-fixture-v1"
+    ],
+    "created_filetime": 134429387149762754,
+    "image_sha256": "3d5beddbe001c8841755d5d5d33bcb844329975ac86667319293013afa06a553",
+    "debugger_detached": false
+  },
+  "failure": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\t34_user_observer.py\", line 375, in run\n    result = fixture.receive()\n             ^^^^^^^^^^^^^^^^^\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\t34_user_observer.py\", line 175, in receive\n    raw = self.rows.get(timeout=15)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\queue.py\", line 179, in get\n    raise Empty\n_queue.Empty\n",
+  "job_closed": true,
+  "fixture_transcript": {
+    "file": "fixture.jsonl",
+    "bytes": 729,
+    "sha256": "4865706a0497628e3fd4a3583fcdf966f80194bef5789f3715d1f869c7ef8743"
+  },
+  "supporting_files": [
+    {
+      "file": "debugger-version.txt",
+      "bytes": 28,
+      "sha256": "c3791f65bc4b365b1ebcab7dd8ef2216dfdffa628d0510b4ebc24270fbc8ebce"
+    },
+    {
+      "file": "cdb.stdout.raw",
+      "bytes": 21501,
+      "sha256": "9d2d06f8eed4023cbbee7da2896a1ea208651fa40ce9f0f71555642c62c2b7df"
+    },
+    {
+      "file": "cdb.commands.jsonl",
+      "bytes": 3983,
+      "sha256": "03a8d114fa474d7d262e277bb13bc289605d45cd2464edbeae91568658886389"
+    }
+  ]
+}

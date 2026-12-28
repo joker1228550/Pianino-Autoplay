@@ -1,0 +1,21 @@
+# C29: continuous USER API-entry control
+
+Status: implemented, 16 new refusal controls and 32 existing serial controls passed; actual Windows execution and independent readback remain pending. This is a new capture mode with a separate qualification boundary. The existing owned allocation/return fixture's accepted result at `036005d7263c97deeee3e95e9c37dfca805ebd2e`, run `52309729640`, remains unchanged.
+
+## Why this control exists
+
+The qualified allocation/return observer replaces its single entry breakpoint with a caller-return breakpoint for each controller-serialized call. That procedure cannot establish complete arbitrary concurrent Studio API coverage. Before screening the observed `client.finish25 → new client26` boundary, the new control proves a different property: all four hardware API-entry breakpoints remain armed while every one of the same twelve fixture calls runs.
+
+`t34_user_entries_window.py` reuses the retained process, job cleanup, CDB pipe, precise wire timestamps and unchanged native fixture. One command arms hardware slots 0–3 for `CreateMenu`, `DestroyMenu`, `CreateAcceleratorTableW` and `DestroyAcceleratorTable`. Each breakpoint increments a debugger-local ordinal, prints actual PID/TID/PC/SP/arguments/caller, prints a complete physical stack, emits its complete marker and resumes with `gc`. No Python command replaces a breakpoint between calls. Only the final disarm/detach interrupts execution.
+
+The independent `t34_user_entries_receipt.py` imports no observer. It reconstructs every permitted CDB command, requires the actual `bl` output to show all four enabled hardware slots at the independently reported exports, and requires the actual wire to contain exactly arm, resume, final disarm and detach. The complete CDB stdout must contain exactly twelve entry events in the fixture order; byte-span receipts prevent selected snippets from replacing the complete stream. The existing qualified raw-field and stack parsers bind every entry to its actual retained owner thread and fixture caller image.
+
+The fixture still independently probes five actual object generations, exact USER balance and two invalid NULL destroys. Those probes are labelled as fixture facts. This new mode does not observe API return registers and does not turn fixture-reported results into fabricated return observations. Existing owner joins, normal debugger detach, process exit zero and empty cleanup errors remain mandatory.
+
+## Checks and scope
+
+The 16 new controls reject software-breakpoint substitution, disabled/missing/wrong-address hardware slots, intermediate disarm/rearm or extra debugger input, missing/extra/unrecorded entries, changed thread/counter/stack, mismatched stdout spans, equal timestamps, wrong destroy arguments, failed fixture balance/joins, missing/changed evidence and return/concurrency/Studio scope promotion. The combined 48 controls pass. The reused four source files are byte-identical to the qualified serial-control commit; the Rust fixture ABI, twelve-call plan and all product files are unchanged.
+
+The workflow has its own concurrency group. Native execution runs only on `verification/c29-user-entries-20261228` or manual dispatch; the implementation branch runs controls. The original USER control's branch remains on its accepted commit, and its workflow does not select this new branch. This avoids replaying an already accepted unchanged capture mode. The new workflow builds only the unchanged standalone fixture with frozen Rust 1.88.0, retains raw evidence even on failure and requires independent Linux readback at the exact source commit.
+
+Any eventual PASS qualifies continuous API-entry capture only for the serialized two-owner fixture. It does not qualify arbitrary concurrency, calls on newly created threads, return values, object lifetime attribution, other USER APIs or numeric handle reuse. Studio is not launched by this control. A later narrow Studio screen may report the entries actually observed between explicit client-lifecycle boundaries, including a limited zero-hit result; it must not claim that these four APIs cover the unexplained USER object. Strict 50/1000-cycle workloads, thresholds and acceptance remain unchanged.

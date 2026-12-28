@@ -1,0 +1,55 @@
+{
+  "schema": "pianino.t34-owned-user.repair.v1",
+  "failed_commit": "a0c672e748103da945a9287bd32107bce3dd8d2d",
+  "run_id": 52308300807,
+  "artifact_id": 18055871327,
+  "native_qualified": false,
+  "changes": [
+    "Measure command at_ns using perf_counter_ns without changing the strict reader",
+    "Execute debugger write with a coarse equal monotonic clock and an independent advancing performance counter",
+    "Continue refusing equal and decreasing actual command timestamps"
+  ],
+  "clock_domains": {
+    "wire": "Only at_ns compared against prior wire at_ns; measured perf_counter_ns values preserved without adjustment",
+    "phase_deadline": "time.monotonic seconds minus same clock deadline",
+    "total_budget": "time.monotonic seconds minus same clock start",
+    "fixture_elapsed_ns": "Rust elapsed clock compared only with earlier fixture elapsed value"
+  },
+  "source_files": [
+    {
+      "file": "rust/baseline/tools/t34_user_observer.py",
+      "bytes": 22068,
+      "sha256": "5d81f2c9a7002e2d3f10b99531c6b635db29b30db97729415c0ab600f599cecd"
+    },
+    {
+      "file": "rust/baseline/tools/test_t34_user_receipt.py",
+      "bytes": 22983,
+      "sha256": "df157fddc9047f77431acda043a6a5097ad9b84fa2ed4bd5b9605901bde433a3"
+    }
+  ],
+  "unchanged_fixture": {
+    "file": "rust/baseline/tools/t34_user_fixture.rs",
+    "bytes": 15662,
+    "sha256": "fc759a19585cdc9940ad13b60d9a6495d94681c27c384b351970849a8523d660"
+  },
+  "unchanged_strict_reader": {
+    "file": "rust/baseline/tools/t34_user_receipt.py",
+    "bytes": 21244,
+    "sha256": "c822f980660d55230012ff30db08382b143b09ce98d17038be2ec4ba11134484"
+  },
+  "controls": {
+    "passed": 32,
+    "failed": 0,
+    "synthetic_only": true,
+    "log": {
+      "file": "rust/progress/studio-3187-20261228-c29-owned-user/repair-3-controls.txt",
+      "bytes": 4760,
+      "sha256": "655e6867c9ac47790dffcdb22c68c4d1766aaefbf4fcf297d3f3258c313bbc99"
+    }
+  },
+  "workload_changed": false,
+  "strict_t34_changed": false,
+  "reader_ordering_weakened": false,
+  "native_abi_changed": false,
+  "next_native_result": "pending"
+}

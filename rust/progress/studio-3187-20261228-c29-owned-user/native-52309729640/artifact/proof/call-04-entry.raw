@@ -1,0 +1,5 @@
+PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY 4 CreateAcceleratorTableW 167c 1394 000000211e2fed08 00007ffcfc2d4530 000000211e2ff068 0000000000000001 00000162483b2bf0 00007ff7a9f14b62
+PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY_DONE 4
+USER32!CreateAcceleratorTableW:
+00007ffc`fc2d4530 ff259a490600    jmp     qword ptr [USER32!gapfnScSendMessage+0x24e0 (00007ffc`fc338ed0)] ds:00007ffc`fc338ed0={win32u!NtUserCreateAcceleratorTable (00007ffc`fb6c2cb0)}
+0:005> 

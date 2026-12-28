@@ -1,0 +1,22 @@
+{
+  "schema": "pianino.t34-owned-user.native.v1",
+  "commit": "036005d7263c97deeee3e95e9c37dfca805ebd2e",
+  "qualified_apis": [
+    "CreateAcceleratorTableW",
+    "CreateMenu",
+    "DestroyAcceleratorTable",
+    "DestroyMenu"
+  ],
+  "native_calls": 12,
+  "retained_owner_threads": 2,
+  "balanced_objects": 5,
+  "invalid_native_destroys": 2,
+  "actual_numeric_reuse_observed": false,
+  "scope": "serialized owned menu/accelerator fixture only",
+  "studio_executed": false,
+  "studio_attribution_proven": false,
+  "strict_t34_accepted": false,
+  "kernel_adapter_qualified": false,
+  "concurrent_capture_qualified": false,
+  "numeric_reuse_qualified": false
+}

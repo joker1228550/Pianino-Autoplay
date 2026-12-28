@@ -14,7 +14,7 @@ mod native {
         collections::BTreeMap,
         ffi::c_void,
         io::{self, BufRead, Write},
-        mem::size_of,
+        mem::{align_of, size_of},
         sync::mpsc,
         thread,
         time::{Duration, Instant},
@@ -28,6 +28,12 @@ mod native {
         key: u16,
         command: u16,
     }
+    // Six-byte ACCEL entries retain their native stride. Align the array
+    // passed across create/copy to a DWORD boundary, rather than changing
+    // the entry type's size by increasing its own alignment.
+    #[repr(C, align(4))]
+    #[derive(Default)]
+    struct AccelBuffer([Accel; 1]);
     #[repr(C)]
     #[derive(Default)]
     struct Message {
@@ -64,6 +70,7 @@ mod native {
         fn GetCurrentProcess() -> Handle;
         fn GetCurrentProcessId() -> u32;
         fn GetCurrentThreadId() -> u32;
+        fn GetLastError() -> u32;
         fn GetModuleHandleW(name: *const u16) -> Handle;
         fn GetProcAddress(module: Handle, name: *const u8) -> Handle;
         fn GetProcessTimes(
@@ -140,7 +147,8 @@ mod native {
                 "menu_create" => {
                     assert!(!objects.contains_key(&slot), "occupied slot");
                     let h = CreateMenu();
-                    assert!(!h.is_null(), "CreateMenu failed");
+                    let error = if h.is_null() { GetLastError() } else { 0 };
+                    assert!(!h.is_null(), "CreateMenu failed: Windows {error}");
                     // Keep cleanup ownership before any fallible native probe.
                     objects.insert(
                         slot,
@@ -171,8 +179,16 @@ mod native {
                         key: 65 + slot,
                         command: 1000 + slot,
                     };
-                    let h = CreateAcceleratorTableW(&expected, 1);
-                    assert!(!h.is_null(), "CreateAcceleratorTableW failed");
+                    let input = AccelBuffer([expected]);
+                    assert_eq!(input.0.as_ptr() as usize % 4, 0);
+                    let h = CreateAcceleratorTableW(input.0.as_ptr(), 1);
+                    // Preserve a native failure before probes, logging or
+                    // another API can change this thread's last error.
+                    let error = if h.is_null() { GetLastError() } else { 0 };
+                    assert!(
+                        !h.is_null(),
+                        "CreateAcceleratorTableW failed: Windows {error}"
+                    );
                     objects.insert(
                         slot,
                         Object {
@@ -181,12 +197,12 @@ mod native {
                             expected,
                         },
                     );
-                    let mut copied = Accel::default();
-                    let count = CopyAcceleratorTableW(h, &mut copied, 1);
+                    let mut copied = AccelBuffer::default();
+                    let count = CopyAcceleratorTableW(h, copied.0.as_mut_ptr(), 1);
                     (
                         h as usize,
                         h as usize,
-                        count == 1 && copied == expected,
+                        count == 1 && copied.0[0] == expected,
                         count,
                     )
                 }
@@ -201,9 +217,9 @@ mod native {
                         }
                         ("accelerator_destroy", Kind::Accelerator) => {
                             let result = DestroyAcceleratorTable(h);
-                            let mut copied = Accel::default();
-                            let count = CopyAcceleratorTableW(h, &mut copied, 1);
-                            (result, count == 1 && copied == object.expected, count)
+                            let mut copied = AccelBuffer::default();
+                            let count = CopyAcceleratorTableW(h, copied.0.as_mut_ptr(), 1);
+                            (result, count == 1 && copied.0[0] == object.expected, count)
                         }
                         _ => panic!("wrong owned object kind"),
                     };
@@ -250,6 +266,16 @@ mod native {
     pub fn main() {
         assert_eq!(size_of::<usize>(), 8, "x64 fixture required");
         assert_eq!(size_of::<Accel>(), 6, "ACCEL ABI changed");
+        assert_eq!(align_of::<Accel>(), 2, "ACCEL field alignment changed");
+        assert_eq!(std::mem::offset_of!(Accel, flags), 0);
+        assert_eq!(std::mem::offset_of!(Accel, key), 2);
+        assert_eq!(std::mem::offset_of!(Accel, command), 4);
+        assert_eq!(size_of::<[Accel; 2]>(), 12, "ACCEL array stride changed");
+        assert_eq!(
+            align_of::<AccelBuffer>(),
+            4,
+            "native ACCEL buffer alignment"
+        );
         assert_eq!(
             std::env::args().skip(1).collect::<Vec<_>>(),
             ["--owned-user-fixture-v1"]

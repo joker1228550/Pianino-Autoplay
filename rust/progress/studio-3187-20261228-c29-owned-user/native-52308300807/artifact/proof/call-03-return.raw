@@ -1,0 +1,5 @@
+PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 3 CreateAcceleratorTableW ac4 31c 000000ebf23feb60 00007ff657ea4b62 000000000003014f
+PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 3
+t34_user_fixture!t34_user_fixture::native::execute+0x8a2:
+00007ff6`57ea4b62 4889c1          mov     rcx,rax
+0:004> 

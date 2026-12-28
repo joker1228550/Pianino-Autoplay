@@ -1,0 +1,50 @@
+{
+  "commit": "036005d7263c97deeee3e95e9c37dfca805ebd2e",
+  "run_id": 52309729640,
+  "tree": "daf07f9bdfea558c424d1f24eae51282c034d562",
+  "native_artifact": 18055339412,
+  "readback_artifact": 18055673336,
+  "qualified": true,
+  "local_readback_equals_ci": true,
+  "raw_zip_crc_clean": true,
+  "command_count": 86,
+  "min_command_delta_ns": 562900,
+  "max_command_delta_ns": 26688200,
+  "equal_adjacent_timestamps": 0,
+  "fixture_final": {
+    "done": true,
+    "operations": 12,
+    "owners_joined": 2,
+    "user_before_join": 3,
+    "user_after_join": 1
+  },
+  "owner_tids": [
+    6948,
+    5012
+  ],
+  "process_exit": 0,
+  "debugger_exit": 0,
+  "cleanup_errors": [],
+  "receipt": {
+    "schema": "pianino.t34-owned-user.native.v1",
+    "commit": "036005d7263c97deeee3e95e9c37dfca805ebd2e",
+    "qualified_apis": [
+      "CreateAcceleratorTableW",
+      "CreateMenu",
+      "DestroyAcceleratorTable",
+      "DestroyMenu"
+    ],
+    "native_calls": 12,
+    "retained_owner_threads": 2,
+    "balanced_objects": 5,
+    "invalid_native_destroys": 2,
+    "actual_numeric_reuse_observed": false,
+    "scope": "serialized owned menu/accelerator fixture only",
+    "studio_executed": false,
+    "studio_attribution_proven": false,
+    "strict_t34_accepted": false,
+    "kernel_adapter_qualified": false,
+    "concurrent_capture_qualified": false,
+    "numeric_reuse_qualified": false
+  }
+}

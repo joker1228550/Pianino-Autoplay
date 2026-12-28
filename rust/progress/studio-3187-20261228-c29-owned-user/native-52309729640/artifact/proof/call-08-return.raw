@@ -1,0 +1,5 @@
+PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN 8 DestroyAcceleratorTable 167c 1394 000000211e2fed10 00007ff7a9f1479d 0000000000000001
+PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN_DONE 8
+t34_user_fixture!t34_user_fixture::native::execute+0x4dd:
+00007ff7`a9f1479d 89c1            mov     ecx,eax
+0:005> 

@@ -1,0 +1,5 @@
+.echo PN_USER_345cf01a2d8cf608d8462f113b74b516_BEGIN 8
+bc *
+ba0 e1 0x7ff68c1516b0 ".printf \"PN_USER_345cf01a2d8cf608d8462f113b74b516_RETURN 2 CreateMenu %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rax; .echo PN_USER_345cf01a2d8cf608d8462f113b74b516_RETURN_DONE 2"
+bl
+.echo PN_USER_345cf01a2d8cf608d8462f113b74b516_END 8

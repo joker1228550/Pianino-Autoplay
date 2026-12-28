@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/0bc7e44f5ab5/user-fixture-gate/rust/baseline/tools/t34_user_receipt.py", line 368, in <module>
+    print(json.dumps(verify(args.root, args.commit), indent=2, ensure_ascii=False))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/0bc7e44f5ab5/user-fixture-gate/rust/baseline/tools/t34_user_receipt.py", line 318, in verify
+    require(report.get("schema") == SCHEMA and report.get("status") == "complete"
+  File "/workspace/scratch/0bc7e44f5ab5/user-fixture-gate/rust/baseline/tools/t34_user_receipt.py", line 42, in require
+    raise ValueError(reason)
+ValueError: USER qualification incomplete/overstated

@@ -1,0 +1,8 @@
+{
+  "source_commit": "8ec14e3dd8a79296b7d2873d59776b4480b87369",
+  "exit_code": 1,
+  "qualified": false,
+  "reason": "USER qualification incomplete/overstated",
+  "accepted_partial_calls": 2,
+  "cleanup_errors": []
+}

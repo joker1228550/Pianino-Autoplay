@@ -1,0 +1,5 @@
+.echo PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 24
+bc *
+ba0 e1 0x7ff657ea479d ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 6 DestroyAcceleratorTable %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 6"
+bl
+.echo PN_USER_02bbbbe702a78375f64e119db15b169a_END 24

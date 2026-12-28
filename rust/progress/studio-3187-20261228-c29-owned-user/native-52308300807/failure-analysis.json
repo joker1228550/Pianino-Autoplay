@@ -1,0 +1,32 @@
+{
+  "schema": "pianino.t34-owned-user.failure-analysis.v1",
+  "commit": "a0c672e748103da945a9287bd32107bce3dd8d2d",
+  "run_id": 52308300807,
+  "artifact_id": 18055871327,
+  "qualified": false,
+  "raw_report_rewritten": false,
+  "calls_completed": 12,
+  "fixture_done": {
+    "done": true,
+    "operations": 12,
+    "owners_joined": 2,
+    "user_before_join": 3,
+    "user_after_join": 1
+  },
+  "native_observer_reader_failure": "actual debugger input differs from qualified commands",
+  "expected_commands": 86,
+  "actual_commands": 86,
+  "command_text_mismatches": [],
+  "equal_adjacent_timestamps": 75,
+  "decreasing_timestamps": 0,
+  "observed_deltas_ns": [
+    0,
+    15000000,
+    16000000,
+    31000000
+  ],
+  "process_exit": 0,
+  "debugger_exit": 0,
+  "cleanup_errors": [],
+  "strict_reader_preserved": true
+}

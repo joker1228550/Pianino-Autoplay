@@ -1,0 +1,68 @@
+{
+  "schema": "pianino.t34-user-entries.local-checkpoint.v1",
+  "qualified": false,
+  "native_execution": false,
+  "source_files": [
+    {
+      "file": "rust/baseline/tools/t34_user_entries_window.py",
+      "bytes": 6284,
+      "sha256": "850052861c149c22bdd7d63e6cd21893ec1baa9fd0c1a828979cfb5b2722b4ca"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_entries_receipt.py",
+      "bytes": 13830,
+      "sha256": "57ff8e29ab834f6bf2078208625c15f0b0f5bd8935a0b9c75ca7c0303b8dca07"
+    },
+    {
+      "file": "rust/baseline/tools/test_t34_user_entries_receipt.py",
+      "bytes": 11237,
+      "sha256": "cacc4643299878c853a3f0ed05535ad833268ce503c9522376c4599c30337762"
+    },
+    {
+      "file": ".github/workflows/pianino-t34-user-entries.yml",
+      "bytes": 4757,
+      "sha256": "691c993d3bb6d77249da64337c502bf9704b3b67b2a6bf7f76a340c02a542121"
+    }
+  ],
+  "reused_unchanged_from": "036005d7263c97deeee3e95e9c37dfca805ebd2e",
+  "reused_sources": [
+    {
+      "file": "rust/baseline/tools/t34_user_fixture.rs",
+      "bytes": 15662,
+      "sha256": "fc759a19585cdc9940ad13b60d9a6495d94681c27c384b351970849a8523d660"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_observer.py",
+      "bytes": 22068,
+      "sha256": "5d81f2c9a7002e2d3f10b99531c6b635db29b30db97729415c0ab600f599cecd"
+    },
+    {
+      "file": "rust/baseline/tools/t34_user_receipt.py",
+      "bytes": 21244,
+      "sha256": "c822f980660d55230012ff30db08382b143b09ce98d17038be2ec4ba11134484"
+    },
+    {
+      "file": "rust/baseline/tools/test_t34_user_receipt.py",
+      "bytes": 22983,
+      "sha256": "df157fddc9047f77431acda043a6a5097ad9b84fa2ed4bd5b9605901bde433a3"
+    }
+  ],
+  "controls": {
+    "passed": 48,
+    "failed": 0,
+    "new_continuous_entry_controls": 16,
+    "prior_serial_controls": 32,
+    "synthetic_only": true,
+    "log": {
+      "file": "rust/progress/studio-3187-20261228-c29-user-entries/controls.txt",
+      "bytes": 7320,
+      "sha256": "7d50a76e07ff9e9f392a5709df36a7b193cedf12aa4c075b441bc5ac2b2f36fc"
+    }
+  },
+  "workload_changed": false,
+  "product_files_changed": false,
+  "strict_t34_changed": false,
+  "scope": "Serialized calls on two pre-existing retained owner threads; automatic API-entry events only",
+  "native_qualification": "pending",
+  "verification_branch": "verification/c29-user-entries-20261228"
+}

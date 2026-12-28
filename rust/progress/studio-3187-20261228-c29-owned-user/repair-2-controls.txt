@@ -1,0 +1,35 @@
+test_complete_synthetic_protocol_is_readable_not_native_proof (test_t34_user_receipt.Evidence.test_complete_synthetic_protocol_is_readable_not_native_proof) ... ok
+test_hardware_capture_flag_does_not_hide_software_command (test_t34_user_receipt.Evidence.test_hardware_capture_flag_does_not_hide_software_command) ... ok
+test_json_duplicate_keys_and_nonfinite_values_refused (test_t34_user_receipt.Evidence.test_json_duplicate_keys_and_nonfinite_values_refused) ... ok
+test_missing_call_capture_or_support_refused (test_t34_user_receipt.Evidence.test_missing_call_capture_or_support_refused) ... ok
+test_overstated_scope_or_failed_cleanup_refused (test_t34_user_receipt.Evidence.test_overstated_scope_or_failed_cleanup_refused) ... ok
+test_raw_file_tampering_missing_file_and_path_escape_refused (test_t34_user_receipt.Evidence.test_raw_file_tampering_missing_file_and_path_escape_refused) ... ok
+test_return_from_another_output_position_refused (test_t34_user_receipt.Evidence.test_return_from_another_output_position_refused) ... ok
+test_stack_must_be_same_command_phase (test_t34_user_receipt.Evidence.test_stack_must_be_same_command_phase) ... ok
+test_unknown_actual_debugger_input_refused (test_t34_user_receipt.Evidence.test_unknown_actual_debugger_input_refused) ... ok
+test_unobserved_process_exit_or_birth_refused (test_t34_user_receipt.Evidence.test_unobserved_process_exit_or_birth_refused) ... ok
+test_wrong_architecture_and_non_pe_image_refused (test_t34_user_receipt.Evidence.test_wrong_architecture_and_non_pe_image_refused) ... ok
+test_checksum_warning_fragment_is_never_reassembled_as_register_evidence (test_t34_user_receipt.FramingAndCleanup.test_checksum_warning_fragment_is_never_reassembled_as_register_evidence) ... ok
+test_entry_and_return_need_their_own_complete_end_marker (test_t34_user_receipt.FramingAndCleanup.test_entry_and_return_need_their_own_complete_end_marker) ... ok
+test_paused_debuggee_abort_ends_both_owners_before_waiting (test_t34_user_receipt.FramingAndCleanup.test_paused_debuggee_abort_ends_both_owners_before_waiting) ... ok
+test_accelerator_input_requires_the_actual_aligned_native_buffer (test_t34_user_receipt.Lifetimes.test_accelerator_input_requires_the_actual_aligned_native_buffer) ... ok
+test_both_native_object_kinds_destroy_exactly_once (test_t34_user_receipt.Lifetimes.test_both_native_object_kinds_destroy_exactly_once) ... ok
+test_destroy_argument_and_success_are_observed (test_t34_user_receipt.Lifetimes.test_destroy_argument_and_success_are_observed) ... ok
+test_fixture_probe_user_balance_owner_and_order_fail_closed (test_t34_user_receipt.Lifetimes.test_fixture_probe_user_balance_owner_and_order_fail_closed) ... ok
+test_invalid_native_destroy_cannot_be_reported_as_success (test_t34_user_receipt.Lifetimes.test_invalid_native_destroy_cannot_be_reported_as_success) ... ok
+test_live_handle_alias_is_refused (test_t34_user_receipt.Lifetimes.test_live_handle_alias_is_refused) ... ok
+test_missing_destruction_is_not_balance (test_t34_user_receipt.Lifetimes.test_missing_destruction_is_not_balance) ... ok
+test_native_return_must_equal_real_object_probe (test_t34_user_receipt.Lifetimes.test_native_return_must_equal_real_object_probe) ... ok
+test_numeric_reuse_is_a_new_generation_not_a_claim (test_t34_user_receipt.Lifetimes.test_numeric_reuse_is_a_new_generation_not_a_claim) ... ok
+test_hardware_breakpoint_escaping_is_exact (test_t34_user_receipt.NativeFields.test_hardware_breakpoint_escaping_is_exact) ... ok
+test_incomplete_or_wrong_stack_refused (test_t34_user_receipt.NativeFields.test_incomplete_or_wrong_stack_refused) ... ok
+test_missing_duplicate_partial_foreign_or_wrong_marker_refused (test_t34_user_receipt.NativeFields.test_missing_duplicate_partial_foreign_or_wrong_marker_refused) ... ok
+test_native_entry_and_return_bind (test_t34_user_receipt.NativeFields.test_native_entry_and_return_bind) ... ok
+test_return_must_match_same_call_thread_and_stack (test_t34_user_receipt.NativeFields.test_return_must_match_same_call_thread_and_stack) ... ok
+test_two_distinct_retained_owner_threads_required (test_t34_user_receipt.NativeFields.test_two_distinct_retained_owner_threads_required) ... ok
+test_wrong_pid_tid_export_or_caller_refused (test_t34_user_receipt.NativeFields.test_wrong_pid_tid_export_or_caller_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 0.116s
+
+OK

@@ -1,0 +1,8 @@
+.echo PN_USER_345cf01a2d8cf608d8462f113b74b516_BEGIN 1
+.expr /s masm
+.inline 0
+version
+.reload /f t34_user_fixture.exe
+lm m t34_user_fixture
+.printf "PN_USER_345cf01a2d8cf608d8462f113b74b516_ATTACHED %x\n", @$tpid
+.echo PN_USER_345cf01a2d8cf608d8462f113b74b516_END 1

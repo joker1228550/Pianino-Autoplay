@@ -1,0 +1,5 @@
+PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN 11 DestroyMenu 167c 1b24 000000211e0fea40 00007ff7a9f1452a 0000000000000000
+PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN_DONE 11
+t34_user_fixture!t34_user_fixture::native::execute+0x26a:
+00007ff7`a9f1452a 89851c050000    mov     dword ptr [rbp+51Ch],eax ss:00000021`1e0fefdc=00000162
+0:004> 

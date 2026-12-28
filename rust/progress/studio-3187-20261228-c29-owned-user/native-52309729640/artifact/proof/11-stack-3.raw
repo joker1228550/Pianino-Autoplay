@@ -1,0 +1,19 @@
+PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 11
+0:004> Include inline function queries is "disabled".
+0:004> PN_USER_fb8d9b4925cc182d4e63923b1bed0331_STACK
+0:004>  # Child-SP          RetAddr               Call Site
+00 00000021`1e0fea38 00007ff7`a9f14b62     USER32!CreateAcceleratorTableW
+01 00000021`1e0fea40 00007ff7`a9f173f7     t34_user_fixture!t34_user_fixture::native::execute+0x8a2
+02 00000021`1e0ff110 00007ff7`a9f0caa9     t34_user_fixture!t34_user_fixture::native::main::closure$0+0x187
+03 00000021`1e0ff3a0 00007ff7`a9f04e3e     t34_user_fixture!std::sys::backtrace::__rust_begin_short_backtrace<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x9
+04 00000021`1e0ff3d0 00007ff7`a9ef77a4     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1::closure$0<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x7e
+05 00000021`1e0ff490 00007ff7`a9f0509c     t34_user_fixture!core::panic::unwind_safe::impl$25::call_once<tuple$<>,std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >+0x24
+06 00000021`1e0ff530 00007ff7`a9f06973     t34_user_fixture!std::panicking::try::do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >,tuple$<> >+0x3c
+07 00000021`1e0ff5e0 00007ff7`a9f04c01     t34_user_fixture!std::sync::poison::mutex::impl$14::drop<std::sync::mpmc::waker::Waker>+0xa3
+08 00000021`1e0ff630 00007ff7`a9f08abe     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x391
+09 00000021`1e0ffab0 00007ff7`a9f26e2d     t34_user_fixture!core::ops::function::FnOnce::call_once<std::thread::impl$0::spawn_unchecked_::closure_env$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >,tuple$<> >+0xe
+0a 00000021`1e0ffaf0 00007ffc`fcdd4f80     t34_user_fixture!std::sys::pal::windows::thread::impl$0::new::thread_start+0x3d
+0b 00000021`1e0ffb50 00007ffc`fe07eddb     KERNEL32!BaseThreadInitThunk+0x10
+0c 00000021`1e0ffb80 00000000`00000000     ntdll!RtlUserThreadStart+0x2b
+0:004> PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 11
+0:004> 

@@ -1,0 +1,86 @@
+{"at_ns": 200956057200, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 2\n.expr /s masm\nbc *\nba0 e1 user32!CreateMenu \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY 1 CreateMenu %x %x %p %p %p %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY_DONE 1\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 2\n"}
+{"at_ns": 200960699700, "command": "g\n"}
+{"at_ns": 200963226400, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 3\n.inline 0\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_STACK\nknL 0x40\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 3\n"}
+{"at_ns": 200989914600, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 4\nbc *\nba0 e1 0x7ff7a9f14d63 \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN 1 CreateMenu %x %x %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @rax; .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN_DONE 1\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 4\n"}
+{"at_ns": 200991011700, "command": "g\n"}
+{"at_ns": 200992981400, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 5\nbc *\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 5\n"}
+{"at_ns": 200993638400, "command": "g\n"}
+{"at_ns": 200995230500, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 6\n.expr /s masm\nbc *\nba0 e1 user32!CreateMenu \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY 2 CreateMenu %x %x %p %p %p %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY_DONE 2\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 6\n"}
+{"at_ns": 200997485900, "command": "g\n"}
+{"at_ns": 200999836100, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 7\n.inline 0\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_STACK\nknL 0x40\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 7\n"}
+{"at_ns": 201001959100, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 8\nbc *\nba0 e1 0x7ff7a9f14d63 \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN 2 CreateMenu %x %x %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @rax; .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN_DONE 2\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 8\n"}
+{"at_ns": 201002739900, "command": "g\n"}
+{"at_ns": 201004716300, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 9\nbc *\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 9\n"}
+{"at_ns": 201005301900, "command": "g\n"}
+{"at_ns": 201006937400, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 10\n.expr /s masm\nbc *\nba0 e1 user32!CreateAcceleratorTableW \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY 3 CreateAcceleratorTableW %x %x %p %p %p %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY_DONE 3\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 10\n"}
+{"at_ns": 201008986300, "command": "g\n"}
+{"at_ns": 201011260700, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 11\n.inline 0\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_STACK\nknL 0x40\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 11\n"}
+{"at_ns": 201013453500, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 12\nbc *\nba0 e1 0x7ff7a9f14b62 \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN 3 CreateAcceleratorTableW %x %x %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @rax; .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN_DONE 3\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 12\n"}
+{"at_ns": 201014410600, "command": "g\n"}
+{"at_ns": 201016269700, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 13\nbc *\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 13\n"}
+{"at_ns": 201016856800, "command": "g\n"}
+{"at_ns": 201018257300, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 14\n.expr /s masm\nbc *\nba0 e1 user32!CreateAcceleratorTableW \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY 4 CreateAcceleratorTableW %x %x %p %p %p %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY_DONE 4\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 14\n"}
+{"at_ns": 201020909100, "command": "g\n"}
+{"at_ns": 201023224900, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 15\n.inline 0\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_STACK\nknL 0x40\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 15\n"}
+{"at_ns": 201025338700, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 16\nbc *\nba0 e1 0x7ff7a9f14b62 \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN 4 CreateAcceleratorTableW %x %x %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @rax; .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN_DONE 4\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 16\n"}
+{"at_ns": 201026085400, "command": "g\n"}
+{"at_ns": 201028038000, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 17\nbc *\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 17\n"}
+{"at_ns": 201028615700, "command": "g\n"}
+{"at_ns": 201030012500, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 18\n.expr /s masm\nbc *\nba0 e1 user32!DestroyMenu \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY 5 DestroyMenu %x %x %p %p %p %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY_DONE 5\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 18\n"}
+{"at_ns": 201032095400, "command": "g\n"}
+{"at_ns": 201034432700, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 19\n.inline 0\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_STACK\nknL 0x40\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 19\n"}
+{"at_ns": 201036916300, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 20\nbc *\nba0 e1 0x7ff7a9f148b8 \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN 5 DestroyMenu %x %x %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN_DONE 5\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 20\n"}
+{"at_ns": 201037722100, "command": "g\n"}
+{"at_ns": 201039700800, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 21\nbc *\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 21\n"}
+{"at_ns": 201040282500, "command": "g\n"}
+{"at_ns": 201041551600, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 22\n.expr /s masm\nbc *\nba0 e1 user32!DestroyAcceleratorTable \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY 6 DestroyAcceleratorTable %x %x %p %p %p %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY_DONE 6\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 22\n"}
+{"at_ns": 201043574800, "command": "g\n"}
+{"at_ns": 201045752400, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 23\n.inline 0\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_STACK\nknL 0x40\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 23\n"}
+{"at_ns": 201047912600, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 24\nbc *\nba0 e1 0x7ff7a9f1479d \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN 6 DestroyAcceleratorTable %x %x %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN_DONE 6\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 24\n"}
+{"at_ns": 201048699200, "command": "g\n"}
+{"at_ns": 201050748600, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 25\nbc *\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 25\n"}
+{"at_ns": 201051347400, "command": "g\n"}
+{"at_ns": 201052644200, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 26\n.expr /s masm\nbc *\nba0 e1 user32!DestroyMenu \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY 7 DestroyMenu %x %x %p %p %p %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY_DONE 7\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 26\n"}
+{"at_ns": 201054729700, "command": "g\n"}
+{"at_ns": 201056875700, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 27\n.inline 0\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_STACK\nknL 0x40\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 27\n"}
+{"at_ns": 201058952200, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 28\nbc *\nba0 e1 0x7ff7a9f148b8 \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN 7 DestroyMenu %x %x %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN_DONE 7\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 28\n"}
+{"at_ns": 201059732300, "command": "g\n"}
+{"at_ns": 201061638600, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 29\nbc *\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 29\n"}
+{"at_ns": 201062216100, "command": "g\n"}
+{"at_ns": 201063473700, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 30\n.expr /s masm\nbc *\nba0 e1 user32!DestroyAcceleratorTable \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY 8 DestroyAcceleratorTable %x %x %p %p %p %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY_DONE 8\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 30\n"}
+{"at_ns": 201065401200, "command": "g\n"}
+{"at_ns": 201067549700, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 31\n.inline 0\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_STACK\nknL 0x40\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 31\n"}
+{"at_ns": 201069643900, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 32\nbc *\nba0 e1 0x7ff7a9f1479d \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN 8 DestroyAcceleratorTable %x %x %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN_DONE 8\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 32\n"}
+{"at_ns": 201070430600, "command": "g\n"}
+{"at_ns": 201072366000, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 33\nbc *\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 33\n"}
+{"at_ns": 201073006800, "command": "g\n"}
+{"at_ns": 201074346800, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 34\n.expr /s masm\nbc *\nba0 e1 user32!CreateMenu \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY 9 CreateMenu %x %x %p %p %p %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY_DONE 9\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 34\n"}
+{"at_ns": 201076474700, "command": "g\n"}
+{"at_ns": 201078580300, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 35\n.inline 0\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_STACK\nknL 0x40\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 35\n"}
+{"at_ns": 201081249500, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 36\nbc *\nba0 e1 0x7ff7a9f14d63 \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN 9 CreateMenu %x %x %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @rax; .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN_DONE 9\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 36\n"}
+{"at_ns": 201082087500, "command": "g\n"}
+{"at_ns": 201083869200, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 37\nbc *\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 37\n"}
+{"at_ns": 201084439800, "command": "g\n"}
+{"at_ns": 201085748100, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 38\n.expr /s masm\nbc *\nba0 e1 user32!DestroyMenu \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY 10 DestroyMenu %x %x %p %p %p %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY_DONE 10\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 38\n"}
+{"at_ns": 201087705400, "command": "g\n"}
+{"at_ns": 201089913600, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 39\n.inline 0\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_STACK\nknL 0x40\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 39\n"}
+{"at_ns": 201092020400, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 40\nbc *\nba0 e1 0x7ff7a9f148b8 \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN 10 DestroyMenu %x %x %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN_DONE 10\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 40\n"}
+{"at_ns": 201092852400, "command": "g\n"}
+{"at_ns": 201094615200, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 41\nbc *\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 41\n"}
+{"at_ns": 201095178100, "command": "g\n"}
+{"at_ns": 201096497400, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 42\n.expr /s masm\nbc *\nba0 e1 user32!DestroyMenu \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY 11 DestroyMenu %x %x %p %p %p %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY_DONE 11\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 42\n"}
+{"at_ns": 201098544800, "command": "g\n"}
+{"at_ns": 201100661000, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 43\n.inline 0\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_STACK\nknL 0x40\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 43\n"}
+{"at_ns": 201102786300, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 44\nbc *\nba0 e1 0x7ff7a9f1452a \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN 11 DestroyMenu %x %x %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN_DONE 11\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 44\n"}
+{"at_ns": 201103844700, "command": "g\n"}
+{"at_ns": 201105786300, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 45\nbc *\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 45\n"}
+{"at_ns": 201106400200, "command": "g\n"}
+{"at_ns": 201107705900, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 46\n.expr /s masm\nbc *\nba0 e1 user32!DestroyAcceleratorTable \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY 12 DestroyAcceleratorTable %x %x %p %p %p %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY_DONE 12\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 46\n"}
+{"at_ns": 201109880700, "command": "g\n"}
+{"at_ns": 201111970400, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 47\n.inline 0\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_STACK\nknL 0x40\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 47\n"}
+{"at_ns": 201114328100, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 48\nbc *\nba0 e1 0x7ff7a9f14599 \".printf \\\"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN 12 DestroyAcceleratorTable %x %x %p %p %p\\\\n\\\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN_DONE 12\"\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 48\n"}
+{"at_ns": 201115062300, "command": "g\n"}
+{"at_ns": 201116879900, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 49\nbc *\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 49\n"}
+{"at_ns": 201117477400, "command": "g\n"}
+{"at_ns": 201118754700, "command": ".echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 50\nbc *\nbl\n.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 50\n"}
+{"at_ns": 201120161100, "command": "qd\n"}

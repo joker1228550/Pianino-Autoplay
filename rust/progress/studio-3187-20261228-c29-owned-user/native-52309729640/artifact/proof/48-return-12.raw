@@ -1,0 +1,4 @@
+PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 48
+0:005> 0:005> 0:005>  0 e 00007ff7`a9f14599 e 1 0001 (0001)  0:**** t34_user_fixture!t34_user_fixture::native::execute+0x2d9 ".printf \"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN 12 DestroyAcceleratorTable %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN_DONE 12"
+0:005> PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 48
+0:005> 

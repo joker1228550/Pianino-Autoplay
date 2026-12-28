@@ -1,0 +1,293 @@
+﻿2026-12-28T13:38:06.7916970Z Current runner version: '2.338.2'
+2026-12-28T13:38:06.7937183Z ##[group]Runner Image Provisioner
+2026-12-28T13:38:06.7937721Z Hosted Compute Agent
+2026-12-28T13:38:06.7938043Z Version: 20261207.648
+2026-12-28T13:38:06.7938381Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-28T13:38:06.7938925Z Build Date: 2026-12-07T12:11:09Z
+2026-12-28T13:38:06.7939422Z Worker ID: {49f8d902-1569-4a68-9689-2a1ae8ca329a}
+2026-12-28T13:38:06.7939971Z Region: centralus
+2026-12-28T13:38:06.7940353Z Cloud: Azure
+2026-12-28T13:38:06.7940752Z ##[endgroup]
+2026-12-28T13:38:06.7942017Z ##[group]Operating System
+2026-12-28T13:38:06.7942497Z Microsoft Windows Server 2022
+2026-12-28T13:38:06.7942973Z 10.0.20348
+2026-12-28T13:38:06.7943342Z Datacenter
+2026-12-28T13:38:06.7943715Z ##[endgroup]
+2026-12-28T13:38:06.7944143Z ##[group]Runner Image
+2026-12-28T13:38:06.7944614Z Image: windows-2022
+2026-12-28T13:38:06.7945043Z Version: 20261213.394.1
+2026-12-28T13:38:06.7946791Z Included Software: https://github.com/actions/runner-images/blob/win22/20261213.394/images/windows/Windows2022-Readme.md
+2026-12-28T13:38:06.7947785Z Image Release: https://github.com/actions/runner-images/releases/tag/win22%2F20261213.394
+2026-12-28T13:38:06.7948366Z ##[endgroup]
+2026-12-28T13:38:06.7949063Z ##[group]GITHUB_TOKEN Permissions
+2026-12-28T13:38:06.7950800Z Contents: read
+2026-12-28T13:38:06.7951179Z Metadata: read
+2026-12-28T13:38:06.7951531Z ##[endgroup]
+2026-12-28T13:38:06.7953079Z Secret source: Actions
+2026-12-28T13:38:06.7953604Z Cache mode: write
+2026-12-28T13:38:06.7954054Z Prepare workflow directory
+2026-12-28T13:38:06.8221661Z Prepare all required actions
+2026-12-28T13:38:06.8257332Z Getting action download info
+2026-12-28T13:38:07.1714151Z Download action repository 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683' (SHA:11bd71901bbe5b1630ceea73d27597364c9af683)
+2026-12-28T13:38:07.2522953Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-28T13:38:07.4686352Z Complete job name: native
+2026-12-28T13:38:07.6078798Z ##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+2026-12-28T13:38:07.6079870Z with:
+2026-12-28T13:38:07.6080131Z   persist-credentials: false
+2026-12-28T13:38:07.6080454Z   repository: joker1228550/Pianino-Autoplay
+2026-12-28T13:38:07.6083060Z   token: ***
+2026-12-28T13:38:07.6083305Z   ssh-strict: true
+2026-12-28T13:38:07.6083554Z   ssh-user: git
+2026-12-28T13:38:07.6083799Z   clean: true
+2026-12-28T13:38:07.6084058Z   sparse-checkout-cone-mode: true
+2026-12-28T13:38:07.6084366Z   fetch-depth: 1
+2026-12-28T13:38:07.6084629Z   fetch-tags: false
+2026-12-28T13:38:07.6084890Z   show-progress: true
+2026-12-28T13:38:07.6085163Z   lfs: false
+2026-12-28T13:38:07.6085409Z   submodules: false
+2026-12-28T13:38:07.6085667Z   set-safe-directory: true
+2026-12-28T13:38:07.6086047Z env:
+2026-12-28T13:38:07.6086675Z   GIT_CONFIG_COUNT: 3
+2026-12-28T13:38:07.6086959Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-28T13:38:07.6087301Z   GIT_CONFIG_VALUE_0: false
+2026-12-28T13:38:07.6087645Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-28T13:38:07.6087924Z   GIT_CONFIG_VALUE_1: lf
+2026-12-28T13:38:07.6088206Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-28T13:38:07.6088508Z   GIT_CONFIG_VALUE_2: true
+2026-12-28T13:38:07.6088777Z   PYTHONUTF8: 1
+2026-12-28T13:38:07.6089030Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-28T13:38:07.6089306Z ##[endgroup]
+2026-12-28T13:38:07.7155469Z Syncing repository: joker1228550/Pianino-Autoplay
+2026-12-28T13:38:07.7156969Z ##[group]Getting Git version info
+2026-12-28T13:38:07.7157399Z Working directory is 'D:\a\Pianino-Autoplay\Pianino-Autoplay'
+2026-12-28T13:38:07.7712921Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-28T13:38:08.1149804Z git version 2.56.1.windows.2
+2026-12-28T13:38:08.1180093Z ##[endgroup]
+2026-12-28T13:38:08.1193996Z Temporarily overriding HOME='D:\a\_temp\5412587f-e08d-465a-9445-678d422bec93' before making global git config changes
+2026-12-28T13:38:08.1196613Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-28T13:38:08.1202047Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Pianino-Autoplay\Pianino-Autoplay
+2026-12-28T13:38:08.1732932Z Deleting the contents of 'D:\a\Pianino-Autoplay\Pianino-Autoplay'
+2026-12-28T13:38:08.1736587Z ##[group]Initializing the repository
+2026-12-28T13:38:08.1743620Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\Pianino-Autoplay\Pianino-Autoplay
+2026-12-28T13:38:08.2372869Z Initialized empty Git repository in D:/a/Pianino-Autoplay/Pianino-Autoplay/.git/
+2026-12-28T13:38:08.2403862Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/joker1228550/Pianino-Autoplay
+2026-12-28T13:38:08.3023549Z ##[endgroup]
+2026-12-28T13:38:08.3027955Z ##[group]Disabling automatic garbage collection
+2026-12-28T13:38:08.3049198Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+2026-12-28T13:38:08.3404762Z ##[endgroup]
+2026-12-28T13:38:08.3405753Z ##[group]Setting up auth
+2026-12-28T13:38:08.3414619Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-28T13:38:08.3649602Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-28T13:38:09.8106162Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-28T13:38:09.8330100Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-28T13:38:10.2222784Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+2026-12-28T13:38:10.2458897Z ##[endgroup]
+2026-12-28T13:38:10.2460867Z ##[group]Fetching the repository
+2026-12-28T13:38:10.2468438Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +8ec14e3dd8a79296b7d2873d59776b4480b87369:refs/remotes/origin/verification/c29-owned-user-20261228
+2026-12-28T13:38:14.8896347Z From https://github.com/joker1228550/Pianino-Autoplay
+2026-12-28T13:38:14.8896991Z  * [new ref]         8ec14e3dd8a79296b7d2873d59776b4480b87369 -> origin/verification/c29-owned-user-20261228
+2026-12-28T13:38:14.8922686Z ##[endgroup]
+2026-12-28T13:38:14.8923136Z ##[group]Determining the checkout info
+2026-12-28T13:38:14.8923798Z ##[endgroup]
+2026-12-28T13:38:14.8931750Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+2026-12-28T13:38:14.9331492Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+2026-12-28T13:38:14.9558168Z ##[group]Checking out the ref
+2026-12-28T13:38:14.9565075Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B verification/c29-owned-user-20261228 refs/remotes/origin/verification/c29-owned-user-20261228
+2026-12-28T13:38:16.0091980Z Updating files:  34% (4854/14029)
+2026-12-28T13:38:16.0415670Z Updating files:  35% (4911/14029)
+2026-12-28T13:38:16.0569912Z Updating files:  36% (5051/14029)
+2026-12-28T13:38:16.0694360Z Updating files:  37% (5191/14029)
+2026-12-28T13:38:16.0899041Z Updating files:  38% (5332/14029)
+2026-12-28T13:38:16.1039436Z Updating files:  39% (5472/14029)
+2026-12-28T13:38:16.1199233Z Updating files:  40% (5612/14029)
+2026-12-28T13:38:16.1334263Z Updating files:  41% (5752/14029)
+2026-12-28T13:38:16.1556021Z Updating files:  42% (5893/14029)
+2026-12-28T13:38:16.1752709Z Updating files:  43% (6033/14029)
+2026-12-28T13:38:16.1948493Z Updating files:  44% (6173/14029)
+2026-12-28T13:38:16.2091127Z Updating files:  45% (6314/14029)
+2026-12-28T13:38:16.2242867Z Updating files:  46% (6454/14029)
+2026-12-28T13:38:16.2420708Z Updating files:  47% (6594/14029)
+2026-12-28T13:38:16.2583496Z Updating files:  48% (6734/14029)
+2026-12-28T13:38:16.2823616Z Updating files:  49% (6875/14029)
+2026-12-28T13:38:16.2995916Z Updating files:  50% (7015/14029)
+2026-12-28T13:38:16.3159316Z Updating files:  51% (7155/14029)
+2026-12-28T13:38:16.3349612Z Updating files:  52% (7296/14029)
+2026-12-28T13:38:16.3789025Z Updating files:  53% (7436/14029)
+2026-12-28T13:38:16.4092497Z Updating files:  54% (7576/14029)
+2026-12-28T13:38:16.4483741Z Updating files:  55% (7716/14029)
+2026-12-28T13:38:16.5653495Z Updating files:  56% (7857/14029)
+2026-12-28T13:38:16.5814154Z Updating files:  57% (7997/14029)
+2026-12-28T13:38:16.5969953Z Updating files:  58% (8137/14029)
+2026-12-28T13:38:16.6152487Z Updating files:  59% (8278/14029)
+2026-12-28T13:38:16.6445386Z Updating files:  60% (8418/14029)
+2026-12-28T13:38:16.6581145Z Updating files:  61% (8558/14029)
+2026-12-28T13:38:16.6701640Z Updating files:  62% (8698/14029)
+2026-12-28T13:38:16.6861126Z Updating files:  63% (8839/14029)
+2026-12-28T13:38:16.7147950Z Updating files:  64% (8979/14029)
+2026-12-28T13:38:16.7300331Z Updating files:  65% (9119/14029)
+2026-12-28T13:38:16.7471049Z Updating files:  66% (9260/14029)
+2026-12-28T13:38:16.7632747Z Updating files:  67% (9400/14029)
+2026-12-28T13:38:16.7771868Z Updating files:  68% (9540/14029)
+2026-12-28T13:38:16.7923176Z Updating files:  69% (9681/14029)
+2026-12-28T13:38:16.8092871Z Updating files:  70% (9821/14029)
+2026-12-28T13:38:16.8252082Z Updating files:  71% (9961/14029)
+2026-12-28T13:38:16.8417948Z Updating files:  72% (10101/14029)
+2026-12-28T13:38:16.8548904Z Updating files:  73% (10242/14029)
+2026-12-28T13:38:16.9985993Z Updating files:  74% (10382/14029)
+2026-12-28T13:38:17.0064005Z Updating files:  74% (10418/14029)
+2026-12-28T13:38:17.0263856Z Updating files:  75% (10522/14029)
+2026-12-28T13:38:17.0444054Z Updating files:  76% (10663/14029)
+2026-12-28T13:38:17.0637229Z Updating files:  77% (10803/14029)
+2026-12-28T13:38:17.0885475Z Updating files:  78% (10943/14029)
+2026-12-28T13:38:17.1266131Z Updating files:  79% (11083/14029)
+2026-12-28T13:38:17.1462327Z Updating files:  80% (11224/14029)
+2026-12-28T13:38:17.1645781Z Updating files:  81% (11364/14029)
+2026-12-28T13:38:17.1803922Z Updating files:  82% (11504/14029)
+2026-12-28T13:38:17.1961766Z Updating files:  83% (11645/14029)
+2026-12-28T13:38:17.2114440Z Updating files:  84% (11785/14029)
+2026-12-28T13:38:17.2303463Z Updating files:  85% (11925/14029)
+2026-12-28T13:38:17.2471351Z Updating files:  86% (12065/14029)
+2026-12-28T13:38:17.2627551Z Updating files:  87% (12206/14029)
+2026-12-28T13:38:17.2806766Z Updating files:  88% (12346/14029)
+2026-12-28T13:38:17.2987870Z Updating files:  89% (12486/14029)
+2026-12-28T13:38:17.3167980Z Updating files:  90% (12627/14029)
+2026-12-28T13:38:17.3364653Z Updating files:  91% (12767/14029)
+2026-12-28T13:38:17.3613802Z Updating files:  92% (12907/14029)
+2026-12-28T13:38:17.3827969Z Updating files:  93% (13047/14029)
+2026-12-28T13:38:17.4031560Z Updating files:  94% (13188/14029)
+2026-12-28T13:38:17.4208888Z Updating files:  95% (13328/14029)
+2026-12-28T13:38:17.5284035Z Updating files:  96% (13468/14029)
+2026-12-28T13:38:17.5492959Z Updating files:  97% (13609/14029)
+2026-12-28T13:38:17.5700551Z Updating files:  98% (13749/14029)
+2026-12-28T13:38:17.5895777Z Updating files:  99% (13889/14029)
+2026-12-28T13:38:17.5896118Z Updating files: 100% (14029/14029)
+2026-12-28T13:38:17.5896339Z Updating files: 100% (14029/14029), done.
+2026-12-28T13:38:17.6153875Z Switched to a new branch 'verification/c29-owned-user-20261228'
+2026-12-28T13:38:17.6205324Z branch 'verification/c29-owned-user-20261228' set up to track 'origin/verification/c29-owned-user-20261228'.
+2026-12-28T13:38:17.6352349Z ##[endgroup]
+2026-12-28T13:38:17.6705823Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+2026-12-28T13:38:17.6920123Z 8ec14e3dd8a79296b7d2873d59776b4480b87369
+2026-12-28T13:38:17.6953137Z ##[group]Removing auth
+2026-12-28T13:38:17.6960965Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-28T13:38:17.7208029Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-28T13:38:18.1659795Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-28T13:38:18.1868983Z http.https://github.com/.extraheader
+2026-12-28T13:38:18.1902263Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+2026-12-28T13:38:18.2151314Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-28T13:38:18.6646502Z ##[endgroup]
+2026-12-28T13:38:18.6942923Z ##[group]Run $root = Join-Path $env:RUNNER_TEMP 't34-owned-user'
+2026-12-28T13:38:18.6943355Z [36;1m$root = Join-Path $env:RUNNER_TEMP 't34-owned-user'[0m
+2026-12-28T13:38:18.6943616Z [36;1mNew-Item -ItemType Directory -Force "$root/bin" | Out-Null[0m
+2026-12-28T13:38:18.6943829Z [36;1mPush-Location rust[0m
+2026-12-28T13:38:18.6943962Z [36;1mtry {[0m
+2026-12-28T13:38:18.6944081Z [36;1m  $version = rustc --version[0m
+2026-12-28T13:38:18.6944368Z [36;1m  if ($LASTEXITCODE -ne 0 -or $version -notmatch '^rustc 1\.88\.0 ') { throw 'Frozen Rust toolchain differs' }[0m
+2026-12-28T13:38:18.6944723Z [36;1m  $version | Set-Content -LiteralPath "$root/rustc-version.txt" -Encoding utf8[0m
+2026-12-28T13:38:18.6945334Z [36;1m  rustc --edition=2024 --target x86_64-pc-windows-msvc -D warnings -C opt-level=0 -C debuginfo=2 --crate-name t34_user_fixture baseline/tools/t34_user_fixture.rs -o "$root/bin/t34_user_fixture.exe" 2>&1 | Tee-Object -FilePath "$root/compile.txt"[0m
+2026-12-28T13:38:18.6945971Z [36;1m  if ($LASTEXITCODE -ne 0) { throw 'Owned fixture build failed' }[0m
+2026-12-28T13:38:18.6946187Z [36;1m} finally { Pop-Location }[0m
+2026-12-28T13:38:18.7045961Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-28T13:38:18.7046214Z env:
+2026-12-28T13:38:18.7046350Z   GIT_CONFIG_COUNT: 3
+2026-12-28T13:38:18.7046482Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-28T13:38:18.7046628Z   GIT_CONFIG_VALUE_0: false
+2026-12-28T13:38:18.7046770Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-28T13:38:18.7046905Z   GIT_CONFIG_VALUE_1: lf
+2026-12-28T13:38:18.7047045Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-28T13:38:18.7047198Z   GIT_CONFIG_VALUE_2: true
+2026-12-28T13:38:18.7047331Z   PYTHONUTF8: 1
+2026-12-28T13:38:18.7047463Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-28T13:38:18.7047605Z ##[endgroup]
+2026-12-28T13:38:19.5056013Z info: syncing channel updates for 1.88.0-x86_64-pc-windows-msvc
+2026-12-28T13:38:20.0589802Z info: latest update on 2025-06-26 for version 1.88.0 (6b00bc388 2025-06-23)
+2026-12-28T13:38:20.0687677Z info: downloading 5 components
+2026-12-28T13:38:27.2608852Z warn: the missing active toolchain `1.88.0-x86_64-pc-windows-msvc` has been auto-installed
+2026-12-28T13:38:27.2609216Z warn: this might cause rustup commands to take longer time to finish than expected
+2026-12-28T13:38:27.2609514Z info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+2026-12-28T13:38:31.4246124Z ##[group]Run $root = Join-Path $env:RUNNER_TEMP 't34-owned-user'
+2026-12-28T13:38:31.4246467Z [36;1m$root = Join-Path $env:RUNNER_TEMP 't34-owned-user'[0m
+2026-12-28T13:38:31.4246811Z [36;1mpython -B rust/baseline/tools/t34_user_observer.py "$root/bin/t34_user_fixture.exe" "$root/proof" $env:GITHUB_SHA[0m
+2026-12-28T13:38:31.4247236Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Owned USER qualification unsupported or failed; raw evidence retained' }[0m
+2026-12-28T13:38:31.4274597Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-28T13:38:31.4274820Z env:
+2026-12-28T13:38:31.4274947Z   GIT_CONFIG_COUNT: 3
+2026-12-28T13:38:31.4275080Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-28T13:38:31.4275223Z   GIT_CONFIG_VALUE_0: false
+2026-12-28T13:38:31.4275377Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-28T13:38:31.4275517Z   GIT_CONFIG_VALUE_1: lf
+2026-12-28T13:38:31.4275659Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-28T13:38:31.4275862Z   GIT_CONFIG_VALUE_2: true
+2026-12-28T13:38:31.4275994Z   PYTHONUTF8: 1
+2026-12-28T13:38:31.4276120Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-28T13:38:31.4276260Z ##[endgroup]
+2026-12-28T13:38:50.9063142Z Traceback (most recent call last):
+2026-12-28T13:38:50.9063813Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\t34_user_observer.py", line 417, in <module>
+2026-12-28T13:38:50.9064760Z     print(json.dumps(run(args.exe, args.output, args.commit), indent=2))
+2026-12-28T13:38:50.9152079Z                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-28T13:38:50.9152450Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\t34_user_observer.py", line 404, in run
+2026-12-28T13:38:50.9154354Z     result = verify(output, commit)
+2026-12-28T13:38:50.9154611Z              ^^^^^^^^^^^^^^^^^^^^^^
+2026-12-28T13:38:50.9155367Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\t34_user_receipt.py", line 318, in verify
+2026-12-28T13:38:50.9155896Z     require(report.get("schema") == SCHEMA and report.get("status") == "complete"
+2026-12-28T13:38:50.9156659Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\t34_user_receipt.py", line 42, in require
+2026-12-28T13:38:50.9157385Z     raise ValueError(reason)
+2026-12-28T13:38:50.9157694Z ValueError: USER qualification incomplete/overstated
+2026-12-28T13:38:51.0834976Z [31;1mException: [0mD:\a\_temp\eb0d8465-ffae-4787-9f58-67ff3b9eb25f.ps1:4[0m
+2026-12-28T13:38:51.0835502Z [31;1m[0m[36;1mLine |[0m
+2026-12-28T13:38:51.0836269Z [31;1m[0m[36;1m[36;1m   4 | [0m … DE -ne 0) { [36;1mthrow 'Owned USER qualification unsupported or failed; ra[0m …[0m
+2026-12-28T13:38:51.0836860Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m     | [31;1m               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+2026-12-28T13:38:51.0837564Z [31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m[31;1m[31;1m[36;1m     | [31;1mOwned USER qualification unsupported or failed; raw evidence retained[0m
+2026-12-28T13:38:51.1013904Z ##[error]Process completed with exit code 1.
+2026-12-28T13:38:51.1163675Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-28T13:38:51.1163981Z with:
+2026-12-28T13:38:51.1164120Z   name: t34-owned-user-native-52306531420-1
+2026-12-28T13:38:51.1164459Z   path: D:\a\_temp/t34-owned-user/proof/**
+D:\a\_temp/t34-owned-user/rustc-version.txt
+D:\a\_temp/t34-owned-user/compile.txt
+
+2026-12-28T13:38:51.1164785Z   retention-days: 14
+2026-12-28T13:38:51.1164970Z   if-no-files-found: error
+2026-12-28T13:38:51.1165116Z   compression-level: 6
+2026-12-28T13:38:51.1165246Z   overwrite: false
+2026-12-28T13:38:51.1165374Z   include-hidden-files: false
+2026-12-28T13:38:51.1165519Z env:
+2026-12-28T13:38:51.1165638Z   GIT_CONFIG_COUNT: 3
+2026-12-28T13:38:51.1165782Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-28T13:38:51.1165926Z   GIT_CONFIG_VALUE_0: false
+2026-12-28T13:38:51.1166215Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-28T13:38:51.1166384Z   GIT_CONFIG_VALUE_1: lf
+2026-12-28T13:38:51.1166575Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-28T13:38:51.1166828Z   GIT_CONFIG_VALUE_2: true
+2026-12-28T13:38:51.1167002Z   PYTHONUTF8: 1
+2026-12-28T13:38:51.1167127Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-28T13:38:51.1167260Z ##[endgroup]
+2026-12-28T13:38:51.2457266Z (node:5616) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-28T13:38:51.2457673Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-28T13:38:51.2564110Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-28T13:38:51.2565927Z The least common ancestor is D:\a\_temp\t34-owned-user. This will be the root directory of the artifact
+2026-12-28T13:38:51.2566687Z With the provided path, there will be 40 files uploaded
+2026-12-28T13:38:51.2569831Z Artifact name is valid!
+2026-12-28T13:38:51.2570998Z Root directory input is valid!
+2026-12-28T13:38:51.5146768Z Beginning upload of artifact content to blob storage
+2026-12-28T13:38:51.5729276Z (node:5616) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-28T13:38:51.8230786Z Uploaded bytes 232040
+2026-12-28T13:38:51.9030887Z Finished uploading artifact content to blob storage!
+2026-12-28T13:38:51.9031801Z SHA256 digest of uploaded artifact zip is 992689f34d74378e096c2be4fede67dfad256e05d8c49871f6ebf3b749e324b9
+2026-12-28T13:38:51.9032883Z Finalizing artifact upload
+2026-12-28T13:38:52.2435345Z Artifact t34-owned-user-native-52306531420-1.zip successfully finalized. Artifact ID 18053039388
+2026-12-28T13:38:52.2436307Z Artifact t34-owned-user-native-52306531420-1 has been successfully uploaded! Final size is 232040 bytes. Artifact ID is 18053039388
+2026-12-28T13:38:52.2444001Z Artifact download URL: https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52306531420/artifacts/18053039388
+2026-12-28T13:38:52.2724888Z Post job cleanup.
+2026-12-28T13:38:52.3846040Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-28T13:38:52.4057598Z git version 2.56.1.windows.2
+2026-12-28T13:38:52.4099718Z Temporarily overriding HOME='D:\a\_temp\16019ce5-3115-425d-9fb6-937cfdc006d4' before making global git config changes
+2026-12-28T13:38:52.4100676Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-28T13:38:52.4107879Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Pianino-Autoplay\Pianino-Autoplay
+2026-12-28T13:38:52.4350046Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-28T13:38:52.4587198Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-28T13:38:52.8577702Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-28T13:38:52.8823895Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-28T13:38:53.2986140Z Cleaning up orphan processes
+2026-12-28T13:38:53.3176539Z Terminate orphan process: pid (6416) (vctip)
+2026-12-28T13:38:53.3251991Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+

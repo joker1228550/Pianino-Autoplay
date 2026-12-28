@@ -1,0 +1,5 @@
+.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 40
+bc *
+ba0 e1 0x7ff7a9f148b8 ".printf \"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN 10 DestroyMenu %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN_DONE 10"
+bl
+.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 40

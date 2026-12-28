@@ -1,0 +1,5 @@
+t34_user_fixture!t34_user_fixture::native::execute+0xaa3:
+00007ff7`a9f14d63 4889c1          mov     rcx,rax
+0:004> PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 5
+0:004> 0:004> 0:004> PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 5
+0:004> 

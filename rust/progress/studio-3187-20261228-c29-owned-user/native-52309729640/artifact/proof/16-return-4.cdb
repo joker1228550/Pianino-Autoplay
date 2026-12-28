@@ -1,0 +1,5 @@
+.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 16
+bc *
+ba0 e1 0x7ff7a9f14b62 ".printf \"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN 4 CreateAcceleratorTableW %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rax; .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_RETURN_DONE 4"
+bl
+.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 16

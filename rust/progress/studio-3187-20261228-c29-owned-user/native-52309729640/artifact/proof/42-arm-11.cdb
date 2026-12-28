@@ -1,0 +1,6 @@
+.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_BEGIN 42
+.expr /s masm
+bc *
+ba0 e1 user32!DestroyMenu ".printf \"PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY 11 DestroyMenu %x %x %p %p %p %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_ENTRY_DONE 11"
+bl
+.echo PN_USER_fb8d9b4925cc182d4e63923b1bed0331_END 42
