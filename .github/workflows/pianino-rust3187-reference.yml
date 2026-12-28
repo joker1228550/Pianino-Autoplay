@@ -2,7 +2,7 @@ name: Pianino Rust M0 source recovery and Windows render
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/playback-queue-recovery-*', 'verification/storage-review-*', 'verification/current-retirement-transfer-combined-*', 'implementation/autonomous-cycle-20261225-c3', 'implementation/autonomous-cycle-20261225-c4']
+    branches: [implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/playback-queue-recovery-*', 'verification/storage-review-*', 'verification/current-retirement-transfer-combined-*', 'implementation/autonomous-cycle-20261225-c3', 'implementation/autonomous-cycle-20261225-c4', 'verification/dot-c29-m0-capture-20261228']
     paths:
       - ".github/workflows/pianino-rust3187-reference.yml"
       # Exact composed candidates must include changes to their focused gates.
@@ -509,6 +509,8 @@ jobs:
         if: ${{ !cancelled() && steps.window.outcome == 'success' }}
         shell: pwsh
         timeout-minutes: 5
+        env:
+          PIANINO_CI_DRAFT_TRACE: '1'
         run: |
           $PSNativeCommandUseErrorActionPreference = $false
           $draftRoot = Join-Path $env:RUNNER_TEMP 'reference3187'
@@ -520,6 +522,7 @@ jobs:
           $draftCode = $LASTEXITCODE
           "exit_code=$draftCode" | Set-Content -Encoding utf8 "$draftLogs/draft-transfer.exit.txt"
           Get-Content -LiteralPath "$draftLogs/draft-transfer.stdout.log", "$draftLogs/draft-transfer.stderr.log"
+          Get-ChildItem "$draftRoot/proof/window/draft-transfer/capture-trace" -Filter '*.stderr.log' -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.Name; Get-Content $_.FullName -Tail 100 }
           if ($draftCode -ne 0) { throw 'Portable draft-transfer native verification failed' }
           python -B rust/baseline/tools/draft_transfer_receipt.py "$draftRoot/proof/window/draft-transfer/check.json" "$draftBinary/pianino-neon.exe" "$draftBinary/pianino-profile.exe" $env:GITHUB_SHA 1> "$draftLogs/draft-transfer-readback.stdout.log" 2> "$draftLogs/draft-transfer-readback.stderr.log"
           $draftReadCode = $LASTEXITCODE
