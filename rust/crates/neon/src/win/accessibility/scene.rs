@@ -21,6 +21,7 @@ mod text_scale_scene;
 pub(super) enum Command {
     Workspace(crate::win::workspace::Page),
     WorkspaceStudio(crate::win::workspace::StudioAction),
+    WorkspaceImport(crate::win::workspace::import_page::Action),
     Home(usize),
     Transport(usize),
     Volume,
@@ -1231,6 +1232,8 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "rehearsal"
     } else if app.calibration.active() {
         "calibration"
+    } else if app.workspace_import.is_some() {
+        "workspace-import"
     } else if app.book.is_home() && !app.book.open {
         if app.import.is_some() {
             "import"
@@ -1340,6 +1343,18 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     match context {
         "home" => b.home(),
         "import" => b.import(),
+        "workspace-import" => {
+            for (action, bounds) in b.layout.accessible_workspace_import() {
+                let mut node = Node::button(action.id(), action.label(), bounds);
+                node.help = action.description().into();
+                node.enabled = workspace::import_page::available(app, action);
+                node.focused = app.workspace_import == Some(action);
+                b.add(node, Some(Command::WorkspaceImport(action)));
+            }
+            if let Some(error) = &app.hud_error {
+                b.status(error);
+            }
+        }
         "studio" => b.studio(),
         "hud" => {
             b.tools();

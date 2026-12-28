@@ -210,6 +210,7 @@ pub struct App {
     pub audition: Option<(u8, Player)>,
     pub practice: Option<Training>,
     pub(crate) workspace_assist: workspace::assist::State,
+    pub(crate) workspace_import: Option<workspace::import_page::Action>,
     saved_review_visit: Option<lesson::ReturnView>,
     pub manual: Option<manual::Visit>,
     focused: bool,
@@ -522,6 +523,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             player,
             practice,
             workspace_assist: workspace::assist::State::default(),
+            workspace_import: None,
             saved_review_visit: None,
             manual: None,
             focused: false,
@@ -1296,6 +1298,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         return Some(result);
     }
     if help::route(hwnd, app, msg, wp, lp) {
+        return Some(0);
+    }
+    if workspace::import_page::route(hwnd, app, msg, wp, lp) {
         return Some(0);
     }
     let layout = app_layout(hwnd, app);

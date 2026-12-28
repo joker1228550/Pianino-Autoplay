@@ -379,6 +379,11 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
                 return ffi::NOT_ENABLED;
             }
         }
+        (Command::WorkspaceImport(action), Operation::Invoke) => {
+            if !workspace::import_page::activate(hwnd, app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+        }
         (Command::Home(action), Operation::Invoke) => home::activate(hwnd, app, *action),
         (Command::Transport(index), Operation::Invoke) => action(hwnd, app, *index),
         (Command::Volume, Operation::Range(value)) => app.player.set_volume(*value as u8),
@@ -693,6 +698,12 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
 fn focus(app: &mut App, command: &Command) -> i32 {
     match command {
         Command::Workspace(_) | Command::WorkspaceStudio(_) => {}
+        Command::WorkspaceImport(action) => {
+            if !workspace::import_page::available(app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            app.workspace_import = Some(*action);
+        }
         Command::Piano { action, revision } => {
             let Some(panel) = app.piano_edit.as_mut().filter(|p| p.revision == *revision) else {
                 return ffi::UNAVAILABLE;

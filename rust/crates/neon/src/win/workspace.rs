@@ -2,6 +2,7 @@
 //! The shell does not open an audio stream, inject game input or invent progress.
 use super::*;
 pub(crate) mod assist;
+pub(crate) mod import_page;
 use crate::accessibility::Bounds;
 use crate::catalog::SourceId;
 use std::cell::Cell;
@@ -74,9 +75,13 @@ impl Page {
             Self::Help => "workspace.help",
         }
     }
-    pub(crate) fn y(self) -> i32 {
-        let i = Self::ALL.iter().position(|&p| p == self).unwrap() as i32;
-        88 + i * 45 + if i >= 4 { 20 } else { 0 } + if i >= 9 { 20 } else { 0 }
+    pub(crate) fn index(self) -> usize {
+        Self::ALL.iter().position(|&p| p == self).unwrap()
+    }
+    pub(crate) fn y(self, compact: bool) -> i32 {
+        let i = self.index() as i32;
+        let (start, step, gap) = if compact { (74, 38, 16) } else { (88, 45, 20) };
+        start + i * step + if i >= 4 { gap } else { 0 } + if i >= 9 { gap } else { 0 }
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -175,7 +180,7 @@ impl StudioAction {
 }
 
 pub(crate) fn studio_action_visible(app: &App) -> bool {
-    music::quick::visible(app) || assist::strip_visible(app)
+    app.workspace_import.is_none() && (music::quick::visible(app) || assist::strip_visible(app))
 }
 
 pub(crate) fn studio_action_enabled(app: &App, action: StudioAction) -> bool {
@@ -292,7 +297,7 @@ fn current(app: &App) -> Page {
         }
     } else if app.music.is_some() || app.history.panel.is_some() {
         Page::Music
-    } else if app.import.is_some() {
+    } else if app.import.is_some() || app.workspace_import.is_some() {
         Page::Import
     } else if app.placement.editing() {
         Page::Overlay
@@ -556,7 +561,8 @@ pub(crate) fn accessible(layout: &canvas::Layout, app: &App) -> Vec<(Entry, Boun
     entries(app)
         .into_iter()
         .map(|entry| {
-            let bounds = rail.accessible_rect(8, entry.page.y(), 172, 42);
+            let r = rail.navigation_rect(entry.page);
+            let bounds = rail.accessible_rect(r.x, r.y, r.width, r.height);
             (entry, bounds)
         })
         .collect()
@@ -587,11 +593,15 @@ pub(super) fn navigate(hwnd: Handle, app: &mut App, page: Page) -> bool {
         return false;
     }
     accessibility::product_focus();
+    app.workspace_import = None;
     match page {
         Page::Studio => {}
         Page::Music => music::open(hwnd, app),
         Page::Midi | Page::Notes | Page::Help => return catalog_page(hwnd, app, page),
-        Page::Import => document::request(hwnd, app, None),
+        Page::Import => {
+            app.workspace_import = Some(import_page::Action::MidiFile);
+            app.hud_error = None;
+        }
         Page::Recognition => recognition::open(hwnd, app),
         Page::Preview => sound::open(hwnd, app),
         Page::Training => {
@@ -649,19 +659,23 @@ pub(super) fn pointer(hwnd: Handle, app: &mut App, msg: u32, lp: isize) -> Optio
     }
     // SAFETY: a read-only query of the current thread's mouse capture.
     let captured = unsafe { GetCapture() } == hwnd;
-    if local[0] >= 0 && local[0] < side && !captured {
-        if msg == 0x201 {
-            let rail = layout.sidebar_layout();
-            let (x, y) = rail.logical_point(local[0], local[1]);
-            if (8..180).contains(&x) {
-                if let Some(page) = Page::ALL
-                    .into_iter()
-                    .find(|p| (p.y()..p.y() + 42).contains(&y))
-                {
-                    navigate(hwnd, app, page);
-                }
-            }
+    let in_rail = local[0] >= 0 && local[0] < side && !captured;
+    if msg == 0x200 || in_rail && msg == 0x201 {
+        let page = in_rail
+            .then(|| {
+                let rail = layout.sidebar_layout();
+                rail.navigation_hit(local[0], local[1])
+            })
+            .flatten();
+        if msg == 0x200 {
+            let target = page.filter(|&p| can_route(app, p));
+            motion::rail_pointer(hwnd, app, target, in_rail);
+        } else if let Some(page) = page {
+            accessibility::product_focus();
+            navigate(hwnd, app, page);
         }
+    }
+    if in_rail {
         return None;
     }
     let x = (x - side).clamp(i16::MIN as i32, i16::MAX as i32);
@@ -692,10 +706,12 @@ mod tests {
         let mut ids = std::collections::BTreeSet::new();
         for page in Page::ALL {
             assert!(ids.insert(page.id()));
-            assert!(page.y() + 42 <= 640);
+            assert!(page.y(false) + 42 <= 640);
+            assert!(page.y(true) + 36 <= 580);
         }
         for pair in Page::ALL.windows(2) {
-            assert!(pair[0].y() + 42 <= pair[1].y());
+            assert!(pair[0].y(false) + 42 <= pair[1].y(false));
+            assert!(pair[0].y(true) + 36 <= pair[1].y(true));
         }
         assert_eq!(phase(Phase::Playing), ("Воспроизведение", Tone::Active));
         assert_eq!(phase(Phase::Error), ("Ошибка", Tone::Error));
