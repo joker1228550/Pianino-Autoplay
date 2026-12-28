@@ -1,0 +1,5 @@
+.echo PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 44
+bc *
+ba0 e1 0x7ff657ea452a ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 11 DestroyMenu %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 11"
+bl
+.echo PN_USER_02bbbbe702a78375f64e119db15b169a_END 44

@@ -1,0 +1,5 @@
+PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 10 DestroyMenu ac4 584 000000ebf25fede0 00007ff657ea48b8 0000000000000001
+PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 10
+t34_user_fixture!t34_user_fixture::native::execute+0x5f8:
+00007ff6`57ea48b8 488b4d68        mov     rcx,qword ptr [rbp+68h] ss:000000eb`f25feec8=0000000000040251
+0:005> 

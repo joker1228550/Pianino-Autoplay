@@ -1,0 +1,7 @@
+{
+  "commit": "a0c672e748103da945a9287bd32107bce3dd8d2d",
+  "expected_refusal": true,
+  "returncode": 1,
+  "reader_sha256": "c822f980660d55230012ff30db08382b143b09ce98d17038be2ec4ba11134484",
+  "native_qualification": false
+}

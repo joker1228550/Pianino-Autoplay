@@ -1,0 +1,568 @@
+
+************* Preparing the environment for Debugger Extensions Gallery repositories **************
+   ExtensionRepository : Implicit
+   UseExperimentalFeatureForNugetShare : true
+   AllowNugetExeUpdate : true
+   NonInteractiveNuget : true
+   AllowNugetMSCredentialProviderInstall : true
+   AllowParallelInitializationOfLocalRepositories : true
+
+   EnableRedirectToV8JsProvider : false
+
+   -- Configuring repositories
+      ----> Repository : LocalInstalled, Enabled: true
+      ----> Repository : UserExtensions, Enabled: true
+
+>>>>>>>>>>>>> Preparing the environment for Debugger Extensions Gallery repositories completed, duration 0.031 seconds
+
+************* Waiting for Debugger Extensions Gallery to Initialize **************
+
+>>>>>>>>>>>>> Waiting for Debugger Extensions Gallery to Initialize completed, duration 0.250 seconds
+   ----> Repository : UserExtensions, Enabled: true, Packages count: 0
+   ----> Repository : LocalInstalled, Enabled: true, Packages count: 29
+
+Microsoft (R) Windows Debugger Version 10.0.26100.4202 AMD64
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+*** wait with pending attach
+
+************* Path validation summary **************
+Response                         Time (ms)     Location
+OK                                             D:\a\_temp\t34-owned-user\proof\symbols
+Symbol search path is: D:\a\_temp\t34-owned-user\proof\symbols
+Executable search path is: 
+ModLoad: 00007ff6`57e60000 00007ff6`57eed000   D:\a\_temp\t34-owned-user\bin\t34_user_fixture.exe
+ModLoad: 00007fff`fb880000 00007fff`fba84000   C:\Windows\SYSTEM32\ntdll.dll
+ModLoad: 00007fff`fa230000 00007fff`fa2ee000   C:\Windows\System32\KERNEL32.DLL
+ModLoad: 00007fff`f8fe0000 00007fff`f9351000   C:\Windows\System32\KERNELBASE.dll
+ModLoad: 00007fff`f5640000 00007fff`f56d2000   C:\Windows\SYSTEM32\apphelp.dll
+ModLoad: 00007fff`fafd0000 00007fff`fb176000   C:\Windows\System32\USER32.dll
+ModLoad: 00007fff`f8de0000 00007fff`f8e06000   C:\Windows\System32\win32u.dll
+ModLoad: 00007fff`fa670000 00007fff`fa69c000   C:\Windows\System32\GDI32.dll
+ModLoad: 00007fff`f9360000 00007fff`f947f000   C:\Windows\System32\gdi32full.dll
+ModLoad: 00007fff`f9500000 00007fff`f95a0000   C:\Windows\System32\msvcp_win.dll
+ModLoad: 00007fff`f8ed0000 00007fff`f8fe0000   C:\Windows\System32\ucrtbase.dll
+ModLoad: 00007fff`eeeb0000 00007fff`eeedb000   C:\Windows\SYSTEM32\VCRUNTIME140.dll
+ModLoad: 00007fff`fa510000 00007fff`fa541000   C:\Windows\System32\IMM32.DLL
+(ac4.5b8): Break instruction exception - code 80000003 (first chance)
+ntdll!DbgBreakPoint:
+00007fff`fb923f30 cc              int     3
+0:006> .echo PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 1
+PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 1
+0:006> .expr /s masm
+Current expression evaluator: MASM - Microsoft Assembler expressions
+0:006> .inline 0
+Include inline function queries is "disabled".
+0:006> version
+Windows 10 Version 20348 MP (4 procs) Free x64
+Product: Server, suite: TerminalServer DataCenter SingleUserTS
+Edition build lab: 20348.1.amd64fre.fe_release.210507-1500
+Build layer: DesktopEditions -> 20348.1.amd64fre.fe_release.210507-1500
+Build layer: OnecoreUAP -> 20348.2849.amd64fre.fe_release_svc_prod1.241101-1732
+Build layer: ShellCommon -> 20348.6016.amd64fre.fe_release_svc_prod1.261204-1954
+Debug session time: Mon Dec 28 13:49:06.078 2026 (UTC + 0:00)
+System Uptime: 0 days 0:27:42.750
+Process Uptime: 0 days 0:00:00.884
+  Kernel time: 0 days 0:00:00.000
+  User time: 0 days 0:00:00.000
+Live user mode: <Local>
+
+Microsoft (R) Windows Debugger Version 10.0.26100.4202 AMD64
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+command line: '"C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe" -p 2756 -G -noshell -y D:\a\_temp\t34-owned-user\proof\symbols -cf D:\a\_temp\t34-owned-user\proof\01-attach.cdb'  Debugger Process 0x7A8 
+dbgeng:  image 10.0.26100.4202, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\dbgeng.dll]
+dbghelp: image 10.0.26100.9457, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\dbghelp.dll]
+        DIA version: 33145
+Extension DLL search Path:
+    C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\WINXP;C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\winext;C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\winext\arcade;C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\pri;C:\Program Files (x86)\Windows Kits\10\Debuggers\x64;C:\Users\runneradmin\AppData\Local\Dbg\EngineExtensions;C:\Program Files (x86)\Windows Kits\10\Debuggers\x64;C:\Program Files\PowerShell\7;C:\Program Files\MongoDB\Server\7.0\bin;C:\aliyun-cli;C:\vcpkg;C:\Program Files (x86)\NSIS\;C:\tools\zstd;C:\Program Files\Mercurial\;C:\hostedtoolcache\windows\stack\3.11.1\x64;C:\cabal\bin;C:\\ghcup\bin;C:\mingw64\bin;C:\Program Files\dotnet;C:\Program Files\MySQL\MySQL Server 8.4\bin;C:\Program Files\R\R-4.6.2\bin\x64;C:\SeleniumWebDrivers\GeckoDriver;C:\SeleniumWebDrivers\EdgeDriver\;C:\SeleniumWebDrivers\ChromeDriver;C:\Program Files (x86)\sbt\bin;C:\Program Files (x86)\GitHub CLI;C:\Program Files\Git\bin;C:\Program Files (x86)\pipx_bin;C:\npm\prefix;C:\hostedtoolcache\windows\go\1.26.12\x64\bin;C:\hostedtoolcache\windows\Python\3.12.10\x64\Scripts;C:\hostedtoolcache\windows\Python\3.12.10\x64;C:\hostedtoolcache\windows\Ruby\3.3.14\x64\bin;C:\Program Files\OpenSSL\bin;C:\tools\kotlinc\bin;C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\8.0.514-1\x64\bin;C:\Program Files\ImageMagick-7.1.2-Q16-HDRI;C:\Program Files\Microsoft SDKs\Azure\CLI2\wbin;C:\ProgramData\kind;C:\ProgramData\Chocolatey\bin;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0\;C:\Windows\System32\OpenSSH\;C:\Program Files\dotnet\;C:\Program Files\PowerShell\7\;C:\Program Files\Microsoft\Web Platform Installer\;C:\Program Files\TortoiseSVN\bin;C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\170\Tools\Binn\;C:\Program Files\Microsoft SQL Server\150\Tools\Binn\;C:\Program Files (x86)\Windows Kits\10\Windows Performance Toolkit\;C:\Program Files (x86)\WiX Toolset v3.14\bin;C:\Program Files\Microsoft SQL Server\130\DTS\Binn\;C:\Program Files\Microsoft SQL Server\140\DTS\Binn\;C:\Program Files\Microsoft SQL Server\150\DTS\Binn\;C:\Program Files\Microsoft SQL Server\160\DTS\Binn\;C:\Program Files\Microsoft SQL Server\170\DTS\Binn\;C:\Strawberry\c\bin;C:\Strawberry\perl\site\bin;C:\Strawberry\perl\bin;C:\ProgramData\chocolatey\lib\pulumi\tools\Pulumi\bin;C:\Program Files\CMake\bin;C:\ProgramData\chocolatey\lib\maven\apache-maven-3.9.16\bin;C:\Program Files\Microsoft Service Fabric\bin\Fabric\Fabric.Code;C:\Program Files\Microsoft SDKs\Service Fabric\Tools\ServiceFabricLocalClusterManager;C:\Program Files\nodejs\;C:\Program Files\Git\cmd;C:\Program Files\Git\ucrt64\bin;C:\Program Files\Git\usr\bin;C:\Program Files\GitHub CLI\;c:\tools\php;C:\Program Files (x86)\sbt\bin;C:\Program Files\Amazon\AWSCLIV2\;C:\Program Files\Amazon\SessionManagerPlugin\bin\;C:\Program Files\Amazon\AWSSAMCLI\bin\;C:\Program Files\Microsoft SQL Server\130\Tools\Binn\;C:\Program Files\mongosh\;C:\Program Files\LLVM\bin;C:\Program Files (x86)\LLVM\bin;C:\Users\runneradmin\.dotnet\tools;C:\Users\runneradmin\.cargo\bin;C:\Users\runneradmin\AppData\Local\Microsoft\WindowsApps
+Extension DLL chain:
+    dbghelp: image 10.0.26100.9457, API 10.0.6, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\dbghelp.dll]
+    exts: image 10.0.26100.4202, API 1.0.0, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\WINXP\exts.dll]
+    uext: image 10.0.26100.4202, API 1.0.0, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\winext\uext.dll]
+    ntsdexts: image 10.0.26100.4202, API 1.0.0, 
+        [path: C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\WINXP\ntsdexts.dll]
+0:006> .reload /f t34_user_fixture.exe
+*** WARNING: Unable to verify checksum for D:\a\_temp\t34-owned-user\bin\t34_user_fixture.exe
+0:006> lm m t34_user_fixture
+start             end                 module name
+00007ff6`57e60000 00007ff6`57eed000   t34_user_fixture C (private pdb symbols)  D:\a\_temp\t34-owned-user\bin\t34_user_fixture.pdb
+0:006> .printf "PN_USER_02bbbbe702a78375f64e119db15b169a_ATTACHED %x\n", @$tpid
+PN_USER_02bbbbe702a78375f64e119db15b169a_ATTACHED ac4
+0:006> .echo PN_USER_02bbbbe702a78375f64e119db15b169a_END 1
+PN_USER_02bbbbe702a78375f64e119db15b169a_END 1
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 2
+0:006> Current expression evaluator: MASM - Microsoft Assembler expressions
+0:006> 0:006> 0:006>  0 e 00007fff`fb002f00 e 1 0001 (0001)  0:**** USER32!CreateMenu ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 1 CreateMenu %x %x %p %p %p %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 1"
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_END 2
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 1 CreateMenu ac4 31c 000000ebf23feb58 00007ffffb002f00 0000000000000000 0000000000000000 0000000000000000 00007ff657ea4d63
+PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 1
+USER32!CreateMenu:
+00007fff`fb002f00 48ff2521550600  jmp     qword ptr [USER32!gapfnScSendMessage+0x1a38 (00007fff`fb068428)] ds:00007fff`fb068428={win32u!NtUserCreateMenu (00007fff`f8de8950)}
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 3
+0:004> Include inline function queries is "disabled".
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_STACK
+0:004>  # Child-SP          RetAddr               Call Site
+00 000000eb`f23feb58 00007ff6`57ea4d63     USER32!CreateMenu
+01 000000eb`f23feb60 00007ff6`57ea73f7     t34_user_fixture!t34_user_fixture::native::execute+0xaa3
+02 000000eb`f23ff230 00007ff6`57e9caa9     t34_user_fixture!t34_user_fixture::native::main::closure$0+0x187
+03 000000eb`f23ff4c0 00007ff6`57e94e3e     t34_user_fixture!std::sys::backtrace::__rust_begin_short_backtrace<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x9
+04 000000eb`f23ff4f0 00007ff6`57e877a4     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1::closure$0<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x7e
+05 000000eb`f23ff5b0 00007ff6`57e9509c     t34_user_fixture!core::panic::unwind_safe::impl$25::call_once<tuple$<>,std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >+0x24
+06 000000eb`f23ff650 00007ff6`57e96973     t34_user_fixture!std::panicking::try::do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >,tuple$<> >+0x3c
+07 000000eb`f23ff700 00007ff6`57e94c01     t34_user_fixture!std::sync::poison::mutex::impl$14::drop<std::sync::mpmc::waker::Waker>+0xa3
+08 000000eb`f23ff750 00007ff6`57e98abe     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x391
+09 000000eb`f23ffbd0 00007ff6`57eb6e2d     t34_user_fixture!core::ops::function::FnOnce::call_once<std::thread::impl$0::spawn_unchecked_::closure_env$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >,tuple$<> >+0xe
+0a 000000eb`f23ffc10 00007fff`fa244f80     t34_user_fixture!std::sys::pal::windows::thread::impl$0::new::thread_start+0x3d
+0b 000000eb`f23ffc70 00007fff`fb8feddb     KERNEL32!BaseThreadInitThunk+0x10
+0c 000000eb`f23ffca0 00000000`00000000     ntdll!RtlUserThreadStart+0x2b
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_END 3
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 4
+0:004> 0:004> 0:004>  0 e 00007ff6`57ea4d63 e 1 0001 (0001)  0:**** t34_user_fixture!t34_user_fixture::native::execute+0xaa3 ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 1 CreateMenu %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rax; .echo PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 1"
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_END 4
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 1 CreateMenu ac4 31c 000000ebf23feb60 00007ff657ea4d63 000000000005013b
+PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 1
+t34_user_fixture!t34_user_fixture::native::execute+0xaa3:
+00007ff6`57ea4d63 4889c1          mov     rcx,rax
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 5
+0:004> 0:004> 0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_END 5
+0:004> (ac4.1dec): Break instruction exception - code 80000003 (first chance)
+ntdll!DbgBreakPoint:
+00007fff`fb923f30 cc              int     3
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 6
+0:006> Current expression evaluator: MASM - Microsoft Assembler expressions
+0:006> 0:006> 0:006>  0 e 00007fff`fb002f00 e 1 0001 (0001)  0:**** USER32!CreateMenu ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 2 CreateMenu %x %x %p %p %p %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 2"
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_END 6
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 2 CreateMenu ac4 584 000000ebf25fedd8 00007ffffb002f00 0000000000000000 0000000000000000 0000000000000000 00007ff657ea4d63
+PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 2
+USER32!CreateMenu:
+00007fff`fb002f00 48ff2521550600  jmp     qword ptr [USER32!gapfnScSendMessage+0x1a38 (00007fff`fb068428)] ds:00007fff`fb068428={win32u!NtUserCreateMenu (00007fff`f8de8950)}
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 7
+0:005> Include inline function queries is "disabled".
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_STACK
+0:005>  # Child-SP          RetAddr               Call Site
+00 000000eb`f25fedd8 00007ff6`57ea4d63     USER32!CreateMenu
+01 000000eb`f25fede0 00007ff6`57ea73f7     t34_user_fixture!t34_user_fixture::native::execute+0xaa3
+02 000000eb`f25ff4b0 00007ff6`57e9caa9     t34_user_fixture!t34_user_fixture::native::main::closure$0+0x187
+03 000000eb`f25ff740 00007ff6`57e94e3e     t34_user_fixture!std::sys::backtrace::__rust_begin_short_backtrace<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x9
+04 000000eb`f25ff770 00007ff6`57e877a4     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1::closure$0<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x7e
+05 000000eb`f25ff830 00007ff6`57e9509c     t34_user_fixture!core::panic::unwind_safe::impl$25::call_once<tuple$<>,std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >+0x24
+06 000000eb`f25ff8d0 00007ff6`57e96973     t34_user_fixture!std::panicking::try::do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >,tuple$<> >+0x3c
+07 000000eb`f25ff980 00007ff6`57e94c01     t34_user_fixture!std::sync::poison::mutex::impl$14::drop<std::sync::mpmc::waker::Waker>+0xa3
+08 000000eb`f25ff9d0 00007ff6`57e98abe     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x391
+09 000000eb`f25ffe50 00007ff6`57eb6e2d     t34_user_fixture!core::ops::function::FnOnce::call_once<std::thread::impl$0::spawn_unchecked_::closure_env$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >,tuple$<> >+0xe
+0a 000000eb`f25ffe90 00007fff`fa244f80     t34_user_fixture!std::sys::pal::windows::thread::impl$0::new::thread_start+0x3d
+0b 000000eb`f25ffef0 00007fff`fb8feddb     KERNEL32!BaseThreadInitThunk+0x10
+0c 000000eb`f25fff20 00000000`00000000     ntdll!RtlUserThreadStart+0x2b
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 7
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 8
+0:005> 0:005> 0:005>  0 e 00007ff6`57ea4d63 e 1 0001 (0001)  0:**** t34_user_fixture!t34_user_fixture::native::execute+0xaa3 ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 2 CreateMenu %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rax; .echo PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 2"
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 8
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 2 CreateMenu ac4 584 000000ebf25fede0 00007ff657ea4d63 000000000006010f
+PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 2
+t34_user_fixture!t34_user_fixture::native::execute+0xaa3:
+00007ff6`57ea4d63 4889c1          mov     rcx,rax
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 9
+0:005> 0:005> 0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 9
+0:005> (ac4.1c04): Break instruction exception - code 80000003 (first chance)
+ntdll!DbgBreakPoint:
+00007fff`fb923f30 cc              int     3
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 10
+0:006> Current expression evaluator: MASM - Microsoft Assembler expressions
+0:006> 0:006> 0:006>  0 e 00007fff`fb004530 e 1 0001 (0001)  0:**** USER32!CreateAcceleratorTableW ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 3 CreateAcceleratorTableW %x %x %p %p %p %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 3"
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_END 10
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 3 CreateAcceleratorTableW ac4 31c 000000ebf23feb58 00007ffffb004530 000000ebf23feeb8 0000000000000001 000001f60cd12b10 00007ff657ea4b62
+PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 3
+USER32!CreateAcceleratorTableW:
+00007fff`fb004530 ff259a490600    jmp     qword ptr [USER32!gapfnScSendMessage+0x24e0 (00007fff`fb068ed0)] ds:00007fff`fb068ed0={win32u!NtUserCreateAcceleratorTable (00007fff`f8de2cb0)}
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 11
+0:004> Include inline function queries is "disabled".
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_STACK
+0:004>  # Child-SP          RetAddr               Call Site
+00 000000eb`f23feb58 00007ff6`57ea4b62     USER32!CreateAcceleratorTableW
+01 000000eb`f23feb60 00007ff6`57ea73f7     t34_user_fixture!t34_user_fixture::native::execute+0x8a2
+02 000000eb`f23ff230 00007ff6`57e9caa9     t34_user_fixture!t34_user_fixture::native::main::closure$0+0x187
+03 000000eb`f23ff4c0 00007ff6`57e94e3e     t34_user_fixture!std::sys::backtrace::__rust_begin_short_backtrace<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x9
+04 000000eb`f23ff4f0 00007ff6`57e877a4     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1::closure$0<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x7e
+05 000000eb`f23ff5b0 00007ff6`57e9509c     t34_user_fixture!core::panic::unwind_safe::impl$25::call_once<tuple$<>,std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >+0x24
+06 000000eb`f23ff650 00007ff6`57e96973     t34_user_fixture!std::panicking::try::do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >,tuple$<> >+0x3c
+07 000000eb`f23ff700 00007ff6`57e94c01     t34_user_fixture!std::sync::poison::mutex::impl$14::drop<std::sync::mpmc::waker::Waker>+0xa3
+08 000000eb`f23ff750 00007ff6`57e98abe     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x391
+09 000000eb`f23ffbd0 00007ff6`57eb6e2d     t34_user_fixture!core::ops::function::FnOnce::call_once<std::thread::impl$0::spawn_unchecked_::closure_env$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >,tuple$<> >+0xe
+0a 000000eb`f23ffc10 00007fff`fa244f80     t34_user_fixture!std::sys::pal::windows::thread::impl$0::new::thread_start+0x3d
+0b 000000eb`f23ffc70 00007fff`fb8feddb     KERNEL32!BaseThreadInitThunk+0x10
+0c 000000eb`f23ffca0 00000000`00000000     ntdll!RtlUserThreadStart+0x2b
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_END 11
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 12
+0:004> 0:004> 0:004>  0 e 00007ff6`57ea4b62 e 1 0001 (0001)  0:**** t34_user_fixture!t34_user_fixture::native::execute+0x8a2 ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 3 CreateAcceleratorTableW %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rax; .echo PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 3"
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_END 12
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 3 CreateAcceleratorTableW ac4 31c 000000ebf23feb60 00007ff657ea4b62 000000000003014f
+PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 3
+t34_user_fixture!t34_user_fixture::native::execute+0x8a2:
+00007ff6`57ea4b62 4889c1          mov     rcx,rax
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 13
+0:004> 0:004> 0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_END 13
+0:004> (ac4.139c): Break instruction exception - code 80000003 (first chance)
+ntdll!DbgBreakPoint:
+00007fff`fb923f30 cc              int     3
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 14
+0:006> Current expression evaluator: MASM - Microsoft Assembler expressions
+0:006> 0:006> 0:006>  0 e 00007fff`fb004530 e 1 0001 (0001)  0:**** USER32!CreateAcceleratorTableW ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 4 CreateAcceleratorTableW %x %x %p %p %p %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 4"
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_END 14
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 4 CreateAcceleratorTableW ac4 584 000000ebf25fedd8 00007ffffb004530 000000ebf25ff138 0000000000000001 000001f60cd12bf0 00007ff657ea4b62
+PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 4
+USER32!CreateAcceleratorTableW:
+00007fff`fb004530 ff259a490600    jmp     qword ptr [USER32!gapfnScSendMessage+0x24e0 (00007fff`fb068ed0)] ds:00007fff`fb068ed0={win32u!NtUserCreateAcceleratorTable (00007fff`f8de2cb0)}
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 15
+0:005> Include inline function queries is "disabled".
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_STACK
+0:005>  # Child-SP          RetAddr               Call Site
+00 000000eb`f25fedd8 00007ff6`57ea4b62     USER32!CreateAcceleratorTableW
+01 000000eb`f25fede0 00007ff6`57ea73f7     t34_user_fixture!t34_user_fixture::native::execute+0x8a2
+02 000000eb`f25ff4b0 00007ff6`57e9caa9     t34_user_fixture!t34_user_fixture::native::main::closure$0+0x187
+03 000000eb`f25ff740 00007ff6`57e94e3e     t34_user_fixture!std::sys::backtrace::__rust_begin_short_backtrace<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x9
+04 000000eb`f25ff770 00007ff6`57e877a4     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1::closure$0<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x7e
+05 000000eb`f25ff830 00007ff6`57e9509c     t34_user_fixture!core::panic::unwind_safe::impl$25::call_once<tuple$<>,std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >+0x24
+06 000000eb`f25ff8d0 00007ff6`57e96973     t34_user_fixture!std::panicking::try::do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >,tuple$<> >+0x3c
+07 000000eb`f25ff980 00007ff6`57e94c01     t34_user_fixture!std::sync::poison::mutex::impl$14::drop<std::sync::mpmc::waker::Waker>+0xa3
+08 000000eb`f25ff9d0 00007ff6`57e98abe     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x391
+09 000000eb`f25ffe50 00007ff6`57eb6e2d     t34_user_fixture!core::ops::function::FnOnce::call_once<std::thread::impl$0::spawn_unchecked_::closure_env$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >,tuple$<> >+0xe
+0a 000000eb`f25ffe90 00007fff`fa244f80     t34_user_fixture!std::sys::pal::windows::thread::impl$0::new::thread_start+0x3d
+0b 000000eb`f25ffef0 00007fff`fb8feddb     KERNEL32!BaseThreadInitThunk+0x10
+0c 000000eb`f25fff20 00000000`00000000     ntdll!RtlUserThreadStart+0x2b
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 15
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 16
+0:005> 0:005> 0:005>  0 e 00007ff6`57ea4b62 e 1 0001 (0001)  0:**** t34_user_fixture!t34_user_fixture::native::execute+0x8a2 ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 4 CreateAcceleratorTableW %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rax; .echo PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 4"
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 16
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 4 CreateAcceleratorTableW ac4 584 000000ebf25fede0 00007ff657ea4b62 0000000000030251
+PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 4
+t34_user_fixture!t34_user_fixture::native::execute+0x8a2:
+00007ff6`57ea4b62 4889c1          mov     rcx,rax
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 17
+0:005> 0:005> 0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 17
+0:005> (ac4.1bb8): Break instruction exception - code 80000003 (first chance)
+ntdll!DbgBreakPoint:
+00007fff`fb923f30 cc              int     3
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 18
+0:006> Current expression evaluator: MASM - Microsoft Assembler expressions
+0:006> 0:006> 0:006>  0 e 00007fff`fb0045c0 e 1 0001 (0001)  0:**** USER32!DestroyMenu ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 5 DestroyMenu %x %x %p %p %p %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 5"
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_END 18
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 5 DestroyMenu ac4 584 000000ebf25fedd8 00007ffffb0045c0 000000000006010f 00007e004b1aea3d 0000000000000000 00007ff657ea48b8
+PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 5
+USER32!DestroyMenu:
+00007fff`fb0045c0 ff25c2480600    jmp     qword ptr [USER32!gapfnScSendMessage+0x2498 (00007fff`fb068e88)] ds:00007fff`fb068e88={win32u!NtUserDestroyMenu (00007fff`f8de2a30)}
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 19
+0:005> Include inline function queries is "disabled".
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_STACK
+0:005>  # Child-SP          RetAddr               Call Site
+00 000000eb`f25fedd8 00007ff6`57ea48b8     USER32!DestroyMenu
+01 000000eb`f25fede0 00007ff6`57ea73f7     t34_user_fixture!t34_user_fixture::native::execute+0x5f8
+02 000000eb`f25ff4b0 00007ff6`57e9caa9     t34_user_fixture!t34_user_fixture::native::main::closure$0+0x187
+03 000000eb`f25ff740 00007ff6`57e94e3e     t34_user_fixture!std::sys::backtrace::__rust_begin_short_backtrace<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x9
+04 000000eb`f25ff770 00007ff6`57e877a4     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1::closure$0<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x7e
+05 000000eb`f25ff830 00007ff6`57e9509c     t34_user_fixture!core::panic::unwind_safe::impl$25::call_once<tuple$<>,std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >+0x24
+06 000000eb`f25ff8d0 00007ff6`57e96973     t34_user_fixture!std::panicking::try::do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >,tuple$<> >+0x3c
+07 000000eb`f25ff980 00007ff6`57e94c01     t34_user_fixture!std::sync::poison::mutex::impl$14::drop<std::sync::mpmc::waker::Waker>+0xa3
+08 000000eb`f25ff9d0 00007ff6`57e98abe     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x391
+09 000000eb`f25ffe50 00007ff6`57eb6e2d     t34_user_fixture!core::ops::function::FnOnce::call_once<std::thread::impl$0::spawn_unchecked_::closure_env$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >,tuple$<> >+0xe
+0a 000000eb`f25ffe90 00007fff`fa244f80     t34_user_fixture!std::sys::pal::windows::thread::impl$0::new::thread_start+0x3d
+0b 000000eb`f25ffef0 00007fff`fb8feddb     KERNEL32!BaseThreadInitThunk+0x10
+0c 000000eb`f25fff20 00000000`00000000     ntdll!RtlUserThreadStart+0x2b
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 19
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 20
+0:005> 0:005> 0:005>  0 e 00007ff6`57ea48b8 e 1 0001 (0001)  0:**** t34_user_fixture!t34_user_fixture::native::execute+0x5f8 ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 5 DestroyMenu %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 5"
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 20
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 5 DestroyMenu ac4 584 000000ebf25fede0 00007ff657ea48b8 0000000000000001
+PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 5
+t34_user_fixture!t34_user_fixture::native::execute+0x5f8:
+00007ff6`57ea48b8 488b4d68        mov     rcx,qword ptr [rbp+68h] ss:000000eb`f25feec8=000000000006010f
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 21
+0:005> 0:005> 0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 21
+0:005> (ac4.728): Break instruction exception - code 80000003 (first chance)
+ntdll!DbgBreakPoint:
+00007fff`fb923f30 cc              int     3
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 22
+0:006> Current expression evaluator: MASM - Microsoft Assembler expressions
+0:006> 0:006> 0:006>  0 e 00007fff`faffaa50 e 1 0001 (0001)  0:**** USER32!DestroyAcceleratorTable ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 6 DestroyAcceleratorTable %x %x %p %p %p %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 6"
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_END 22
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 6 DestroyAcceleratorTable ac4 31c 000000ebf23feb58 00007ffffaffaa50 000000000003014f 00007e004b1aea49 0000000000000000 00007ff657ea479d
+PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 6
+USER32!DestroyAcceleratorTable:
+00007fff`faffaa50 48895c2408      mov     qword ptr [rsp+8],rbx ss:000000eb`f23feb60=040000000003014f
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 23
+0:004> Include inline function queries is "disabled".
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_STACK
+0:004>  # Child-SP          RetAddr               Call Site
+00 000000eb`f23feb58 00007ff6`57ea479d     USER32!DestroyAcceleratorTable
+01 000000eb`f23feb60 00007ff6`57ea73f7     t34_user_fixture!t34_user_fixture::native::execute+0x4dd
+02 000000eb`f23ff230 00007ff6`57e9caa9     t34_user_fixture!t34_user_fixture::native::main::closure$0+0x187
+03 000000eb`f23ff4c0 00007ff6`57e94e3e     t34_user_fixture!std::sys::backtrace::__rust_begin_short_backtrace<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x9
+04 000000eb`f23ff4f0 00007ff6`57e877a4     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1::closure$0<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x7e
+05 000000eb`f23ff5b0 00007ff6`57e9509c     t34_user_fixture!core::panic::unwind_safe::impl$25::call_once<tuple$<>,std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >+0x24
+06 000000eb`f23ff650 00007ff6`57e96973     t34_user_fixture!std::panicking::try::do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >,tuple$<> >+0x3c
+07 000000eb`f23ff700 00007ff6`57e94c01     t34_user_fixture!std::sync::poison::mutex::impl$14::drop<std::sync::mpmc::waker::Waker>+0xa3
+08 000000eb`f23ff750 00007ff6`57e98abe     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x391
+09 000000eb`f23ffbd0 00007ff6`57eb6e2d     t34_user_fixture!core::ops::function::FnOnce::call_once<std::thread::impl$0::spawn_unchecked_::closure_env$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >,tuple$<> >+0xe
+0a 000000eb`f23ffc10 00007fff`fa244f80     t34_user_fixture!std::sys::pal::windows::thread::impl$0::new::thread_start+0x3d
+0b 000000eb`f23ffc70 00007fff`fb8feddb     KERNEL32!BaseThreadInitThunk+0x10
+0c 000000eb`f23ffca0 00000000`00000000     ntdll!RtlUserThreadStart+0x2b
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_END 23
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 24
+0:004> 0:004> 0:004>  0 e 00007ff6`57ea479d e 1 0001 (0001)  0:**** t34_user_fixture!t34_user_fixture::native::execute+0x4dd ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 6 DestroyAcceleratorTable %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 6"
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_END 24
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 6 DestroyAcceleratorTable ac4 31c 000000ebf23feb60 00007ff657ea479d 0000000000000001
+PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 6
+t34_user_fixture!t34_user_fixture::native::execute+0x4dd:
+00007ff6`57ea479d 89c1            mov     ecx,eax
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 25
+0:004> 0:004> 0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_END 25
+0:004> (ac4.6bc): Break instruction exception - code 80000003 (first chance)
+ntdll!DbgBreakPoint:
+00007fff`fb923f30 cc              int     3
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 26
+0:006> Current expression evaluator: MASM - Microsoft Assembler expressions
+0:006> 0:006> 0:006>  0 e 00007fff`fb0045c0 e 1 0001 (0001)  0:**** USER32!DestroyMenu ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 7 DestroyMenu %x %x %p %p %p %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 7"
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_END 26
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 7 DestroyMenu ac4 31c 000000ebf23feb58 00007ffffb0045c0 000000000005013b 00007e004b1ae91d 0000000000000000 00007ff657ea48b8
+PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 7
+USER32!DestroyMenu:
+00007fff`fb0045c0 ff25c2480600    jmp     qword ptr [USER32!gapfnScSendMessage+0x2498 (00007fff`fb068e88)] ds:00007fff`fb068e88={win32u!NtUserDestroyMenu (00007fff`f8de2a30)}
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 27
+0:004> Include inline function queries is "disabled".
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_STACK
+0:004>  # Child-SP          RetAddr               Call Site
+00 000000eb`f23feb58 00007ff6`57ea48b8     USER32!DestroyMenu
+01 000000eb`f23feb60 00007ff6`57ea73f7     t34_user_fixture!t34_user_fixture::native::execute+0x5f8
+02 000000eb`f23ff230 00007ff6`57e9caa9     t34_user_fixture!t34_user_fixture::native::main::closure$0+0x187
+03 000000eb`f23ff4c0 00007ff6`57e94e3e     t34_user_fixture!std::sys::backtrace::__rust_begin_short_backtrace<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x9
+04 000000eb`f23ff4f0 00007ff6`57e877a4     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1::closure$0<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x7e
+05 000000eb`f23ff5b0 00007ff6`57e9509c     t34_user_fixture!core::panic::unwind_safe::impl$25::call_once<tuple$<>,std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >+0x24
+06 000000eb`f23ff650 00007ff6`57e96973     t34_user_fixture!std::panicking::try::do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >,tuple$<> >+0x3c
+07 000000eb`f23ff700 00007ff6`57e94c01     t34_user_fixture!std::sync::poison::mutex::impl$14::drop<std::sync::mpmc::waker::Waker>+0xa3
+08 000000eb`f23ff750 00007ff6`57e98abe     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x391
+09 000000eb`f23ffbd0 00007ff6`57eb6e2d     t34_user_fixture!core::ops::function::FnOnce::call_once<std::thread::impl$0::spawn_unchecked_::closure_env$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >,tuple$<> >+0xe
+0a 000000eb`f23ffc10 00007fff`fa244f80     t34_user_fixture!std::sys::pal::windows::thread::impl$0::new::thread_start+0x3d
+0b 000000eb`f23ffc70 00007fff`fb8feddb     KERNEL32!BaseThreadInitThunk+0x10
+0c 000000eb`f23ffca0 00000000`00000000     ntdll!RtlUserThreadStart+0x2b
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_END 27
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 28
+0:004> 0:004> 0:004>  0 e 00007ff6`57ea48b8 e 1 0001 (0001)  0:**** t34_user_fixture!t34_user_fixture::native::execute+0x5f8 ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 7 DestroyMenu %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 7"
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_END 28
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 7 DestroyMenu ac4 31c 000000ebf23feb60 00007ff657ea48b8 0000000000000001
+PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 7
+t34_user_fixture!t34_user_fixture::native::execute+0x5f8:
+00007ff6`57ea48b8 488b4d68        mov     rcx,qword ptr [rbp+68h] ss:000000eb`f23fec48=000000000005013b
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 29
+0:004> 0:004> 0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_END 29
+0:004> (ac4.1288): Break instruction exception - code 80000003 (first chance)
+ntdll!DbgBreakPoint:
+00007fff`fb923f30 cc              int     3
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 30
+0:006> Current expression evaluator: MASM - Microsoft Assembler expressions
+0:006> 0:006> 0:006>  0 e 00007fff`faffaa50 e 1 0001 (0001)  0:**** USER32!DestroyAcceleratorTable ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 8 DestroyAcceleratorTable %x %x %p %p %p %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 8"
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_END 30
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 8 DestroyAcceleratorTable ac4 584 000000ebf25fedd8 00007ffffaffaa50 0000000000030251 00007e004b1ae829 0000000000000000 00007ff657ea479d
+PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 8
+USER32!DestroyAcceleratorTable:
+00007fff`faffaa50 48895c2408      mov     qword ptr [rsp+8],rbx ss:000000eb`f25fede0=0400000000000001
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 31
+0:005> Include inline function queries is "disabled".
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_STACK
+0:005>  # Child-SP          RetAddr               Call Site
+00 000000eb`f25fedd8 00007ff6`57ea479d     USER32!DestroyAcceleratorTable
+01 000000eb`f25fede0 00007ff6`57ea73f7     t34_user_fixture!t34_user_fixture::native::execute+0x4dd
+02 000000eb`f25ff4b0 00007ff6`57e9caa9     t34_user_fixture!t34_user_fixture::native::main::closure$0+0x187
+03 000000eb`f25ff740 00007ff6`57e94e3e     t34_user_fixture!std::sys::backtrace::__rust_begin_short_backtrace<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x9
+04 000000eb`f25ff770 00007ff6`57e877a4     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1::closure$0<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x7e
+05 000000eb`f25ff830 00007ff6`57e9509c     t34_user_fixture!core::panic::unwind_safe::impl$25::call_once<tuple$<>,std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >+0x24
+06 000000eb`f25ff8d0 00007ff6`57e96973     t34_user_fixture!std::panicking::try::do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >,tuple$<> >+0x3c
+07 000000eb`f25ff980 00007ff6`57e94c01     t34_user_fixture!std::sync::poison::mutex::impl$14::drop<std::sync::mpmc::waker::Waker>+0xa3
+08 000000eb`f25ff9d0 00007ff6`57e98abe     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x391
+09 000000eb`f25ffe50 00007ff6`57eb6e2d     t34_user_fixture!core::ops::function::FnOnce::call_once<std::thread::impl$0::spawn_unchecked_::closure_env$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >,tuple$<> >+0xe
+0a 000000eb`f25ffe90 00007fff`fa244f80     t34_user_fixture!std::sys::pal::windows::thread::impl$0::new::thread_start+0x3d
+0b 000000eb`f25ffef0 00007fff`fb8feddb     KERNEL32!BaseThreadInitThunk+0x10
+0c 000000eb`f25fff20 00000000`00000000     ntdll!RtlUserThreadStart+0x2b
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 31
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 32
+0:005> 0:005> 0:005>  0 e 00007ff6`57ea479d e 1 0001 (0001)  0:**** t34_user_fixture!t34_user_fixture::native::execute+0x4dd ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 8 DestroyAcceleratorTable %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 8"
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 32
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 8 DestroyAcceleratorTable ac4 584 000000ebf25fede0 00007ff657ea479d 0000000000000001
+PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 8
+t34_user_fixture!t34_user_fixture::native::execute+0x4dd:
+00007ff6`57ea479d 89c1            mov     ecx,eax
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 33
+0:005> 0:005> 0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 33
+0:005> (ac4.50c): Break instruction exception - code 80000003 (first chance)
+ntdll!DbgBreakPoint:
+00007fff`fb923f30 cc              int     3
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 34
+0:006> Current expression evaluator: MASM - Microsoft Assembler expressions
+0:006> 0:006> 0:006>  0 e 00007fff`fb002f00 e 1 0001 (0001)  0:**** USER32!CreateMenu ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 9 CreateMenu %x %x %p %p %p %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 9"
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_END 34
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 9 CreateMenu ac4 584 000000ebf25fedd8 00007ffffb002f00 0000000000000000 0000000000000000 000001f60cd12bf0 00007ff657ea4d63
+PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 9
+USER32!CreateMenu:
+00007fff`fb002f00 48ff2521550600  jmp     qword ptr [USER32!gapfnScSendMessage+0x1a38 (00007fff`fb068428)] ds:00007fff`fb068428={win32u!NtUserCreateMenu (00007fff`f8de8950)}
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 35
+0:005> Include inline function queries is "disabled".
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_STACK
+0:005>  # Child-SP          RetAddr               Call Site
+00 000000eb`f25fedd8 00007ff6`57ea4d63     USER32!CreateMenu
+01 000000eb`f25fede0 00007ff6`57ea73f7     t34_user_fixture!t34_user_fixture::native::execute+0xaa3
+02 000000eb`f25ff4b0 00007ff6`57e9caa9     t34_user_fixture!t34_user_fixture::native::main::closure$0+0x187
+03 000000eb`f25ff740 00007ff6`57e94e3e     t34_user_fixture!std::sys::backtrace::__rust_begin_short_backtrace<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x9
+04 000000eb`f25ff770 00007ff6`57e877a4     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1::closure$0<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x7e
+05 000000eb`f25ff830 00007ff6`57e9509c     t34_user_fixture!core::panic::unwind_safe::impl$25::call_once<tuple$<>,std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >+0x24
+06 000000eb`f25ff8d0 00007ff6`57e96973     t34_user_fixture!std::panicking::try::do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >,tuple$<> >+0x3c
+07 000000eb`f25ff980 00007ff6`57e94c01     t34_user_fixture!std::sync::poison::mutex::impl$14::drop<std::sync::mpmc::waker::Waker>+0xa3
+08 000000eb`f25ff9d0 00007ff6`57e98abe     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x391
+09 000000eb`f25ffe50 00007ff6`57eb6e2d     t34_user_fixture!core::ops::function::FnOnce::call_once<std::thread::impl$0::spawn_unchecked_::closure_env$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >,tuple$<> >+0xe
+0a 000000eb`f25ffe90 00007fff`fa244f80     t34_user_fixture!std::sys::pal::windows::thread::impl$0::new::thread_start+0x3d
+0b 000000eb`f25ffef0 00007fff`fb8feddb     KERNEL32!BaseThreadInitThunk+0x10
+0c 000000eb`f25fff20 00000000`00000000     ntdll!RtlUserThreadStart+0x2b
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 35
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 36
+0:005> 0:005> 0:005>  0 e 00007ff6`57ea4d63 e 1 0001 (0001)  0:**** t34_user_fixture!t34_user_fixture::native::execute+0xaa3 ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 9 CreateMenu %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rax; .echo PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 9"
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 36
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 9 CreateMenu ac4 584 000000ebf25fede0 00007ff657ea4d63 0000000000040251
+PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 9
+t34_user_fixture!t34_user_fixture::native::execute+0xaa3:
+00007ff6`57ea4d63 4889c1          mov     rcx,rax
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 37
+0:005> 0:005> 0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 37
+0:005> (ac4.494): Break instruction exception - code 80000003 (first chance)
+ntdll!DbgBreakPoint:
+00007fff`fb923f30 cc              int     3
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 38
+0:006> Current expression evaluator: MASM - Microsoft Assembler expressions
+0:006> 0:006> 0:006>  0 e 00007fff`fb0045c0 e 1 0001 (0001)  0:**** USER32!DestroyMenu ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 10 DestroyMenu %x %x %p %p %p %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 10"
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_END 38
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 10 DestroyMenu ac4 584 000000ebf25fedd8 00007ffffb0045c0 0000000000040251 00007e004b1aec7d 0000000000000000 00007ff657ea48b8
+PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 10
+USER32!DestroyMenu:
+00007fff`fb0045c0 ff25c2480600    jmp     qword ptr [USER32!gapfnScSendMessage+0x2498 (00007fff`fb068e88)] ds:00007fff`fb068e88={win32u!NtUserDestroyMenu (00007fff`f8de2a30)}
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 39
+0:005> Include inline function queries is "disabled".
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_STACK
+0:005>  # Child-SP          RetAddr               Call Site
+00 000000eb`f25fedd8 00007ff6`57ea48b8     USER32!DestroyMenu
+01 000000eb`f25fede0 00007ff6`57ea73f7     t34_user_fixture!t34_user_fixture::native::execute+0x5f8
+02 000000eb`f25ff4b0 00007ff6`57e9caa9     t34_user_fixture!t34_user_fixture::native::main::closure$0+0x187
+03 000000eb`f25ff740 00007ff6`57e94e3e     t34_user_fixture!std::sys::backtrace::__rust_begin_short_backtrace<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x9
+04 000000eb`f25ff770 00007ff6`57e877a4     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1::closure$0<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x7e
+05 000000eb`f25ff830 00007ff6`57e9509c     t34_user_fixture!core::panic::unwind_safe::impl$25::call_once<tuple$<>,std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >+0x24
+06 000000eb`f25ff8d0 00007ff6`57e96973     t34_user_fixture!std::panicking::try::do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >,tuple$<> >+0x3c
+07 000000eb`f25ff980 00007ff6`57e94c01     t34_user_fixture!std::sync::poison::mutex::impl$14::drop<std::sync::mpmc::waker::Waker>+0xa3
+08 000000eb`f25ff9d0 00007ff6`57e98abe     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x391
+09 000000eb`f25ffe50 00007ff6`57eb6e2d     t34_user_fixture!core::ops::function::FnOnce::call_once<std::thread::impl$0::spawn_unchecked_::closure_env$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >,tuple$<> >+0xe
+0a 000000eb`f25ffe90 00007fff`fa244f80     t34_user_fixture!std::sys::pal::windows::thread::impl$0::new::thread_start+0x3d
+0b 000000eb`f25ffef0 00007fff`fb8feddb     KERNEL32!BaseThreadInitThunk+0x10
+0c 000000eb`f25fff20 00000000`00000000     ntdll!RtlUserThreadStart+0x2b
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 39
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 40
+0:005> 0:005> 0:005>  0 e 00007ff6`57ea48b8 e 1 0001 (0001)  0:**** t34_user_fixture!t34_user_fixture::native::execute+0x5f8 ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 10 DestroyMenu %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 10"
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 40
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 10 DestroyMenu ac4 584 000000ebf25fede0 00007ff657ea48b8 0000000000000001
+PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 10
+t34_user_fixture!t34_user_fixture::native::execute+0x5f8:
+00007ff6`57ea48b8 488b4d68        mov     rcx,qword ptr [rbp+68h] ss:000000eb`f25feec8=0000000000040251
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 41
+0:005> 0:005> 0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 41
+0:005> (ac4.a34): Break instruction exception - code 80000003 (first chance)
+ntdll!DbgBreakPoint:
+00007fff`fb923f30 cc              int     3
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 42
+0:006> Current expression evaluator: MASM - Microsoft Assembler expressions
+0:006> 0:006> 0:006>  0 e 00007fff`fb0045c0 e 1 0001 (0001)  0:**** USER32!DestroyMenu ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 11 DestroyMenu %x %x %p %p %p %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 11"
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_END 42
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 11 DestroyMenu ac4 31c 000000ebf23feb58 00007ffffb0045c0 0000000000000000 00007e004b1aee5c 0000000000000000 00007ff657ea452a
+PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 11
+USER32!DestroyMenu:
+00007fff`fb0045c0 ff25c2480600    jmp     qword ptr [USER32!gapfnScSendMessage+0x2498 (00007fff`fb068e88)] ds:00007fff`fb068e88={win32u!NtUserDestroyMenu (00007fff`f8de2a30)}
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 43
+0:004> Include inline function queries is "disabled".
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_STACK
+0:004>  # Child-SP          RetAddr               Call Site
+00 000000eb`f23feb58 00007ff6`57ea452a     USER32!DestroyMenu
+01 000000eb`f23feb60 00007ff6`57ea73f7     t34_user_fixture!t34_user_fixture::native::execute+0x26a
+02 000000eb`f23ff230 00007ff6`57e9caa9     t34_user_fixture!t34_user_fixture::native::main::closure$0+0x187
+03 000000eb`f23ff4c0 00007ff6`57e94e3e     t34_user_fixture!std::sys::backtrace::__rust_begin_short_backtrace<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x9
+04 000000eb`f23ff4f0 00007ff6`57e877a4     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1::closure$0<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x7e
+05 000000eb`f23ff5b0 00007ff6`57e9509c     t34_user_fixture!core::panic::unwind_safe::impl$25::call_once<tuple$<>,std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >+0x24
+06 000000eb`f23ff650 00007ff6`57e96973     t34_user_fixture!std::panicking::try::do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >,tuple$<> >+0x3c
+07 000000eb`f23ff700 00007ff6`57e94c01     t34_user_fixture!std::sync::poison::mutex::impl$14::drop<std::sync::mpmc::waker::Waker>+0xa3
+08 000000eb`f23ff750 00007ff6`57e98abe     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x391
+09 000000eb`f23ffbd0 00007ff6`57eb6e2d     t34_user_fixture!core::ops::function::FnOnce::call_once<std::thread::impl$0::spawn_unchecked_::closure_env$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >,tuple$<> >+0xe
+0a 000000eb`f23ffc10 00007fff`fa244f80     t34_user_fixture!std::sys::pal::windows::thread::impl$0::new::thread_start+0x3d
+0b 000000eb`f23ffc70 00007fff`fb8feddb     KERNEL32!BaseThreadInitThunk+0x10
+0c 000000eb`f23ffca0 00000000`00000000     ntdll!RtlUserThreadStart+0x2b
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_END 43
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 44
+0:004> 0:004> 0:004>  0 e 00007ff6`57ea452a e 1 0001 (0001)  0:**** t34_user_fixture!t34_user_fixture::native::execute+0x26a ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 11 DestroyMenu %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 11"
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_END 44
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 11 DestroyMenu ac4 31c 000000ebf23feb60 00007ff657ea452a 0000000000000000
+PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 11
+t34_user_fixture!t34_user_fixture::native::execute+0x26a:
+00007ff6`57ea452a 89851c050000    mov     dword ptr [rbp+51Ch],eax ss:000000eb`f23ff0fc=000001f6
+0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 45
+0:004> 0:004> 0:004> PN_USER_02bbbbe702a78375f64e119db15b169a_END 45
+0:004> (ac4.c4): Break instruction exception - code 80000003 (first chance)
+ntdll!DbgBreakPoint:
+00007fff`fb923f30 cc              int     3
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 46
+0:006> Current expression evaluator: MASM - Microsoft Assembler expressions
+0:006> 0:006> 0:006>  0 e 00007fff`faffaa50 e 1 0001 (0001)  0:**** USER32!DestroyAcceleratorTable ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 12 DestroyAcceleratorTable %x %x %p %p %p %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @rcx, @rdx, @r8, poi(@rsp); .echo PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 12"
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_END 46
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY 12 DestroyAcceleratorTable ac4 584 000000ebf25fedd8 00007ffffaffaa50 0000000000000000 00007e004b1ae7c8 0000000000000000 00007ff657ea4599
+PN_USER_02bbbbe702a78375f64e119db15b169a_ENTRY_DONE 12
+USER32!DestroyAcceleratorTable:
+00007fff`faffaa50 48895c2408      mov     qword ptr [rsp+8],rbx ss:000000eb`f25fede0=0400000000000001
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 47
+0:005> Include inline function queries is "disabled".
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_STACK
+0:005>  # Child-SP          RetAddr               Call Site
+00 000000eb`f25fedd8 00007ff6`57ea4599     USER32!DestroyAcceleratorTable
+01 000000eb`f25fede0 00007ff6`57ea73f7     t34_user_fixture!t34_user_fixture::native::execute+0x2d9
+02 000000eb`f25ff4b0 00007ff6`57e9caa9     t34_user_fixture!t34_user_fixture::native::main::closure$0+0x187
+03 000000eb`f25ff740 00007ff6`57e94e3e     t34_user_fixture!std::sys::backtrace::__rust_begin_short_backtrace<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x9
+04 000000eb`f25ff770 00007ff6`57e877a4     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1::closure$0<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x7e
+05 000000eb`f25ff830 00007ff6`57e9509c     t34_user_fixture!core::panic::unwind_safe::impl$25::call_once<tuple$<>,std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >+0x24
+06 000000eb`f25ff8d0 00007ff6`57e96973     t34_user_fixture!std::panicking::try::do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::impl$0::spawn_unchecked_::closure$1::closure_env$0<t34_user_fixture::native::main::closure_env$0,tuple$<> > >,tuple$<> >+0x3c
+07 000000eb`f25ff980 00007ff6`57e94c01     t34_user_fixture!std::sync::poison::mutex::impl$14::drop<std::sync::mpmc::waker::Waker>+0xa3
+08 000000eb`f25ff9d0 00007ff6`57e98abe     t34_user_fixture!std::thread::impl$0::spawn_unchecked_::closure$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >+0x391
+09 000000eb`f25ffe50 00007ff6`57eb6e2d     t34_user_fixture!core::ops::function::FnOnce::call_once<std::thread::impl$0::spawn_unchecked_::closure_env$1<t34_user_fixture::native::main::closure_env$0,tuple$<> >,tuple$<> >+0xe
+0a 000000eb`f25ffe90 00007fff`fa244f80     t34_user_fixture!std::sys::pal::windows::thread::impl$0::new::thread_start+0x3d
+0b 000000eb`f25ffef0 00007fff`fb8feddb     KERNEL32!BaseThreadInitThunk+0x10
+0c 000000eb`f25fff20 00000000`00000000     ntdll!RtlUserThreadStart+0x2b
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 47
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 48
+0:005> 0:005> 0:005>  0 e 00007ff6`57ea4599 e 1 0001 (0001)  0:**** t34_user_fixture!t34_user_fixture::native::execute+0x2d9 ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 12 DestroyAcceleratorTable %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 12"
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 48
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 12 DestroyAcceleratorTable ac4 584 000000ebf25fede0 00007ff657ea4599 0000000000000000
+PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 12
+t34_user_fixture!t34_user_fixture::native::execute+0x2d9:
+00007ff6`57ea4599 898518050000    mov     dword ptr [rbp+518h],eax ss:000000eb`f25ff378=3b9aca00
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 49
+0:005> 0:005> 0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 49
+0:005> (ac4.17c0): Break instruction exception - code 80000003 (first chance)
+ntdll!DbgBreakPoint:
+00007fff`fb923f30 cc              int     3
+0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 50
+0:006> 0:006> 0:006> PN_USER_02bbbbe702a78375f64e119db15b169a_END 50
+0:006> quit:
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\atlmfc.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\ObjectiveC.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\concurrency.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\cpp_rest.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\stl.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Data.Json.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Devices.Geolocation.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Devices.Sensors.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Media.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\windows.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\winrt.natvis'

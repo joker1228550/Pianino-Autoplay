@@ -1,5 +1,6 @@
 """Synthetic refusal controls only; none of these tests are native evidence."""
 import copy
+import io
 from pathlib import Path
 import struct
 import tempfile
@@ -191,6 +192,22 @@ class NativeFields(unittest.TestCase):
 
 
 class FramingAndCleanup(unittest.TestCase):
+    def test_debugger_wire_uses_actual_performance_counter_with_coarse_monotonic_clock(self):
+        # Actual Windows repair-2 run: 86 exact commands, but 75 adjacent
+        # GetTickCount64-based timestamps were equal. Preserve measured QPC
+        # values verbatim rather than fabricating an increasing sequence.
+        with tempfile.TemporaryDirectory() as directory:
+            controller = O.Debugger.__new__(O.Debugger)
+            controller.output = Path(directory)
+            controller.process = SimpleNamespace(poll=lambda: None, stdin=io.BytesIO())
+            ticks = [123456789001, 123456789800]
+            with mock.patch.object(O.time, "monotonic_ns", return_value=1662828000000), \
+                    mock.patch.object(O.time, "perf_counter_ns", side_effect=ticks):
+                controller.write(b"g\n"); controller.write(b"qd\n")
+            rows = [json.loads(raw) for raw in (controller.output / "cdb.commands.jsonl").read_bytes().splitlines()]
+            self.assertEqual(rows, [dict(at_ns=ticks[0], command="g\n"), dict(at_ns=ticks[1], command="qd\n")])
+            self.assertEqual(controller.process.stdin.getvalue(), b"g\nqd\n")
+
     def test_checksum_warning_fragment_is_never_reassembled_as_register_evidence(self):
         # Actual first Windows failure: lazy symbol resolution inserted this
         # warning between the printed API name and its numeric arguments.
@@ -332,6 +349,17 @@ class Evidence(unittest.TestCase):
         raw = (self.root / row["file"]).read_bytes() + b'{"at_ns":99999,"command":".call anything\\n"}\n'
         self.artifact.report["supporting_files"][-1] = self.artifact.write(row["file"], raw)
         with self.assertRaisesRegex(ValueError, "extra debugger input"): self.verify()
+
+    def test_equal_or_decreasing_wire_timestamps_remain_refused(self):
+        row = self.artifact.report["supporting_files"][-1]
+        original = (self.root / row["file"]).read_bytes()
+        for tick in (1, 0):
+            with self.subTest(second_timestamp=tick):
+                rows = [json.loads(raw) for raw in original.splitlines()]
+                rows[1]["at_ns"] = tick
+                raw = b"".join((json.dumps(value) + "\n").encode() for value in rows)
+                self.artifact.report["supporting_files"][-1] = self.artifact.write(row["file"], raw)
+                with self.assertRaisesRegex(ValueError, "actual debugger input differs"): self.verify()
 
     def test_return_from_another_output_position_refused(self):
         self.artifact.report["calls"][0]["return_span"] = self.artifact.report["calls"][0]["entry_span"]

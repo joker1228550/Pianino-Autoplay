@@ -1,0 +1,4 @@
+PN_USER_02bbbbe702a78375f64e119db15b169a_BEGIN 40
+0:005> 0:005> 0:005>  0 e 00007ff6`57ea48b8 e 1 0001 (0001)  0:**** t34_user_fixture!t34_user_fixture::native::execute+0x5f8 ".printf \"PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN 10 DestroyMenu %x %x %p %p %p\\n\", @$tpid, @$tid, @rsp, @rip, @eax; .echo PN_USER_02bbbbe702a78375f64e119db15b169a_RETURN_DONE 10"
+0:005> PN_USER_02bbbbe702a78375f64e119db15b169a_END 40
+0:005> 

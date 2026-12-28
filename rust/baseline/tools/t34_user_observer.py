@@ -272,7 +272,11 @@ class Debugger:
     def write(self, raw):
         require(self.process.poll() is None, "debugger process is gone")
         with (self.output / "cdb.commands.jsonl").open("ab") as stream:
-            stream.write((json.dumps(dict(at_ns=time.monotonic_ns(), command=raw.decode("ascii"))) + "\n").encode("ascii"))
+            # Python's Windows monotonic clock can use GetTickCount64: the
+            # native qualification observed 75 adjacent writes with equal
+            # timestamps. Measure each write with the performance counter;
+            # do not synthesize order by incrementing or changing the reader.
+            stream.write((json.dumps(dict(at_ns=time.perf_counter_ns(), command=raw.decode("ascii"))) + "\n").encode("ascii"))
         self.process.stdin.write(raw); self.process.stdin.flush()
 
     def save_capture(self, label, command_path, raw, span):
