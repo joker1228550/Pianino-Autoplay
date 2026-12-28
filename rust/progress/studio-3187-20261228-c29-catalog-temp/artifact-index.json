@@ -1,0 +1,12 @@
+[
+  {
+    "path": "Evidence/input-scope.json",
+    "size": 295,
+    "sha256": "ff5022d0990a888808f714c262f125d1fe4a1d30c5705060be501dffc43fe104"
+  },
+  {
+    "path": "Evidence/source-identity.json",
+    "size": 181624,
+    "sha256": "4c1d5fa8f376b2ca0bbd86bc25c830a69470811f4b661fa55049c3372bc8fa79"
+  }
+]
