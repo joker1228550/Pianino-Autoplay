@@ -1,0 +1,19 @@
+{
+  "command": [
+    "python3",
+    "-B",
+    ".github/scripts/game_performance.py",
+    "--output",
+    "/workspace/scratch/0bc7e44f5ab5/coordinator-inventory-validation/local-wrapper-complete",
+    "--commit",
+    "59700655d4fbc5685abd375ce0c0a32381240b62"
+  ],
+  "local_commit": "59700655d4fbc5685abd375ce0c0a32381240b62",
+  "script_sha256": "bbd83410fabe87da229f8cd9455d89dfc5a9921967f0a9793b2658002ef11265",
+  "script_unchanged": true,
+  "source_clean": true,
+  "exit_code": 0,
+  "wall_seconds": 29.867,
+  "log_sha256": "0615f579583cb706f9d91244e3c703f664d03673fdf4174da6841d55223c10d3",
+  "sparse_materialization_repaired": "rust/progress/studio-3187-20261219-j/native/draft-bridge-v2; HEAD/tree unchanged"
+}

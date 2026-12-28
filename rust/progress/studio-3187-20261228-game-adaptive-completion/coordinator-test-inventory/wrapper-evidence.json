@@ -1,0 +1,55 @@
+{
+  "schema": "pianino.game-performance.v1",
+  "source_commit": "59700655d4fbc5685abd375ce0c0a32381240b62",
+  "source_sha256": {
+    "rust/crates/neon/src/acapella/game_performance/native.rs": "be60c4e598c2eb629931492703eb9fd9f0d6381caf40959e1a250982677d7ab6",
+    "rust/crates/neon/src/acapella/game_performance/native_tests.rs": "dbbcbdfd7989d361f7bd82fdc67b4abc12b900082bcea3d65ad21b70400fe499",
+    "rust/crates/neon/src/acapella/game_performance/payload/tests.rs": "f66d229f2f57f2c04b2c2f8cc31aa52e356439d7cd336949600d390434a3c512",
+    "rust/crates/neon/src/acapella/game_performance/payload.rs": "237df18790f53b33617fd2f01c1e6f6e3ce333682a87ebf3ebb04a02f54bab2f",
+    "rust/crates/neon/src/acapella/game_performance/tests.rs": "ca3f10b6c56c93238c8c4cd16ea4ba823e412be6fb6650208de86eb6d34dca8a",
+    "rust/crates/neon/src/acapella/game_performance.rs": "944fe8c521998c9fa0930839a2d4e17a5edb0ca252de84812ffafaa86eaf87e1",
+    "rust/crates/neon/src/acapella.rs": "d899398cdee764a2201750fd6c2b78158572e4a886932da126e852ec19479737",
+    ".github/scripts/game_performance.py": "bbd83410fabe87da229f8cd9455d89dfc5a9921967f0a9793b2658002ef11265",
+    ".github/workflows/pianino-game-assist-supervisor.yml": "75351944a6cb26d93ad13e6cbb69a0f3d5eaf6247a4a43c0eb38724fac14cb4c"
+  },
+  "passed": true,
+  "native_executed": false,
+  "physical_input": false,
+  "physical_game": false,
+  "production_ui_launch": false,
+  "core_tests": [
+    "acapella::game_performance::tests::accompaniment_cannot_score_itself_or_replay_a_missed_human_note",
+    "acapella::game_performance::tests::adaptive_cancel_after_a_committed_change_releases_owned_keys_and_keeps_partial_history",
+    "acapella::game_performance::tests::adaptive_existing_short_native_source_has_one_admitted_phrase_without_fixed_fallback",
+    "acapella::game_performance::tests::adaptive_human_and_program_tails_preserve_source_and_require_strict_native_completion",
+    "acapella::game_performance::tests::adaptive_same_owner_changes_only_future_edges_and_archives_the_actual_phrase_plan",
+    "acapella::game_performance::tests::adaptive_source_eof_without_rest_waits_for_the_last_phrase_before_natural_completion",
+    "acapella::game_performance::tests::adaptive_stop_during_or_after_final_phrase_grace_remains_interrupted_with_no_extra_output",
+    "acapella::game_performance::tests::cancelled_take_retains_negative_review_before_session_cancellation",
+    "acapella::game_performance::tests::document_change_stops_before_any_further_output",
+    "acapella::game_performance::tests::explicit_future_start_scores_negative_input_without_dispatching_early",
+    "acapella::game_performance::tests::failed_clean_commit_keeps_completed_music_separate_from_accepted_history",
+    "acapella::game_performance::tests::late_accepted_edge_keeps_its_output_obligation_and_never_sends_a_catchup_burst",
+    "acapella::game_performance::tests::lost_delivery_ack_is_not_a_success_and_cleanup_uses_the_same_real_ledger",
+    "acapella::game_performance::tests::lost_native_capture_never_claims_a_clean_release_of_unknown_keys",
+    "acapella::game_performance::tests::preparation_freezes_only_program_events_and_preserves_the_original_on_refusal",
+    "acapella::game_performance::tests::scoring_grace_after_the_last_human_attack_blocks_premature_normal_close",
+    "acapella::game_performance::tests::shifted_program_uses_frozen_edges_and_releases_shift_before_completion",
+    "acapella::game_performance::tests::source_and_dispatch_clock_reversal_is_terminal_and_does_not_retry"
+  ],
+  "payload_tests": [
+    "acapella::game_performance::payload::tests::adaptive_payload_binds_all_allowed_variants_and_checks_actual_final_plan",
+    "acapella::game_performance::payload::tests::bounded_reader_consumes_one_payload_and_refuses_truncation_or_oversized_admission",
+    "acapella::game_performance::payload::tests::capture_rejects_adaptive_used_or_cancelled_takes_before_a_replacement_can_be_admitted",
+    "acapella::game_performance::payload::tests::decoded_payload_rejects_changed_source_mapping_ownership_and_settings_even_with_a_new_digest",
+    "acapella::game_performance::payload::tests::historical_binding_survives_a_new_attempt_but_changes_with_real_conditions",
+    "acapella::game_performance::payload::tests::payload_binds_document_timing_display_and_source_without_mutating_the_retained_take",
+    "acapella::game_performance::payload::tests::payload_keeps_applied_project_edits_controls_unisons_and_percussion_projection",
+    "acapella::game_performance::payload::tests::payload_preserves_measured_profile_without_inventing_calibration_or_replanning",
+    "acapella::game_performance::payload::tests::payload_restores_exact_fixed_assignment_clock_and_pending_timing_at_every_speed"
+  ],
+  "files_sha256": {
+    "core.log": "3e007978253c7a952273df427f26e8786f0b198e8da6ca4a333d59bccb856306",
+    "payload.log": "0a3e5c26fa2252cbd32dbc6c0827fffa049599ce7c4658d85dae8d05c259063b"
+  }
+}

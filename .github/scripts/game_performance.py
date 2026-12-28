@@ -17,6 +17,9 @@ PREFIX = "acapella::game_performance::"
 NATIVE = PREFIX + "native_tests::native_fixed_game_performance_completes_cancels_and_rejects_focus_loss"
 CORE_TESTS = {PREFIX + "tests::" + name for name in (
     "adaptive_existing_short_native_source_has_one_admitted_phrase_without_fixed_fallback",
+    "adaptive_source_eof_without_rest_waits_for_the_last_phrase_before_natural_completion",
+    "adaptive_human_and_program_tails_preserve_source_and_require_strict_native_completion",
+    "adaptive_stop_during_or_after_final_phrase_grace_remains_interrupted_with_no_extra_output",
     "adaptive_cancel_after_a_committed_change_releases_owned_keys_and_keeps_partial_history",
     "adaptive_same_owner_changes_only_future_edges_and_archives_the_actual_phrase_plan",
     "preparation_freezes_only_program_events_and_preserves_the_original_on_refusal",

@@ -1,0 +1,63 @@
+{
+  "script_sha256": "bbd83410fabe87da229f8cd9455d89dfc5a9921967f0a9793b2658002ef11265",
+  "changed_required_names": 3,
+  "exact_identity_and_zero_failure_conditions_unchanged": true,
+  "actual_os_logs": [
+    {
+      "platform": "windows",
+      "observed_tests": 18,
+      "exact_required_names": [
+        "acapella::game_performance::tests::accompaniment_cannot_score_itself_or_replay_a_missed_human_note",
+        "acapella::game_performance::tests::adaptive_cancel_after_a_committed_change_releases_owned_keys_and_keeps_partial_history",
+        "acapella::game_performance::tests::adaptive_existing_short_native_source_has_one_admitted_phrase_without_fixed_fallback",
+        "acapella::game_performance::tests::adaptive_human_and_program_tails_preserve_source_and_require_strict_native_completion",
+        "acapella::game_performance::tests::adaptive_same_owner_changes_only_future_edges_and_archives_the_actual_phrase_plan",
+        "acapella::game_performance::tests::adaptive_source_eof_without_rest_waits_for_the_last_phrase_before_natural_completion",
+        "acapella::game_performance::tests::adaptive_stop_during_or_after_final_phrase_grace_remains_interrupted_with_no_extra_output",
+        "acapella::game_performance::tests::cancelled_take_retains_negative_review_before_session_cancellation",
+        "acapella::game_performance::tests::document_change_stops_before_any_further_output",
+        "acapella::game_performance::tests::explicit_future_start_scores_negative_input_without_dispatching_early",
+        "acapella::game_performance::tests::failed_clean_commit_keeps_completed_music_separate_from_accepted_history",
+        "acapella::game_performance::tests::late_accepted_edge_keeps_its_output_obligation_and_never_sends_a_catchup_burst",
+        "acapella::game_performance::tests::lost_delivery_ack_is_not_a_success_and_cleanup_uses_the_same_real_ledger",
+        "acapella::game_performance::tests::lost_native_capture_never_claims_a_clean_release_of_unknown_keys",
+        "acapella::game_performance::tests::preparation_freezes_only_program_events_and_preserves_the_original_on_refusal",
+        "acapella::game_performance::tests::scoring_grace_after_the_last_human_attack_blocks_premature_normal_close",
+        "acapella::game_performance::tests::shifted_program_uses_frozen_edges_and_releases_shift_before_completion",
+        "acapella::game_performance::tests::source_and_dispatch_clock_reversal_is_terminal_and_does_not_retry"
+      ],
+      "log_sha256": "acc2bf4955447b7665d5f0361d4569fcc7b4b72d263d7891e63f358b83350d51",
+      "accepted_by_updated_inventory": true,
+      "original_workflow_passed": false,
+      "native_helper_executed": false
+    },
+    {
+      "platform": "linux",
+      "observed_tests": 18,
+      "exact_required_names": [
+        "acapella::game_performance::tests::accompaniment_cannot_score_itself_or_replay_a_missed_human_note",
+        "acapella::game_performance::tests::adaptive_cancel_after_a_committed_change_releases_owned_keys_and_keeps_partial_history",
+        "acapella::game_performance::tests::adaptive_existing_short_native_source_has_one_admitted_phrase_without_fixed_fallback",
+        "acapella::game_performance::tests::adaptive_human_and_program_tails_preserve_source_and_require_strict_native_completion",
+        "acapella::game_performance::tests::adaptive_same_owner_changes_only_future_edges_and_archives_the_actual_phrase_plan",
+        "acapella::game_performance::tests::adaptive_source_eof_without_rest_waits_for_the_last_phrase_before_natural_completion",
+        "acapella::game_performance::tests::adaptive_stop_during_or_after_final_phrase_grace_remains_interrupted_with_no_extra_output",
+        "acapella::game_performance::tests::cancelled_take_retains_negative_review_before_session_cancellation",
+        "acapella::game_performance::tests::document_change_stops_before_any_further_output",
+        "acapella::game_performance::tests::explicit_future_start_scores_negative_input_without_dispatching_early",
+        "acapella::game_performance::tests::failed_clean_commit_keeps_completed_music_separate_from_accepted_history",
+        "acapella::game_performance::tests::late_accepted_edge_keeps_its_output_obligation_and_never_sends_a_catchup_burst",
+        "acapella::game_performance::tests::lost_delivery_ack_is_not_a_success_and_cleanup_uses_the_same_real_ledger",
+        "acapella::game_performance::tests::lost_native_capture_never_claims_a_clean_release_of_unknown_keys",
+        "acapella::game_performance::tests::preparation_freezes_only_program_events_and_preserves_the_original_on_refusal",
+        "acapella::game_performance::tests::scoring_grace_after_the_last_human_attack_blocks_premature_normal_close",
+        "acapella::game_performance::tests::shifted_program_uses_frozen_edges_and_releases_shift_before_completion",
+        "acapella::game_performance::tests::source_and_dispatch_clock_reversal_is_terminal_and_does_not_retry"
+      ],
+      "log_sha256": "c5a71db867600c370d025b090bd15889ee8e077bd91ed55b3a3f397ef0b37a3d",
+      "accepted_by_updated_inventory": true,
+      "original_workflow_passed": false,
+      "native_helper_executed": false
+    }
+  ]
+}

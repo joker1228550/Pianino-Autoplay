@@ -1,0 +1,108 @@
+{
+  "schema": "pianino.coordinator-inventory.followup.v1",
+  "base_commit": "2b61f0d8c468c593c2eac542c47e837e06836add",
+  "script": ".github/scripts/game_performance.py",
+  "script_sha256": "bbd83410fabe87da229f8cd9455d89dfc5a9921967f0a9793b2658002ef11265",
+  "only_added_required_test_names": 3,
+  "old_guard_body_identical": true,
+  "actual_windows_tests": 18,
+  "actual_linux_tests": 18,
+  "wrapper_core_tests": 18,
+  "wrapper_payload_tests": 9,
+  "wrapper_passed": true,
+  "native_executed": false,
+  "native_helper_from_failed_run": "skipped; not accepted",
+  "rust_source_changed": false,
+  "physical_input": false,
+  "physical_game": false,
+  "production_acceptance": false,
+  "wrapper_archive_files": [
+    {
+      "file": "complete-sparse/core.log",
+      "bytes": 15459,
+      "sha256": "3e007978253c7a952273df427f26e8786f0b198e8da6ca4a333d59bccb856306"
+    },
+    {
+      "file": "complete-sparse/evidence.json",
+      "bytes": 4940,
+      "sha256": "5381e8fad52957971a9ff80930b4553583b1295c66bf5eeedf145d493c04eb1d"
+    },
+    {
+      "file": "complete-sparse/payload.log",
+      "bytes": 14382,
+      "sha256": "0a3e5c26fa2252cbd32dbc6c0827fffa049599ce7c4658d85dae8d05c259063b"
+    },
+    {
+      "file": "incomplete-sparse/core.log",
+      "bytes": 27478,
+      "sha256": "db6d824c3f1b8d228b29c967fc0698202e44721526d9ff477c1b2f74a0faa867"
+    },
+    {
+      "file": "incomplete-sparse/evidence.json",
+      "bytes": 1520,
+      "sha256": "2acbc3cd3259abcf4cabeb89d985d31cf0a834f8dc7b5b9294f4e0e22384bbe2"
+    },
+    {
+      "file": "wrapper-complete-validation.json",
+      "bytes": 715,
+      "sha256": "e1f54c7c0dba0c2d4b8d5224537c68b5703287f2f1111d8e14f21da26e3dc35c"
+    },
+    {
+      "file": "wrapper-complete.log",
+      "bytes": 83,
+      "sha256": "0615f579583cb706f9d91244e3c703f664d03673fdf4174da6841d55223c10d3"
+    },
+    {
+      "file": "wrapper-validation.json",
+      "bytes": 585,
+      "sha256": "653007ee98128f93fa7f4e14bed8f0d8041baac4a99cdee2f27ddc9016b8e000"
+    },
+    {
+      "file": "wrapper.log",
+      "bytes": 3958,
+      "sha256": "3f607b7cf783506c9739a329c25072b8b99d36d3f2411651caf70b38ec4e4193"
+    }
+  ],
+  "files": [
+    {
+      "file": "README.md",
+      "bytes": 3030,
+      "sha256": "7fc580a3a8b3a2ad9c05b83f2ecc35b1c4b3afc8d33286756fbba2e98905d680"
+    },
+    {
+      "file": "actual-log-validation.json",
+      "bytes": 5191,
+      "sha256": "9f8ce8db68a89930a728fb65fa7a0122dffcb402a1a8c80cf3c5c76dfc19bfdd"
+    },
+    {
+      "file": "source-failure-linux.zip",
+      "bytes": 52310,
+      "sha256": "2305e8744ca6a62b4ac3cf6d3ecccc353799572cf56a09744236939d5005392c"
+    },
+    {
+      "file": "source-failure-readback.json",
+      "bytes": 4913,
+      "sha256": "c70d873a141d472aeaec6af838b5a16809689d9af3ceed965b4df366e7c1bf39"
+    },
+    {
+      "file": "source-failure-windows.zip",
+      "bytes": 101413,
+      "sha256": "799da6149f187d8b50fd5b1fbbdbebc42409dd8cbcec9a5417d4c96d70569d1a"
+    },
+    {
+      "file": "wrapper-evidence.json",
+      "bytes": 4940,
+      "sha256": "5381e8fad52957971a9ff80930b4553583b1295c66bf5eeedf145d493c04eb1d"
+    },
+    {
+      "file": "wrapper-proof.zip",
+      "bytes": 13030,
+      "sha256": "ebb1eef5077ff3b23bb183368f2f87d99ac9b519dca1d0207cd4c24d89fc9dcf"
+    },
+    {
+      "file": "wrapper-validation.json",
+      "bytes": 715,
+      "sha256": "e1f54c7c0dba0c2d4b8d5224537c68b5703287f2f1111d8e14f21da26e3dc35c"
+    }
+  ]
+}
