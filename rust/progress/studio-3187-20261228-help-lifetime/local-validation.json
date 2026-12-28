@@ -1,0 +1,104 @@
+{
+  "schema": "pianino.c32.help.local-validation.v1",
+  "product_base": "b1e33d19bf54a05c4f35f260f6513db5d7e6b379",
+  "source_inputs": 961,
+  "native_execution": false,
+  "test_sha256": "e46bc97239837d28c53355ae9811aa29a859034373da1dfb0ed20ac66a07d8a0",
+  "baseline_adapter": "\n#[cfg(test)]\nmod lifetime_tests;\n#[cfg(test)]\nfn drain() {}\n",
+  "commands": [
+    {
+      "name": "format",
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "seconds": 5.709,
+      "log": "format.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_unchanged": true
+    },
+    {
+      "name": "reader-controls",
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_help_lifetime_proof.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "seconds": 0.075,
+      "log": "reader-controls.log",
+      "sha256": "cb58a12c433e25d070cc6c1d12a4bcba3f5fa12a00e8660359ae6e331b28049a",
+      "source_unchanged": true
+    },
+    {
+      "name": "candidate-windows",
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 57.424,
+      "log": "candidate-windows.log",
+      "sha256": "eea402e1520785835cf555b4dc978319e5dade0e9992f24570b175e75aac2323",
+      "source_unchanged": true
+    },
+    {
+      "name": "baseline-windows",
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "clippy",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-neon",
+        "--tests",
+        "--locked",
+        "--offline",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 67.161,
+      "log": "baseline-windows.log",
+      "sha256": "1c243d4ce412f98f75ccbd8b4999d32c3a7a0fcc27cdb6acf4450c690dfc27fe",
+      "source_unchanged": true,
+      "isolated_target_directory": true
+    }
+  ],
+  "passed": true,
+  "discarded_check": {
+    "reason": "Replaced the near-instant shared-target check with an isolated target directory to rule out cross-worktree Cargo freshness reuse.",
+    "reported_exit": 0,
+    "seconds": 0.068
+  },
+  "archive": {
+    "file": "local-validation.zip",
+    "bytes": 49878,
+    "sha256": "4cb34673c3e48411fc9fc656526965a5e490887e9f3a345339b5c381dfdefb83"
+  },
+  "source_manifest_sha256": "8ab1537ec56c8332b30010b2a5a0d72d428f7dca8ae7b3ea0393cb7ffa4b7c01",
+  "independent_review": "ci_audit: owner-close, late native restore close, accepted save, font adoption and queued Stop reviewed; blockers addressed; native runtime pending"
+}

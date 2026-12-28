@@ -112,6 +112,7 @@ enum Intent {
 struct Panel {
     hwnd: Handle,
     owner: Handle,
+    serial: usize,
     owner_disabled: bool,
     ci: bool,
     bindings: sc::Bindings,
@@ -146,10 +147,148 @@ thread_local! {
     static PANEL:RefCell<Option<Panel>>=const{RefCell::new(None)};
     static REGISTERED:Cell<bool>=const{Cell::new(false)};
     static INTENT:Cell<Option<(Handle, Intent)>>=const{Cell::new(None)};
+    static NEXT_SERIAL:Cell<usize>=const{Cell::new(0)};
+    static IDENTITY:Cell<Option<PanelIdentity>>=const{Cell::new(None)};
+    static RETIRED:Cell<Option<PanelIdentity>>=const{Cell::new(None)};
+    static CLOSING:Cell<Option<CloseRequest>>=const{Cell::new(None)};
+    static AFTER_CLOSE:Cell<Option<(PanelIdentity, Intent)>>=const{Cell::new(None)};
+    static DRAINING:Cell<bool>=const{Cell::new(false)};
+    static LAYOUT_ACTIVE:Cell<bool>=const{Cell::new(false)};
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct PanelIdentity {
+    hwnd: Handle,
+    owner: Handle,
+    serial: usize,
+}
+
+impl PanelIdentity {
+    fn live(self) -> bool {
+        IDENTITY.get() == Some(self) && RETIRED.get() != Some(self)
+    }
+}
+
+#[derive(Clone, Copy)]
+struct CloseRequest {
+    identity: PanelIdentity,
+    close_owner: bool,
+}
+
+struct LayoutGuard;
+impl Drop for LayoutGuard {
+    fn drop(&mut self) {
+        LAYOUT_ACTIVE.set(false);
+    }
+}
+
+struct DrainGuard;
+impl Drop for DrainGuard {
+    fn drop(&mut self) {
+        DRAINING.set(false);
+    }
+}
+
+/// A font remains private until the original live generation adopts it.
+/// Child callbacks may close the page before that transfer completes.
+struct PendingFont(Handle);
+impl Drop for PendingFont {
+    fn drop(&mut self) {
+        if self.0 != 0 {
+            unsafe { DeleteObject(self.0) };
+        }
+    }
 }
 
 fn child(hwnd: Handle, id: usize) -> Handle {
-    unsafe { GetDlgItem(hwnd, id as i32) }
+    if IDENTITY.get().is_some_and(|p| p.hwnd == hwnd && p.live()) {
+        unsafe { GetDlgItem(hwnd, id as i32) }
+    } else {
+        0
+    }
+}
+
+/// The outer Studio pump owns destruction, worker joining and owner restore.
+/// Nothing is freed while a synchronous native callback borrows this page.
+pub(super) fn drain() {
+    if LAYOUT_ACTIVE.get() || DRAINING.replace(true) {
+        return;
+    }
+    let _drain = DrainGuard;
+    if let Some(request) = CLOSING.get().filter(|r| r.identity.live()) {
+        let state = PANEL.with(|slot| {
+            let mut slot = slot.try_borrow_mut().ok()?;
+            let panel = slot.as_mut().filter(|p| p.identity() == request.identity)?;
+            let changed = !panel.closing;
+            panel.closing = true;
+            panel.close_owner |= request.close_owner;
+            if changed && panel.pending.is_some() {
+                panel.notice =
+                    "Завершаем чтение или сохранение. Окно закроется после завершения.".into();
+                panel.update(false);
+            }
+            Some((panel.pending.is_none(), changed))
+        });
+        if let Some((ready, changed)) = state {
+            if ready && request.identity.live() {
+                unsafe { DestroyWindow(request.identity.hwnd) };
+            } else if changed && request.identity.live() {
+                layout(request.identity.hwnd);
+            }
+        }
+    }
+    let Some(retired) = RETIRED.get() else { return };
+    let taken = PANEL.with(|slot| {
+        let mut slot = slot.try_borrow_mut().ok()?;
+        if slot.as_ref().is_some_and(|p| p.identity() != retired) {
+            return None;
+        }
+        Some(slot.take())
+    });
+    let Some(panel) = taken else { return };
+    let restore = panel.as_ref().is_some_and(|p| p.owner_disabled);
+    let close_owner = panel.as_ref().is_some_and(|p| p.close_owner)
+        || CLOSING
+            .get()
+            .is_some_and(|r| r.identity == retired && r.close_owner);
+    let action = AFTER_CLOSE.take().filter(|(id, _)| *id == retired);
+    // Keep the exact retired identity through native owner restoration:
+    // EnableWindow/SetFocus can deliver another parent WM_CLOSE synchronously.
+    drop(panel);
+    if restore && unsafe { IsWindow(retired.owner) } != 0 {
+        unsafe {
+            EnableWindow(retired.owner, 1);
+            SetForegroundWindow(retired.owner);
+            SetFocus(retired.owner);
+        }
+    }
+    let close_owner = close_owner
+        || CLOSING
+            .get()
+            .is_some_and(|r| r.identity == retired && r.close_owner);
+    if IDENTITY.get() == Some(retired) {
+        IDENTITY.set(None);
+    }
+    if RETIRED.get() == Some(retired) {
+        RETIRED.set(None);
+    }
+    if CLOSING.get().is_some_and(|r| r.identity == retired) {
+        CLOSING.set(None);
+    }
+    if unsafe { IsWindow(retired.owner) } != 0 {
+        if close_owner {
+            unsafe { PostMessageW(retired.owner, 0x10, 0, 0) };
+        } else if let Some((_, intent)) = action {
+            // A queued emergency Stop keeps its earlier owner message. A
+            // navigation accepted before teardown may not replace that Stop.
+            let stop_waiting =
+                matches!(INTENT.get(), Some((owner, Intent::Stop)) if owner == retired.owner);
+            if !stop_waiting {
+                INTENT.set(Some((retired.owner, intent)));
+                unsafe { PostMessageW(retired.owner, ACTION, 0, 0) };
+            }
+        }
+    }
 }
 fn put(hwnd: Handle, id: usize, text: &str) {
     unsafe { SetWindowTextW(child(hwnd, id), wide(text).as_ptr()) };
@@ -164,6 +303,13 @@ fn preference(ci: bool) -> Option<PathBuf> {
     }
 }
 impl Panel {
+    fn identity(&self) -> PanelIdentity {
+        PanelIdentity {
+            hwnd: self.hwnd,
+            owner: self.owner,
+            serial: self.serial,
+        }
+    }
     fn hints(&self) -> bool {
         self.snapshot
             .as_ref()
@@ -204,6 +350,9 @@ impl Panel {
         body
     }
     fn update(&self, content: bool) {
+        if !self.identity().live() {
+            return;
+        }
         if content {
             put(self.hwnd, CONTENT, &self.body());
         }
@@ -225,14 +374,20 @@ impl Panel {
         ] {
             unsafe { EnableWindow(child(self.hwnd, id), i32::from(enabled)) };
         }
-        invalidate(self.hwnd);
+        if self.identity().live() {
+            invalidate(self.hwnd);
+        }
     }
     fn begin(
         &mut self,
         kind: usize,
         work: impl FnOnce() -> Result<Completed, String> + Send + 'static,
     ) -> Result<(), String> {
-        if self.pending.is_some() || self.closing {
+        if self.pending.is_some()
+            || self.closing
+            || !self.identity().live()
+            || CLOSING.get().is_some_and(|r| r.identity == self.identity())
+        {
             return Err("Дождитесь завершения чтения или сохранения.".into());
         }
         if unsafe { SetTimer(self.hwnd, TIMER, 30, 0) } == 0 {
@@ -257,6 +412,9 @@ impl Panel {
         Ok(())
     }
     fn command(&mut self, id: usize) -> Result<Option<Intent>, String> {
+        if !self.identity().live() || CLOSING.get().is_some_and(|r| r.identity == self.identity()) {
+            return Ok(None);
+        }
         let next = match id {
             FIRST => Some(Topic::FirstSteps),
             KEYS => Some(Topic::Keys),
@@ -393,14 +551,20 @@ fn label_height(hwnd: Handle, font: Handle, value: &str, width: i32) -> i32 {
 }
 fn layout(hwnd: Handle) {
     let state = PANEL.with(|s| {
-        s.try_borrow().ok().and_then(|s| {
+        // Exclusive preflight prevents a shared update from blocking font adoption.
+        s.try_borrow_mut().ok().and_then(|s| {
             s.as_ref()
-                .map(|p| (p.text_scale, p.dpi, p.font, p.notice.clone()))
+                .filter(|p| p.hwnd == hwnd && p.identity().live())
+                .map(|p| (p.identity(), p.text_scale, p.dpi, p.font, p.notice.clone()))
         })
     });
-    let Some((text_scale, old_dpi, old_font, notice)) = state else {
+    let Some((identity, text_scale, old_dpi, old_font, notice)) = state else {
         return;
     };
+    if LAYOUT_ACTIVE.replace(true) {
+        return;
+    }
+    let _layout = LayoutGuard;
     let dpi = unsafe { GetDpiForWindow(hwnd).max(96) };
     let px = |v: i32| v * dpi as i32 / 96;
     let font_px = px(14) * i32::from(text_scale) / 100;
@@ -426,6 +590,7 @@ fn layout(hwnd: Handle) {
     } else {
         old_font
     };
+    let mut pending_font = PendingFont(if font != old_font { font } else { 0 });
     let borrowed = if font == 0 {
         unsafe { GetStockObject(17) }
     } else {
@@ -434,17 +599,9 @@ fn layout(hwnd: Handle) {
     for (id, _, _, _) in controls() {
         unsafe { SendMessageW(child(hwnd, id), 0x30, borrowed, 0) };
     }
-    if old_font != 0 && old_font != font {
-        unsafe { DeleteObject(old_font) };
+    if !identity.live() {
+        return;
     }
-    PANEL.with(|s| {
-        if let Ok(mut s) = s.try_borrow_mut()
-            && let Some(p) = s.as_mut()
-        {
-            p.font = font;
-            p.dpi = dpi;
-        }
-    });
     let mut client = Rect::default();
     unsafe { GetClientRect(hwnd, &mut client) };
     let (margin, gap, height) = (px(16), px(8), px(36).max(font_px * 2 + px(8)));
@@ -519,34 +676,54 @@ fn layout(hwnd: Handle) {
     let hints = actions - gap - height;
     place(HINTS, margin, hints, width, height);
     place(CONTENT, margin, top, width, hints - gap - top);
-    invalidate(hwnd);
+    let adopted = PANEL.with(|slot| {
+        slot.try_borrow_mut().is_ok_and(|mut slot| {
+            if let Some(panel) = slot
+                .as_mut()
+                .filter(|p| p.identity() == identity && identity.live())
+            {
+                panel.font = font;
+                panel.dpi = dpi;
+                true
+            } else {
+                false
+            }
+        })
+    });
+    if adopted {
+        pending_font.0 = 0;
+        if old_font != 0 && old_font != font {
+            unsafe { DeleteObject(old_font) };
+        }
+    }
+    if identity.live() {
+        invalidate(hwnd);
+    }
 }
 
 fn request_close(hwnd: Handle, owner: bool) -> bool {
-    let waiting = PANEL.with(|s| {
-        let Ok(mut s) = s.try_borrow_mut() else {
-            return true;
-        };
-        let Some(p) = s.as_mut() else { return false };
-        if p.pending.is_none() {
-            return false;
-        }
-        p.closing = true;
-        p.close_owner |= owner;
-        p.notice = "Завершаем чтение или сохранение. Окно закроется после завершения.".into();
-        p.update(false);
-        true
-    });
-    layout(hwnd);
-    if !waiting && !owner {
-        unsafe { DestroyWindow(hwnd) };
-    }
-    !waiting
+    let Some(identity) = IDENTITY.get().filter(|id| id.hwnd == hwnd) else {
+        return true;
+    };
+    let close_owner = owner
+        || CLOSING
+            .get()
+            .is_some_and(|r| r.identity == identity && r.close_owner);
+    CLOSING.set(Some(CloseRequest {
+        identity,
+        close_owner,
+    }));
+    unsafe { PostMessageW(identity.owner, modal_owner::WAKE, 0, 0) };
+    // The owner waits for the actual child teardown and bounded accepted I/O.
+    false
 }
+
 fn poll(hwnd: Handle) {
     let pending = PANEL.with(|s| {
         s.try_borrow_mut().ok().and_then(|mut s| {
-            let p = s.as_mut()?;
+            let p = s
+                .as_mut()
+                .filter(|p| p.hwnd == hwnd && p.identity().live())?;
             p.pending
                 .as_ref()
                 .is_some_and(|p| p.work.is_finished())
@@ -559,9 +736,13 @@ fn poll(hwnd: Handle) {
         .work
         .join()
         .unwrap_or_else(|_| Err("Не удалось завершить чтение или сохранение помощи.".into()));
-    let closing = PANEL.with(|s| {
-        let mut s = s.borrow_mut();
-        let p = s.as_mut()?;
+    PANEL.with(|s| {
+        let Ok(mut s) = s.try_borrow_mut() else {
+            return;
+        };
+        let Some(p) = s.as_mut().filter(|p| p.hwnd == hwnd && p.identity().live()) else {
+            return;
+        };
         p.error = result.is_err();
         match result {
             Ok(Completed::Loaded(snapshot)) => {
@@ -582,15 +763,8 @@ fn poll(hwnd: Handle) {
         }
         unsafe { KillTimer(hwnd, TIMER) };
         p.update(true);
-        p.closing.then_some((p.owner, p.close_owner))
     });
     layout(hwnd);
-    if let Some((owner, close_owner)) = closing {
-        unsafe { DestroyWindow(hwnd) };
-        if close_owner {
-            unsafe { PostMessageW(owner, 0x10, 0, 0) };
-        }
-    }
 }
 extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
     if let Some(reply) = theme::message(hwnd, msg, wp, lp, PALETTE) {
@@ -607,9 +781,11 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                 let Ok(mut s) = s.try_borrow_mut() else {
                     return None;
                 };
-                let p = s.as_mut()?;
+                let p = s
+                    .as_mut()
+                    .filter(|p| p.hwnd == hwnd && p.identity().live())?;
                 match p.command(id) {
-                    Ok(intent) => intent.map(|intent| (p.owner, intent)),
+                    Ok(intent) => intent.map(|intent| (p.identity(), intent)),
                     Err(error) => {
                         p.error = true;
                         p.notice = error;
@@ -618,12 +794,9 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                     }
                 }
             });
-            if let Some((owner, intent)) = action {
-                INTENT.set(Some((owner, intent)));
-                unsafe {
-                    DestroyWindow(hwnd);
-                    PostMessageW(owner, ACTION, 0, 0);
-                }
+            if let Some((identity, intent)) = action.filter(|(id, _)| id.live()) {
+                AFTER_CLOSE.set(Some((identity, intent)));
+                request_close(hwnd, false);
             }
             0
         }
@@ -658,19 +831,20 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                 .and_then(|s| s.as_ref().filter(|p| p.ci).map(|p| p.metric(wp)))
                 .unwrap_or(-1)
         }),
+        2 => {
+            if IDENTITY
+                .get()
+                .is_some_and(|id| id.hwnd == hwnd && id.live())
+            {
+                accessibility::release_window_map(hwnd);
+            }
+            unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
+        }
         0x82 => {
             unsafe { KillTimer(hwnd, TIMER) };
-            let panel = PANEL.with(|s| s.borrow_mut().take());
-            let owner = panel.as_ref().filter(|p| p.owner_disabled).map(|p| p.owner);
-            drop(panel);
-            if let Some(owner) = owner
-                && unsafe { IsWindow(owner) } != 0
-            {
-                unsafe {
-                    EnableWindow(owner, 1);
-                    SetForegroundWindow(owner);
-                    SetFocus(owner);
-                }
+            if let Some(identity) = IDENTITY.get().filter(|id| id.hwnd == hwnd) {
+                RETIRED.set(Some(identity));
+                unsafe { PostMessageW(identity.owner, modal_owner::WAKE, 0, 0) };
             }
             unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
         }
@@ -685,13 +859,28 @@ pub(super) fn open(
     text_scale: u8,
     diagnostics: bool,
 ) -> Result<(), String> {
-    if let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) {
+    drain();
+    if DRAINING.get() || LAYOUT_ACTIVE.get() || RETIRED.get().is_some() || CLOSING.get().is_some() {
+        return Err("Дождитесь завершения закрытия помощи.".into());
+    }
+    let existing = PANEL
+        .with(|s| s.try_borrow().map(|s| s.as_ref().map(|p| p.hwnd)))
+        .map_err(|_| "Дождитесь завершения действия в помощи.")?;
+    if let Some(hwnd) = existing {
         unsafe { SetForegroundWindow(hwnd) };
         return Ok(());
     }
     if unsafe { IsWindow(owner) == 0 || IsWindowEnabled(owner) == 0 } {
         return Err("Сначала закройте другое окно.".into());
     }
+    let serial = NEXT_SERIAL.with(|next| {
+        let serial = next
+            .get()
+            .checked_add(1)
+            .ok_or("Исчерпан номер окна помощи.")?;
+        next.set(serial);
+        Ok::<_, &str>(serial)
+    })?;
     let class = wide("Pianino.Neon.Help");
     let module = unsafe { GetModuleHandleW(null()) };
     if !REGISTERED.get() {
@@ -734,10 +923,17 @@ pub(super) fn open(
         return Err("Не удалось открыть помощь.".into());
     }
     let path = preference(ci);
+    let identity = PanelIdentity {
+        hwnd,
+        owner,
+        serial,
+    };
+    IDENTITY.set(Some(identity));
     PANEL.with(|s| {
         s.replace(Some(Panel {
             hwnd,
             owner,
+            serial,
             owner_disabled: false,
             ci,
             bindings,
@@ -814,9 +1010,11 @@ pub(super) fn open(
     }
     theme::refresh(hwnd);
     layout(hwnd);
-    PANEL.with(|s| {
-        let mut s = s.borrow_mut();
-        let p = s.as_mut().expect("created help window");
+    let prepared = PANEL.with(|s| {
+        let mut s = s.try_borrow_mut().ok()?;
+        let p = s
+            .as_mut()
+            .filter(|p| p.identity() == identity && identity.live())?;
         if let Err(error) = p.begin(1, move || {
             let path = path.ok_or("Папка подсказок недоступна.")?;
             Store::new(path)
@@ -827,9 +1025,16 @@ pub(super) fn open(
             p.error = true;
             p.notice = error;
         }
-        p.owner_disabled = true;
         p.update(true);
+        if !identity.live() || CLOSING.get().is_some() {
+            return None;
+        }
+        p.owner_disabled = true;
+        Some(())
     });
+    if prepared.is_none() {
+        return Err("Окно помощи было закрыто во время подготовки.".into());
+    }
     unsafe {
         EnableWindow(owner, 0);
         ShowWindow(hwnd, 5);
@@ -880,9 +1085,11 @@ pub(super) fn route(owner: Handle, app: &mut App, msg: u32, wp: usize, lp: isize
 }
 pub(super) fn dialog_message(message: &mut Msg) -> bool {
     let state = PANEL.with(|s| {
-        s.borrow()
-            .as_ref()
-            .map(|p| (p.hwnd, p.owner, p.bindings.0[2]))
+        s.try_borrow().ok().and_then(|s| {
+            s.as_ref()
+                .filter(|p| p.identity().live())
+                .map(|p| (p.hwnd, p.owner, p.bindings.0[2]))
+        })
     });
     let Some((hwnd, owner, stop)) = state else {
         return false;
@@ -926,18 +1133,25 @@ pub(super) fn busy(owner: Handle) -> bool {
     })
 }
 pub(super) fn close_guard(owner: Handle) -> bool {
-    let state = PANEL.with(|s| {
-        s.try_borrow()
-            .map(|s| s.as_ref().filter(|p| p.owner == owner).map(|p| p.hwnd))
-            .map_err(|_| ())
-    });
-    let Ok(hwnd) = state else { return false };
-    hwnd.is_none_or(|hwnd| request_close(hwnd, true))
-}
-pub(super) fn close_all() {
-    let hwnd = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd));
-    if let Some(hwnd) = hwnd {
-        unsafe { DestroyWindow(hwnd) };
+    // Parent WM_CLOSE can arrive while update owns PANEL. Retain it in the
+    // independent exact-generation cell before attempting any page borrow.
+    if let Some(identity) = IDENTITY.get().filter(|id| id.owner == owner) {
+        request_close(identity.hwnd, true)
+    } else {
+        !DRAINING.get()
     }
+}
+
+pub(super) fn close_all() {
+    AFTER_CLOSE.set(None);
+    INTENT.set(None);
+    drain();
+    if let Some(identity) = IDENTITY.get().filter(|id| id.live()) {
+        unsafe { DestroyWindow(identity.hwnd) };
+    }
+    drain();
     INTENT.set(None);
 }
+
+#[cfg(test)]
+mod lifetime_tests;

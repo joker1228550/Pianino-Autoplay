@@ -1,0 +1,102 @@
+name: Pianino Help native callback and font lifetime
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207, verification/help-c32-lifetime-20261228]
+    paths:
+      - '.github/workflows/pianino-help-lifetime.yml'
+      - 'rust/baseline/tools/help_lifetime_proof.py'
+      - 'rust/baseline/tools/autonomous_audio_lifetime.py'
+      - 'rust/baseline/tools/test_help_lifetime_proof.py'
+      - 'rust/crates/neon/src/win/help.rs'
+      - 'rust/crates/neon/src/win.rs'
+      - 'rust/crates/neon/src/win/help/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-help-lifetime-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - name: Reject missing tests and unrelated native failures
+        run: python -B -m unittest discover -s rust/baseline/tools -p test_help_lifetime_proof.py -v
+  native:
+    needs: controls
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [baseline, candidate]
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            rust/.cargo
+            rust/baseline
+            rust/crates
+            rust/fixtures
+            rust/reference
+            rust/scripts
+            rust/vendor
+            rust/progress/studio-3187-20261219-j/native/draft-bridge-v2
+            rust/progress/M1-legacy31/fixtures
+            Release3187Upgrade/Current
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: matrix.mode == 'baseline'
+        with:
+          ref: b1e33d19bf54a05c4f35f260f6513db5d7e6b379
+          path: original
+          persist-credentials: false
+          sparse-checkout: |
+            rust/.cargo
+            rust/baseline
+            rust/crates
+            rust/fixtures
+            rust/reference
+            rust/scripts
+            rust/vendor
+            rust/progress/studio-3187-20261219-j/native/draft-bridge-v2
+            rust/progress/M1-legacy31/fixtures
+            Release3187Upgrade/Current
+      - name: Run the same native tests on the exact original or candidate
+        shell: pwsh
+        run: |
+          $source = '.'
+          if ('${{ matrix.mode }}' -eq 'baseline') { $source = 'original' }
+          python -B rust/baseline/tools/help_lifetime_proof.py --mode '${{ matrix.mode }}' --root $source --output "$env:RUNNER_TEMP/help-lifetime/${{ matrix.mode }}"
+          if ($LASTEXITCODE -ne 0) { throw 'Help lifetime expectation failed; original evidence retained' }
+      - name: Retain source identities and actual native results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-help-lifetime-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: ${{ runner.temp }}/help-lifetime/${{ matrix.mode }}/

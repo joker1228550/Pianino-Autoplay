@@ -2403,6 +2403,7 @@ pub fn launch() -> Result<(), String> {
             preparation_settings::drain();
             assist_settings::drain();
             diagnostic_export::drain();
+            help::drain();
             audio_diagnostics::drain();
             model_manager::drain();
             accessibility::flush();
