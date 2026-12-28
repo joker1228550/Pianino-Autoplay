@@ -1,0 +1,42 @@
+{
+  "schema": "pianino.t34-observed-boundary.v1",
+  "run": 52296315634,
+  "commit": "47fd68f1ad75e512aee2a7c7acfc02b4cec8e724",
+  "artifact": 18049858417,
+  "artifact_bytes": 5824879,
+  "artifact_sha256": "de6e9544ede11fbe4db42996b0095df353010fa5438e0be613552cb92a42c680",
+  "original_resources": {
+    "warmup_cycles": 3,
+    "baseline": {
+      "private_bytes": 53030912,
+      "working_set_bytes": 72081408,
+      "handles": 263,
+      "gdi": 50,
+      "user_objects": 14
+    },
+    "final": {
+      "private_bytes": 53477376,
+      "working_set_bytes": 72540160,
+      "handles": 275,
+      "gdi": 50,
+      "user_objects": 15
+    },
+    "private_growth": 0.008418938750289642,
+    "private_growth_within_10_percent": true,
+    "handle_medians_not_increased": false,
+    "measured_process_cpu_seconds": 3.546875
+  },
+  "last_providers": {
+    "created": 1674,
+    "dropped": 1661,
+    "disconnected": 1661,
+    "disconnect_failed": 0,
+    "registry": 13,
+    "retired": 0,
+    "last_error": 0
+  },
+  "original_strict_passed": false,
+  "window_observer_readback_passed": true,
+  "leak_root_cause_proven": false,
+  "separate_review_lifetime_fix_is_not_t34_acceptance": true
+}

@@ -1,0 +1,378 @@
+{
+  "schema": "pianino.autonomous.first-fix-native-readback.v1",
+  "commit": "834124c2c248412f266174eaf19bca5c0f329309",
+  "tree": "94d31af99f4bacffdbba232d6d271758cd23b61b",
+  "ordinary_ui": {
+    "workflow_run": 52299341884,
+    "artifact_id": 18052326719,
+    "archive_bytes": 217040,
+    "archive_sha256": "3cc9f045e18ecd89c16229db51d6c78aa6b1a51dab8cb969b2f4cf03938757c1",
+    "independent_readback_matches_retained": true,
+    "check_sha256": "f778d70543fa466e54aef2882c21b53ccbf034483ab375a26bffe7b50e7bc120",
+    "verified": {
+      "schema": "pianino.game-assist-preparation.native.v2",
+      "commit": "834124c2c248412f266174eaf19bca5c0f329309",
+      "passed": true,
+      "processes": 2,
+      "snapshots": 73,
+      "game_observations": 33,
+      "fixed_levels": 5,
+      "adaptive_ceilings": 5,
+      "local_mode_round_trips": 5,
+      "game_mode_round_trips": 5,
+      "game_output_started": false,
+      "physical_game": false
+    },
+    "transitions": [
+      {
+        "prefix": "fresh-local",
+        "levels": 5
+      },
+      {
+        "prefix": "fresh-game",
+        "levels": 5
+      }
+    ],
+    "exe_sha256": "ea917c48ee7923ee7a6a1be522f9a3e790c0f0ff8b83231d5cea309b71ee019e"
+  },
+  "input_boundary": {
+    "commit": "834124c2c248412f266174eaf19bca5c0f329309",
+    "workflow_run": 52299341879,
+    "artifact_id": 18051961344,
+    "archive_sha256": "75d09f5cf50a1f1b339a79fa9f53ab5c9ae49e0a17c11d3828c32964cc06d9f9",
+    "passed": true,
+    "source_hashes_checked": 948,
+    "files_hashes_checked": 5,
+    "core_tests": 16,
+    "collision_tests": 9,
+    "writer_tests": 6,
+    "abi_tests": 1,
+    "native": {
+      "injected_observed": 8,
+      "human_events": 0,
+      "stop_terminal": true,
+      "focus_terminal": true,
+      "guarded_cleanup": true,
+      "drop_elapsed_ms": 14,
+      "pending_retained": true,
+      "typed_edges": 10,
+      "typed_edge_receipts": [
+        [
+          "1",
+          "91",
+          "1",
+          "42",
+          "true",
+          "true",
+          "false",
+          "4398046511104"
+        ],
+        [
+          "2",
+          "91",
+          "1",
+          "31",
+          "true",
+          "true",
+          "false",
+          "4400193994752"
+        ],
+        [
+          "3",
+          "91",
+          "1",
+          "31",
+          "false",
+          "true",
+          "false",
+          "4398046511104"
+        ],
+        [
+          "4",
+          "91",
+          "1",
+          "42",
+          "false",
+          "true",
+          "false",
+          "0"
+        ],
+        [
+          "5",
+          "91",
+          "1",
+          "30",
+          "true",
+          "true",
+          "false",
+          "1073741824"
+        ],
+        [
+          "6",
+          "91",
+          "1",
+          "30",
+          "false",
+          "true",
+          "false",
+          "0"
+        ],
+        [
+          "7",
+          "91",
+          "1",
+          "30",
+          "true",
+          "true",
+          "false",
+          "1073741824"
+        ],
+        [
+          "8",
+          "91",
+          "1",
+          "30",
+          "false",
+          "true",
+          "true",
+          "0"
+        ],
+        [
+          "9",
+          "91",
+          "2",
+          "30",
+          "true",
+          "true",
+          "false",
+          "1073741824"
+        ],
+        [
+          "10",
+          "91",
+          "3",
+          "30",
+          "true",
+          "true",
+          "false",
+          "1073741824"
+        ]
+      ],
+      "blocked_cleanup": [
+        "91",
+        "2",
+        "30",
+        "false",
+        "false",
+        "1073741824",
+        "capture_unknown"
+      ],
+      "abandoned_injected": 1,
+      "focus_injected": 1,
+      "focus_retained": true,
+      "no_redirected_up": true,
+      "focus_cleanup": [
+        "91",
+        "3",
+        "30",
+        "false",
+        "false",
+        "1073741824",
+        "11",
+        "11",
+        "capture_unknown"
+      ],
+      "retained_target": true,
+      "wrong_target_refused": true,
+      "hardware_acceptance": false,
+      "live_integration": false
+    },
+    "reader_negative_checks": 34
+  },
+  "supervisor": {
+    "commit": "834124c2c248412f266174eaf19bca5c0f329309",
+    "workflow_run": 52299341992,
+    "artifact_id": 18051352463,
+    "archive_bytes": 111361,
+    "archive_sha256": "a6dfd58eaf016ebcaac120488fde58d9f75beeb012d7d50f71e2e0d1113f7e56",
+    "workflow_passed": false,
+    "independent_owner_passed": true,
+    "source_hashes_checked": 948,
+    "files_hashes_checked": 181,
+    "protocol_tests": 14,
+    "owner_tests": 13,
+    "reader_negative_checks": 52,
+    "native_cases": [
+      {
+        "case": "pre-arm",
+        "child_pid": 8020,
+        "native_edges": 0,
+        "capture_batches": 0,
+        "capture_through_ns": 0,
+        "human_edges": 0,
+        "terminal_cause": null,
+        "exact_note_ack_available": false,
+        "raw_final_available": false,
+        "program_clean": true,
+        "lease_clean": false,
+        "retained_mask": 0
+      },
+      {
+        "case": "arm-focus",
+        "child_pid": 8064,
+        "native_edges": 0,
+        "capture_batches": 0,
+        "capture_through_ns": 0,
+        "human_edges": 0,
+        "terminal_cause": null,
+        "exact_note_ack_available": false,
+        "raw_final_available": false,
+        "program_clean": true,
+        "lease_clean": true,
+        "retained_mask": 0
+      },
+      {
+        "case": "api-cancel",
+        "child_pid": 8136,
+        "native_edges": 4,
+        "capture_batches": 6,
+        "capture_through_ns": 120044100,
+        "human_edges": 0,
+        "terminal_cause": 1,
+        "exact_note_ack_available": true,
+        "raw_final_available": true,
+        "program_clean": true,
+        "lease_clean": true,
+        "retained_mask": 0
+      },
+      {
+        "case": "parent-death",
+        "child_pid": 5524,
+        "native_edges": 4,
+        "capture_batches": 4,
+        "capture_through_ns": 98946600,
+        "human_edges": 0,
+        "terminal_cause": 4,
+        "exact_note_ack_available": true,
+        "raw_final_available": true,
+        "program_clean": true,
+        "lease_clean": true,
+        "retained_mask": 0
+      },
+      {
+        "case": "lost-ack",
+        "child_pid": 5612,
+        "native_edges": 4,
+        "capture_batches": 1,
+        "capture_through_ns": 298300,
+        "human_edges": 0,
+        "terminal_cause": null,
+        "exact_note_ack_available": false,
+        "raw_final_available": false,
+        "program_clean": true,
+        "lease_clean": true,
+        "retained_mask": 0
+      },
+      {
+        "case": "watchdog",
+        "child_pid": 4828,
+        "native_edges": 4,
+        "capture_batches": 76,
+        "capture_through_ns": 1991247600,
+        "human_edges": 0,
+        "terminal_cause": 3,
+        "exact_note_ack_available": true,
+        "raw_final_available": true,
+        "program_clean": true,
+        "lease_clean": true,
+        "retained_mask": 0
+      },
+      {
+        "case": "focus-loss",
+        "child_pid": 5488,
+        "native_edges": 2,
+        "capture_batches": 1,
+        "capture_through_ns": 303700,
+        "human_edges": 0,
+        "terminal_cause": 6,
+        "exact_note_ack_available": true,
+        "raw_final_available": true,
+        "program_clean": false,
+        "lease_clean": false,
+        "retained_mask": 4399120252928
+      }
+    ],
+    "coordinator": {
+      "passed": false,
+      "source_hashes_checked": 9,
+      "files_hashes_checked": 20,
+      "native_executed": false,
+      "observed": {
+        "normal": {
+          "result": {
+            "schema": "pianino.game-performance-native.v1",
+            "child_pid": 4728,
+            "completed": true,
+            "program_clean": true,
+            "lease_clean": true,
+            "output_possible": 0,
+            "scheduler_total": 16,
+            "scheduler_delivered": 16,
+            "scheduler_skipped": 0,
+            "scheduler_restored": 0,
+            "deadline_failed": false,
+            "score_hits": 0,
+            "score_miss": 1,
+            "failure": false,
+            "physical_input": false,
+            "physical_game": false,
+            "production_ui_launch": false
+          },
+          "poll": "elapsed_ns=6326091800\npoll_count=5755\nmax_poll_gap_ns=4111000\nmax_poll_duration_ns=5187400\nlast_poll_duration_ns=5187400\npoll_error=None\nclose_failure=None\n"
+        },
+        "cancel": {
+          "result": {
+            "schema": "pianino.game-performance-native.v1",
+            "child_pid": 6708,
+            "completed": false,
+            "program_clean": true,
+            "lease_clean": true,
+            "output_possible": 0,
+            "scheduler_total": 16,
+            "scheduler_delivered": 0,
+            "scheduler_skipped": 0,
+            "scheduler_restored": 0,
+            "deadline_failed": true,
+            "score_hits": 0,
+            "score_miss": 0,
+            "failure": true,
+            "physical_input": false,
+            "physical_game": false,
+            "production_ui_launch": false
+          },
+          "poll": "elapsed_ns=569940800\npoll_count=508\nmax_poll_gap_ns=1589800\nmax_poll_duration_ns=13109100\nlast_poll_duration_ns=13109100\npoll_error=Some(\"Пропущен срок музыкального события; выступление остановлено.\")\nclose_failure=Some(\"Пропущен срок музыкального события; выступление остановлено.\")\n"
+        }
+      }
+    },
+    "adaptive_helper_executed": false
+  },
+  "original_failures_preserved": true,
+  "coordinator_diagnosis": {
+    "first_program_edge_delivered": false,
+    "last_max_poll_duration_ns": 13109100,
+    "max_poll_gap_ns": 1589800,
+    "elapsed_ns": 569940800,
+    "deadline_limit_ms": 40,
+    "deadline_failed": true,
+    "normal_case_completed": true,
+    "adaptive_helper_skipped": true,
+    "supported_inference": "The first scheduler deadline check received a late producer watermark while consumer polling remained frequent. The retained run does not contain per-poll producer frontier age.",
+    "next_change": "Coalesced owned event requests an observer wake; only the observer can pump, validate target and timestamp a new fence. Native diagnostics retain frontier step, capture age and due lag before cleanup.",
+    "next_change_native_accepted": false,
+    "deadline_threshold_relaxed": false,
+    "unchanged_run_retried": false
+  },
+  "physical_keyboard_accepted": false,
+  "physical_game_accepted": false,
+  "release_accepted": false
+}

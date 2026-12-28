@@ -1,0 +1,13 @@
+{
+  "command": "cargo test --frozen -p pianino-neon --lib --bins",
+  "exit_code": 0,
+  "source_files": 939,
+  "source_unchanged": true,
+  "changed_files": [],
+  "seconds": 71.444,
+  "log_sha256": "64819a3820660621fd02ff05464e6ac651ffb380d35e696842df502a67560029",
+  "test_groups": 3,
+  "passed": 2415,
+  "failed": 0,
+  "ignored": 48
+}

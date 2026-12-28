@@ -1,0 +1,15 @@
+{
+  "schema": "pianino.c29.first-fix.validation.v1",
+  "source_commit": "834124c2c248412f266174eaf19bca5c0f329309",
+  "tree_sha": "94d31af99f4bacffdbba232d6d271758cd23b61b",
+  "local_identical_tree_commit": "9ffb03e28d2068eca39802ae88e647894af98000",
+  "rust_version": "1.88.0",
+  "format": "PASS",
+  "windows_msvc_all_targets_clippy": "PASS",
+  "command": "cargo clippy --frozen --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+  "log_sha256": "2f24d5172d999f037666a32257165305000cd5910b216a4dce01fc19823c23bd",
+  "ui_reader_controls_passed": 25,
+  "input_tests_passed": 16,
+  "input_reader_negatives_passed": 34,
+  "native_integration_status": "See exact Windows receipts; software source checks alone are not physical acceptance."
+}

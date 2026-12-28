@@ -1,4 +1,4 @@
-name: Pianino ordinary fixed and adaptive Game Assist preparation
+name: Pianino ordinary fixed and adaptive Game Assist lifecycle
 on:
   push:
     branches: ['implementation/neon-studio-20261207', 'verification/game-assist-ui-*']
@@ -10,12 +10,17 @@ on:
       - 'rust/crates/neon/src/training.rs'
       - 'rust/crates/neon/src/training/setup/**'
       - 'rust/crates/neon/src/training/setup.rs'
+      - 'rust/crates/neon/src/win.rs'
+      - 'rust/crates/neon/src/win/music.rs'
+      - 'rust/crates/neon/src/win/practice_history.rs'
       - 'rust/crates/neon/src/win/assist_settings.rs'
       - 'rust/crates/neon/src/win/assist_settings/**'
       - 'rust/crates/neon/src/win/game/acapella/**'
       - 'rust/crates/neon/src/win/studio_mode.rs'
+      - 'rust/crates/neon/src/session/attempts/**'
+      - 'rust/crates/neon/src/keys.rs'
       - 'rust/baseline/tools/game_assist_*.py'
-      - 'rust/baseline/tools/test_game_assist_receipt.py'
+      - 'rust/baseline/tools/test_game_assist*receipt.py'
       - 'rust/baseline/tools/accessibility_client.cs'
       - 'rust/baseline/tools/assist_owner_window.py'
       - 'Release318*/native.py'
@@ -54,6 +59,7 @@ jobs:
           python -B Release3187/native.py prepare-source-only --root "$env:RUNNER_TEMP/game-assist-ui"
           if ($LASTEXITCODE -ne 0) { throw 'Pinned application assets unavailable' }
       - name: Check frozen allocation, live-owner guards and independent readers
+        id: native_build
         working-directory: rust
         shell: pwsh
         run: |
@@ -63,6 +69,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Frozen shared allocator regressions failed' }
           python -B -m unittest discover -s baseline/tools -p test_game_assist_receipt.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Game Assist native reader refusals failed' }
+          python -B -m unittest discover -s baseline/tools -p test_game_assist_live_receipt.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Ordinary live Game Assist reader refusals failed' }
           python -B -m unittest discover -s baseline/tools -p test_assist_owner_receipt.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Local Assist contract changed' }
           cargo build --frozen --release --bin pianino-neon --bin pianino-profile
@@ -80,6 +88,20 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Ordinary Game Assist preparation failed; retain all observations' }
           python -B rust/baseline/tools/game_assist_receipt.py "$root/proof/game-assist-ui" | Out-File "$root/proof/game-assist-ui/verified.json" -Encoding utf8
           if ($LASTEXITCODE -ne 0) { throw 'Independent Game Assist readback failed' }
+      - name: Start ordinary app-owned helpers, stop on owned receiver and open exact saved reviews
+        if: ${{ !cancelled() && steps.native_build.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $root = "$env:RUNNER_TEMP/game-assist-ui"
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable for ordinary live route' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact ordinary live assets unavailable' }
+          python -B rust/baseline/tools/game_assist_live_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/game-assist-live" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Normal-mode Game Assist lifecycle failed; retain every observation' }
+          python -B rust/baseline/tools/game_assist_live_receipt.py "$root/proof/game-assist-live" | Out-File "$root/proof/game-assist-live/verified.json" -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw 'Independent ordinary live Game Assist readback failed' }
       - name: Retain exact source, native actions, untouched inputs and dialog pixels
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -89,6 +111,7 @@ jobs:
           retention-days: 14
           path: |
             ${{ runner.temp }}/game-assist-ui/proof/game-assist-ui/**
+            ${{ runner.temp }}/game-assist-ui/proof/game-assist-live/**
             ${{ runner.temp }}/game-assist-ui/proof/inputs.json
             ${{ runner.temp }}/game-assist-ui/Evidence/input-scope.json
             ${{ runner.temp }}/game-assist-ui/Evidence/source-identity.json

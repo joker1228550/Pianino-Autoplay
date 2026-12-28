@@ -8,6 +8,8 @@
 //! https://learn.microsoft.com/windows/win32/winmsg/lowlevelkeyboardproc
 //! https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-msgwaitformultipleobjectsex
 //! https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-setwineventhook
+//! https://learn.microsoft.com/windows/win32/api/synchapi/nf-synchapi-createeventw
+//! https://learn.microsoft.com/windows/win32/api/synchapi/nf-synchapi-setevent
 //! A timed-out low-level hook may be silently removed by Windows. A running
 //! thread is not proof of hardware observation. This source does not claim
 //! that unobserved physical input or its device can be reconstructed.
@@ -28,6 +30,7 @@ use pianino_assist::majestic::Layout;
 use std::{
     cell::RefCell,
     ffi::c_void,
+    os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
     panic::{AssertUnwindSafe, catch_unwind},
     ptr,
     sync::{Arc, mpsc},
@@ -91,6 +94,50 @@ unsafe extern "system" {
 #[link(name = "kernel32")]
 unsafe extern "system" {
     fn GetModuleHandleW(name: *const u16) -> Handle;
+    fn CreateEventW(
+        attributes: *const c_void,
+        manual: i32,
+        initial: i32,
+        name: *const u16,
+    ) -> Handle;
+    fn SetEvent(event: Handle) -> i32;
+}
+
+/// A private coalesced wake, retained by both the consumer and observer.
+/// It requests a new producer fence without supplying a time or an edge.
+/// The handle stays alive until no message-loop wait can still refer to it.
+struct Wake {
+    event: OwnedHandle,
+    #[cfg(test)]
+    observed: std::sync::atomic::AtomicU64,
+}
+
+impl Wake {
+    fn new() -> Result<Self, InputError> {
+        // SAFETY: unnamed, initially nonsignalled auto-reset event. Null
+        // security attributes make this handle non-inheritable.
+        let event = unsafe { CreateEventW(ptr::null(), 0, 0, ptr::null()) };
+        if event.is_null() {
+            return Err(InputError::ObserverUnavailable);
+        }
+        Ok(Self {
+            // SAFETY: this successful CreateEventW result is transferred
+            // exactly once; OwnedHandle closes it after the last Arc drops.
+            event: unsafe { OwnedHandle::from_raw_handle(event) },
+            #[cfg(test)]
+            observed: std::sync::atomic::AtomicU64::new(0),
+        })
+    }
+
+    fn notify(&self) -> Result<(), InputError> {
+        // SAFETY: the owned event remains live throughout this call. An
+        // already signalled auto-reset event coalesces repeated requests.
+        if unsafe { SetEvent(self.event.as_raw_handle()) } == 0 {
+            Err(InputError::ObserverUnavailable)
+        } else {
+            Ok(())
+        }
+    }
 }
 
 struct Context {
@@ -251,6 +298,7 @@ fn run(
     producer: capture::Producer,
     origin: Instant,
     ready: mpsc::SyncSender<Result<(), InputError>>,
+    wake: Arc<Wake>,
 ) -> Result<(), InputError> {
     #[cfg(test)]
     HOOK_THREAD_STARTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -365,11 +413,19 @@ fn run(
                 context.producer.fence_or_cleanup(elapsed(origin)?)?;
                 Ok(())
             })?;
-            // SAFETY: zero handles waits solely on this thread's input queue.
-            // A short timeout also checks focus/Stop without an idle key log.
-            let wait = unsafe { MsgWaitForMultipleObjectsEx(0, ptr::null(), 5, 0x04ff, 0x0004) };
-            if wait == u32::MAX {
+            // SAFETY: this Arc owns the event throughout the wait. Consumer
+            // polls may wake the producer, but only the next loop's actual
+            // pump and target check can publish a new timestamp. The same
+            // five-ms fallback still checks focus/Stop without a consumer.
+            let event = wake.event.as_raw_handle();
+            let wait = unsafe { MsgWaitForMultipleObjectsEx(1, &event, 5, 0x04ff, 0x0004) };
+            if !matches!(wait, 0 | 1 | 258) {
                 return Err(InputError::ObserverUnavailable);
+            }
+            #[cfg(test)]
+            if wait == 0 {
+                wake.observed
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             }
         }
     })();
@@ -393,6 +449,7 @@ pub struct Source {
     target: WindowInput,
     origin: Instant,
     worker: Option<JoinHandle<()>>,
+    wake: Arc<Wake>,
 }
 
 impl Source {
@@ -442,13 +499,21 @@ impl Source {
         let (producer, inbox) = capture::open(mapping, session)?;
         let shared = Arc::clone(&inbox.shared);
         let worker_shared = Arc::clone(&shared);
+        let wake = Arc::new(Wake::new()?);
+        let worker_wake = Arc::clone(&wake);
         let (ready, receive) = mpsc::sync_channel(1);
         let worker = thread::Builder::new()
             .name("game-assist-input".into())
             .spawn(move || {
                 let startup_result = ready.clone();
                 let result = catch_unwind(AssertUnwindSafe(|| {
-                    run(move || hook_target.into_window(), producer, origin, ready)
+                    run(
+                        move || hook_target.into_window(),
+                        producer,
+                        origin,
+                        ready,
+                        worker_wake,
+                    )
                 }));
                 let error = match result {
                     Ok(Err(error)) => error,
@@ -467,6 +532,7 @@ impl Source {
                     target,
                     origin,
                     worker: Some(worker),
+                    wake,
                 })
             }
             _ => {
@@ -475,6 +541,7 @@ impl Source {
                     .err()
                     .unwrap_or(InputError::ObserverUnavailable);
                 shared.close(error);
+                let _ = wake.notify();
                 // A startup timeout does not wait for a blocked native call.
                 // The shared terminal flag prevents every later publication.
                 if worker.is_finished() {
@@ -530,8 +597,17 @@ impl Source {
         edges: &mut Vec<CapturedEdge>,
     ) -> Result<Watermark, InputError> {
         let target = &self.target;
-        self.inbox
-            .drain_into(expected, || target.target_current(), edges)
+        let result = self
+            .inbox
+            .drain_into(expected, || target.target_current(), edges);
+        if result.is_ok()
+            && let Err(error) = self.wake.notify()
+        {
+            edges.clear();
+            self.inbox.shared.close(error);
+            return Err(error);
+        }
+        result
     }
     /// Conservative held state includes quarantined initial logical holds.
     /// It is not a device-authenticated physical keyboard snapshot.
@@ -555,6 +631,7 @@ impl Drop for Source {
             .shared
             .shutdown
             .store(true, std::sync::atomic::Ordering::Release);
+        let _ = self.wake.notify();
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
         }

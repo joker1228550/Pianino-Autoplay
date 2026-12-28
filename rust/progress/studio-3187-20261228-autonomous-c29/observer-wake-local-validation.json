@@ -1,0 +1,25 @@
+{
+  "schema": "pianino.observer-wake.local-validation.v1",
+  "base_commit": "834124c2c248412f266174eaf19bca5c0f329309",
+  "source_sha256": {
+    ".github/scripts/game_assist_input.py": "2d72fbbb416f8fa834054916d7c8769256625217719c26bdc037256c30bad8fb",
+    "rust/crates/neon/src/acapella/assist_input/windows.rs": "edc1b0ab1d6cde6623b78ff504d376d3db8f35dabe6c21f2c0ffe6b0a4b0330c",
+    "rust/crates/neon/src/acapella/assist_input/windows/tests.rs": "9d1695c2c82d32a0d30fc7128899ee1c5545d6df76f5875492875db558fb3e5e",
+    "rust/crates/neon/src/acapella/game_performance/native.rs": "6c9d1da4f2260f2d7836cf24a5fd44a083af9477105b60c258be107129dd1817",
+    "rust/crates/neon/src/acapella/game_performance/native_tests.rs": "dbbcbdfd7989d361f7bd82fdc67b4abc12b900082bcea3d65ad21b70400fe499"
+  },
+  "reader_negative_checks": 40,
+  "reader_passed": true,
+  "format_applied": true,
+  "diff_whitespace_passed": true,
+  "observer_fallback_ms": 5,
+  "coordinator_fixture_max_late_ms": 40,
+  "ordinary_game_max_late_ms": 20,
+  "cleanup_maximum_ns": 2000000000,
+  "native_wake_executed": false,
+  "native_coordinator_accepted": false,
+  "measured_latency_improvement": false,
+  "cpu_improvement_claimed": false,
+  "physical_keyboard_accepted": false,
+  "physical_game_accepted": false
+}

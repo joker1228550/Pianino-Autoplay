@@ -1,0 +1,42 @@
+{
+  "schema": "pianino.training-review-lifetime.v1",
+  "source_base": "47fd68f1ad75e512aee2a7c7acfc02b4cec8e724",
+  "date": "2026-12-28",
+  "timezone": "Europe/Moscow",
+  "checks": [
+    {
+      "command": "cargo test --frozen --manifest-path rust/Cargo.toml -p pianino-neon --bin pianino-neon training:: -- --test-threads=1",
+      "cwd": ".",
+      "toolchain": "Rust 1.88.0",
+      "passed": 78,
+      "failed": 0,
+      "ignored": 0,
+      "log": "review-training-failure-regression.log",
+      "sha256": "a092d12742da0ed63ac9148b38c5be3e2489b8a38e62d512120e91d9cfd9840f"
+    }
+  ],
+  "sources": [
+    {
+      "file": "rust/crates/neon/src/training/reviews.rs",
+      "sha256": "288cf8b014f146cfdb4cbdfc35a44547434fcaa01b3147fa57552632915e7b68"
+    },
+    {
+      "file": "rust/crates/neon/src/training/reviews/work.rs",
+      "sha256": "d0bd86669991d7a0ba255b883b7b2c59439a0235c2d4969a179db818e885a90b"
+    },
+    {
+      "file": "rust/crates/neon/src/training/reviews/lifetime_tests.rs",
+      "sha256": "8d3b542e455dc5a3b38ab6ba1f049b99539a20f2fb5541825108d4c32062bfaa"
+    },
+    {
+      "file": "rust/crates/neon/src/training/reviews/work/tests.rs",
+      "sha256": "6b609c2313c5bbb92d0ea358636a2ef0e954bec6615a752874009728ee78b2eb"
+    }
+  ],
+  "native_windows_rerun_required": true,
+  "strict_t34_fixed": false,
+  "full_spec_accepted": false,
+  "physical_acceptance": false,
+  "production_release": false,
+  "scope": "Historic post-failure-guard checkpoint before Clippy cleanup and final integration; source hashes and logs intentionally preserved"
+}

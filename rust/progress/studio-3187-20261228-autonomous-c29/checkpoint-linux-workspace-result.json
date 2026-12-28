@@ -1,0 +1,13 @@
+{
+  "command": "cargo test --frozen --workspace",
+  "exit_code": 0,
+  "source_files": 939,
+  "source_unchanged": true,
+  "changed_files": [],
+  "seconds": 178.764,
+  "test_groups": 51,
+  "passed": 3148,
+  "failed": 0,
+  "ignored": 83,
+  "log_sha256": "9c31d06feab1993d891b33d35596fc03b4febbedb356761d2329bff8b8bf2169"
+}

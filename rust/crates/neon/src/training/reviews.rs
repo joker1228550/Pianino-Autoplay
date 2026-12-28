@@ -5,13 +5,38 @@ use crate::session::attempt_review::{Context, Detail, Receipt, Store, Summary};
 use pianino_preview::practice::{Problem, ReviewEvent, ReviewOutcome};
 use std::{
     path::PathBuf,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, AtomicU64, Ordering},
-        mpsc::{self, Receiver, TryRecvError},
-    },
-    thread::{self, JoinHandle},
+    sync::atomic::{AtomicBool, AtomicU64, Ordering},
 };
+
+mod work;
+use work::Job;
+
+/// Durable review writes retain their owner even after the visible training
+/// panel is replaced. These hooks are independent of the current panel.
+pub(crate) fn writes_busy() -> bool {
+    work::writes_busy()
+}
+pub(crate) fn write_failure_pending() -> bool {
+    work::write_failure_pending()
+}
+pub(crate) fn take_write_failure() -> Option<String> {
+    work::take_write_failure()
+}
+pub(crate) fn close_pending() -> bool {
+    work::close_pending()
+}
+pub(crate) fn close_guard() -> bool {
+    work::close_guard()
+}
+pub(crate) fn cancel_close_request() {
+    work::cancel_close_request();
+}
+pub(crate) fn take_close_ready() -> bool {
+    work::take_close_ready()
+}
+pub(crate) fn drain_writes_on_shutdown() {
+    work::drain_writes_on_shutdown();
+}
 
 pub const SAVE: usize = 0x710;
 pub const SAVED: usize = 0x711;
@@ -48,50 +73,6 @@ enum Update {
 }
 
 type Completion = Result<Update, &'static str>;
-
-struct Job {
-    // The result is transferred before the wake. The worker still owns
-    // its handle and is joined exactly once by the panel.
-    result: Receiver<Completion>,
-    thread: JoinHandle<()>,
-    stop: Arc<AtomicBool>,
-    read_only: bool,
-}
-
-impl Job {
-    fn spawn(
-        read_only: bool,
-        wake: impl FnOnce() + Send + 'static,
-        action: impl FnOnce(&AtomicBool) -> Completion + Send + 'static,
-    ) -> std::io::Result<Self> {
-        let (sender, result) = mpsc::sync_channel(1);
-        let stop = Arc::new(AtomicBool::new(false));
-        let cancelled = stop.clone();
-        let thread = thread::Builder::new()
-            .name("Neon attempt review".into())
-            .spawn(move || {
-                let completion = action(&cancelled);
-                let _ = sender.send(completion);
-                wake();
-            })?;
-        Ok(Self {
-            result,
-            thread,
-            stop,
-            read_only,
-        })
-    }
-
-    fn cancel_read(&self) {
-        if self.read_only {
-            self.stop.store(true, Ordering::Release);
-        }
-    }
-
-    fn cancelled(&self) -> bool {
-        self.read_only && self.stop.load(Ordering::Acquire)
-    }
-}
 
 pub struct Panel {
     pub view: View,
@@ -136,8 +117,8 @@ impl Default for Panel {
 
 impl Drop for Panel {
     fn drop(&mut self) {
-        // Replacing a training owner must not detach an already authorized
-        // publication or deletion that still owns its receipt and data.
+        // Reads lose their exact reply authority immediately. An accepted
+        // write remains with the serial publisher and its original root.
         self.finish();
     }
 }
@@ -147,8 +128,8 @@ impl Panel {
         let root = root.map(|path| path.join("AttemptReviews"));
         if self.root != root || self.ci != ci {
             // A changed profile must never receive an earlier profile's
-            // completion. Read work is cancellable; authorized writes
-            // are joined, not detached or replayed on the new root.
+            // completion. Reads cancel without waiting; accepted writes
+            // stay with the durable publisher, never replay on the new root.
             self.finish();
             self.close();
             self.rows.clear();
@@ -219,7 +200,7 @@ impl Panel {
                 self.job = Some(job);
                 self.status = text.into();
             }
-            Err(_) => self.status = "Не удалось начать работу с разбором".into(),
+            Err(error) => self.status = error.into(),
         }
         self.advance();
     }
@@ -319,8 +300,10 @@ impl Panel {
     }
 
     pub fn close(&mut self) {
-        if let Some(job) = &self.job {
-            job.cancel_read();
+        if self.job.as_ref().is_some_and(Job::read_only) {
+            // Cancel and retire this result without waiting for filesystem
+            // I/O. Reopening replaces only one pending request in the lane.
+            self.job = None;
         }
         self.view = View::Closed;
         self.detail = None;
@@ -333,28 +316,13 @@ impl Panel {
     }
 
     pub fn poll(&mut self) -> bool {
-        let Some(job) = &self.job else {
+        let Some(result) = self.job.as_mut().and_then(Job::poll) else {
             return false;
         };
-        let result = match job.result.try_recv() {
-            Ok(result) => result,
-            Err(TryRecvError::Empty) => return false,
-            Err(TryRecvError::Disconnected) => Err("Работа с разбором прервана"),
-        };
-        let job = self.job.take().unwrap();
-        let cancelled = job.cancelled();
-        // The channel already contains the outcome. Only the nonblocking
-        // owner notification and worker epilogue remain before the join.
-        let joined = job.thread.join();
-        if cancelled {
-            self.advance();
-        } else {
-            self.complete(if joined.is_ok() {
-                result
-            } else {
-                Err("Работа с разбором прервана")
-            });
-        }
+        // Polling never joins a worker or waits for its notification. Only
+        // this retained request channel can authorize its completion.
+        self.job = None;
+        self.complete(result);
         true
     }
 
@@ -423,10 +391,9 @@ impl Panel {
     }
 
     pub fn finish(&mut self) {
-        if let Some(job) = self.job.take() {
-            job.cancel_read();
-            let _ = job.thread.join();
-        }
+        // Ordinary panel/profile teardown must never join disk I/O. Read
+        // Task::drop cancels; accepted writes keep their independent owner.
+        self.job = None;
     }
 
     pub fn summary(&self) -> String {
@@ -511,8 +478,9 @@ pub fn event_label(event: &ReviewEvent) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::mpsc;
 
-    fn saved() -> (Receipt, Box<Detail>) {
+    pub(super) fn saved() -> (Receipt, Box<Detail>) {
         let detail = super::super::tests::partial();
         let bytes = detail.encode().unwrap();
         let receipt = Receipt {
@@ -614,26 +582,26 @@ mod tests {
         let (receipt, detail) = saved();
         panel.view = View::List;
         let (release, wait) = mpsc::sync_channel(1);
+        let (entered, started) = mpsc::sync_channel(1);
         let job = Job::spawn(
             true,
             || {},
             move |_| {
+                entered.send(()).unwrap();
                 wait.recv().unwrap();
                 Ok(Update::Loaded(receipt, detail, Vec::new()))
             },
         )
         .unwrap();
         panel.job = Some(job);
+        started
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .unwrap();
         panel.close();
-        panel.list();
         assert_eq!(panel.view, View::Closed);
-        assert!(panel.busy());
+        assert!(!panel.busy());
         release.send(()).unwrap();
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-        while !panel.poll() {
-            assert!(std::time::Instant::now() < deadline);
-            thread::yield_now();
-        }
+        assert!(!panel.poll());
         assert!(panel.detail.is_none());
         assert!(panel.status.is_empty());
         assert_eq!(panel.view, View::Closed);
@@ -706,3 +674,7 @@ mod tests {
         assert!(!panel.busy());
     }
 }
+
+#[cfg(test)]
+#[path = "reviews/lifetime_tests.rs"]
+mod lifetime_tests;

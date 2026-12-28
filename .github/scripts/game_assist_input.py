@@ -76,6 +76,8 @@ BLOCKED = (r"GAME_ASSIST_BLOCKED_CLEANUP session=(\d+) epoch=(\d+) key=(\d+) "
 FOCUS_BLOCKED = (r"GAME_ASSIST_FOCUS_CLEANUP session=(\d+) epoch=(\d+) key=(\d+) "
                  r"down=(\w+) writer_called=(\w+) possible=(\d+) "
                  r"received_before=(\d+) received_after=(\d+) reason=(\w+)")
+CONSUMER_WAKE = (r"GAME_ASSIST_CONSUMER_WAKE observed=(\d+) before_ns=(\d+) after_ns=(\d+) "
+                 r"receiver_edges=(\d+) human_events=(\d+)")
 
 
 def require(condition, reason):
@@ -102,6 +104,12 @@ def check_tests(text, expected):
 
 def check_native(text):
     check_tests(text, {NATIVE})
+    wakes = re.findall(CONSUMER_WAKE, text)
+    require(len(wakes) == 1 and text.count("GAME_ASSIST_CONSUMER_WAKE") == 1,
+            "consumer wake observation missing or duplicated")
+    wake_count, before_ns, after_ns, receiver_edges, wake_human = map(int, wakes[0])
+    require(wake_count > 0 and after_ns > before_ns and receiver_edges == wake_human == 0,
+            "consumer wake did not retain a fresh passive producer fence")
     observations = re.findall(MARKER, text)
     require(len(observations) == 1, "native observation missing or duplicated")
     (injected, human, stopped, focus, cleanup, drop_ms, retained, typed_count,
@@ -143,6 +151,7 @@ def check_native(text):
             and int(before) >= 11 and int(after) == int(before),
             "foreground-loss cleanup redirected an Up or cleared its retained obligation")
     return dict(injected_observed=int(injected), human_events=int(human),
+                consumer_wakes=wake_count, wake_before_ns=before_ns, wake_after_ns=after_ns,
                 stop_terminal=True, focus_terminal=True, guarded_cleanup=True,
                 drop_elapsed_ms=int(drop_ms), pending_retained=True,
                 typed_edges=len(rows), typed_edge_receipts=rows, blocked_cleanup=blocked[0],
@@ -167,7 +176,8 @@ def reader_negative_checks():
              for i, (key, down, mask) in enumerate(rows, 1)]
     blocked = f"GAME_ASSIST_BLOCKED_CLEANUP session=91 epoch=2 key=30 down=false writer_called=false possible={note} reason=capture_unknown\n"
     focused = f"GAME_ASSIST_FOCUS_CLEANUP session=91 epoch=3 key=30 down=false writer_called=false possible={note} received_before=11 received_after=11 reason=capture_unknown\n"
-    native = receipt([NATIVE], blocked + focused + "".join(edges) + "GAME_ASSIST_NON_INJECTED_NATIVE_PASS injected_observed=7 "
+    wake = "GAME_ASSIST_CONSUMER_WAKE observed=1 before_ns=10 after_ns=20 receiver_edges=0 human_events=0\n"
+    native = receipt([NATIVE], wake + blocked + focused + "".join(edges) + "GAME_ASSIST_NON_INJECTED_NATIVE_PASS injected_observed=7 "
                      "human_events=0 stop_terminal=true focus_terminal=true guarded_cleanup=true "
                      "drop_elapsed_ms=5 pending_retained=true "
                      "typed_edges=10 abandoned_injected=1 focus_injected=1 focus_retained=true no_redirected_up=true "
@@ -180,6 +190,12 @@ def reader_negative_checks():
     check_tests(writer, WRITER)
     check_native(native)
     bad = [
+        (check_native, native.replace(wake, "")),
+        (check_native, native + wake),
+        (check_native, native.replace(wake, wake.replace("observed=1", "observed=0"))),
+        (check_native, native.replace(wake, wake.replace("after_ns=20", "after_ns=10"))),
+        (check_native, native.replace(wake, wake.replace("receiver_edges=0", "receiver_edges=1"))),
+        (check_native, native.replace(wake, wake.replace("human_events=0", "human_events=1"))),
         (lambda text: check_tests(text, CORE), core.replace(f"running {len(CORE)} tests", "running 0 tests")),
         (lambda text: check_tests(text, CORE), core.replace(f"test {sorted(CORE)[0]} ... ok\n", "")),
         (check_native, native.replace("1 passed", "0 passed")),

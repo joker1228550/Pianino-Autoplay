@@ -1,0 +1,9 @@
+{
+  "command": "cargo clippy --frozen --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+  "exit_code": 101,
+  "source_files": 939,
+  "source_unchanged": true,
+  "changed_files": [],
+  "seconds": 70.757,
+  "log_sha256": "1e9da4181cbca620978f19fadea8011037ba65c801da13465bd15d5a3513cd3a"
+}

@@ -1,0 +1,52 @@
+{
+  "schema": "pianino.training-review-lifetime.v1",
+  "source_base": "47fd68f1ad75e512aee2a7c7acfc02b4cec8e724",
+  "date": "2026-12-28",
+  "timezone": "Europe/Moscow",
+  "checks": [
+    {
+      "command": "cargo test --frozen -p pianino-neon --bin pianino-neon training::reviews -- --test-threads=1",
+      "cwd": "rust",
+      "toolchain": "Rust 1.88.0",
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0,
+      "log": "review-lifetime-tests.log",
+      "sha256": "c58860018de906d7e59be195f473f82215015ace68228aa0b38d7735a3a232cb"
+    },
+    {
+      "command": "cargo test --frozen -p pianino-neon --bin pianino-neon training:: -- --test-threads=1",
+      "cwd": "rust",
+      "toolchain": "Rust 1.88.0",
+      "passed": 74,
+      "failed": 0,
+      "ignored": 0,
+      "log": "review-training-regression.log",
+      "sha256": "57e94be9d404c43318e05e5b41c061c6e5b0388d5790bfca04359c94e04ba698"
+    }
+  ],
+  "sources": [
+    {
+      "file": "rust/crates/neon/src/training/reviews.rs",
+      "sha256": "b38de18d68084fd014c44e45cd54ffaf7f949b352666a88b050e0dc9f91e1193"
+    },
+    {
+      "file": "rust/crates/neon/src/training/reviews/work.rs",
+      "sha256": "4b5bbac9ff292b4da7ed4d6e0a94f9967a3f240f17d747775512bcc7abc4a9c2"
+    },
+    {
+      "file": "rust/crates/neon/src/training/reviews/lifetime_tests.rs",
+      "sha256": "cf19e3674978930cb1cab6dab810198bf99c7df9db37b977a025e8fe4eba591c"
+    },
+    {
+      "file": "rust/crates/neon/src/training/reviews/work/tests.rs",
+      "sha256": "517dc27bf942c2704e9a5c2a1c4df3cce056745402d95bc02c9352834660db3f"
+    }
+  ],
+  "native_windows_rerun_required": true,
+  "strict_t34_fixed": false,
+  "full_spec_accepted": false,
+  "physical_acceptance": false,
+  "production_release": false,
+  "scope": "Initial lifetime implementation checkpoint, before retained write-failure guard"
+}

@@ -328,6 +328,9 @@ fn native_child() {
     let mut max_poll_ns = 0u128;
     let mut last_poll_ns = 0u128;
     let mut poll_error = None;
+    let mut previous_watermark = None;
+    let mut max_frontier_step_ns = 0u64;
+    let mut max_capture_age_ns = 0u64;
     let reason = loop {
         if root.join("cancel").exists() {
             break EndReason::Cancelled;
@@ -339,6 +342,18 @@ fn native_child() {
         let result = run.poll(context);
         last_poll_ns = before.elapsed().as_nanos();
         max_poll_ns = max_poll_ns.max(last_poll_ns);
+        if let Some(observation) = run.clock_observation() {
+            if let Some(previous) = previous_watermark {
+                max_frontier_step_ns =
+                    max_frontier_step_ns.max(observation.watermark_ns.saturating_sub(previous));
+            }
+            previous_watermark = Some(observation.watermark_ns);
+            max_capture_age_ns = max_capture_age_ns.max(
+                observation
+                    .last_clock_ns
+                    .saturating_sub(observation.watermark_ns),
+            );
+        }
         match result {
             Ok(true) => break EndReason::Normal,
             Ok(false) => {}
@@ -350,24 +365,34 @@ fn native_child() {
         assert!(Instant::now() < deadline);
         thread::sleep(Duration::from_millis(1));
     };
+    let clock = run.clock_observation();
     let closed = run.close(context, reason);
     // Keep exact failure text and observed scheduling gaps even when the
     // parent rejects this take. These diagnostics never relax the 40 ms
     // deadline or turn an interrupted native run into an accepted one.
-    fs::write(
-        root.join("poll-observation.txt"),
-        format!(
-            "elapsed_ns={}\npoll_count={}\nmax_poll_gap_ns={}\nmax_poll_duration_ns={}\nlast_poll_duration_ns={}\npoll_error={:?}\nclose_failure={:?}\n",
-            observation_start.elapsed().as_nanos(),
-            poll_count,
-            max_gap_ns,
-            max_poll_ns,
-            last_poll_ns,
-            poll_error,
-            closed.failure,
-        ),
-    )
-    .unwrap();
+    let mut diagnostics = format!(
+        "elapsed_ns={}\npoll_count={}\nmax_poll_gap_ns={}\nmax_poll_duration_ns={}\nlast_poll_duration_ns={}\npoll_error={:?}\nclose_failure={:?}\n",
+        observation_start.elapsed().as_nanos(),
+        poll_count,
+        max_gap_ns,
+        max_poll_ns,
+        last_poll_ns,
+        poll_error,
+        closed.failure,
+    );
+    if let Some(clock) = clock {
+        diagnostics.push_str(&format!(
+            "start_at_ns={}\nlast_watermark_ns={}\nlast_clock_ns={}\nnext_event_frame={:?}\nmax_due_lag_frames={}\nmax_frontier_step_ns={}\nmax_capture_age_ns={}\n",
+            clock.start_at_ns,
+            clock.watermark_ns,
+            clock.last_clock_ns,
+            clock.next_event_frame,
+            clock.max_due_lag_frames,
+            max_frontier_step_ns,
+            max_capture_age_ns,
+        ));
+    }
+    fs::write(root.join("poll-observation.txt"), diagnostics).unwrap();
     let completed = closed.take.outcome == ReviewOutcome::Completed;
     if let Some(snapshot) = &closed.take.snapshot {
         snapshot.validate().unwrap();
@@ -446,12 +471,37 @@ fn native_fixed_game_performance_completes_cancels_and_rejects_focus_loss() {
             target: target.hwnd,
         };
         await_value("actual first Program Down", || {
-            EDGES
+            let received = EDGES
                 .lock()
                 .unwrap_or_else(|error| error.into_inner())
-                .iter()
-                .any(|(_, down)| *down)
-                .then_some(())
+                .clone();
+            if received.iter().any(|(_, down)| *down) {
+                return Some(());
+            }
+            if let Some(status) = guard.child.try_wait().unwrap() {
+                pump();
+                let received = EDGES
+                    .lock()
+                    .unwrap_or_else(|error| error.into_inner())
+                    .clone();
+                if received.iter().any(|(_, down)| *down) {
+                    return Some(());
+                }
+                fs::write(
+                    root.join("received.txt"),
+                    received
+                        .iter()
+                        .map(|(key, down)| format!("{key},{}\n", u8::from(*down)))
+                        .collect::<String>(),
+                )
+                .unwrap();
+                panic!(
+                    "{case}: coordinator exited before its first Program Down ({status}); retained result: {}",
+                    fs::read_to_string(root.join("result.json"))
+                        .unwrap_or_else(|error| format!("unavailable: {error}")),
+                );
+            }
+            None
         });
         if case == "cancel" {
             fs::write(root.join("cancel"), b"1").unwrap();

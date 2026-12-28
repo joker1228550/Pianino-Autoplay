@@ -1,0 +1,36 @@
+{
+  "schema": "pianino.game-assist-ordinary-live.development.v1",
+  "local_reader_tests": 23,
+  "new_live_reader_tests": 14,
+  "new_live_windows_executed": false,
+  "new_live_native_pass": false,
+  "synthetic_refusal_tests_are_native_evidence": false,
+  "ordinary_cases": [
+    "fixed-completed",
+    "adaptive-completed",
+    "adaptive-stopped"
+  ],
+  "files": [
+    {
+      "file": "rust/baseline/tools/game_assist_live_window.py",
+      "bytes": 29388,
+      "sha256": "e0ae342ee75d152a20bf1d8e511525ad5334e6fc7914a54a0c7418a4bcccebcb"
+    },
+    {
+      "file": "rust/baseline/tools/game_assist_live_receipt.py",
+      "bytes": 24017,
+      "sha256": "3f4f6ecbda199d1fec5e8f2bc01f01b4fb177e631d3a8e971d2f657da0183d22"
+    },
+    {
+      "file": "rust/baseline/tools/test_game_assist_live_receipt.py",
+      "bytes": 11964,
+      "sha256": "6d8842b84f21ca9e97e33e9ab83ace2e19be23945fb3ffc622d4ec4adc5fc529"
+    },
+    {
+      "file": ".github/workflows/pianino-game-assist-ui.yml",
+      "bytes": 6641,
+      "sha256": "6b03ea3c3a9d0c87875d0d449c587fb6768ca33cb497ef1bc14e80b116a6edd6"
+    }
+  ],
+  "remaining_gate": "Exact candidate Windows ordinary app → app-owned helper → owned receiver output/Stop → clean lease/process exit → unique exact saved review UI/readback"
+}

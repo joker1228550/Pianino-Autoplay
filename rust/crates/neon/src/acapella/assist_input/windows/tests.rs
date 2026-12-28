@@ -348,6 +348,30 @@ fn native_program_input_is_observed_as_injected_and_never_published_as_human() {
     assert_eq!(source.target.window_id(), target.hwnd as isize);
     drop(check); // Reader and hook keep their own retained capabilities.
     let token = source.token();
+    // An idle consumer must request a fresh producer fence without waiting
+    // for an input message. The observer alone timestamps the advance; the
+    // wake neither emits a keyboard event nor supplies a human observation.
+    let receiver_before_wake = RECEIVED.load(Ordering::Relaxed);
+    let mut wake_edges = Vec::new();
+    let before_wake = source
+        .drain_into(token, &mut wake_edges)
+        .unwrap()
+        .through_ns();
+    assert!(wake_edges.is_empty());
+    let mut after_wake = before_wake;
+    wait_until(|| {
+        after_wake = source
+            .drain_into(token, &mut wake_edges)
+            .unwrap()
+            .through_ns();
+        assert!(wake_edges.is_empty());
+        source.wake.observed.load(Ordering::Relaxed) > 0 && after_wake > before_wake
+    });
+    assert_eq!(RECEIVED.load(Ordering::Relaxed), receiver_before_wake);
+    println!(
+        "GAME_ASSIST_CONSUMER_WAKE observed={} before_ns={before_wake} after_ns={after_wake} receiver_edges=0 human_events=0",
+        source.wake.observed.load(Ordering::Relaxed),
+    );
     let mut program = source.take_game_output().unwrap().unwrap();
     assert!(source.take_game_output().unwrap().is_none());
     assert!(source.take_program_gate().is_none());

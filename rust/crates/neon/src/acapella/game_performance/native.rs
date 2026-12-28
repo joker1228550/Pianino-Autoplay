@@ -29,6 +29,20 @@ impl Boundary for Owner {
 pub struct Native {
     inner: Option<Running<Owner>>,
     closed: Option<Closed>,
+    #[cfg(test)]
+    clock_observation: Option<ClockObservation>,
+}
+
+/// Actual coordinator clocks retained before terminal cleanup can consume
+/// additional time. Native diagnostics never substitute them for a fence.
+#[cfg(test)]
+#[derive(Clone, Copy)]
+pub(super) struct ClockObservation {
+    pub start_at_ns: u64,
+    pub watermark_ns: u64,
+    pub last_clock_ns: u64,
+    pub next_event_frame: Option<u64>,
+    pub max_due_lag_frames: u64,
 }
 
 impl Native {
@@ -61,6 +75,8 @@ impl Native {
         Ok(Self {
             inner: Some(Running::arm(prepared, owner)?),
             closed: None,
+            #[cfg(test)]
+            clock_observation: None,
         })
     }
 
@@ -101,6 +117,18 @@ impl Native {
             };
         }
         let result = self.inner.as_mut().expect("live native run").poll(current);
+        #[cfg(test)]
+        {
+            let run = self.inner.as_ref().expect("observed native run");
+            let stats = run.driver.stats();
+            self.clock_observation = Some(ClockObservation {
+                start_at_ns: run.start_at_ns,
+                watermark_ns: run.watermark_ns,
+                last_clock_ns: run.last_clock_ns,
+                next_event_frame: run.events.get(stats.processed).map(|event| event.frame),
+                max_due_lag_frames: stats.max_due_lag_frames,
+            });
+        }
         if result.as_ref().is_ok_and(|&done| done) || result.is_err() {
             let reason = if result.is_ok() {
                 EndReason::Normal
@@ -126,6 +154,11 @@ impl Native {
             };
         }
         result
+    }
+
+    #[cfg(test)]
+    pub(super) fn clock_observation(&self) -> Option<ClockObservation> {
+        self.clock_observation
     }
     pub fn close(mut self, current: Context, reason: EndReason) -> Closed {
         self.closed.take().unwrap_or_else(|| {
