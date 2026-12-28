@@ -23,6 +23,9 @@ on:
       - 'rust/baseline/tools/test_game_assist*receipt.py'
       - 'rust/baseline/tools/accessibility_client.cs'
       - 'rust/baseline/tools/assist_owner_window.py'
+      - 'rust/baseline/tools/assist_owner_receipt.py'
+      - 'rust/baseline/tools/assist_hints_receipt.py'
+      - 'rust/baseline/tools/test_assist_hints_receipt.py'
       - 'Release318*/native.py'
       - '.github/workflows/pianino-game-assist-ui.yml'
   workflow_dispatch:
