@@ -88,7 +88,9 @@ jobs:
         timeout-minutes: 8
         run: |
           $diagnosticRoot = Join-Path $env:RUNNER_TEMP 'diag3187'
-          python -B Release3187/native.py prepare --root $diagnosticRoot
+          python -B -m unittest discover -s Release3180 -p test_source_only_prepare.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Source-only preparation isolation failed' }
+          python -B Release3187/native.py prepare-source-only --root $diagnosticRoot
           if ($LASTEXITCODE -ne 0) { throw 'Pinned diagnostic assets unavailable' }
       - name: Build exact native Studio and companion
         working-directory: rust
