@@ -138,6 +138,49 @@ fn rejects_without_ui(exe: &Path, scratch: &Path, args: &[&str], payload: &[u8])
     );
 }
 
+// Windows can briefly retain a mapped executable after the owned child has
+// exited (including antivirus scanning). Retry only a sharing/lock violation;
+// the deletion and final empty-directory assertions remain mandatory.
+fn remove_released_executable(exe: &Path) {
+    let deadline = Instant::now() + Duration::from_secs(3);
+    loop {
+        match fs::remove_file(exe) {
+            Ok(()) => return,
+            Err(error)
+                if matches!(error.raw_os_error(), Some(32 | 33))
+                    && Instant::now() < deadline =>
+            {
+                thread::sleep(Duration::from_millis(20));
+            }
+            Err(error) => panic!("remove owned fixture executable: {error}"),
+        }
+    }
+}
+
+#[test]
+fn fixture_cleanup_waits_only_for_a_released_windows_lock() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let scratch = Scratch::new();
+    let exe = scratch.0.join("locked.exe");
+    fs::write(&exe, b"owned fixture").unwrap();
+    let lock = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(&exe)
+        .unwrap();
+    assert!(matches!(
+        fs::remove_file(&exe).unwrap_err().raw_os_error(),
+        Some(32 | 33)
+    ));
+    let release = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(100));
+        drop(lock);
+    });
+    remove_released_executable(&exe);
+    release.join().unwrap();
+    assert!(!exe.exists());
+}
+
 #[test]
 fn malformed_helper_is_rejected_before_ui_for_build_and_portable_names() {
     let scratch = Scratch::new();
@@ -160,7 +203,7 @@ fn malformed_helper_is_rejected_before_ui_for_build_and_portable_names() {
         // private handshake, instead of falling back to ordinary startup.
         rejects_without_ui(&exe, &scratch.0, &[FLAG], b"");
         rejects_without_ui(&exe, &scratch.0, &[FLAG], &[0, 0, 0]);
-        fs::remove_file(exe).unwrap();
+        remove_released_executable(&exe);
     }
     assert_eq!(fs::read_dir(&scratch.0).unwrap().count(), 0);
 }
