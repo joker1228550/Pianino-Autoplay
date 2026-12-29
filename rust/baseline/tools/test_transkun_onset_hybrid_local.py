@@ -48,6 +48,25 @@ class HybridTests(unittest.TestCase):
         old=[note(.1,.4),note(.2,.5)]
         self.assertFalse(h.group_guard(old,[dict(old[0],on=.21),dict(old[1])],[0,1]))
         self.assertFalse(h.group_guard(old,[dict(old[0],on=.2),dict(old[1])],[0,1]))
+    def test_aggregate_receipt_and_negative_binding(self):
+        import test_transkun_local as fixture
+        import json
+        f=fixture.ReceiptTests("test_three_arms_no_admission")
+        f.setUp()
+        try:
+            report=h.evaluate(f.manifest,f.base,f.pin)
+            row=report["results"][0]
+            self.assertEqual(row["counts"]["mutually_unique"],1)
+            self.assertEqual(row["counts"]["changed"],0)
+            self.assertEqual(row["hybrid"]["onset_f1"],1)
+            self.assertFalse(report["candidate_admitted"])
+            self.assertFalse(report["midi_written"])
+            self.assertNotIn('"pitch":',json.dumps(report))
+            f.manifest["cases"][0]["predictions"][h.c.ENGINES[2]]["source_sha256"]="0"*64
+            with self.assertRaises(ValueError):
+                h.evaluate(f.manifest,f.base,f.pin)
+        finally:
+            f.doCleanups()
     def test_linear_guard_matches_literal_all_pairs(self):
         random.seed(421)
         for _ in range(1000):
