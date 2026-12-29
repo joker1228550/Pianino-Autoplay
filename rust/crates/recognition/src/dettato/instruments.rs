@@ -122,7 +122,7 @@ mod tests {
         assert_eq!(TABLE[22], ("electric_guitar", 26, 2));
         assert_eq!(TABLE[28], ("electric_bass", 33, 32));
         assert!(!programs.contains(&29));
-        assert_ne!(TABLE[22].2 & TABLE[28].2, TABLE[22].2);
+        assert_eq!(TABLE[22].2 & TABLE[28].2, 0);
         let rows = TABLE
             .iter()
             .enumerate()
