@@ -50,7 +50,7 @@ const MODELS: usize = 127;
 const OPTIONS: usize = 128;
 const LISTEN: usize = 129;
 const STOP_LISTEN: usize = 130;
-const ENGINE_HELP: usize = 131;
+const ENGINE_HELP: usize = 202;
 const AUDITION_METRIC: u32 = 0x817f;
 pub(super) const TRANSFER: u32 = 0x8078;
 
@@ -692,10 +692,10 @@ impl Panel {
         );
         put(
             hwnd,
-            202,
-            engine.map_or(
-                "Корень очереди: отдельная папка. Движок выбирается вручную.",
-                Engine::manual_guidance,
+            ENGINE_HELP,
+            &engine.map_or_else(
+                || "Корень очереди: отдельная папка · Как выбрать движок?".into(),
+                |engine| format!("{} · Как выбрать?", engine.manual_guidance()),
             ),
         );
         put(
@@ -1817,7 +1817,7 @@ const EDIT: u32 = TAB | 0x00800000 | 0x0080;
 const BUTTON: u32 = TAB | 0xb; // BS_OWNERDRAW; native button semantics
 const LIST_STYLE: u32 = TAB | 0x00800000 | 0x00200000 | 0x0101;
 
-fn controls() -> [Control; 39] {
+fn controls() -> [Control; 38] {
     let c = |id, class, label, style, rect| Control {
         id,
         class,
@@ -1841,13 +1841,12 @@ fn controls() -> [Control; 39] {
             [500, 10, 248, 26],
         ),
         c(
-            202,
-            "STATIC",
-            "Корень очереди: отдельная папка. Движок выбирается вручную.",
-            0,
-            [16, 37, 580, 22],
+            ENGINE_HELP,
+            "BUTTON",
+            "Корень очереди: отдельная папка · Как выбрать движок?",
+            BUTTON,
+            [16, 37, 732, 22],
         ),
-        c(ENGINE_HELP, "BUTTON", "Как выбрать?", BUTTON, [606, 36, 142, 23]),
         c(ROOT, "EDIT", "", EDIT, [16, 60, 490, 26]),
         c(CONNECT, "BUTTON", "Подключить", BUTTON, [516, 60, 110, 26]),
         c(INIT, "BUTTON", "Создать BP", BUTTON, [636, 60, 112, 26]),
@@ -2792,14 +2791,10 @@ mod tests {
         };
         panel.update(window.panel);
         assert_eq!(
-            field_text(window.panel, 202).unwrap().to_str(),
-            Some(Engine::BasicPitch.manual_guidance())
+            field_text(window.panel, ENGINE_HELP).unwrap(),
+            OsString::from(format!("{} · Как выбрать?", Engine::BasicPitch.manual_guidance()))
         );
         assert_ne!(unsafe { IsWindowEnabled(item(window.panel, ENGINE_HELP)) }, 0);
-        assert_eq!(
-            field_text(window.panel, ENGINE_HELP).unwrap().to_str(),
-            Some("Как выбрать?")
-        );
 
         // A typed local MIDI path is guided back to library import before
         // queue work, including when the companion executable is absent.
@@ -2818,14 +2813,14 @@ mod tests {
         panel.engine = Some(Engine::Dettato);
         panel.update(window.panel);
         assert_eq!(
-            field_text(window.panel, 202).unwrap().to_str(),
-            Some(Engine::Dettato.manual_guidance())
+            field_text(window.panel, ENGINE_HELP).unwrap(),
+            OsString::from(format!("{} · Как выбрать?", Engine::Dettato.manual_guidance()))
         );
         panel.fresh = false;
         panel.update(window.panel);
         assert_eq!(
-            field_text(window.panel, 202).unwrap().to_str(),
-            Some("Корень очереди: отдельная папка. Движок выбирается вручную.")
+            field_text(window.panel, ENGINE_HELP).unwrap().to_str(),
+            Some("Корень очереди: отдельная папка · Как выбрать движок?")
         );
     }
 
