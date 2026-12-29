@@ -1,0 +1,96 @@
+name: Pianino C34 native octave lineage controls
+on:
+  push:
+    branches: ['dot/t18-c34-octave-lineage-20261229']
+    paths:
+      - 'rust/crates/recognition/src/frontend_research_main.rs'
+      - 'rust/baseline/tools/dettato_octave_lineage.py'
+      - 'rust/baseline/tools/test_dettato_octave_lineage.py'
+      - '.github/workflows/pianino-t18-c34-octave-lineage.yml'
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Format and deterministic original attribution fixtures
+        working-directory: rust
+        run: |
+          cargo fmt --all --check
+          cd baseline/tools
+          python -B -m unittest -v test_dettato_octave_lineage
+  native:
+    needs: controls
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            label: linux
+          - os: windows-2022
+            label: windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Explicit feature-only lineage binary
+        run: cargo build --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research
+      - name: Native original weights and two independent short synthetic controls
+        run: |
+          exe=target/release/pianino-frontend-research
+          if [ "${{ matrix.label }}" = windows ]; then exe="$exe.exe"; fi
+          python -B baseline/tools/dettato_octave_lineage.py host --exe "$exe" --output "$RUNNER_TEMP/octave-${{ matrix.label }}" --platform ${{ matrix.label }} --commit "$GITHUB_SHA"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t18-octave-lineage-${{ matrix.label }}
+          path: ${{ runner.temp }}/octave-${{ matrix.label }}
+          retention-days: 7
+  review:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t18-octave-lineage-linux
+          path: ${{ runner.temp }}/octave-linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t18-octave-lineage-windows
+          path: ${{ runner.temp }}/octave-windows
+      - name: Re-read actual lineage hashes and retain native controls without filtering
+        run: |
+          python -B rust/baseline/tools/dettato_octave_lineage.py review --linux "$RUNNER_TEMP/octave-linux" --windows "$RUNNER_TEMP/octave-windows" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/octave-review.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t18-octave-lineage-review
+          path: ${{ runner.temp }}/octave-review.json
+          retention-days: 7
