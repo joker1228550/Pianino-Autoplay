@@ -491,37 +491,38 @@ impl LargePacket {
     fn read(&mut self, dst: &mut [u8], stop: &AtomicBool) -> Result<usize, String> {
         let buffers = &self.buffers;
         let lengths = &self.lengths;
-        self.position.read(lengths, dst, stop, |index, offset, out| {
-            let buffer = buffers.get(index).ok_or(BAD_BUFFER)?;
-            let mut data = ptr::null_mut();
-            let mut capacity = 0;
-            let mut current = 0;
-            // SAFETY: live owned buffer and writable SDK lock outputs.
-            check(
-                unsafe {
-                    (buffer.table().lock)(buffer.raw(), &mut data, &mut capacity, &mut current)
-                },
-                "Lock",
-            )?;
-            let lock = Locked {
-                buffer,
-                active: true,
-            };
-            if data.is_null()
-                || current as usize != lengths[index]
-                || current > capacity
-                || offset
-                    .checked_add(out.len())
-                    .is_none_or(|end| end > current as usize)
-            {
-                return Err(BAD_BUFFER.into());
-            }
-            // SAFETY: only this validated, bounded sub-range is exposed while locked.
-            let bytes = unsafe { std::slice::from_raw_parts(data.add(offset), out.len()) };
-            out.copy_from_slice(bytes);
-            lock.finish()?;
-            Ok(())
-        })
+        self.position
+            .read(lengths, dst, stop, |index, offset, out| {
+                let buffer = buffers.get(index).ok_or(BAD_BUFFER)?;
+                let mut data = ptr::null_mut();
+                let mut capacity = 0;
+                let mut current = 0;
+                // SAFETY: live owned buffer and writable SDK lock outputs.
+                check(
+                    unsafe {
+                        (buffer.table().lock)(buffer.raw(), &mut data, &mut capacity, &mut current)
+                    },
+                    "Lock",
+                )?;
+                let lock = Locked {
+                    buffer,
+                    active: true,
+                };
+                if data.is_null()
+                    || current as usize != lengths[index]
+                    || current > capacity
+                    || offset
+                        .checked_add(out.len())
+                        .is_none_or(|end| end > current as usize)
+                {
+                    return Err(BAD_BUFFER.into());
+                }
+                // SAFETY: only this validated, bounded sub-range is exposed while locked.
+                let bytes = unsafe { std::slice::from_raw_parts(data.add(offset), out.len()) };
+                out.copy_from_slice(bytes);
+                lock.finish()?;
+                Ok(())
+            })
     }
 
     fn done(&self) -> bool {
