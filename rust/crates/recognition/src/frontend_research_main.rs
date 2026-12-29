@@ -6,7 +6,7 @@ use pianino_midi::project_file::sha256;
 use pianino_recognition::{
     audio::SourceWav,
     dettato::{
-        Stitched, cpu_kernel_receipt,
+        Stitched, combined_research, cpu_kernel_receipt,
         diagnostics::{Batch, Phase},
         engine::{Engine, FrontendResearchPolicy},
         transcriber::threshold_study::CaptureGuard,
@@ -93,6 +93,10 @@ fn run() -> Result<(), String> {
         );
         return Ok(());
     }
+    if args.len() == 1 && args[0] == "--combined-capability" {
+        println!("PIANINO_COMBINED_MATH_V1;policies=native-combined,portable-combined;dispatch=none;checkpoint=none;writes=none");
+        return Ok(());
+    }
     if args.len() == 1 && args[0] == "--tick-risk-capability" {
         println!(
             "PIANINO_TICK_RISK_V1;policy=historical-log;writer=unchanged;source=original;notes=aggregate;dispatch=none;checkpoint=none;writes=none"
@@ -113,7 +117,7 @@ fn run() -> Result<(), String> {
     }
     let [mode, models, input] = args.as_slice() else {
         return Err(
-            "pianino-frontend-research --native|--portable|--lane-only|--grouper-only|--historical-log MODELS INPUT.wav"
+            "pianino-frontend-research --native|--portable|--lane-only|--grouper-only|--historical-log|--native-combined|--portable-combined MODELS INPUT.wav"
                 .into(),
         );
     };
@@ -140,6 +144,19 @@ fn run() -> Result<(), String> {
     if frames > 32 * rate as usize {
         return Err("Исследование Dettato принимает запись до 32 секунд".into());
     }
+    let combined_capture = if selected.combined() {
+        let metadata = std::fs::metadata(Path::new(input)).map_err(|e| e.to_string())?;
+        if !metadata.is_file() || metadata.len() > 4 * 1024 * 1024 {
+            return Err("Слишком большой источник исследовательской записи".into());
+        }
+        let source_bytes = std::fs::read(Path::new(input)).map_err(|e| e.to_string())?;
+        if source_bytes.len() as u64 != metadata.len() {
+            return Err("Источник исследования изменился".into());
+        }
+        Some(combined_research::Guard::begin(frames, rate, sha256(&source_bytes))?)
+    } else {
+        None
+    };
     let engine = Engine::open(Path::new(models), &stop)?;
     let collector = if survey {
         Some(CaptureGuard::begin()?)
@@ -154,6 +171,9 @@ fn run() -> Result<(), String> {
         return Err("Исследование требует фиксированный Wide".into());
     }
     let (result, trace) = engine.run_wav_frontend_research(selected, &mut source, &stop, |_| {})?;
+    let combined_contexts = combined_capture
+        .map(|capture| capture.finish(result.segments.len()))
+        .transpose()?;
     let mut rows = Vec::new();
     for (i, info) in result.segments.iter().enumerate() {
         let batches = &trace[i * 3..i * 3 + 3];
@@ -200,6 +220,12 @@ fn run() -> Result<(), String> {
                 r#","threshold_study":{{"schema":"pianino-dettato-threshold-v1","segments":[{}],"raw_probability_maps_retained":false,"notes_modified":false,"thresholds_modified":false,"new_decoding":false}}"#,
                 rows.join(",")
             ),
+        )
+    } else if let Some(contexts) = combined_contexts {
+        (
+            "pianino-dettato-combined-inference-v1",
+            format!(r#","combined_contexts":{contexts},"portable_tuning":{}"#,
+                selected == FrontendResearchPolicy::PortableCombined),
         )
     } else {
         ("pianino-dettato-frontend-inference-v1", String::new())
