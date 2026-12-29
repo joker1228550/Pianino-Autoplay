@@ -1192,6 +1192,19 @@ impl Study {
             .map_or_else(String::new, |seconds| {
                 format!(r#","base_window_seconds":{seconds}"#)
             });
+        let decision_scope = if self.local_owner {
+            "local-owner"
+        } else {
+            "source"
+        };
+        let local = if self.local_owner {
+            format!(
+                r#","local_policy":"distinct-evidence-v1","local_owner_programs":{:?}"#,
+                self.local_programs
+            )
+        } else {
+            String::new()
+        };
         format!(
             r#"{{"instrument_scope":"{schema}","status":"{status}","reason":{reason},"feature_scope":"context","decision_scope":"{decision_scope}"{local},"source_rate":{},"source_frames":{},"source_decisions":{},"ratio_bits":{ratio}{clock},"decoder_config":{},"limits":{{"seconds":{MAX_SECONDS},"contexts":{MAX_CONTEXTS},"captured_rows":{MAX_ROWS},"owned_notes":{MAX_OWNED},"window_visits":{MAX_VISITS},"trace_rows":{MAX_TRACE_ROWS},"capture_bytes":{CAPTURE_BYTES}}},"retained":{{"contexts":{},"captured_rows":{},"windows":{},"window_visits":{},"capture_bytes":{},"decoder_rows":{},"decoder_windows":{},"decoder_window_visits":{}}},"contexts":[{contexts}],"lineage":[{lineage}],"windows":[{windows}],"stitch":{{"raw_rows":{},"created":{},"duplicates":{},"continuations":{},"dropped":{}}},"changed_notes":{changed},"drum_notes":{drums},"identity_preserved":{},"midi_hex":{hex}}}"#,
             self.source_rate,
