@@ -227,7 +227,11 @@ struct Sample {
     // IMFAttributes methods after IUnknown (30 slots).
     _attributes: [*const c_void; 30],
     // IMFSample methods GetSampleFlags through GetBufferByIndex.
-    _sample_prefix: [*const c_void; 8],
+    _sample_prefix: [*const c_void; 4],
+    get_duration: unsafe extern "system" fn(Object, *mut i64) -> Hr,
+    _set_duration: *const c_void,
+    buffer_count: unsafe extern "system" fn(Object, *mut u32) -> Hr,
+    _get_by_index: *const c_void,
     contiguous: unsafe extern "system" fn(Object, *mut Object) -> Hr,
     _add: *const c_void,
     _remove: *const c_void,
@@ -291,6 +295,18 @@ fn with_packet<T>(
         "GetTotalLength",
     )?;
     if total == 0 || total as usize > MAX_PACKET || total as usize % stride != 0 {
+        if std::env::var_os("PIANINO_MF_PACKET_DIAGNOSTIC").is_some_and(|v| v == "1") {
+            let mut buffers = 0;
+            let mut duration = 0;
+            // SAFETY: read-only SDK calls on the live IMFSample. No buffer conversion.
+            let count_hr = unsafe { (sample.table().buffer_count)(sample.raw(), &mut buffers) };
+            let duration_hr = unsafe { (sample.table().get_duration)(sample.raw(), &mut duration) };
+            eprintln!(
+                "mf-packet-guard:total={total};stride={stride};max={MAX_PACKET};remainder={};frames={};buffers={buffers};buffer_count_hr={count_hr};duration_100ns={duration};duration_hr={duration_hr}",
+                total as usize % stride,
+                total as usize / stride,
+            );
+        }
         return Err("Media Foundation · недопустимый размер PCM-пакета".into());
     }
     // SAFETY: ConvertToContiguousBuffer returns one owned IMFMediaBuffer.
@@ -520,6 +536,8 @@ mod tests {
         assert_eq!(offset_of!(Reader, set_type), 7 * slot);
         assert_eq!(offset_of!(Reader, read), 9 * slot);
         assert_eq!(offset_of!(Sample, contiguous), 41 * slot);
+        assert_eq!(offset_of!(Sample, get_duration), 37 * slot);
+        assert_eq!(offset_of!(Sample, buffer_count), 39 * slot);
         assert_eq!(offset_of!(Sample, total_length), 45 * slot);
         assert_eq!(offset_of!(Buffer, lock), 3 * slot);
         assert_eq!(offset_of!(Buffer, unlock), 4 * slot);

@@ -77,6 +77,9 @@ pub struct NativeReader {
     cursor: usize,
     eos: bool,
     failed: bool,
+    diagnostic: bool,
+    diagnostic_frames: u64,
+    diagnostic_packets: u64,
 }
 
 impl NativeReader {
@@ -203,6 +206,9 @@ impl NativeReader {
             cursor: 0,
             eos: false,
             failed: false,
+            diagnostic: std::env::var_os("PIANINO_MF_PACKET_DIAGNOSTIC").is_some_and(|v| v == "1"),
+            diagnostic_frames: 0,
+            diagnostic_packets: 0,
         };
         result.verify_type()?;
         cancelled(stop)?;
@@ -290,7 +296,26 @@ impl NativeReader {
                         self.pending.push(sample);
                     }
                     Ok(())
+                })
+                .map_err(|error| {
+                    if self.diagnostic {
+                        eprintln!(
+                            "mf-packet-context:timestamp_100ns={timestamp};flags=0x{flags:08x};stream={index};rate={};channels={};prior_frames={};prior_packets={};codec={}",
+                            self.rate,
+                            self.channels,
+                            self.diagnostic_frames,
+                            self.diagnostic_packets,
+                            self.codec,
+                        );
+                    }
+                    error
                 })?;
+                if self.diagnostic {
+                    self.diagnostic_frames = self.diagnostic_frames.saturating_add(
+                        (self.pending.len() / usize::from(self.channels)) as u64,
+                    );
+                    self.diagnostic_packets = self.diagnostic_packets.saturating_add(1);
+                }
                 return Ok(());
             }
             if self.eos {
