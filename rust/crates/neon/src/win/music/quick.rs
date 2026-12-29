@@ -156,7 +156,9 @@ impl State {
         self.rebuild();
     }
     pub fn import_accent(&self, id: Id, now: Instant) -> Option<i32> {
-        if !pianino_neon::appearance::system::motion_allowed() { return None; }
+        if !pianino_neon::appearance::system::motion_allowed() {
+            return None;
+        }
         self.import_feedback.as_ref()?.accent(id, now)
     }
     pub(super) fn library(&self) -> Option<&Library> {
@@ -768,11 +770,18 @@ pub(in crate::win) fn tick(hwnd: Handle, app: &mut App) {
         }
     }
     if !pianino_neon::appearance::system::motion_allowed()
-        || app.quick_music.import_feedback.as_ref().is_some_and(|effect| effect.expired(Instant::now())) {
+        || app
+            .quick_music
+            .import_feedback
+            .as_ref()
+            .is_some_and(|effect| effect.expired(Instant::now()))
+    {
         app.quick_music.import_feedback = None;
     }
-    if app.quick_music.pending.is_none() && app.quick_music.import.is_none()
-        && app.quick_music.import_feedback.is_none() {
+    if app.quick_music.pending.is_none()
+        && app.quick_music.import.is_none()
+        && app.quick_music.import_feedback.is_none()
+    {
         unsafe {
             KillTimer(hwnd, TIMER);
         }
