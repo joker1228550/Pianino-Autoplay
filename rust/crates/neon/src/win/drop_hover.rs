@@ -70,6 +70,7 @@ unsafe extern "system" {
     fn PostMessageW(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> i32;
     fn IsWindow(hwnd: Handle) -> i32;
     fn IsWindowEnabled(hwnd: Handle) -> i32;
+    fn GetWindowLongPtrW(hwnd: Handle, index: i32) -> isize;
 }
 #[link(name = "kernel32")]
 unsafe extern "system" { fn GetDriveTypeW(root: *const u16) -> u32; }
@@ -172,14 +173,21 @@ fn reset_session(hwnd: Handle) -> bool {
     had_session
 }
 pub(super) fn cancel(hwnd: Handle) -> bool { reset_session(hwnd) }
+/// A stray legacy notification cannot duplicate an active OLE gesture.
+pub(super) fn owns_gesture(hwnd: Handle) -> bool {
+    REG.get().is_some_and(|r| r.hwnd == hwnd) && (SESSION.with(|s| s.borrow().is_some()) || PENDING.with(|p| p.borrow().is_some()))
+}
 
 /// Calculate geometry from the same layout as paint/hit testing. No COM or file
 /// operation occurs here. A changed context invalidates every earlier intent.
 fn calculate(hwnd: Handle, app: &App) -> Policy {
-    if !OLE.get() { return Policy::default(); }
+    if !OLE.get() || FAILED.get() { return Policy::default(); }
     let full = app.music.as_ref().is_some_and(|p| p.can_hover_drop());
-    let compact = music::quick::can_hover_drop(app) && app_layout(hwnd, app).quick_count(app) != 0;
-    if !full && !compact { return Policy::default(); }
+    let compact = if music::quick::can_hover_drop(app) {
+        let layout = app_layout(hwnd, app);
+        (layout.quick_count(app) != 0).then(|| layout.compact_drop_bounds())
+    } else { None };
+    if !full && compact.is_none() { return Policy::default(); }
     let mut client = Rect::default();
     let mut origin = [0i32; 2];
     // SAFETY: both buffers are local; owner checks the current client rectangle.
@@ -191,10 +199,7 @@ fn calculate(hwnd: Handle, app: &App) -> Policy {
         left: origin[0].saturating_add(x), top: origin[1].saturating_add(y),
         right: origin[0].saturating_add(right), bottom: origin[1].saturating_add(bottom),
     };
-    let compact = compact.then(|| {
-        let [x,y,r,b] = app_layout(hwnd, app).compact_drop_bounds();
-        xy(x,y,r,b)
-    });
+    let compact = compact.map(|[x,y,r,b]| xy(x,y,r,b));
     Policy { hwnd, all: xy(client.l, client.t, client.r, client.b), full, compact,
         document: compact.is_some() && document::can_open_drop(app) }
 }
@@ -476,6 +481,7 @@ pub(super) fn ci(hwnd: Handle, command: usize, zone: isize) -> isize {
     if command == 6 { return cue() as isize; }
     if command == 7 { return LIVE.load(Ordering::Relaxed) as isize; }
     if command == 8 { return isize::from(REG.get().is_some()); }
+    if command == 9 { return isize::from(unsafe { GetWindowLongPtrW(hwnd, -20) } & 0x10 != 0); }
     let Some(reg) = REG.get().filter(|r| r.hwnd == hwnd) else { return -1; };
     let p = POLICY.get();
     let point = match zone {
