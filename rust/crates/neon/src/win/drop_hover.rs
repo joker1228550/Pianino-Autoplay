@@ -8,8 +8,8 @@ use std::{
     sync::atomic::{AtomicU32, AtomicUsize, Ordering, fence},
 };
 
-pub(super) const WAKE: u32 = 0x808f;
-pub(super) const CI: u32 = 0x817e;
+pub(super) const WAKE: u32 = 0x83a0;
+pub(super) const CI: u32 = 0x83a1;
 const COPY: u32 = 1;
 const CF_HDROP: u16 = 15;
 const TYMED_HGLOBAL: u32 = 1;
@@ -182,7 +182,8 @@ fn calculate(hwnd: Handle, app: &App) -> Policy {
     let mut client = Rect::default();
     let mut origin = [0i32; 2];
     // SAFETY: both buffers are local; owner checks the current client rectangle.
-    if unsafe { GetClientRect(hwnd, &mut client) == 0 || ClientToScreen(hwnd, &mut origin) == 0 } {
+    if unsafe { GetClientRect(hwnd, &mut client) == 0 || ClientToScreen(hwnd, &mut origin) == 0 }
+        || client.r <= client.l || client.b <= client.t {
         return Policy::default();
     }
     let xy = |x: i32, y: i32, right: i32, bottom: i32| Area {
@@ -200,8 +201,10 @@ fn set_policy(value: Policy) {
     let previous = POLICY.replace(value);
     if previous != value {
         EPOCH.set(EPOCH.get().wrapping_add(1));
-        reset_session(previous.hwnd.max(value.hwnd));
+        let hwnd = if previous.hwnd != 0 { previous.hwnd } else { value.hwnd };
+        reset_session(hwnd);
         PENDING.with(|slot| { slot.borrow_mut().take(); });
+        if previous.active() != value.active() { let _ = post(hwnd); }
     }
 }
 pub(super) fn observe(hwnd: Handle, app: &App) { set_policy(calculate(hwnd, app)); }
@@ -246,8 +249,11 @@ fn read_names(data: *mut Data) -> Option<Vec<PathBuf>> {
 fn feedback(point: Point, allowed: u32) -> u32 {
     let policy = POLICY.get();
     let zone = policy.zone(point);
-    let accepted = SESSION.with(|slot| slot.borrow().as_ref().is_some_and(|s|
-        s.epoch == EPOCH.get() && allowed & COPY != 0 && zone.is_some_and(|z| s.accepts(z))));
+    let Some(accepted) = SESSION.with(|slot| slot.borrow().as_ref().map(|s|
+        s.epoch == EPOCH.get() && allowed & COPY != 0 && zone.is_some_and(|z| s.accepts(z)))) else {
+        set_cue(policy.hwnd, Cue::Idle);
+        return 0;
+    };
     let cue = match (zone, accepted) {
         (Some(Zone::Full), true) => Cue::FullAccept,
         (Some(Zone::Full), false) => Cue::FullReject,
@@ -384,7 +390,7 @@ fn revoke() {
 /// Run only at the outer UI message-loop boundary, not inside an App or UIA
 /// callback. Registration owns one ref and the system owns its own AddRef.
 pub(super) fn sync_registration() {
-    if !OLE.get() || BUSY.get() { return; }
+    if !OLE.get() || BUSY.get() || FAILED.get() { return; }
     let p = POLICY.get();
     if let Some(reg) = REG.get() {
         if !p.active() || reg.hwnd != p.hwnd { revoke(); }
@@ -398,13 +404,17 @@ pub(super) fn sync_registration() {
         if hr >= 0 {
             REG.set(Some(Registration { hwnd:p.hwnd, object }));
             // Exactly one path for Explorer drops while the target is live.
-            document::accept_legacy(p.hwnd, false);
+            if unsafe { IsWindow(p.hwnd) != 0 } { document::accept_legacy(p.hwnd, false); }
             if POLICY.get() != p || unsafe { IsWindow(p.hwnd) == 0 } { revoke(); }
         } else {
             unsafe { release(object); }
             FAILED.set(true);
         }
     }
+}
+pub(super) fn deactivate() {
+    set_policy(Policy::default());
+    revoke();
 }
 pub(super) fn owner_destroyed(hwnd: Handle) {
     if POLICY.get().hwnd == hwnd { set_policy(Policy::default()); }
