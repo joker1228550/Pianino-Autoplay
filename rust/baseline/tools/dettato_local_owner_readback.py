@@ -53,7 +53,8 @@ def readback(audio, ordinary, baseline, log, output=None, truth=None):
                   raw_float_identity_independently_verified=False)
     if truth is not None:
         if truth.suffix.lower() in (".mid", ".midi"):
-            reference = ev.midi_events(truth, frames / rate)
+            from recognition_quality import parse_midi
+            reference = parse_midi(read_regular(truth, 16 * 1024 * 1024), frames / rate)
         else:
             doc = scope.parse_json(read_regular(truth, 32 * 1024 * 1024).decode("utf-8"))
             reference = doc["truth"] if isinstance(doc, dict) else doc
