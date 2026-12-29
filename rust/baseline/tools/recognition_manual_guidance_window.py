@@ -54,7 +54,9 @@ def main(exe):
 
         @native.ENUM
         def inspect(hwnd, _):
-            labels.append(text(hwnd))
+            buf = C.create_unicode_buffer(32768)
+            window.message(hwnd, 0x000D, len(buf), C.addressof(buf))
+            labels.append(buf.value)
             return True
 
         enum_children(dialog, inspect, 0)
