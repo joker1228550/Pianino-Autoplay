@@ -57,7 +57,12 @@ pub(super) const TRANSFER: u32 = 0x8078;
 #[link(name = "user32")]
 unsafe extern "system" {
     #[link_name = "MessageBoxW"]
-    fn RecognitionHelpMessageBox(hwnd: Handle, text: *const u16, title: *const u16, style: u32) -> i32;
+    fn RecognitionHelpMessageBox(
+        hwnd: Handle,
+        text: *const u16,
+        title: *const u16,
+        style: u32,
+    ) -> i32;
     fn GetDlgItem(hwnd: Handle, id: i32) -> Handle;
     fn EnableWindow(hwnd: Handle, enable: i32) -> i32;
     fn IsWindowEnabled(hwnd: Handle) -> i32;
@@ -2792,9 +2797,15 @@ mod tests {
         panel.update(window.panel);
         assert_eq!(
             field_text(window.panel, ENGINE_HELP).unwrap(),
-            OsString::from(format!("{} · Как выбрать?", Engine::BasicPitch.manual_guidance()))
+            OsString::from(format!(
+                "{} · Как выбрать?",
+                Engine::BasicPitch.manual_guidance()
+            ))
         );
-        assert_ne!(unsafe { IsWindowEnabled(item(window.panel, ENGINE_HELP)) }, 0);
+        assert_ne!(
+            unsafe { IsWindowEnabled(item(window.panel, ENGINE_HELP)) },
+            0
+        );
 
         // A typed local MIDI path is guided back to library import before
         // queue work, including when the companion executable is absent.
@@ -2808,13 +2819,19 @@ mod tests {
         );
         assert!(panel.pending.is_none() && panel.worker.is_none() && panel.proposal.is_none());
         assert_eq!(unsafe { IsWindowEnabled(item(window.panel, ADD)) }, 0);
-        assert_eq!(field_text(window.panel, WAV).unwrap(), midi.into_os_string());
+        assert_eq!(
+            field_text(window.panel, WAV).unwrap(),
+            midi.into_os_string()
+        );
 
         panel.engine = Some(Engine::Dettato);
         panel.update(window.panel);
         assert_eq!(
             field_text(window.panel, ENGINE_HELP).unwrap(),
-            OsString::from(format!("{} · Как выбрать?", Engine::Dettato.manual_guidance()))
+            OsString::from(format!(
+                "{} · Как выбрать?",
+                Engine::Dettato.manual_guidance()
+            ))
         );
         panel.fresh = false;
         panel.update(window.panel);
