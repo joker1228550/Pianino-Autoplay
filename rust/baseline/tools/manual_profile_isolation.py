@@ -97,7 +97,20 @@ def main():
                 require(not rows(n),"new test profile library not empty")
                 # The helper targets only this PID/HWND and confirms the real native picker.
                 ps=folder/"chooser.ps1"
-                helper=P(__file__).with_name("library_dialog.ps1").resolve()
+                # Existing helper deliberately expects >=2 files for library
+                # tests. Derive only the filename formatter for one absolute
+                # synthetic MIDI; preserve native owner/chooser checks.
+                source=P(__file__).with_name("library_dialog.ps1").read_text(encoding="utf-8")
+                substitutions=[
+                    ('if (paths == null || (cover ? paths.Length != 1 : paths.Length < 2))','if (paths == null || paths.Length != 1)'),
+                    ('if (cover) return paths[0];','if (cover || paths.Length == 1) return paths[0];'),
+                ]
+                for before,after in substitutions:
+                    require(source.count(before)==1,"file dialog helper changed")
+                    source=source.replace(before,after)
+                helper=folder/"one-file-dialog.ps1"
+                helper.write_text(source,encoding="utf-8")
+                ev["dialog_helper_sha256"]=sha(helper)
                 def quoted(p):return "'"+str(p).replace("'","''")+"'"
                 ps.write_text("$ErrorActionPreference='Stop'\n. "+quoted(helper)+"\nInvoke-PianinoLibraryDialog -Process ([Diagnostics.Process]::GetProcessById("+str(proc.pid)+")) -Owner ([IntPtr]"+str(int(hwnd))+") -Paths @("+quoted(fixture)+") | ConvertTo-Json -Compress\n",encoding="utf-8")
                 chooser=subprocess.Popen(["pwsh","-NoProfile","-NonInteractive","-File",str(ps)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding="utf-8",errors="replace")
