@@ -23,6 +23,8 @@ import dettato_eval as ev
 SCHEMA = "pianino-dettato-instrument-scope-evaluation-v1"
 SCOPE = "context-features/source-decision-v1"
 MIXED_SCOPE = "context-features/source-clock-decision-v2"
+LOCAL_SCOPE = "context-features/local-partition-owner-v1"
+LOCAL_PROGRAMS = frozenset([0,4,6,7,46,8,9,10,11,12,13,14,15,108,112,114,16,19,20,21,22,24,26,104,105,106,107,32,33,38,40,41,42,44,50,52,54,56,57,58,60,61,62,64,65,66,67,68,69,70,71,109,111,72,73,74,75,76,77,78,79,55,80,88,96,47,113,115,116,117,118,119,120])
 COHORT = {
     "three-segments-22k": (
         "c8c5bb677b9518a5e64d667e99e24532dc565227e92e33ebb58fbf1ed5f20733", 738675),
@@ -178,7 +180,7 @@ def same_constants(actual, expected, label):
             require(type(actual[key]) is type(value) and actual[key] == value, label + " changed " + key)
 
 
-def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
+def validate_scope(row, baseline_bytes, frames, rate, diagnostic, *, local_owner=False):
     """Independent geometry/lineage/window checks against the actual SMF.
 
     Capture byte counts are bounded native observations, not reconstructed
@@ -189,10 +191,18 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
               "source_rate", "source_frames", "source_decisions", "ratio_bits", "decoder_config",
               "limits", "retained", "contexts", "lineage", "windows", "stitch", "changed_notes",
               "drum_notes", "identity_preserved", "midi_hex")
-    mixed = isinstance(row, dict) and row.get("instrument_scope") == MIXED_SCOPE
-    keys(row, fields + (("base_window_seconds",) if mixed else ()), "instrument scope")
-    require(row["instrument_scope"] in (SCOPE, MIXED_SCOPE) and row["feature_scope"] == "context"
-            and row["decision_scope"] == "source", "Instrument scope claims different feature/decision provenance")
+    mixed = isinstance(row, dict) and (row.get("instrument_scope") == MIXED_SCOPE
+                                       or (local_owner and "base_window_seconds" in row))
+    local_fields = ("local_policy", "local_owner_programs") if local_owner else ()
+    keys(row, fields + local_fields + (("base_window_seconds",) if mixed else ()), "instrument scope")
+    allowed_schema = (LOCAL_SCOPE,) if local_owner else (SCOPE, MIXED_SCOPE)
+    require(row["instrument_scope"] in allowed_schema and row["feature_scope"] == "context"
+            and row["decision_scope"] == ("local-owner" if local_owner else "source"),
+            "Instrument scope claims different feature/decision provenance")
+    if local_owner:
+        require(row["local_policy"] == "distinct-evidence-v1"
+                and isinstance(row["local_owner_programs"], list),
+                "Unknown local partition policy or labels")
     require(row["status"] in ("candidate", "refused"), "Unknown instrument-scope status")
     # Empty ordinary output has exit 3 and no SMF. It cannot become a
     # successful nonempty-baseline measurement by supplying a refusal row.
@@ -204,7 +214,7 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
     require(row["source_rate"] == rate and row["source_frames"] == frames, "Scope source clock differs")
     same_constants(row["limits"], LIMITS, "scope limits")
     same_constants(row["decoder_config"], DECODER, "original decoder")
-    integer(row["source_decisions"], 0, 1, "source decision count")
+    integer(row["source_decisions"], 0, LIMITS["contexts"] if local_owner else 1, "source decision count")
     baseline = ev.inspect_native_smf(baseline_bytes, frames / rate)["notes"]
     ev.validate_source_geometry(diagnostic, frames, rate, len(baseline))
     integer(row["drum_notes"], 0, len(baseline), "drum count")
@@ -235,7 +245,7 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
             and isinstance(row["lineage"], list) and isinstance(row["windows"], list),
             "Invalid context/lineage/window collections")
     if row["status"] == "refused":
-        require(isinstance(row["reason"], str) and row["reason"] in REFUSALS and row["midi_hex"] is None
+        require(isinstance(row["reason"], str) and row["reason"] in (REFUSALS | {"local-partition-refused", "local-ambiguous-owner"} if local_owner else REFUSALS) and row["midi_hex"] is None
                 and row["identity_preserved"] is False and row["changed_notes"] == 0,
                 "Refused scope supplied a candidate or omitted its reason")
         # A refusal before projection deliberately releases its partial
@@ -248,9 +258,10 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
                         == retained["decoder_window_visits"] == 0,
                     "Pre-projection refusal retains an unexplained decision")
             require(not mixed, "Early refusal cannot claim a mixed-clock projection")
+            require(not local_owner or row["local_owner_programs"] == [], "Early refusal invented local labels")
             return dict(row), None, None
     else:
-        require(row["reason"] is None and row["source_decisions"] == 1
+        require(row["reason"] is None and row["source_decisions"] == (len(row["contexts"]) if local_owner else 1)
                 and row["identity_preserved"] is True and frames <= LIMITS["seconds"] * rate
                 and stitch["raw_rows"] <= LIMITS["trace_rows"], "Invalid candidate decision or bound")
 
@@ -277,6 +288,14 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
     require(sum(c["rows"] for c in row["contexts"]) == retained["captured_rows"]
             and sum(c["windows"] for c in row["contexts"]) == retained["windows"],
             "Captured context counters do not account for the retained data")
+    if local_owner:
+        local = row["local_owner_programs"]
+        if row["status"] == "candidate" or local:
+            require(len(local) == len(row["contexts"])
+                    and all(isinstance(labels, list) and len(labels) == c["rows"]
+                            and all(type(v) is int and v in LOCAL_PROGRAMS for v in labels)
+                            for labels, c in zip(local, row["contexts"])),
+                    "Incomplete or noncanonical local partition labels")
     require(len(row["lineage"]) == len(baseline) and retained["capture_bytes"] > 0,
             "Missing final-event lineage or retained capture")
     origins, context_rows, lineage_baseline, lineage_candidate, pitched = set(), set(), [], [], []
@@ -311,6 +330,9 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
             require((segment, index) not in context_rows, "One context prediction owns multiple final events")
             context_rows.add((segment, index))
             pitched.append(event)
+            if local_owner and row["status"] == "candidate":
+                require(link["candidate_program"] == row["local_owner_programs"][segment][index],
+                        "Candidate label differs from the original local owner row")
         value = ev.note(link["onset"], link["offset"], link["pitch"], link["baseline_program"],
                         link["drum"], link["velocity"])
         lineage_baseline.append(value)
@@ -359,7 +381,8 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic):
     changed = sum(a["program"] != b["program"] for a, b in zip(lineage_baseline, lineage_candidate))
     require(changed == row["changed_notes"], "Changed-note count differs from the event lineage")
     if row["status"] == "refused":
-        require(row["source_decisions"] == 1 and changed == 0, "Post-projection refusal changed programs")
+        require(row["source_decisions"] == (len(row["contexts"]) if local_owner else 1)
+                and changed == 0, "Post-projection refusal changed programs")
         return dict(row), None, None
     encoded = row["midi_hex"]
     require(isinstance(encoded, str) and 0 < len(encoded) <= 1024 * 1024 and len(encoded) % 2 == 0
