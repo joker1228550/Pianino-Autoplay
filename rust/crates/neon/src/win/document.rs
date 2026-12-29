@@ -58,8 +58,12 @@ unsafe extern "system" {
 }
 
 pub(super) fn enable(hwnd: Handle) {
-    // SAFETY: called once on the newly created studio window.
-    unsafe { DragAcceptFiles(hwnd, 1) }
+    accept_legacy(hwnd, true);
+}
+
+pub(super) fn accept_legacy(hwnd: Handle, enabled: bool) {
+    // SAFETY: the caller owns this window and changes only shell drop admission.
+    unsafe { DragAcceptFiles(hwnd, i32::from(enabled)) }
 }
 
 #[derive(Clone, Copy)]
@@ -598,8 +602,14 @@ pub(super) fn music_drop(handle: Handle) -> Result<Vec<PathBuf>, String> {
         return Err(BAD_PATH.into());
     }
     let drop = OwnedDrop(handle);
+    inspect_drop(drop.0)
+}
+
+/// Borrowed CF_HDROP/HDROP parser. The caller retains the medium and releases it exactly once.
+pub(super) fn inspect_drop(handle: Handle) -> Result<Vec<PathBuf>, String> {
+    if handle == 0 { return Err(BAD_PATH.into()); }
     // SAFETY: query count and lengths on the live HDROP with no output buffer.
-    let count = unsafe { DragQueryFileW(drop.0, u32::MAX, std::ptr::null_mut(), 0) };
+    let count = unsafe { DragQueryFileW(handle, u32::MAX, std::ptr::null_mut(), 0) };
     if count == 0 {
         return Err(BAD_PATH.into());
     }
@@ -610,7 +620,7 @@ pub(super) fn music_drop(handle: Handle) -> Result<Vec<PathBuf>, String> {
     let mut remaining = MUSIC_UNITS;
     for i in 0..count {
         // SAFETY: i is within the reported list.
-        let len = unsafe { DragQueryFileW(drop.0, i, std::ptr::null_mut(), 0) } as usize;
+        let len = unsafe { DragQueryFileW(handle, i, std::ptr::null_mut(), 0) } as usize;
         if len > PATH_UNITS || len > remaining {
             return Err(BIG_GROUP.into());
         }
@@ -780,7 +790,9 @@ enum Request {
     New,
     Browse,
     Drop(Handle),
+    Selected(PathBuf),
 }
+pub(super) fn can_open_drop(app: &App) -> bool { ready_to_change(app).is_ok() }
 fn ready_to_change(app: &App) -> Result<(), String> {
     if app.preferences.is_some()
         || !source::available(app)
@@ -806,8 +818,9 @@ fn ready_to_change(app: &App) -> Result<(), String> {
 }
 fn change(hwnd: Handle, app: &mut App, request: Request) -> Result<(), String> {
     // A drop transfers a handle, including when a dirty editor refuses it.
-    let input = match request {
-        Request::Drop(handle) => dropped(handle)?,
+    let input = match &request {
+        Request::Drop(handle) => dropped(*handle)?,
+        Request::Selected(path) => Some(path.clone()),
         _ => None,
     };
     ready_to_change(app)?;
@@ -888,6 +901,9 @@ fn install_with_title(
 pub(super) fn request(hwnd: Handle, app: &mut App, drop: Option<Handle>) {
     attempt(hwnd, app, drop.map_or(Request::Browse, Request::Drop))
 }
+pub(super) fn drop_selected(hwnd: Handle, app: &mut App, path: PathBuf) {
+    attempt(hwnd, app, Request::Selected(path));
+}
 pub(super) fn create(hwnd: Handle, app: &mut App) {
     attempt(hwnd, app, Request::New)
 }
@@ -937,6 +953,7 @@ pub(super) fn local_drop(id: usize) -> Option<Handle> {
         6 => &["Моя папка 🎹", "Соло.mid"],
         7 => &["Ошибка в конце"],
         8 => &["Долгая проверка"],
+        9 => &["Unsupported.example"],
         _ => return None,
     };
     let mut list = String::new();
