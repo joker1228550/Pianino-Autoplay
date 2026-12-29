@@ -1,0 +1,11 @@
+
+running 7 tests
+test session::attempts::work::tests::failed_abandoned_writes_keep_one_report_and_revoke_deferred_close ... ok
+test session::attempts::work::tests::cancelled_close_does_not_turn_later_history_success_into_an_exit ... ok
+test session::attempts::work::tests::successful_close_waits_for_retired_history_and_consumes_intent_once ... ok
+test session::attempts::work::tests::ui_thread_tls_drop_never_joins_but_accepted_history_still_drains ... ok
+test session::attempts::work::tests::retired_clear_keeps_its_exact_profile_and_refuses_an_intervening_accepted_append ... ok
+test session::attempts::work::tests::replacement_cannot_bypass_the_eight_queued_bound_or_redirect_accepted_profiles ... ok
+test session::attempts::work::tests::notification_panic_cannot_cancel_the_next_accepted_publication ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 988 filtered out; finished in 0.00s

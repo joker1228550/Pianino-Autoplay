@@ -1,0 +1,156 @@
+{
+  "schema": "pianino.c36.recognition-independent-readback.v1",
+  "run_id": 52584152147,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52584152147",
+  "native_job": 162708530085,
+  "ci_readback_job": 162712611045,
+  "commit": "592ae95f4bebbfe1adc0f839d6c4d30acbabe2f3",
+  "archives": {
+    "native": {
+      "artifact_id": 18172167743,
+      "bytes": 38426381,
+      "sha256": "166c64d9acac052034e1ced499a5b730aa400f4c90f6d7094b57a9e2132109e2",
+      "members": 146,
+      "uncompressed_bytes": 75148940,
+      "zip_crc_verified": true
+    },
+    "readback": {
+      "artifact_id": 18172856291,
+      "bytes": 758,
+      "sha256": "781a829f5827540ffb68c435713a4de4ac3d9501ef20f837be66b02dd116100c",
+      "members": 1,
+      "uncompressed_bytes": 1090,
+      "zip_crc_verified": true
+    }
+  },
+  "reader_sha256": "77662512efbe727c06b26054baf6d26ef8b35ee88d4394aadd1dc70f0a8f22b5",
+  "reader_matches_committed_candidate": true,
+  "local_matches_ci_readback": true,
+  "native_matches_without_negative_controls": true,
+  "all_retained_members_unchanged_after_local_readback": true,
+  "check_sha256": "5e9b70a6f3080f2922519f4403c5e5373af9e7a3a21ba1edccaf1211e3bc17ce",
+  "local_readback_sha256": "e197740b9ecfb78c337cb01f671438df3f234d6b0ed8c7b67b4c46a6ad74ae88",
+  "ci_readback_sha256": "e197740b9ecfb78c337cb01f671438df3f234d6b0ed8c7b67b4c46a6ad74ae88",
+  "guidance_sha256": "ba1a52233a1019d54fa847c7380c050fa7e70578b803f0bce1cbe4005fc4e24d",
+  "guidance": {
+    "layout": [
+      {
+        "dpi": 96,
+        "layout_dpi": 96,
+        "client": [
+          764,
+          570
+        ],
+        "controls": 38,
+        "overlaps": 0,
+        "labels_fitted": 28,
+        "fonts_checked": 38,
+        "preview_only": true
+      },
+      {
+        "dpi": 96,
+        "layout_dpi": 120,
+        "client": [
+          955,
+          712
+        ],
+        "controls": 38,
+        "overlaps": 0,
+        "labels_fitted": 28,
+        "fonts_checked": 38,
+        "preview_only": true
+      },
+      {
+        "dpi": 96,
+        "layout_dpi": 144,
+        "client": [
+          1146,
+          855
+        ],
+        "controls": 38,
+        "overlaps": 0,
+        "labels_fitted": 28,
+        "fonts_checked": 38,
+        "preview_only": true
+      }
+    ],
+    "bound": [
+      {
+        "engine": "Basic Pitch",
+        "layout": {
+          "dpi": 96,
+          "layout_dpi": 96,
+          "client": [
+            764,
+            570
+          ],
+          "controls": 38,
+          "overlaps": 0,
+          "labels_fitted": 28,
+          "fonts_checked": 38,
+          "preview_only": false
+        }
+      },
+      {
+        "engine": "Dettato",
+        "layout": {
+          "dpi": 96,
+          "layout_dpi": 96,
+          "client": [
+            764,
+            570
+          ],
+          "controls": 38,
+          "overlaps": 0,
+          "labels_fitted": 28,
+          "fonts_checked": 38,
+          "preview_only": false
+        }
+      }
+    ],
+    "native_help": true,
+    "inference_started": false
+  },
+  "readback": {
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "captures": 5,
+    "ci": true,
+    "clean_exits": 1,
+    "commit": "592ae95f4bebbfe1adc0f839d6c4d30acbabe2f3",
+    "corrupt_projection_refused": true,
+    "drums_export_only": true,
+    "drums_notes": 2,
+    "exe_sha256": "4febdae8b99798108ac09ecbb20dbe5e0b771dd10c7a7c4f93d2dd2e322f9197",
+    "fixture_producer": "cfg-test-writer-queue",
+    "full_corpus": false,
+    "full_notes": 21,
+    "full_ports": 2,
+    "full_tracks": 18,
+    "independent_copies": 2,
+    "inference": false,
+    "melodic_notes": 19,
+    "merged_unisons": 2,
+    "models_loaded": false,
+    "native_actions": 20,
+    "negative_controls": 38,
+    "ordinary_unsaved_guard": false,
+    "original_unchanged": true,
+    "passed": true,
+    "physical_game": false,
+    "physical_input": false,
+    "physical_sound": false,
+    "portable_built": false,
+    "production_acceptance": false,
+    "schema": "pianino.recognition-output.native.v1",
+    "selected_channels": 1,
+    "selected_notes": 17,
+    "selected_ports": 1,
+    "stages": 14,
+    "stale_valid_replacement_refused": true,
+    "worker_sha256": "46a936d2894ac5b1bc7cc5119ef10ff5cf914aca32660608e9f52e8f358a1c76"
+  },
+  "reran_native_workload": false,
+  "physical_dpi_verified": false,
+  "production_acceptance": false,
+  "passed": true
+}

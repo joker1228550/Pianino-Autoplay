@@ -1,0 +1,7 @@
+PN_HISTORY_OWNER_REPLACED completed_events=4 accepted_csv=1 saved_attempts=1
+
+thread 'training::history_owner_tests::replacing_training_keeps_accepted_completion_behind_an_earlier_history_request' panicked at crates/neon/src/training/history_owner_tests.rs:68:5:
+assertion `left == right` failed: the newly completed, accepted attempt must survive its UI owner
+  left: 1
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

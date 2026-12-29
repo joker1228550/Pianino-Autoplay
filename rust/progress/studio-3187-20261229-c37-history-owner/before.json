@@ -1,0 +1,17 @@
+{
+  "baseline": "84bffe426d88b83ff48019965bdaecdc228989c5",
+  "test": "training::history_owner_tests::replacing_training_keeps_accepted_completion_behind_an_earlier_history_request",
+  "command": [
+    "/workspace/scratch/82545c7c91d1/target-product/debug/deps/pianino_neon-0b97d437102ea4d4",
+    "--exact",
+    "training::history_owner_tests::replacing_training_keeps_accepted_completion_behind_an_earlier_history_request",
+    "--nocapture"
+  ],
+  "exit_code": 101,
+  "regression_sha256": "d14ff7398dfc5b24bd530659e6d9fd1d2b0124d6c098833b65a8edf43cbf30a3",
+  "expected": "two accepted completed attempts after source-owner replacement",
+  "actual": "one retained attempt; earlier accepted CSV completed",
+  "physical_input": false,
+  "physical_audio": false,
+  "native_source_activation": false
+}

@@ -1,0 +1,61 @@
+{
+  "baseline": "592ae95f4bebbfe1adc0f839d6c4d30acbabe2f3",
+  "candidate_base": "84bffe426d88b83ff48019965bdaecdc228989c5",
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+  "test_binary_sha256": "9597f51e0a1f8d992d1f0193081c269ffcfbdac8704c93122569255388f88784",
+  "results": [
+    {
+      "name": "training",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-neon",
+        "--frozen",
+        "-j2",
+        "training::history_owner_tests::",
+        "--",
+        "--nocapture"
+      ],
+      "exit_code": 0,
+      "expected_passed": 3
+    },
+    {
+      "name": "publisher",
+      "command": [
+        "/workspace/scratch/82545c7c91d1/target-product/debug/deps/pianino_neon-0b97d437102ea4d4",
+        "session::attempts::work::tests::",
+        "--nocapture"
+      ],
+      "exit_code": 0,
+      "expected_passed": 7
+    },
+    {
+      "name": "coordinator",
+      "command": [
+        "/workspace/scratch/82545c7c91d1/target-product/debug/deps/pianino_neon-0b97d437102ea4d4",
+        "training::reviews::lifetime_tests::history_failure_cancels_both_close_intents_before_a_later_review_save_completes",
+        "--nocapture",
+        "--exact"
+      ],
+      "exit_code": 0,
+      "expected_passed": 1
+    },
+    {
+      "name": "preview-identity",
+      "command": [
+        "/workspace/scratch/82545c7c91d1/target-product/debug/deps/pianino_neon-0b97d437102ea4d4",
+        "session::attempts::tests::superseded_preview_does_not_approve_or_reject_the_next_request",
+        "--nocapture",
+        "--exact"
+      ],
+      "exit_code": 0,
+      "expected_passed": 1
+    }
+  ],
+  "physical_input": false,
+  "physical_audio": false,
+  "native_source_activation": "compiled by strict MSVC Clippy; execution delegated to root Windows workflow"
+}

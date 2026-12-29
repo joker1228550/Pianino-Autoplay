@@ -1,0 +1,50 @@
+{
+  "schema": "pianino.c36.models-independent-readback.v1",
+  "run_id": 52584150670,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52584150670",
+  "native_job": 162708524116,
+  "ci_readback_job": 162714179297,
+  "commit": "592ae95f4bebbfe1adc0f839d6c4d30acbabe2f3",
+  "archives": {
+    "native": {
+      "artifact_id": 18171417951,
+      "bytes": 36663178,
+      "sha256": "d9e738b567e2207c2a7bbd38492d4aa547a1b52a613e6d04fdcb01b2aeae6d70",
+      "members": 195,
+      "uncompressed_bytes": 62322213,
+      "zip_crc_verified": true
+    },
+    "readback": {
+      "artifact_id": 18171133370,
+      "bytes": 384,
+      "sha256": "d2bd971c68a72a48c1f7854052cb8ea162c629bdcf751e267dbba19c8b537b8b",
+      "members": 1,
+      "uncompressed_bytes": 364,
+      "zip_crc_verified": true
+    }
+  },
+  "reader_sha256": "159ec9d69123e333c2da55e44ac6da88979ed60b0d343ca8987f6d3b7997d7f8",
+  "reader_matches_committed_candidate": true,
+  "local_matches_ci_readback": true,
+  "all_retained_members_unchanged_after_local_readback": true,
+  "local_readback_sha256": "dcbd5aa54a50ccba61e9dbeb8b76404fdcd530482fbab94b6ebf0115b14701c9",
+  "ci_readback_sha256": "dcbd5aa54a50ccba61e9dbeb8b76404fdcd530482fbab94b6ebf0115b14701c9",
+  "readback": {
+    "cli_cases": 31,
+    "commit": "592ae95f4bebbfe1adc0f839d6c4d30acbabe2f3",
+    "fixture_trust_only": true,
+    "inference": false,
+    "native_observations": 9,
+    "native_test_runs": 8,
+    "negative_controls": 9,
+    "passed": true,
+    "production_acceptance": false,
+    "schema": "pianino.models.focused.v1.readback",
+    "signed_model_bytes": 230444,
+    "zip_container_cas": true,
+    "zip_sources": 6
+  },
+  "reran_native_workload": false,
+  "production_acceptance": false,
+  "passed": true
+}

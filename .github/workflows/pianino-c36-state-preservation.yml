@@ -1,18 +1,26 @@
-name: Pianino C36 state preservation and settings lifetime
+name: Pianino state preservation and native window lifetime
 
 on:
   push:
-    branches: [implementation/autonomous-cycle-20261229-c36, implementation/neon-studio-20261207]
+    branches: [implementation/autonomous-cycle-20261229-c36, implementation/autonomous-cycle-20261229-c37, implementation/neon-studio-20261207]
     paths:
       - .github/workflows/pianino-c36-state-preservation.yml
       - rust/baseline/tools/settings_lifetime_proof.py
       - rust/baseline/tools/test_settings_lifetime_proof.py
+      - rust/baseline/tools/transfer_lifetime_proof.py
+      - rust/baseline/tools/test_transfer_lifetime_proof.py
       - rust/crates/neon/src/win/playback_settings.rs
       - rust/crates/neon/src/win/legacy_timing.rs
       - rust/crates/neon/src/win/modal_owner.rs
       - rust/crates/neon/src/win/settings_lifetime_tests.rs
       - rust/crates/neon/src/win/game/acapella.rs
       - rust/crates/neon/src/win/game/acapella/**
+      - rust/crates/neon/src/win/catalog/transfer.rs
+      - rust/crates/neon/src/win/catalog/transfer/**
+      - rust/crates/neon/src/win/source.rs
+      - rust/crates/neon/src/win/source/**
+      - rust/crates/neon/src/session/attempts.rs
+      - rust/crates/neon/src/session/attempts/**
       - rust/crates/neon/src/training/**
       - rust/crates/neon/src/training.rs
       - rust/crates/neon/src/win.rs
@@ -89,6 +97,10 @@ jobs:
               ('assist', 'training::setup::transition_tests::', 4),
               ('preview', 'win::game::acapella::preview_terminal_tests::', 4),
               ('preview-cancel', 'win::game::acapella::preview::tests::cleanup_cancel_prevents_reopening_after_terminal_pause_and_seek', 1),
+              ('history-publisher', 'session::attempts::work::tests::', 7),
+              ('history-training', 'training::history_owner_tests::', 3),
+              ('history-source', 'win::source::history_owner_tests::', 2),
+              ('history-close', 'training::reviews::lifetime_tests::history_failure_cancels_both_close_intents_before_a_later_review_save_completes', 1),
           )
           results = []
           for label, prefix, expected in cases:
@@ -127,3 +139,54 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           path: ${{ runner.temp }}/c36-native/${{ matrix.arm }}/**
+
+  transfer-native:
+    name: Native catalog transfer ${{ matrix.arm }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [baseline, candidate]
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+      RUST_BACKTRACE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: matrix.arm == 'baseline'
+        with:
+          ref: 592ae95f4bebbfe1adc0f839d6c4d30acbabe2f3
+          path: baseline
+          persist-credentials: false
+      - name: Verify actual modeless transfer callbacks before and after
+        working-directory: candidate
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_transfer_lifetime_proof.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Transfer proof negative controls failed' }
+          $proofRoot = Join-Path $env:RUNNER_TEMP 'c37-transfer'
+          $sourceRoot = (Resolve-Path '../${{ matrix.arm }}').Path
+          python -B rust/baseline/tools/transfer_lifetime_proof.py --mode '${{ matrix.arm }}' --root $sourceRoot --output "$proofRoot/${{ matrix.arm }}"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual catalog transfer lifetime proof failed' }
+      - name: Keep exact modeless transfer failure or cleanup evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-c37-transfer-${{ matrix.arm }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/c37-transfer/${{ matrix.arm }}/**

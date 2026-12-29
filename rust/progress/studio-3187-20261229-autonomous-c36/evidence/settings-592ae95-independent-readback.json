@@ -1,0 +1,177 @@
+{
+  "schema": "pianino.c36.settings-independent-readback.v1",
+  "run_id": 52584150724,
+  "candidate_commit": "592ae95f4bebbfe1adc0f839d6c4d30acbabe2f3",
+  "original_commit": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+  "arms": {
+    "baseline": {
+      "artifact_id": 18170939289,
+      "archive_sha256": "fed0d417ec550164a197bcbbdc441d5be72ef94c2b9eee1e5bafec4e4148d76d",
+      "archive_bytes": 11452997,
+      "zip_crc_verified": true,
+      "members": 17,
+      "result_sha256": "0c5efeb945c12f2f3cea20b5a9a92eae800eafdd6a57c1598ecc7169a44040c2",
+      "source_files_verified": 966,
+      "source_inventory_sha256": "a7509d5d972e022856010d6775b38b9a3768d214b4fae6e1c1589bf6cc9b46b1",
+      "executable_sha256": "10a7bae81e28e89210a9a6145687e4754059654d27993e61f8193c691c8039b7",
+      "test_sha256": "639903cdc34c33607f0eb2b0b8430933941038822a2d9253be42d83b0e76c28b",
+      "tests": [
+        {
+          "name": "win::playback_settings::lifetime_tests::native_settings_destroy_during_update_keeps_owner_until_reap",
+          "exit_code": 3221226505,
+          "boundary": "PN_SETTINGS_UPDATE_DESTROY_BOUNDARY",
+          "observation": "actual RefCell callback abort",
+          "stdout_sha256": "4a61a49d62ad22252f24d577657185331c2310255e5936d28adf8cddbe12f8cd",
+          "stderr_sha256": "325fb9b828a1ee425121f154d97f65d7b1156f5bac805f2ea362ba1d8bc11bd5"
+        },
+        {
+          "name": "win::playback_settings::lifetime_tests::native_settings_destroy_during_layout_retains_callback_fonts",
+          "exit_code": 101,
+          "boundary": "PN_SETTINGS_LAYOUT_DESTROY_BOUNDARY",
+          "observation": "PN_SETTINGS_FONT_RELEASED_IN_CALLBACK",
+          "stdout_sha256": "8f355043975bbdb904967464e329225ed5785b4273747f75bd380ed537d26ba6",
+          "stderr_sha256": "50a16d7110dbdb0ac03d01de6576b5a3a5814fd01ec5ee643e66629b6ca9869a"
+        },
+        {
+          "name": "win::playback_settings::lifetime_tests::native_settings_close_during_layout_waits_for_outer_drain",
+          "exit_code": 101,
+          "boundary": "PN_SETTINGS_LAYOUT_CLOSE_BOUNDARY",
+          "observation": "PN_SETTINGS_CLOSE_DRAINED_DURING_LAYOUT",
+          "stdout_sha256": "d6f88c3bb4b562e2a7dedbd9b628198a4446af0028207502c6094eb55bc4678d",
+          "stderr_sha256": "b680b44b7063e82bee422127c8424dbff72a1997f11ee1514834a2228070b011"
+        },
+        {
+          "name": "win::legacy_timing::lifetime_tests::native_settings_destroy_during_update_keeps_owner_until_reap",
+          "exit_code": 3221226505,
+          "boundary": "PN_SETTINGS_UPDATE_DESTROY_BOUNDARY",
+          "observation": "actual RefCell callback abort",
+          "stdout_sha256": "644622f4bf481f79833981d106aaa22595cf87f0dce72d4606cb02602804be74",
+          "stderr_sha256": "1acc218782c10a024279b81e85779a1e1321c5d9baf98d3f29285e96b1e3d0a6"
+        },
+        {
+          "name": "win::legacy_timing::lifetime_tests::native_settings_destroy_during_layout_retains_callback_fonts",
+          "exit_code": 101,
+          "boundary": "PN_SETTINGS_LAYOUT_DESTROY_BOUNDARY",
+          "observation": "PN_SETTINGS_FONT_RELEASED_IN_CALLBACK",
+          "stdout_sha256": "e482e5c0c6ffaad5d23f676c966f79823aedde2746dd5f10180296c209d9d4ca",
+          "stderr_sha256": "71024c7d4b9fed2655be2311ea7fed19017f60d83a5a3cc6e6b42e73a112ced3"
+        },
+        {
+          "name": "win::legacy_timing::lifetime_tests::native_settings_close_during_layout_waits_for_outer_drain",
+          "exit_code": 101,
+          "boundary": "PN_SETTINGS_LAYOUT_CLOSE_BOUNDARY",
+          "observation": "PN_SETTINGS_CLOSE_DRAINED_DURING_LAYOUT",
+          "stdout_sha256": "c6d22c7412a61aab3958c0d03fe022f81b8f5b89dd00da810647ab8435278d9a",
+          "stderr_sha256": "44944c79d84dffb5ccaa9f267a08569dd3a41e697f36d9a36d326e924283e7b7"
+        }
+      ]
+    },
+    "candidate": {
+      "artifact_id": 18170782642,
+      "archive_sha256": "1c2f4511fe76c2d2531e9bf18d07b57c47c4816b779bd5673fe98fefd2ca2c01",
+      "archive_bytes": 11502125,
+      "zip_crc_verified": true,
+      "members": 24,
+      "result_sha256": "53005bf8eaa64838621c7c3a3ef5b999de4783c0a2bba64f042823f59e4b5d66",
+      "source_files_verified": 970,
+      "source_inventory_sha256": "068f3392f4852ca4d585e26dbcd380303e81e3bdeebe0b217014b821cd18d278",
+      "executable_sha256": "3c2cf9cfe19204eb8a24fc72447122e7ff5b393e8c406780bc9477dfde726340",
+      "test_sha256": "639903cdc34c33607f0eb2b0b8430933941038822a2d9253be42d83b0e76c28b",
+      "tests": [
+        {
+          "name": "win::playback_settings::lifetime_tests::native_settings_destroy_during_update_keeps_owner_until_reap",
+          "exit_code": 0,
+          "boundary": "PN_SETTINGS_UPDATE_DESTROY_BOUNDARY",
+          "observation": "PN_SETTINGS_UPDATE_REAP font=0 owner_enabled=1 reopen=1",
+          "stdout_sha256": "08bc062f4c4796ebe166aa347c72e1c07bbd86a8ed96b3eb9ec9e0fbdbb522fc",
+          "stderr_sha256": "dd30706d7814c60b8d608fe830706c7133595cbe77a8baab1ca57a563d661fb0"
+        },
+        {
+          "name": "win::playback_settings::lifetime_tests::native_settings_destroy_during_layout_retains_callback_fonts",
+          "exit_code": 0,
+          "boundary": "PN_SETTINGS_LAYOUT_DESTROY_BOUNDARY",
+          "observation": "PN_SETTINGS_LAYOUT_REAP new_font=0 old_font=0 owner_enabled=1",
+          "stdout_sha256": "915706940b52363352d5327523017a87bf4710b8d71006d6a0f9cecf556343f5",
+          "stderr_sha256": "4f9b8b24420fbb315c0dd00ca9acbe7139866b7582d0cefe1f5fe87248a63d7d"
+        },
+        {
+          "name": "win::playback_settings::lifetime_tests::native_settings_close_during_layout_waits_for_outer_drain",
+          "exit_code": 0,
+          "boundary": "PN_SETTINGS_LAYOUT_CLOSE_BOUNDARY",
+          "observation": "PN_SETTINGS_CLOSE_REAP font_retained_until_destroy=1 owner_enabled=1",
+          "stdout_sha256": "c38976d2b9658d8d0de5b88a38ca349923b4940a9f31283538d24a49bc7ec747",
+          "stderr_sha256": "17f8a9d295b2e085d2ca05e553934f9585bf6c085de65c61999c32bdb3e36ea8"
+        },
+        {
+          "name": "win::legacy_timing::lifetime_tests::native_settings_destroy_during_update_keeps_owner_until_reap",
+          "exit_code": 0,
+          "boundary": "PN_SETTINGS_UPDATE_DESTROY_BOUNDARY",
+          "observation": "PN_SETTINGS_UPDATE_REAP font=0 owner_enabled=1 reopen=1",
+          "stdout_sha256": "6f7c690e7f46865b5a096952797fe828f79615a0743cd39e711bab3246b75270",
+          "stderr_sha256": "dd30706d7814c60b8d608fe830706c7133595cbe77a8baab1ca57a563d661fb0"
+        },
+        {
+          "name": "win::legacy_timing::lifetime_tests::native_settings_destroy_during_layout_retains_callback_fonts",
+          "exit_code": 0,
+          "boundary": "PN_SETTINGS_LAYOUT_DESTROY_BOUNDARY",
+          "observation": "PN_SETTINGS_LAYOUT_REAP new_font=0 old_font=0 owner_enabled=1",
+          "stdout_sha256": "ff21f128b41cfa00f0691c719c15d77e1d182f9ced456ab94e92ee84ee540533",
+          "stderr_sha256": "4f9b8b24420fbb315c0dd00ca9acbe7139866b7582d0cefe1f5fe87248a63d7d"
+        },
+        {
+          "name": "win::legacy_timing::lifetime_tests::native_settings_close_during_layout_waits_for_outer_drain",
+          "exit_code": 0,
+          "boundary": "PN_SETTINGS_LAYOUT_CLOSE_BOUNDARY",
+          "observation": "PN_SETTINGS_CLOSE_REAP font_retained_until_destroy=1 owner_enabled=1",
+          "stdout_sha256": "207d1fbfcb94d721c2b0125b0105619d7b0f97ccb2e3b8be970a00a9857cce51",
+          "stderr_sha256": "17f8a9d295b2e085d2ca05e553934f9585bf6c085de65c61999c32bdb3e36ea8"
+        }
+      ]
+    }
+  },
+  "state_tests": [
+    {
+      "group": "assist",
+      "tests": [
+        "training::setup::transition_tests::full_setup_admission_covers_both_modes_layouts_and_retry_without_autostart",
+        "training::setup::transition_tests::new_layout_and_profile_plans_keep_the_previous_take_until_output_admits",
+        "training::setup::transition_tests::offered_level_survives_output_refusal_and_acceptance_stays_silent",
+        "training::setup::transition_tests::refused_full_take_restart_keeps_the_completed_score_events_and_review"
+      ],
+      "passed": 4,
+      "failed": 0,
+      "stdout_sha256": "88e5dca4ca35d7a7b7717ceae8bdfa16c1b36f6e12834a5d38d04e81bf54ff5d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "group": "preview",
+      "tests": [
+        "win::game::acapella::preview_terminal_tests::late_preview_seek_survives_eof_mailbox_and_panel_poll",
+        "win::game::acapella::preview_terminal_tests::preview_natural_eof_without_seek_keeps_the_original_end_position",
+        "win::game::acapella::preview_terminal_tests::preview_seek_after_worker_exit_is_preserved_until_the_next_explicit_play",
+        "win::game::acapella::preview_terminal_tests::preview_terminal_stop_failure_and_cleanup_uncertainty_win_over_seek"
+      ],
+      "passed": 4,
+      "failed": 0,
+      "stdout_sha256": "80609b710c8e540cea0d189ba26ba4c945416ff6cd4f611afc0d5a8ddb2f26ef",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "group": "preview-cancel",
+      "tests": [
+        "win::game::acapella::preview::tests::cleanup_cancel_prevents_reopening_after_terminal_pause_and_seek"
+      ],
+      "passed": 1,
+      "failed": 0,
+      "stdout_sha256": "574140e8bbabd7284921e25148999be0d69b227862160df663001115a95b64df",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "reran_native_workload": false,
+  "strict_t34_accepted": false,
+  "full_acceptance": false,
+  "physical_audio": false,
+  "physical_input": false,
+  "state_report_sha256": "83480c6943b2d21ed3327f95dcd774cfe9443b71d913407c778fc018ce691464",
+  "passed": true
+}

@@ -1,0 +1,10 @@
+
+running 1 test
+test training::history_owner_tests::replacing_training_keeps_accepted_completion_behind_an_earlier_history_request ... FAILED
+
+failures:
+
+failures:
+    training::history_owner_tests::replacing_training_keeps_accepted_completion_behind_an_earlier_history_request
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 984 filtered out; finished in 0.01s

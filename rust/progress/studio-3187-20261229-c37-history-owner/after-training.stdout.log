@@ -1,0 +1,7 @@
+
+running 3 tests
+test training::history_owner_tests::replacing_training_keeps_accepted_fixed_completion_behind_an_earlier_history_request ... ok
+test training::history_owner_tests::closing_completed_training_is_nonblocking_and_never_records_it_twice ... ok
+test training::history_owner_tests::replacing_training_keeps_accepted_completion_behind_an_earlier_history_request ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 992 filtered out; finished in 0.00s

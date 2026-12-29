@@ -1,0 +1,4 @@
+
+thread 'practice-history' panicked at crates/neon/src/session/attempts/work/tests.rs:248:9:
+notification has no cancellation authority
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

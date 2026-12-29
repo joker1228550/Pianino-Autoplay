@@ -5,8 +5,10 @@ use std::{
     fs::{self, File},
     io::{Read, Write},
     path::{Path, PathBuf},
-    sync::mpsc::{self, Receiver, SyncSender},
-    thread::{self, JoinHandle},
+    sync::{
+        Arc, Mutex,
+        mpsc::{self, Receiver, Sender},
+    },
     time::{Instant, SystemTime, UNIX_EPOCH},
 };
 
@@ -19,6 +21,8 @@ pub(crate) use records::ResultRow;
 pub(crate) mod catalog;
 #[path = "attempt_plan.rs"]
 pub(crate) mod plan;
+#[path = "attempts/work.rs"]
+pub(crate) mod work;
 
 const MAGIC: &[u8; 8] = b"PNLEARN1";
 const LIMIT: usize = 500;
@@ -351,10 +355,27 @@ enum Job {
     Clear(Preview),
 }
 
+type Completion = Result<Update, &'static str>;
+
+fn perform(dir: &Path, job: Job) -> Completion {
+    match job {
+        Job::Append(mut row, plan) => {
+            row.fields.insert(7, hex(&sha256(&plan)));
+            save(dir, row).map(|()| Update::Saved)
+        }
+        Job::Fixed(result, now) => records::save(dir, result, now),
+        Job::Export => export(dir).map(|()| Update::Exported),
+        Job::ExportRanked => records::export(dir).map(|()| Update::RankedCsv),
+        Job::Preview(id) => Ok(Update::Confirm(id, preview(dir), Instant::now())),
+        Job::Clear(token) => clear(dir, token).map(|()| Update::Cleared),
+    }
+}
+
 pub(crate) struct Journal {
-    tx: SyncSender<Job>,
-    rx: Receiver<Result<Update, &'static str>>,
-    worker: JoinHandle<()>,
+    dir: PathBuf,
+    reply: Sender<Completion>,
+    rx: Receiver<Completion>,
+    wake: work::Wake,
     pending: usize,
     last_id: u128,
     preview_id: u64,
@@ -370,42 +391,13 @@ impl Journal {
         if !dir.is_absolute() {
             return None;
         }
-        let (tx, jobs) = mpsc::sync_channel(8);
-        let (done, rx) = mpsc::channel();
-        let worker = thread::Builder::new()
-            .name("practice-history".into())
-            .spawn(move || {
-                for job in jobs {
-                    let result = match job {
-                        Job::Append(mut row, plan) => {
-                            row.fields.insert(7, hex(&sha256(&plan)));
-                            save(&dir, row).map(|()| Update::Saved)
-                        }
-                        Job::Fixed(result, now) => records::save(&dir, result, now),
-                        Job::Export => export(&dir).map(|()| Update::Exported),
-                        Job::ExportRanked => records::export(&dir).map(|()| Update::RankedCsv),
-                        Job::Preview(id) => {
-                            let data = preview(&dir);
-                            Ok(Update::Confirm(id, data, Instant::now()))
-                        }
-                        Job::Clear(token) => clear(&dir, token).map(|()| Update::Cleared),
-                    };
-                    // The wake is only a hint. Publish the reply first, even on
-                    // validation errors. The owner still checks the request ID.
-                    let preview_ready = matches!(result, Ok(Update::Confirm(..)));
-                    if done.send(result).is_err() {
-                        break;
-                    }
-                    if preview_ready {
-                        notify();
-                    }
-                }
-            })
-            .ok()?;
+        work::open().ok()?;
+        let (reply, rx) = mpsc::channel();
         Some(Self {
-            tx,
+            dir,
+            reply,
             rx,
-            worker,
+            wake: Arc::new(Mutex::new(Box::new(notify))),
             pending: 0,
             last_id: 0,
             preview_id: 0,
@@ -413,7 +405,12 @@ impl Journal {
     }
 
     fn queue(&mut self, job: Job) -> Result<(), &'static str> {
-        self.tx.try_send(job).map_err(|_| BUSY)?;
+        work::submit(work::Request {
+            dir: self.dir.clone(),
+            job,
+            reply: self.reply.clone(),
+            wake: Arc::clone(&self.wake),
+        })?;
         self.pending += 1;
         Ok(())
     }
@@ -470,9 +467,16 @@ impl Journal {
         (self.pending > 0, status)
     }
 
+    #[cfg(test)]
     pub fn close(self) {
-        drop(self.tx);
-        let _ = self.worker.join();
+        // Explicit test wait, never document replacement or a UI callback.
+        // Each reply follows its real I/O publication; no worker is joined.
+        drop(self.reply);
+        for _ in 0..self.pending {
+            if self.rx.recv().is_err() {
+                break;
+            }
+        }
     }
 }
 
@@ -677,40 +681,38 @@ mod tests {
 
     #[test]
     fn superseded_preview_does_not_approve_or_reject_the_next_request() {
-        let (tx, jobs) = mpsc::sync_channel(2);
-        let (done, rx) = mpsc::channel();
-        let mut journal = Journal {
-            tx,
-            rx,
-            worker: thread::spawn(|| {}),
-            pending: 0,
-            last_id: 0,
-            preview_id: 0,
-        };
+        let root = std::env::temp_dir().join(format!("preview-replace-{}", clock()));
+        let (done, notified) = mpsc::channel();
+        let (release, blocked) = mpsc::sync_channel(1);
+        let first = std::cell::Cell::new(true);
+        let timeout = std::time::Duration::from_secs(5);
+        let mut journal = Journal::open(root.clone(), move || {
+            done.send(()).unwrap();
+            if first.replace(false) {
+                blocked.recv_timeout(timeout).unwrap();
+            }
+        })
+        .unwrap();
         assert!(!journal.busy());
         journal.request_clear(None).unwrap();
+        notified.recv_timeout(timeout).unwrap();
+        assert_eq!(journal.preview_id, 1);
+        save(&root, fixture(1)).unwrap();
         journal.request_clear(None).unwrap();
-        assert!(journal.busy());
-        let Job::Preview(first) = jobs.recv().unwrap() else {
-            panic!();
-        };
-        let Job::Preview(second) = jobs.recv().unwrap() else {
-            panic!();
-        };
-        assert_ne!(first, second);
-        done.send(Ok(Update::Confirm(first, Err(BAD), Instant::now())))
-            .unwrap();
+        assert_eq!(journal.preview_id, 2);
         assert!(journal.busy());
         let (pending, reply) = journal.poll();
-        assert!(pending && reply.is_none());
-        assert!(journal.busy());
-        done.send(Ok(Update::Confirm(second, Err(IO), Instant::now())))
-            .unwrap();
-        assert!(journal.busy());
+        assert!(
+            pending && reply.is_none(),
+            "the old failed preview must be ignored"
+        );
+        release.send(()).unwrap();
+        notified.recv_timeout(timeout).unwrap();
         let (pending, reply) = journal.poll();
-        assert!(!pending && matches!(reply, Some(Ok(Update::Confirm(_, Err(IO), _)))));
+        assert!(!pending && matches!(reply, Some(Ok(Update::Confirm(2, Ok(_), _)))));
         assert!(!journal.busy());
         journal.close();
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

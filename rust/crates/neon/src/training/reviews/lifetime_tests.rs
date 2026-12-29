@@ -290,3 +290,71 @@ fn old_profile_write_error_survives_retired_receiver_without_changing_new_profil
         "explicit close after reporting error remains available"
     );
 }
+
+#[test]
+fn history_failure_cancels_both_close_intents_before_a_later_review_save_completes() {
+    use crate::{session::attempts, training::persistence};
+    let roots = Roots::new();
+    let (history_started, history_entered) = mpsc::sync_channel(1);
+    let (history_release, history_blocked) = mpsc::sync_channel(1);
+    let mut history = attempts::Journal::open(roots.profile("missing-history"), move || {
+        history_started.send(()).unwrap();
+        history_blocked
+            .recv_timeout(Duration::from_secs(5))
+            .unwrap();
+    })
+    .unwrap();
+    history.request_clear(None).unwrap();
+    history_entered
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap();
+    history.export().unwrap(); // Real publication failure: no source history.
+
+    let (_, detail) = tests::saved();
+    let old = roots.store("review");
+    let (review_started, review_entered) = mpsc::sync_channel(1);
+    let (review_release, review_blocked) = mpsc::sync_channel(1);
+    let (review_notify, review_notified) = mpsc::sync_channel(1);
+    let review = Job::spawn(
+        false,
+        move || review_notify.send(()).unwrap(),
+        move |_| {
+            review_started.send(()).unwrap();
+            review_blocked.recv_timeout(Duration::from_secs(5)).unwrap();
+            old.save(&detail).map(Update::Saved)
+        },
+    )
+    .unwrap();
+    review_entered.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(!persistence::close_guard());
+    assert!(
+        attempts::work::close_pending() && close_pending(),
+        "both publishers must retain the close request"
+    );
+    drop(history);
+    drop(review);
+    history_release.send(()).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while attempts::work::writes_busy() {
+        assert!(Instant::now() < deadline);
+        thread::yield_now();
+    }
+    assert!(
+        writes_busy(),
+        "the independent review publication is still blocked"
+    );
+    let visible = persistence::take_write_failure().expect("retired history error was hidden");
+    assert!(visible.contains("Нет истории"));
+    assert!(!attempts::work::close_pending() && !close_pending());
+    review_release.send(()).unwrap();
+    review_notified
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap();
+    assert_eq!(roots.store("review").list().unwrap().len(), 1);
+    assert!(
+        !persistence::take_close_ready(),
+        "the later successful save cannot hide the earlier failed operation by exiting"
+    );
+    assert!(persistence::close_guard());
+    persistence::drain_writes_on_shutdown();
+}

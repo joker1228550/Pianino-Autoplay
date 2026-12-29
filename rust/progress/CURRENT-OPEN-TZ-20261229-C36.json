@@ -2321,20 +2321,29 @@
   "implemented_blocks_in_this_cycle": [
     {
       "id": "assist-failed-output-admission",
-      "state": "implemented_local_pass_integrated_native_pending",
-      "evidence": "rust/progress/studio-3187-20261229-c36-assist-admission/README.md"
+      "state": "exact_native_and_full_rust_matrix_pass_m0_pending",
+      "evidence": "rust/progress/studio-3187-20261229-c36-assist-admission/README.md",
+      "candidate_commit": "592ae95f4bebbfe1adc0f839d6c4d30acbabe2f3",
+      "run_id": 52584150724,
+      "native_evidence": "rust/progress/studio-3187-20261229-autonomous-c36/evidence/settings-592ae95-independent-readback.json"
     },
     {
       "id": "p09-late-eof-seek",
-      "state": "implemented_local_policy_pass_integrated_native_pending",
+      "state": "exact_native_and_full_rust_matrix_pass_m0_pending",
       "physical_audio": false,
-      "automatic_restart": false
+      "automatic_restart": false,
+      "candidate_commit": "592ae95f4bebbfe1adc0f839d6c4d30acbabe2f3",
+      "run_id": 52584150724,
+      "native_evidence": "rust/progress/studio-3187-20261229-autonomous-c36/evidence/settings-592ae95-independent-readback.json"
     },
     {
       "id": "simple-settings-callback-lifetime",
-      "state": "implemented_cross_compiled_actual_before_after_pending",
+      "state": "exact_native_and_full_rust_matrix_pass_m0_pending",
       "strict_t34_accepted": false,
-      "evidence": "rust/progress/studio-3187-20261229-c36-settings-lifetime/README.md"
+      "evidence": "rust/progress/studio-3187-20261229-c36-settings-lifetime/README.md",
+      "candidate_commit": "592ae95f4bebbfe1adc0f839d6c4d30acbabe2f3",
+      "run_id": 52584150724,
+      "native_evidence": "rust/progress/studio-3187-20261229-autonomous-c36/evidence/settings-592ae95-independent-readback.json"
     },
     {
       "id": "strict-recognition-native-button-reader",
@@ -2463,12 +2472,67 @@
     }
   },
   "local_validation": {
-    "state": "integrated_in_progress",
+    "state": "local_pass_native_before_after_independently_verified",
     "baseline": {
       "passed": 3173,
       "failed": 0,
       "ignored": 83,
       "evidence": "rust/progress/studio-3187-20261229-autonomous-c36/evidence/baseline-local.json"
+    },
+    "evidence": "rust/progress/studio-3187-20261229-autonomous-c36/evidence/local-validation-592ae95.json",
+    "initial_integrated_linux": {
+      "passed": 3183,
+      "failed": 0,
+      "ignored": 83,
+      "source": "3dbdc12822e8fbd16f99c4b9c3f3e9db54884de5",
+      "final_review_changes": "Windows-only; final exact Linux matrix tracked separately"
+    }
+  },
+  "candidate_commit": "592ae95f4bebbfe1adc0f839d6c4d30acbabe2f3",
+  "candidate_tree": "ebf40b3b53713bf8dba98174dee5063e6fc01d80",
+  "integrated_runs": {
+    "settings_state": {
+      "run_id": 52584150724,
+      "state": "passed_independent_artifact_readback",
+      "native_before": 6,
+      "native_after": 6,
+      "state_tests": 9
+    },
+    "rust_matrix": {
+      "run_id": 52584150531,
+      "state": "passed_independent_artifact_readback",
+      "jobs_passed": 6,
+      "linux_per_profile": {
+        "passed": 3183,
+        "failed": 0,
+        "ignored": 83
+      },
+      "windows_per_profile": {
+        "passed": 3573,
+        "failed": 0,
+        "ignored": 130
+      },
+      "profiles": [
+        "debug",
+        "release"
+      ],
+      "evidence": "rust/progress/studio-3187-20261229-autonomous-c36/evidence/core-592ae95-independent-readback.json"
+    },
+    "m0": {
+      "run_id": 52584150701,
+      "state": "in_progress"
+    },
+    "models": {
+      "run_id": 52584150670,
+      "state": "passed_independent_artifact_readback",
+      "jobs_passed": 2,
+      "evidence": "rust/progress/studio-3187-20261229-autonomous-c36/evidence/models-592ae95-independent-readback.json"
+    },
+    "recognition": {
+      "run_id": 52584152147,
+      "state": "passed_independent_artifact_readback",
+      "jobs_passed": 2,
+      "evidence": "rust/progress/studio-3187-20261229-autonomous-c36/evidence/recognition-592ae95-independent-readback.json"
     }
   }
 }

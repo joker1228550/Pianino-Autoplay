@@ -753,9 +753,9 @@ fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
         || audio_diagnostics::busy(owner)
         || browser_window::busy(owner)
         || app.history.busy()
-        || training::reviews::writes_busy()
-        || training::reviews::close_pending()
-        || training::reviews::write_failure_pending()
+        || training::persistence::writes_busy()
+        || training::persistence::close_pending()
+        || training::persistence::write_failure_pending()
         || app
             .practice
             .as_ref()
@@ -943,18 +943,18 @@ fn poll_history(hwnd: Handle, app: &mut App) -> bool {
         }
         pending || t.reviews.busy()
     });
-    if let Some(error) = training::reviews::take_write_failure() {
+    if let Some(error) = training::persistence::take_write_failure() {
         // The original panel may be gone. A failed accepted publication must
         // still be visible and revoke automatic closing of the application.
         app.hud_error = Some(error);
         invalidate(hwnd);
     }
     // A replaced training panel no longer owns the result, but an accepted
-    // save/delete still owns its original profile and must keep polling alive.
+    // history/review operation still owns its profile and keeps polling alive.
     pending
-        || training::reviews::writes_busy()
-        || training::reviews::close_pending()
-        || training::reviews::write_failure_pending()
+        || training::persistence::writes_busy()
+        || training::persistence::close_pending()
+        || training::persistence::write_failure_pending()
 }
 
 fn refresh(hwnd: Handle, app: &mut App) {
@@ -1617,19 +1617,20 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             // Obtain the existing unsaved-work decision before retaining an
             // ordinary close. A refusal must not leave a delayed exit armed.
             if versions::close(hwnd, app) {
-                training::reviews::cancel_close_request();
+                training::persistence::cancel_close_request();
                 return Some(0);
             }
             let ready = if update_owner::closing() {
                 // An updater refusal cannot become a later ordinary exit.
-                training::reviews::cancel_close_request();
-                !training::reviews::writes_busy() && !training::reviews::write_failure_pending()
+                training::persistence::cancel_close_request();
+                !training::persistence::writes_busy()
+                    && !training::persistence::write_failure_pending()
             } else {
-                training::reviews::close_guard()
+                training::persistence::close_guard()
             };
             if !ready && !app.polling {
-                // The writer posts a thread wake; the ordinary timer remains
-                // its fallback when a modal loop consumes that notification.
+                // The timer polls summary results and remains the fallback
+                // when a modal loop consumes a review publisher's thread wake.
                 app.polling = unsafe { SetTimer(hwnd, 1, 16, 0) != 0 };
             }
             return (!ready).then_some(0);
@@ -2334,7 +2335,7 @@ pub fn launch() -> Result<(), String> {
             // A panel/profile may already have been replaced. Its accepted
             // publication still drains before any updater Commit, even if
             // the App slot was empty on an abnormal shutdown path.
-            training::reviews::drain_writes_on_shutdown();
+            training::persistence::drain_writes_on_shutdown();
         }
     }
     impl Drop for AppOwner {
@@ -2413,6 +2414,7 @@ pub fn launch() -> Result<(), String> {
             // UIA events/disconnection may call COM. Emit only after all
             // message callbacks and mutable APP borrows have unwound.
             modal_owner::drain();
+            catalog::transfer::drain();
             practice_history::drain();
             keyboard_timing_settings::drain();
             midi_import_settings::drain();
@@ -2466,7 +2468,7 @@ pub fn launch() -> Result<(), String> {
             // unwound. A nested modal loop cannot consume the close intent
             // before its outer owner returns. Re-run every existing guard;
             // a completion notification never supplies an updater permit.
-            if !update_owner::closing() && training::reviews::take_close_ready() {
+            if !update_owner::closing() && training::persistence::take_close_ready() {
                 window_proc(hwnd, 0x10, 0, 0);
             }
             sync_updates(hwnd);

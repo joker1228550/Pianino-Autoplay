@@ -1,0 +1,15 @@
+{
+  "schema": "pianino.c36.local-validation.v1",
+  "commit": "592ae95f4bebbfe1adc0f839d6c4d30acbabe2f3",
+  "source_files": 970,
+  "source_inventory_sha256": "068f3392f4852ca4d585e26dbcd380303e81e3bdeebe0b217014b821cd18d278",
+  "format": true,
+  "git_diff_check": true,
+  "windows_msvc_all_targets_clippy": true,
+  "windows_msvc_log_sha256": "4cb572965a5c4c8ca96b62cad2ae40a1d6aec4e8251910c79662dc9894196a11",
+  "initial_linux_all_targets_clippy": true,
+  "initial_linux_log_sha256": "523fe8cf8507ef307bbe3994295571afeabda40225173d49e2a1ebd1e3f252ef",
+  "initial_linux_tests": "first-integrated-local.json",
+  "native_windows_evidence": "settings-592ae95-independent-readback.json",
+  "full_acceptance": false
+}

@@ -1,0 +1,12 @@
+
+running 2 tests
+test training::history_owner_before_tests::adaptive_completion_survives_replacement ... FAILED
+test training::history_owner_before_tests::fixed_completion_survives_replacement ... FAILED
+
+failures:
+
+failures:
+    training::history_owner_before_tests::adaptive_completion_survives_replacement
+    training::history_owner_before_tests::fixed_completion_survives_replacement
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 984 filtered out; finished in 0.00s

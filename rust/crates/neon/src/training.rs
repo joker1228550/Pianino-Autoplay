@@ -15,6 +15,7 @@ use pianino_preview::{
 use std::time::Instant;
 
 mod entry;
+pub(crate) mod persistence;
 mod review_binding;
 pub(crate) mod reviews;
 mod saved_clip;
@@ -1091,9 +1092,9 @@ impl Training {
             self.record_attempt(false);
             self.active = false;
         }
-        if let Some(log) = self.journal.take() {
-            log.close();
-        }
+        // Accepted history operations retain their profile and queue owner.
+        // A document/mode change must never join disk I/O on the UI thread.
+        self.journal.take();
         self.reviews.finish();
     }
 }
@@ -1105,6 +1106,10 @@ mod review_binding_tests;
 #[cfg(test)]
 #[path = "training/clip_tests.rs"]
 mod clip_tests;
+
+#[cfg(test)]
+#[path = "training/history_owner_tests.rs"]
+pub(crate) mod history_owner_tests;
 
 #[cfg(test)]
 mod tests {

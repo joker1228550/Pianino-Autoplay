@@ -2,7 +2,7 @@ use super::*;
 use pianino_midi::Edit;
 use pianino_preview::Tone;
 
-fn bank() -> Arc<Bank> {
+pub(super) fn bank() -> Arc<Bank> {
     let mut bytes = b"PNPIANO1".to_vec();
     bytes.extend(44_100_i32.to_le_bytes());
     bytes.extend(66_i32.to_le_bytes());

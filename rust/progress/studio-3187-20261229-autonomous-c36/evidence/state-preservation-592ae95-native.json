@@ -1,0 +1,48 @@
+{
+  "schema": "pianino.c36.state-preservation.v1",
+  "commit": "592ae95f4bebbfe1adc0f839d6c4d30acbabe2f3",
+  "executable_sha256": "3c2cf9cfe19204eb8a24fc72447122e7ff5b393e8c406780bc9477dfde726340",
+  "groups": [
+    {
+      "group": "assist",
+      "tests": [
+        "training::setup::transition_tests::full_setup_admission_covers_both_modes_layouts_and_retry_without_autostart",
+        "training::setup::transition_tests::new_layout_and_profile_plans_keep_the_previous_take_until_output_admits",
+        "training::setup::transition_tests::offered_level_survives_output_refusal_and_acceptance_stays_silent",
+        "training::setup::transition_tests::refused_full_take_restart_keeps_the_completed_score_events_and_review"
+      ],
+      "passed": 4,
+      "failed": 0,
+      "stdout_sha256": "88e5dca4ca35d7a7b7717ceae8bdfa16c1b36f6e12834a5d38d04e81bf54ff5d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "group": "preview",
+      "tests": [
+        "win::game::acapella::preview_terminal_tests::late_preview_seek_survives_eof_mailbox_and_panel_poll",
+        "win::game::acapella::preview_terminal_tests::preview_natural_eof_without_seek_keeps_the_original_end_position",
+        "win::game::acapella::preview_terminal_tests::preview_seek_after_worker_exit_is_preserved_until_the_next_explicit_play",
+        "win::game::acapella::preview_terminal_tests::preview_terminal_stop_failure_and_cleanup_uncertainty_win_over_seek"
+      ],
+      "passed": 4,
+      "failed": 0,
+      "stdout_sha256": "80609b710c8e540cea0d189ba26ba4c945416ff6cd4f611afc0d5a8ddb2f26ef",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "group": "preview-cancel",
+      "tests": [
+        "win::game::acapella::preview::tests::cleanup_cancel_prevents_reopening_after_terminal_pause_and_seek"
+      ],
+      "passed": 1,
+      "failed": 0,
+      "stdout_sha256": "574140e8bbabd7284921e25148999be0d69b227862160df663001115a95b64df",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "passed": true,
+  "source_unchanged": true,
+  "physical_audio": false,
+  "physical_input": false,
+  "full_acceptance": false
+}

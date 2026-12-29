@@ -1,0 +1,152 @@
+{
+  "date": "2026-12-29",
+  "candidate_base": "84bffe426d88b83ff48019965bdaecdc228989c5",
+  "public_baseline": "592ae95f4bebbfe1adc0f839d6c4d30acbabe2f3",
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+  "checks": [
+    {
+      "name": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--manifest-path",
+        "rust/Cargo.toml",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "diff-check",
+      "command": [
+        "git",
+        "diff",
+        "--cached",
+        "--check"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "public before adaptive and Fixed",
+      "artifact": "before-public.json",
+      "exit_code": 101,
+      "expected_failures": 2,
+      "ignored": 0
+    },
+    {
+      "name": "focused after",
+      "artifact": "after.json",
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "complete Linux neon binary suite",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-neon",
+        "--frozen",
+        "-j2"
+      ],
+      "artifact": "neon-tests.log",
+      "exit_code": 0,
+      "passed": 974,
+      "failed": 0,
+      "ignored": 21,
+      "note": "Existing ignored cases retained. Later changes expose work hooks directly and bound the Windows-only TLS subprocess; focused tests and strict compilation cover those changes."
+    },
+    {
+      "name": "strict Linux Clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-neon",
+        "--tests",
+        "--frozen",
+        "-j2",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "artifact": "linux-clippy.log",
+      "exit_code": 0
+    },
+    {
+      "name": "strict MSVC Clippy including final bounded TLS subprocess harness",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "pianino-neon",
+        "--bin",
+        "pianino-neon",
+        "--tests",
+        "--frozen",
+        "-j2",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "artifact": "msvc-clippy.log",
+      "exit_code": 0
+    },
+    {
+      "name": "final portable TLS test",
+      "artifact": "tls-linux-final.log",
+      "exit_code": 0,
+      "passed": 1,
+      "ignored": 0
+    }
+  ],
+  "windows_execution": {
+    "status": "not run locally; root owns native CI",
+    "filters": [
+      {
+        "filter": "session::attempts::work::tests::",
+        "expected_passed": 7
+      },
+      {
+        "filter": "training::history_owner_tests::",
+        "expected_passed": 3
+      },
+      {
+        "filter": "win::source::history_owner_tests::",
+        "expected_passed": 2
+      },
+      {
+        "filter": "training::reviews::lifetime_tests::history_failure_cancels_both_close_intents_before_a_later_review_save_completes",
+        "exact": true,
+        "expected_passed": 1
+      }
+    ],
+    "expected_ignored": 0
+  },
+  "current_source_sha256": {
+    "rust/crates/neon/src/session/attempts.rs": "74a4160cc3e38017c1a837b04c02f89f2d3b89d2bb1af0fca715d4d8cd0a3448",
+    "rust/crates/neon/src/session/attempts/work.rs": "395eaeb4fc759e1558f6fc3c12140ef93295fc11af44da4e9a6930cecc5774f2",
+    "rust/crates/neon/src/session/attempts/work/tests.rs": "1cf9cf62d1a43f28a751d43a667f8d9e63b47c3987cb1cea5f664f1d8516bdf5",
+    "rust/crates/neon/src/training.rs": "4f1f0d338ccfb1fc1a9c6a710f857d22ea20d90c86e51cbc927369557bcab02e",
+    "rust/crates/neon/src/training/history_owner_tests.rs": "096dc72ea9b113f9331ed311eca720c1ff9594e763099a64f25d517abe02741b",
+    "rust/crates/neon/src/training/persistence.rs": "02ab9297f4b246c714a7dde24c80d84eb7b56ee5f918fddd20e6ce017fec62b5",
+    "rust/crates/neon/src/training/reviews/lifetime_tests.rs": "c13f5fbba4ab64e9378df37570663481836a888cf2281077a2ba22d6fca2a4ed",
+    "rust/crates/neon/src/win.rs": "fc78b9c240a7111cd8144f2d4b05d5c4f200375dce383829d7d757245f7ce40d",
+    "rust/crates/neon/src/win/source.rs": "e9291444fa5d7a66022fd53512306b9924d9b9df828a2daa123e2126fd9e2cda",
+    "rust/crates/neon/src/win/source/history_owner_tests.rs": "31f2ac9719f762bc65826ac497a0b208bff5e4b8e81bdcc4f67aea25eadcf591",
+    "rust/crates/neon/src/win/source/preparation_tests.rs": "fb9146bd3d1ff45e495b565e1908a63469fa3b3393f3dd09fe98aed6318cc339"
+  },
+  "physical_input": false,
+  "physical_audio": false,
+  "known_remaining": "An interrupted attempt can first be accepted in AppOwner.cleanup after HWND teardown. It is drained, but an I/O failure newly arising at that late point has no live UI. This patch covers accepted-before-teardown operations, not that separate active-close capture protocol.",
+  "independent_review": "t34_lifecycle approved accepted-history-before-teardown ownership, queue bounds, profile/clear ordering, both-publisher close/failure ordering and actual source activation coverage.",
+  "log_normalization": "Only empty terminal lines are removed; complete command output and diagnostics are retained."
+}

@@ -1,0 +1,1412 @@
+warning: `#[must_use]` has no effect when applied to a provided trait method
+ --> vendor/tinyvec/src/array/const_generic_impl.rs:8:3
+  |
+8 |   #[must_use]
+  |   ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_attributes)]` on by default
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/array/const_generic_impl.rs:14:3
+   |
+14 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:158:3
+    |
+158 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:166:3
+    |
+166 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:175:3
+    |
+175 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:183:3
+    |
+183 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1308:3
+     |
+1308 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1316:3
+     |
+1316 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1324:3
+     |
+1324 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1332:3
+     |
+1332 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1349:3
+     |
+1349 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1410:3
+     |
+1410 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1447:3
+     |
+1447 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1527:3
+     |
+1527 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1537:3
+     |
+1537 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1547:3
+     |
+1547 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1558:3
+     |
+1558 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1570:3
+     |
+1570 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1580:3
+     |
+1580 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1591:3
+     |
+1591 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1602:3
+     |
+1602 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:23:3
+   |
+23 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:32:3
+   |
+32 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:40:3
+   |
+40 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:52:3
+   |
+52 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:63:3
+   |
+63 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:755:3
+    |
+755 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:763:3
+    |
+763 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:771:3
+    |
+771 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:779:3
+    |
+779 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:798:3
+    |
+798 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:809:3
+    |
+809 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:821:3
+    |
+821 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:831:3
+    |
+831 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:842:3
+    |
+842 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:133:3
+    |
+133 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:162:3
+    |
+162 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:170:3
+    |
+170 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1225:3
+     |
+1225 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1233:3
+     |
+1233 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1241:3
+     |
+1241 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1249:3
+     |
+1249 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1284:3
+     |
+1284 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1303:3
+     |
+1303 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1319:3
+     |
+1319 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1327:3
+     |
+1327 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1414:3
+     |
+1414 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1427:3
+     |
+1427 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1437:3
+     |
+1437 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1448:3
+     |
+1448 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1460:3
+     |
+1460 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1470:3
+     |
+1470 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1481:3
+     |
+1481 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1492:3
+     |
+1492 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `tinyvec` (lib) generated 54 warnings
+warning: unexpected `cfg` condition name: `cargo_c`
+ --> vendor/lewton/src/lib.rs:9:17
+  |
+9 | #![cfg_attr(not(cargo_c), forbid(unsafe_code))]
+  |                 ^^^^^^^
+  |
+  = help: expected names are: `docsrs`, `feature`, and `test` and 31 more
+  = help: consider using a Cargo feature instead
+  = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+           [lints.rust]
+           unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+  = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+  = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+  = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:111:7
+    |
+111 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:114:7
+    |
+114 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: elided lifetime has a name
+   --> vendor/lewton/src/bitpacking.rs:364:31
+    |
+361 | impl <'a> BitpackCursor <'a> {
+    |       -- lifetime `'a` declared here
+...
+364 |     pub fn new(arr : &'a[u8]) -> BitpackCursor {
+    |                                  ^^^^^^^^^^^^^ this elided lifetime gets resolved as `'a`
+    |
+    = note: `#[warn(elided_named_lifetimes)]` on by default
+
+warning: field `codebook_entries` is never read
+   --> vendor/lewton/src/header.rs:363:6
+    |
+361 | pub(crate) struct Codebook {
+    |                   -------- field in this struct
+362 |     pub codebook_dimensions :u16,
+363 |     pub codebook_entries :u32,
+    |         ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+warning: field `mapping_submaps` is never read
+   --> vendor/lewton/src/header.rs:382:6
+    |
+381 | pub(crate) struct Mapping {
+    |                   ------- field in this struct
+382 |     pub mapping_submaps :u8,
+    |         ^^^^^^^^^^^^^^^
+
+warning: fields `floor0_rate` and `floor0_bark_map_size` are never read
+   --> vendor/lewton/src/header.rs:402:6
+    |
+400 | pub(crate) struct FloorTypeZero {
+    |                   ------------- fields in this struct
+401 |     pub floor0_order :u8,
+402 |     pub floor0_rate :u16,
+    |         ^^^^^^^^^^^
+403 |     pub floor0_bark_map_size :u16,
+    |         ^^^^^^^^^^^^^^^^^^^^
+
+warning: `lewton` (lib) generated 7 warnings
+   Compiling pianino-neon v3.18.7 (/workspace/scratch/82545c7c91d1/training-history-review/rust/crates/neon)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.11s
+     Running unittests src/main.rs (/workspace/scratch/82545c7c91d1/target-product/debug/deps/pianino_neon-0b97d437102ea4d4)
+
+running 995 tests
+test accessibility::tests::early_consumed_native_input_uses_its_own_capture_kind ... ok
+test accessibility::tests::direct_com_publication_invalidates_cache_without_affecting_transient_paint ... ok
+test accessibility::tests::exact_range_validation_and_negative_monitor_coordinates ... ok
+test accessibility::tests::close_invalidates_root_and_all_retained_elements ... ok
+test accessibility::tests::changed_value_keeps_identity_but_document_replacement_does_not ... ok
+test accessibility::tests::exhausted_or_invalid_publication_closes_every_previous_reference ... ok
+test accessibility::tests::final_audition_tick_invalidates_stop_without_changing_main_phase ... ok
+test accessibility::tests::final_transport_tick_publishes_before_the_timer_stops ... ok
+test accessibility::tests::finished_review_worker_refreshes_idle_semantics_and_retires_old_actions ... ok
+test accessibility::tests::measured_borrowed_provider_navigation ... ignored, paired descriptor lookup only, not process CPU
+test accessibility::tests::measured_exact_indexed_navigation ... ignored, explicit measured navigation comparison
+test accessibility::tests::measured_exact_scene_validation ... ignored, explicit membership validation component comparison
+test accessibility::tests::measured_indexed_direct_child_selection ... ignored, explicit exact direct-child selection component comparison
+test accessibility::tests::measured_owned_publication ... ignored, explicit exact component comparison
+test accessibility::tests::measured_stable_membership_reuse ... ignored, explicit paired comparison against the current membership validator
+test accessibility::tests::identity_changes_reject_same_library_id_with_new_bytes ... ok
+test accessibility::tests::ordinary_play_then_final_tick_cannot_reuse_an_old_ready_stamp ... ok
+test accessibility::tests::owned_stable_publication_keeps_exact_original_authority_and_old_scene ... ok
+test accessibility::tests::parent_generation_and_pattern_changes_revoke_descendants_only ... ok
+test accessibility::tests::removed_and_recreated_control_cannot_accept_an_old_command ... ok
+test accessibility::tests::indexed_navigation_matches_original_scan_after_reorder_and_close ... ok
+test accessibility::tests::scroll_rejects_invalid_values_and_unsupported_axes_before_mutation ... ok
+test accessibility::text::tests::text_case_search_uses_identical_mapping_for_contextual_greek_sigma ... ok
+test accessibility::tests::owned_unicode_truncation_matches_scalar_collection_and_reuses_storage ... ok
+test accessibility::text::tests::text_find_preserves_unicode_offsets_and_range_limits ... ok
+test accessibility::text::tests::text_move_is_bounded_and_never_normalizes_on_failure_or_zero ... ok
+test accessibility::tests::semantic_tree_rejects_missing_parent_duplicates_and_empty_names ... ok
+test accessibility::text::tests::text_rectangles_merge_only_visible_contiguous_cells_and_hit_nearest_grapheme ... ok
+test accessibility::text::tests::text_ranges_preserve_utf16_crlf_graphemes_and_endpoint_collapse ... ok
+test accessibility::text::tests::text_snapshot_survives_selection_and_layout_but_not_edit_undo_redo ... ok
+test appearance_settings::tests::appearance_store_cancel_is_read_only_then_explicit_save_reset_and_restart ... ok
+test appearance_settings::motion::tests::global_motion_store_old_profile_restart_conflict_and_corruption ... ok
+test accessibility::tests::scroll_percent_amount_and_reveal_agree_at_both_edges ... ok
+test appearance_settings::tests::appearance_store_corrupt_future_and_busy_files_are_never_replaced ... ok
+test accessibility::tests::retained_offscreen_selection_survives_scroll_but_retired_rows_and_documents_do_not ... ok
+test appearance_settings::tests::appearance_store_exact_codec_rejects_future_scale_and_trailing_bytes ... ok
+test appearance_settings::tests::appearance_store_stale_or_switched_profile_retains_draft_and_all_other_bytes ... ok
+test appearance_settings::tests::appearance_store_refuses_a_symlink_file_or_changed_parent_identity ... ok
+test audit::bounded_tests::measured_readonly_audit_10000 ... ignored, paired 10000-source actual audit component measurement
+test audit::tests::legacy_equality_crosses_names_and_headers_but_preserves_tail_and_timing ... ok
+test audit::bounded_tests::cancellation_and_worker_failure_never_publish_a_partial_audit ... ok
+test audit::tests::native_notation_and_project_agree_despite_spacing_but_velocity_and_rests_matter ... ok
+test audit::tests::simultaneous_audits_never_share_or_delete_a_preexisting_directory ... ok
+test browser_portable::cache_policy::tests::aborted_and_nonzero_completions_never_claim_success ... ok
+test browser_portable::cache_policy::tests::acceptance_is_not_completion_and_busy_cannot_replace_request ... ok
+test browser_portable::cache_policy::tests::default_profile_can_be_labelled_without_discarding_metadata_guards ... ok
+test browser_portable::cache_policy::tests::duplicate_foreign_and_late_callbacks_cannot_complete_another_operation ... ok
+test browser_portable::cache_policy::tests::exhausted_ids_refuse_without_pending_or_success ... ok
+test browser_portable::cache_policy::tests::interruption_has_no_fabricated_runtime_result_and_can_retry ... ok
+test browser_portable::cache_policy::tests::selected_kind_excludes_all_site_and_personal_data_bits ... ok
+test browser_portable::capture::tests::chunk_decoder_rejects_truncation_padding_aliases_and_oversize_chunks ... ok
+test audit::tests::missing_replaced_and_unfinished_are_reported_and_cancellation_never_writes ... ok
+test browser_portable::capture::tests::script_arguments_are_json_data_and_acknowledgments_have_no_host_actions ... ok
+test audit::tests::duplicate_check_uses_the_saved_dialect_and_legacy_pause_rules ... ok
+test browser_portable::policy::tests::fixture_mapping_preserves_actual_origin_and_requires_explicit_entry_gate ... ok
+test browser_portable::capture::tests::sequence_messages_require_nonce_and_exact_bounded_integers ... ok
+test browser_portable::capture::tests::html_reply_preserves_utf8_but_rejects_stale_or_ambiguous_envelopes ... ok
+test browser_portable::policy::tests::material_identity_canonicalizes_only_provider_owned_variations ... ok
+test browser_portable::policy::tests::navigation_scope_requires_exact_https_provider ... ok
+test browser_portable::process::tests::pinned_process_kinds_allow_only_documented_automatic_recovery ... ok
+test browser_portable::process::tests::unknown_or_future_process_failure_never_becomes_automatic_recovery ... ok
+test browser_portable::policy::tests::sequence_request_keeps_exact_item_revision_and_browser_origin ... ok
+test audit::bounded_tests::actual_ordered_parallel_report_matches_reference_with_missing_changed_and_invalid_sources ... ok
+test bundle::attachments::interop::legacy_exchange ... ignored, Isolated 3.18.7 reference only. See baseline/tools/interop/run.ps1
+test bundle::attachments::corrupt_sidecars_block_export_without_publishing_a_partial_zip ... ok
+test bundle::attachments::attached_original_requires_the_same_hash_in_the_score_workspace ... ok
+test audit::bounded_tests::streaming_note_domain_matches_original_at_block_and_sort_boundaries ... ok
+test bundle::attachments::renamed_titles_at_and_above_legacy_utf16_limit_survive_reimport ... ok
+test bundle::attachments::current_bundle_unpaired_source_original_survives_library_import_restart_and_export ... ok
+test bundle::attachments::untouched_dual_titles_and_fresh_records_keep_their_serialized_bytes ... ok
+test bundle::attachments::moved_profile_exports_the_same_zip_and_keeps_attachments_bound ... ok
+test bundle::covers::tests::cancellation_or_existing_writer_cannot_change_only_an_origin ... ok
+test bundle::covers::tests::cancelled_busy_stale_or_changed_source_preserves_last_choice ... ok
+test bundle::attachments::metadata_and_attachments_survive_restart_without_the_archive ... ok
+test bundle::covers::tests::damaged_attribution_and_forged_lengths_never_publish_or_erase_a_choice ... ok
+test bundle::attachments::valid_legacy_tags_beyond_local_limits_are_not_truncated ... ok
+test bundle::covers::tests::invalid_local_or_rehashed_foreign_cover_is_never_published ... ok
+test bundle::attachments::stale_rehashed_missing_or_extra_assets_fail_before_any_write ... ok
+test bundle::covers::tests::damaged_original_prevents_reset_but_leaves_manual_choice_intact ... ok
+test bundle::attachments::interop::portable_and_native_archives_have_distinct_compatibility_boundaries ... ok
+test bundle::covers::tests::local_choice_survives_rename_reimport_undo_and_profile_move ... ok
+test bundle::covers::tests::roles::automatic_archive_is_retained_but_never_assigned_as_song_art_without_apply ... ok
+test bundle::covers::tests::refuse_redirected_storage_and_import_directory ... ok
+test bundle::covers::tests::roles::manual_archive_keeps_its_role_and_local_override_during_archive_preview ... ok
+test accessibility::tests::indexed_selection_preserves_direct_children_order_and_stale_authority ... ok
+test bundle::covers::tests::source_label_rejects_urls_credentials_invalid_ids_and_oversize_attribution ... ok
+test bundle::covers::tests::roles::unverified_role_never_hides_a_damaged_archive_attachment ... ok
+test bundle::manifest::tests::old_fields_survive_without_local_paths_or_an_implied_attachment ... ok
+test bundle::manifest::tests::optional_legacy_fields_and_studio_check_are_independent ... ok
+test bundle::manifest::tests::duplicate_ids_stale_links_bad_names_and_invalid_attributes_fail ... ok
+test bundle::manifest::tests::v2_keeps_order_and_prevents_disguising_native_files_as_legacy ... ok
+test accessibility::tests::membership_validation_matches_ordered_reference_including_malformed_scenes ... ok
+test bundle::manifest::vocal_tests::descriptor_requires_v3_and_preserves_exact_signed_and_unsigned_integers ... ok
+test bundle::covers::tests::manual_hide_reset_and_zip_export_preserve_song_original_and_default ... ok
+test bundle::manifest::vocal_tests::removing_vocal_restores_original_v1_or_v2_encoding_without_empty_fields ... ok
+test bundle::manifest::vocal_tests::missing_unknown_duplicate_fields_and_noninteger_numeric_forms_fail ... ok
+test bundle::manifest::vocal_tests::unsafe_names_rejected_before_the_descriptor_can_reach_any_path_operation ... ok
+test bundle::retry_tests::pass_620_report_distinguishes_song_and_group_outcomes ... ok
+test bundle::retry_tests::pass_621_every_song_installed_once_and_all_groups_deferred ... ok
+test bundle::retry_tests::occupied_info_survives_until_the_owner_moves_it_aside ... ok
+test bundle::retry_tests::pass_622_retry_repairs_only_missing_sidecar_and_preserves_first_report ... ok
+test bundle::manifest::tests::count_size_utf16_and_version_boundaries ... ok
+test bundle::retry_tests::pass_623_sidecar_only_retry_does_not_rewrite_index_or_music ... ok
+test bundle::retry_tests::pass_626_cancelled_retry_leaves_all_files_untouched ... ok
+test bundle::retry_tests::pass_625_finished_report_needs_no_archive_and_changes_nothing ... ok
+test bundle::retry_tests::pass_624_retry_keeps_manual_edits_and_commits_ordered_groups_together ... ok
+test bundle::retry_tests::pass_628_edited_song_receives_no_stale_metadata_or_replacement ... ok
+test bundle::covers::tests::origin_changes_independently_of_pixels_and_stays_out_of_zip ... ok
+test bundle::retry_tests::pass_627_missing_zip_or_changed_manifest_with_identical_music_is_rejected ... ok
+test bundle::retry_tests::pass_629_removed_song_is_not_reinstated_and_groups_stay_pending ... ok
+test bundle::covers::tests::roles::hidden_archived_image_requires_explicit_apply_and_can_be_hidden_again ... ok
+test bundle::retry_tests::stale_library_revision_stops_retry_before_any_sidecar_is_written ... ok
+test bundle::retry_tests::restored_info_is_checked_again_before_publishing_delayed_groups ... ok
+test bundle::tests::archive_commit_refuses_changed_reused_sources_without_partial_groups ... ok
+test bundle::tests::cancelled_checks_stale_sources_and_occupied_destination_leave_user_files_alone ... ok
+test bundle::tests::archive_rollback_retains_replaced_output_and_refuses_false_writer_success ... ok
+test bundle::retry_tests::shared_original_is_recoverable_after_removing_only_the_first_arrangement ... ok
+test bundle::retry_tests::retry_restores_missing_cover_or_midi_from_verified_zip_without_rewriting_music ... ok
+test bundle::tests::preview_sizes_do_not_round_small_archives_to_zero ... ok
+test bundle::tests::interrupted_index_write_and_concurrent_edit_remove_only_staged_music ... ok
+test bundle::tests::projection_includes_only_present_members_in_view_order ... ok
+test bundle::tests::replaced_archive_and_correct_crc_with_wrong_digest_both_rejected ... ok
+test bundle::tests::independent_library_and_collection_orders_survive_export_and_local_reordering ... ok
+test bundle::tests::streamed_publication_preserves_existing_destination_and_cleans_owned_stage ... ok
+test bundle::tests::mixed_archive_preserves_unfinished_text_selected_draft_and_local_metadata ... ok
+test bundle::tests::restored_removed_song_keeps_its_local_vocal_and_completes_collections ... ok
+test bundle::tests::vocal_plan_does_not_overwrite_attachment_created_after_preview ... ok
+test bundle::zip::tests::deterministic_store_all_formats_and_corrupted_final_song ... ok
+test bundle::tests::vocal_transfer_into_existing_song_reports_write_failure_and_retries_without_replacing_audio ... ok
+test bundle::zip::tests::measured_archive_export_peak_memory ... ignored, separate process for each actual 128 MiB memory measurement
+test bundle::zip::tests::model_zip_bounds_names_links_and_ambiguous_layout_fail_before_payload_decode ... ok
+test bundle::zip::tests::model_zip_store_deflate_and_envelope_share_strict_transport ... ok
+test bundle::zip::tests::music_transfer_zip_has_a_separate_closed_inventory_and_bounded_inflation ... ok
+test bundle::zip::tests::malformed_streams_and_descriptor_never_return_partial_output ... ok
+test bundle::zip::tests::per_member_and_total_limits_before_decompression ... ok
+test bundle::zip::tests::python_fixed_dynamic_and_both_descriptor_layouts ... ok
+test bundle::zip::tests::rejects_unsafe_names_case_aliases_directories_and_links ... ok
+test bundle::tests::vocal_library_transfer_preserves_metadata_remaps_ids_and_requires_exact_relink ... ok
+test bundle::zip::tests::software_font_inventory_is_complete_bounded_and_allows_no_other_paths ... ok
+test bundle::zip::tests::software_historical_six_is_explicit_and_retains_its_original_limits ... ok
+test bundle::zip::tests::software_reads_store_and_deflate_without_relaxing_other_profiles ... ok
+test bundle::zip::tests::software_rejects_untrusted_zip_structure_before_returning_files ... ok
+test bundle::zip::tests::software_requires_complete_nonempty_inventory_with_own_limits ... ok
+test bundle::zip::tests::strict_single_disk_layout_no_overlap_duplicates_or_unlisted_data ... ok
+test calibration::audio::tests::cancellation_and_sink_failures_cannot_report_a_started_cue ... ok
+test calibration::audio::tests::incompatible_width_or_empty_buffer_cannot_emit_a_cue ... ok
+test calibration::audio::tests::stereo_cue_retains_twenty_ms_and_each_original_mono_sample ... ok
+test bundle::tests::archive_read_hashes_exact_bytes_and_stops_before_returning_a_prefix ... ok
+test calibration::signal::t28_no_result_for_silence_truncation_noise_or_ambiguous_echo ... ok
+test calibration::tests::another_buffer_policy_cannot_reuse_calibration_with_the_same_endpoint_and_capacity ... ok
+test calibration::tests::interrupted_stage_damage_and_size_limit_cannot_replace_a_profile ... ok
+test calibration::tests::invalid_identity_never_reaches_disk ... ok
+test calibration::tests::mono_or_other_endpoint_profile_never_masquerades_as_current_stereo ... ok
+test calibration::tests::one_explicit_method_selects_one_offset_and_a_distinct_comparison_id ... ok
+test calibration::tests::t11_t28_draft_cancel_change_every_device_field_and_restore ... ok
+test calibration::tests::valid_trial_needs_twelve_taps_and_bounded_signed_median_and_mad ... ok
+test catalog_browser::tests::browser_page_requires_exact_material_identity_and_success_status ... ok
+test catalog_browser::tests::challenge_or_wrong_proto_cannot_become_ready_material ... ok
+test catalog_browser::tests::virtual_piano_renamed_sheet_keeps_request_and_visible_final_identity ... ok
+test bundle::zip::tests::reviewed_retry_materializes_only_requested_members_of_the_same_archive ... ok
+test catalog_destination::tests::malformed_receipts_bounded_reads_and_changed_files_do_not_guess_a_target ... ok
+test calibration::signal::t28_measure_inserted_48_ms_in_pcm ... ok
+test catalog_destination::tests::native_ids_are_exact_and_deleted_last_sets_cannot_retarget_waiting_jobs ... ok
+test catalog_download::actor::tests::ordinary_command_errors_keep_the_previous_scheduling_behavior ... ok
+test catalog_destination::tests::legacy_mapping_is_sealed_and_changed_old_lineage_needs_explicit_assignment ... ok
+test catalog_download::actor::tests::partial_mixed_retry_keeps_the_committed_view_and_stops_next_job ... ok
+test catalog_download::actor::tests::partial_clear_preserves_published_song_and_does_not_start_remaining_waiter ... ok
+test catalog_destination::tests::working_and_recovery_receipts_bind_the_exact_root_without_reading_live_queue ... ok
+test catalog_download::execution::test_gate::tests::exact_attempt_release_is_read_only ... ok
+test catalog_download::execution::test_gate::tests::foreign_contents_oversize_and_non_regular_marker_are_errors ... ok
+test catalog_download::actor::tests::partial_other_retry_retains_receipt_pending_intent_and_published_result ... ok
+test catalog_download::execution::test_gate::tests::production_and_non_fixture_paths_ignore_gate ... ok
+test catalog_download::execution::tests::both_dispatchers_honor_cancellation_before_any_network_request ... ok
+test catalog_download::execution::tests::dispatch_requires_exact_canonical_identity_and_accepts_maximum_virtual_slug ... ok
+test catalog_download::execution::tests::edited_and_layered_projects_are_never_queue_results ... ok
+test catalog_download::execution::test_gate::tests::cancellation_interrupts_a_held_attempt_and_wins_over_release ... ok
+test catalog_download::execution::test_gate::tests::missing_or_another_attempt_times_out ... ok
+test catalog_download::execution::tests::validation_has_a_shared_byte_limit_and_can_cancel_before_recompiling ... ok
+test catalog_download::execution::tests::providers_cannot_borrow_each_others_snapshot_or_rename_it_into_another_job ... ok
+test bundle::tests::hash_only_confirmation_uses_the_same_bound_and_no_prefix_authority ... ok
+test catalog_download::execution::tests::redirected_virtual_snapshot_binds_requested_identity_and_final_filename ... ok
+test catalog_download::intent::tests::existing_online_sequencer_v1_bytes_round_trip_without_a_format_upgrade ... ok
+test catalog_download::intent::tests::intent_rejects_truncation_extra_data_hash_changes_and_noncanonical_urls ... ok
+test catalog_download::intent::tests::intent_version_and_provider_tag_cannot_be_exchanged_even_with_valid_checksums ... ok
+test catalog_download::execution::tests::virtual_source_must_be_the_same_html_that_produced_the_playable_notes ... ok
+test catalog_download::intent::tests::rehashed_cross_job_or_changed_project_is_refused_before_install_and_on_recovery ... ok
+test bundle::zip::tests::prepared_export_matches_previous_zip_bytes_and_rejects_short_writer ... ok
+test catalog_download::intent::tests::stage_cas_rechecks_both_files_before_adoption_and_cancellation_writes_nothing ... ok
+test catalog_download::intent::tests::validated_virtual_stage_can_recover_and_publish_without_any_external_material ... ok
+test catalog_download::execution::tests::virtual_metadata_and_notes_must_reproduce_saved_html_even_with_fresh_envelope_hashes ... ok
+test catalog_download::intent::tests::invalid_or_unrelated_virtual_stage_is_preserved_and_never_promoted ... ok
+test catalog_download::intent::tests::virtual_cas_and_terminal_receipt_cannot_replace_another_saved_result ... ok
+test catalog_download::intent::tests::virtual_v2_round_trips_maximum_slug_and_redirected_source_through_disk ... ok
+test catalog_download::tests::cancel_after_unmarked_publication_only_completes_its_receipt ... ok
+test catalog_download::tests::cancel_recovered_prepared_intent_precedes_any_library_write ... ok
+test catalog_download::tests::canceled_intent_finishes_only_cancel_and_cleanup_across_both_commit_boundaries ... ok
+test catalog_download::tests::cancel_during_acquisition_never_publishes_and_second_owner_cannot_recover_it ... ok
+test catalog_download::tests::enqueue_ack_confirms_durable_result_and_survives_unrelated_commands ... ok
+test catalog_download::tests::operating_system_owner_blocks_other_process_and_recovers_after_abrupt_exit ... ok
+test catalog_download::tests::prepared_lease_preserves_attempt_and_refuses_changed_identity_or_old_owner ... ok
+test catalog_download::tests::process_owner_child ... ignored, disposable child for the bounded OS ownership test
+test bundle::zip::tests::cancellable_zip_keeps_exact_store_deflate_and_error_contracts ... ok
+test catalog_download::tests::process_shutdown_drains_fetch_and_next_owner_recovers_waiting_without_auto_start ... ok
+test catalog_download::tests::modified_or_mismatched_intent_is_preserved_without_automatic_publication ... ok
+test accessibility::tests::borrowed_provider_navigation_matches_owned_tickets_after_revocation ... ok
+test catalog_download::tests::published_result_survives_receipt_failure_cancel_and_retry_without_fetch ... ok
+test catalog_download::tests::explicit_start_block_and_pause_preserve_the_current_attempt ... ok
+test catalog_download::tests::late_music_block_and_external_queue_change_each_prevent_library_publication ... ok
+test catalog_fetch::online::tests::exact_metrics_do_not_invent_missing_or_abbreviated_numbers ... ok
+test catalog_fetch::online::tests::pagination_is_one_next_public_catalog_page_only ... ok
+test catalog_fetch::tests::bounded_page_furniture_never_becomes_a_card_title_or_metric ... ok
+test catalog_download::tests::virtual_queue::mixed_or_noncanonical_enqueue_is_rejected_before_any_store_mutation ... ok
+test catalog_fetch::tests::measured_bounded_catalog_parse ... ignored, bounded local parser measurement; no network, playlist or timing gate
+test catalog_fetch::tests::hidden_template_and_disabled_pagination_never_add_rows_or_pages ... ok
+test catalog_fetch::tests::query_encoding_body_budget_and_active_request_guard_are_bounded ... ok
+test catalog_fetch::tests::reference_cards_keep_independent_exact_and_unknown_metrics ... ok
+test catalog_fetch::tests::scoped_nodes_stop_at_void_and_implicitly_closed_element_boundaries ... ok
+test catalog_fetch::tests::stale_markup_denial_and_legitimate_empty_are_distinct ... ok
+test catalog_fetch::tests::virtual_piano_live_derived_schema_preserves_empty_and_rejects_foreign_links ... ok
+test catalog_download::tests::exact_completed_stage_recovers_but_foreign_and_truncated_stages_stay_untouched ... ok
+test catalog_material::tests::cancellation_deadline_and_active_owner_stop_before_the_next_transfer ... ok
+test catalog_material::tests::exact_same_id_reference_preserves_only_a_validated_revision ... ok
+test catalog_material::tests::private_fixtures_keep_source_bytes_and_never_fall_back_to_live ... ok
+test catalog_material::tests::retry_after_and_redirects_are_bounded_to_the_selected_material ... ok
+test catalog_project::tests::basic_project_reopens_with_exact_events_notes_and_embedded_source ... ok
+test catalog_download::tests::queue_import_and_local_crud_need_no_music_directory_and_never_start_downloads ... ok
+test catalog_project::tests::changed_attachment_metadata_is_rejected_without_reinterpreting_the_score ... ok
+test catalog_project::tests::imported_unicode_archive_can_recover_the_same_original_and_cancel_is_atomic ... ok
+test catalog_project::tests::source_base64_requires_canonical_padding_and_bits ... ok
+test catalog_project::tests::sixteen_native_voices_keep_channel_nine_and_separate_keyboard_count ... ok
+test catalog_project::virtual_piano::tests::missing_timing_is_explicit_and_cancelled_or_invalid_source_never_prepares ... ok
+test catalog_project::tests::unisons_fold_and_auto_octave_match_the_reference_projection ... ok
+test catalog_project::virtual_piano::tests::page_tempo_compiles_fast_groups_and_custom_pauses_through_legacy_reader ... ok
+test catalog_project::virtual_piano::tests::reopened_studio_exports_original_html_without_overwriting_or_mutating_project ... ok
+test catalog_project::virtual_piano::tests::virtual_attachment_cannot_be_relabeled_as_online_sequencer_or_replaced ... ok
+test catalog_project::virtual_piano::tests::virtual_sheet_reopens_as_keyboard_notation_with_exact_html_and_no_midi_stream ... ok
+test catalog_transfer::tests::changed_snapshot_or_project_and_cancellation_preserve_the_source ... ok
+test catalog_material::tests::challenge_invalid_markup_and_binary_substitution_remain_typed ... ok
+test catalog_transfer::tests::no_metadata_keeps_defaults_distinct_from_recommendations ... ok
+test catalog_transfer::tests::wrong_digest_request_or_provider_cannot_reuse_a_ready_card ... ok
+test catalog_virtual_fetch::tests::authoritative_sheet_preserves_inline_adjacency_and_real_prose_keys ... ok
+test catalog_virtual_fetch::tests::block_and_br_boundaries_entities_and_hidden_regions_keep_the_score ... ok
+test catalog_virtual_fetch::tests::challenges_are_not_imported_even_if_they_contain_fake_score_elements ... ok
+test catalog_virtual_fetch::tests::fallback_is_line_based_stops_at_feedback_and_ignores_hidden_nodes ... ok
+test catalog_virtual_fetch::tests::fallback_markers_accept_mixed_single_separators_from_the_pinned_regex ... ok
+test catalog_virtual_fetch::tests::fixture_selection_and_delay_are_ci_guarded_without_live_fallback ... ok
+test catalog_virtual_fetch::tests::html4_title_entities_do_not_silently_expand_unknown_score_text ... ok
+test catalog_virtual_fetch::tests::invalid_or_empty_main_score_never_selects_recommendation ... ok
+test catalog_transfer::tests::recommendations_match_reparsed_html_and_captured_redirect ... ok
+test catalog_virtual_fetch::tests::metadata_priority_matches_pinned_duration_then_tempo_inputs ... ok
+test catalog_transfer::tests::copied_timing_or_notation_cannot_override_the_original_html ... ok
+test catalog_virtual_fetch::tests::redirected_page_query_is_retained_in_transport_but_not_portable_identity ... ok
+test catalog_virtual_fetch::tests::redirects_keep_provider_allow_renamed_slug_and_share_one_deadline ... ok
+test catalog_virtual_fetch::tests::whole_page_fallback_reuses_visible_text_with_unchanged_metadata_and_score ... ok
+test changes::tests::both_versions_follow_the_selected_repeat_and_stop_within_their_duration ... ok
+test catalog_virtual_fetch::tests::transfer_does_not_retry_denial_limit_or_error_and_checks_after_io ... ok
+test changes::tests::excluded_drums_have_no_output_and_differences_wrap_from_unchanged_notes ... ok
+test changes::tests::failed_timing_selects_the_peak_and_slowdown_alone_is_not_a_note_edit ... ok
+test changes::tests::merged_octaves_and_interleaved_repeats_keep_the_selected_attack ... ok
+test changes::tests::rejects_broken_or_ambiguous_groups ... ok
+test changes::tests::restored_groups_and_repeats_are_traversable_from_every_source ... ok
+test changes::tests::slowed_down_excerpts_share_the_first_tick_even_without_a_meter ... ok
+test changes::tests::large_shared_group_stores_only_one_index_per_output ... ok
+test collection::tests::active_set_intersects_tags_favorites_review_and_keeps_hidden_rows_out ... ok
+test collection::tests::cached_authorities_revalidate_every_mutation_and_library_snapshot ... ok
+test collection::tests::collection_and_library_keep_independent_orders_across_masks ... ok
+test collection::tests::compact_refresh_follows_song_id_and_viewport_anchor_after_library_reorder ... ok
+test collection::tests::compact_refresh_keeps_the_accepted_query_when_renamed_song_leaves_it ... ok
+test collection::tests::compact_refresh_uses_nearest_survivor_for_removed_cursor_and_empty_library ... ok
+test collection::tests::compact_title_index_refines_broadens_and_rebinds_exact_order ... ok
+test collection::tests::compact_titles_and_full_filenames_keep_independent_search_and_selected_identity ... ok
+test collection::tests::different_directory_and_revision_cannot_reuse_indexed_rows ... ok
+test collection::tests::direct_order_matches_previous_rows_after_remove_exclude_and_reopen ... ok
+test collection::tests::filter_sort_and_group_actions_track_ids_and_clear_hidden_targets ... ok
+test collection::tests::filters_empty_and_multiple_marks_cannot_move_or_change_focus ... ok
+test collection::tests::indexed_refinement_and_revision_match_full_search_after_all_mutations ... ok
+test collection::tests::measured_cached_authority_10000 ... ignored, paired exact cached authority comparison after warm-up
+test collection::tests::measured_compact_search_10000 ... ignored, paired compact title search and exact full-scan oracle
+test collection::tests::measured_indexed_search_10000 ... ignored, paired actual 10000-row search and refinement workload
+test collection::tests::measured_ordered_row_traversal_10000 ... ignored, explicit large library A/B measurement on CI
+test collection::tests::metadata_selection_follows_visible_order_and_reapplies_all_filters ... ok
+test collection::tests::moving_one_mark_keeps_focus_range_anchor_and_both_edges ... ok
+test collection::tests::saved_visible_repertoire_uses_all_filtered_rows_not_only_marks ... ok
+test collection::tests::scrolling_keeps_marks_cursor_order_and_resets_on_navigation_or_filter ... ok
+test collection::tests::sort_retains_reverse_range_and_all_is_limited_to_visible_rows ... ok
+test collection::tests::visible_semantic_digest_tracks_exact_order_scope_and_empty_view ... ok
+test desk::tests::ladder_requires_two_clean_repeats_at_each_speed_and_stops_at_the_goal ... ok
+test desk::tests::repeated_miss_suggests_slowing_down_and_never_changes_the_mask ... ok
+test desk::tests::review_labels_show_signed_physical_input_instead_of_a_fabricated_zero ... ok
+test catalog_download::tests::restart_at_four_publication_boundaries_keeps_snapshot_identity_and_never_fetches ... ok
+test desktop_settings::legacy::tests::exact_legacy_schema_and_utf16_bounds_do_not_turn_waveout_keys_into_endpoints ... ok
+test desktop_settings::legacy::tests::concurrent_audio_and_owned_writer_refusal_keep_source_and_current_profile ... ok
+test desktop_settings::legacy::tests::linked_input_does_not_gain_an_implicit_import_identity ... ok
+test desktop_settings::legacy::tests::explicit_current_endpoint_and_old_volume_save_preserving_hud_and_buffer_on_reopen ... ok
+test desktop_settings::legacy::tests::malformed_unknown_missing_and_extended_schemas_are_refused_without_defaults ... ok
+test desktop_settings::legacy::tests::preview_cancel_missing_source_and_source_changes_never_publish_settings ... ok
+test desktop_settings::legacy_hud::tests::corrupt_future_duplicate_and_nonfinite_preferences_are_not_defaults ... ok
+test desktop_settings::legacy_hud::tests::extended_hud_roundtrip_merges_audio_and_never_changes_old_encodings ... ok
+test desktop_settings::legacy_hud::tests::linked_hud_source_is_never_followed ... ok
+test desktop_settings::legacy_hud::tests::original_geometry_preserves_anchor_aspect_scale_and_viewport_bounds ... ok
+test desktop_settings::legacy_hud::tests::stale_source_same_section_and_writer_refusal_keep_both_profiles_and_draft ... ok
+test desktop_settings::tests::buffer_policy_conflicts_with_an_old_audio_draft_and_survives_hud_merge ... ok
+test desktop_settings::tests::corrupt_profile_never_becomes_default_on_save ... ok
+test desktop_settings::legacy_hud::tests::original_version_two_and_factory_migration_keep_all_ten_fields ... ok
+test desktop_settings::tests::fresh_profile_identity_cannot_save_another_or_deleted_profile ... ok
+test desktop_settings::tests::independent_sections_merge_while_competing_same_section_refuses ... ok
+test desktop_settings::tests::loading_missing_profile_is_read_only_and_cancel_has_nothing_to_publish ... ok
+test desktop_settings::tests::linked_profile_is_neither_read_nor_replaced ... ok
+test desktop_settings::tests::malformed_or_future_profiles_are_rejected_without_normalizing ... ok
+test desktop_settings::tests::roundtrip_keeps_local_device_identity_and_exact_hud_values ... ok
+test catalog_download::tests::virtual_queue::both_providers_share_one_owner_and_follow_captured_fifo_without_autostart ... ok
+test desktop_settings::tests::stable_bytes_remain_v1_and_low_profile_has_a_strict_distinct_encoding ... ok
+test desktop_settings::tests::occupied_stage_and_invalid_draft_preserve_the_saved_profile ... ok
+test diagnostics::resources::tests::exact_resource_binding_partial_tail_and_negative_controls ... ok
+test diagnostics::tests::actual_rotation_preserves_sequence_route_findings_and_private_comments ... ok
+test diagnostics::tests::decoder_preserves_an_unfinished_manual_check_without_calling_it_complete ... ok
+test diagnostics::tests::journal_checks_all_records_without_accepting_an_arbitrary_suffix ... ok
+test diagnostics::tests::actual_local_writer_keeps_entire_session_and_distinct_files ... ok
+test diagnostics::tests::route_validation_and_private_comment_are_bounded ... ok
+test diagnostics::tests::v2_reader_refuses_changed_routes_nonmonotonic_clock_and_forged_result ... ok
+test help::tests::actual_keys_and_hidden_hints_do_not_claim_removed_defaults_or_execute_commands ... ok
+test help::tests::delivered_instruction_is_bounded_text_and_never_falls_back_to_other_paths ... ok
+test help::tests::first_open_is_read_only_and_hide_restore_survive_fresh_stores ... ok
+test help::tests::links_and_changed_profile_identity_cannot_redirect_the_preference ... ok
+test help::tests::stale_foreign_and_busy_writers_preserve_applied_and_other_files ... ok
+test help::tests::unknown_corrupt_truncated_and_non_file_preferences_are_retained ... ok
+test collection::semantic_digest_tests::streamed_semantic_digest_is_exact_at_all_block_boundaries_and_library_limit ... ok
+test hud::legacy_tests::every_extended_control_changes_the_actual_geometry_range_or_timing ... ok
+test hud::legacy_tests::import_during_session_and_cancel_never_create_an_automatic_pin ... ok
+test hud::legacy_tests::imported_auto_show_waits_for_session_and_hide_survives_pause_until_next_start ... ok
+test hud::oracle_tests::original_clr_schema_range_and_geometry_vectors_agree ... ignored, requires the native pinned original CLR HUD fixture
+test hud::legacy_tests::original_range_is_stable_for_the_score_and_reserves_black_endpoint ... ok
+test hud::tests::editor_percentages_follow_the_same_draft_as_key_commands ... ok
+test hud::tests::exact_three_seconds_and_arbitrarily_long_pause ... ok
+test hud::tests::note_and_navigation_keys_keep_hud_visibility_and_escape_cancels_only_the_draft ... ok
+test hud::tests::old_neon_keyboard_retains_its_aspect_ratio ... ok
+test hud::tests::preview_cancel_and_restore_do_not_change_visibility_preference ... ok
+test hud::tests::restored_settings_never_activate_hud_and_cancel_keeps_them ... ok
+test hud::tests::settings_stay_inside_visible_area_when_monitor_changes ... ok
+test hud::tests::rounded_edges_respect_alpha_and_survive_composition ... ok
+test hud::tests::successful_redraw_keeps_refused_settings_and_editable_draft ... ok
+test keyboard_timing_settings::tests::automatic_keeps_the_manual_draft_for_later_without_activating_it ... ok
+test keyboard_timing_settings::tests::corrupt_or_future_settings_are_never_overwritten_or_silently_activated ... ok
+test keyboard_timing_settings::tests::changed_source_profile_and_concurrent_writers_preserve_drafts_and_disk_bytes ... ok
+test keyboard_timing_settings::tests::legacy_review_import_and_cancel_do_not_activate_or_write_a_default ... ok
+test keyboard_timing_settings::tests::explicit_save_and_restart_restore_all_five_values_and_reset_is_only_a_draft ... ok
+test keyboard_timing_settings::tests::numeric_drafts_refuse_signs_overflow_and_out_of_range_without_clamping ... ok
+test keyboard_timing_settings::tests::timing_codec_is_exact_and_accepts_literal_zero_and_full_legacy_ranges ... ok
+test keyboard_timing_settings::tests::partial_legacy_import_preserves_the_current_typed_manual_fields ... ok
+test keyboard_timing_settings::tests::unusable_legacy_values_are_reviewed_and_missing_values_keep_current_draft ... ok
+test diagnostics::tests::manual_status_distinguishes_queued_synced_and_writer_failure ... ok
+test diagnostics::tests::borrowed_segments_match_flat_wire_and_reject_corrupt_records ... ok
+test legacy_restore::tests::cancellation_and_sealed_native_inspection_never_grant_write_access ... ok
+test catalog_download::tests::virtual_queue::redirected_long_vp_intent_recovers_at_four_publication_boundaries_without_refetch ... ok
+test legacy_restore::tests::committed_index_repairs_missing_receipt_and_ignores_abandoned_stages ... ok
+test legacy_restore::tests::concurrent_receipt_owner_cannot_turn_a_committed_restore_into_false_failure ... ok
+test legacy_restore::tests::mutable_ledger_cannot_rebind_a_trash_guid_to_a_different_playable_song ... ok
+test legacy_restore::tests::edited_project_or_changed_disk_bytes_are_not_duplicated_or_overwritten ... ok
+test legacy_restore::tests::native_v5_seal_hash_size_and_counts_are_required_with_or_without_ui ... ok
+test legacy_restore::tests::queue_replace_requires_explicit_omissions_preserves_order_and_never_resumes ... ok
+test legacy_restore::tests::identical_originals_keep_separate_guid_projects_and_complete_metadata ... ok
+test legacy_restore::tests::zero_available_targets_cannot_clear_the_existing_queue ... ok
+test legacy_timing_settings::tests::absent_profile_defaults_and_cancel_create_no_file_or_directory ... ok
+test legacy_timing_settings::tests::changed_review_before_import_or_save_preserves_draft_and_current_bytes ... ok
+test legacy_timing_settings::tests::corrupt_or_future_profile_and_legacy_are_visible_and_preserved ... ok
+test legacy_timing_settings::tests::explicit_save_restart_and_reset_leave_independent_settings_exact ... ok
+test legacy_timing_settings::tests::invalid_or_absent_legacy_tempo_option_never_activates_the_independent_queue_repeat ... ok
+test legacy_timing_settings::tests::legacy_review_and_import_are_only_a_draft_and_cancel_preserves_the_ledger ... ok
+test legacy_timing_settings::tests::legacy_source_from_another_profile_is_refused_even_for_identical_bytes ... ok
+test legacy_timing_settings::tests::legacy_timing_codec_is_exact_and_unknown_or_non_boolean_bytes_are_refused ... ok
+test legacy_timing_settings::tests::manual_choice_or_reset_replaces_import_provenance_without_touching_review ... ok
+test legacy_timing_settings::tests::selected_profile_and_concurrent_or_busy_writer_refuse_without_losing_the_draft ... ok
+test legacy_timing_settings::tests::settings_and_review_symlinks_or_replaced_parent_cannot_redirect_save ... ok
+test legacy_restore::tests::unsupported_metadata_refuses_the_whole_group_without_stripping_or_files ... ok
+test library::tests::annotations_follow_ids_through_moves_undo_and_confirmed_refresh ... ok
+test legacy_restore::tests::restored_identity_survives_expired_undo_and_moved_working_copy ... ok
+test legacy_restore::tests::stale_index_archive_or_ledger_refuses_before_project_publication ... ok
+test library::tests::changed_file_requires_explicit_refresh_and_cannot_steal_another_id ... ok
+test library::tests::deleting_the_last_set_keeps_its_id_retired_after_restart ... ok
+test library::tests::concurrent_imports_publish_one_complete_group ... ok
+test library::tests::empty_sets_and_named_membership_preserve_metadata_and_retired_ids ... ok
+test legacy_restore::tests::queue_plan_rejects_stale_queue_target_bytes_and_cancellation ... ok
+test library::tests::actual_library_crash_keeps_index_and_restores_write_authority_without_promoting_pending ... ok
+test library::tests::failed_set_writes_do_not_mutate_membership_or_the_previous_undo ... ok
+test library::tests::imported_sidecars_cannot_be_detached_by_update_or_relink ... ok
+test library::tests::explicit_destination_add_survives_move_undo_and_restart ... ok
+test library::tests::expiring_deleted_songs_and_partial_restores_keep_only_valid_undo_links ... ok
+test library::tests::interruption_no_op_and_stale_writers_cannot_replace_the_index ... ok
+test library::tests::invalid_merge_never_truncates_or_partially_applies_groups ... ok
+test library::tests::independent_undos_preserve_existing_links_and_restore_every_byte ... ok
+test library::tests::invalid_group_changes_failed_writes_and_conflicts_leave_all_rows_untouched ... ok
+test library::tests::legacy_snapshot_upgrades_on_real_edit_only_in_original_profile ... ok
+test library::tests::library_recovery_preserves_unknown_legacy_and_recovery_limit_and_independent_leases ... ok
+test library::tests::manual_order_rejects_boundaries_unknown_rows_and_stale_writes ... ok
+test library::tests::manual_order_is_local_to_each_list_and_reverts_to_the_exact_legacy_schema ... ok
+test library::tests::manual_order_forgets_expired_links_and_appends_only_new_members ... ok
+test library::tests::measured_batch_library_identity_10000 ... ignored, explicit real 10,000-entry lookup A/B
+test library::tests::manual_order_rejects_rehashed_wrong_owners_and_non_permutations ... ok
+test library::tests::merge_planning_is_read_only_and_duplicate_rows_share_one_id ... ok
+test library::tests::merge_imports_row_order_for_new_sets_and_keeps_local_order_on_reimport ... ok
+test library::tests::merge_preserves_independent_undo_and_explicitly_imported_links ... ok
+test library::tests::merge_reconnects_only_bad_or_missing_sources_and_restores_local_edits ... ok
+test library::tests::metadata_block_rejects_missing_ids_duplicates_bad_tags_and_truncation ... ok
+test library::tests::moving_profile_preserves_hidden_snapshot_and_independent_external_song ... ok
+test library::tests::manual_order_skip_hidden_slots_and_undo_in_either_sequence ... ok
+test library::tests::owned_library_crash_child ... ignored, owned subprocess for actual interrupted library index publication
+test library::tests::pending_sets_and_info_only_verification_detect_disk_revision_and_corruption ... ok
+test library::tests::ordinary_group_import_cannot_detach_archive_assets_or_partially_publish ... ok
+test library::tests::one_group_undo_keeps_ids_order_and_favorites_across_restarts ... ok
+test library::tests::pending_sets_reject_bad_ranges_limits_and_busy_publication_without_any_writes ... ok
+test library::tests::pending_sets_reject_deleted_replaced_and_conflicting_members_as_a_batch ... ok
+test library::tests::portable_paths_are_canonical_and_reject_traversal_even_with_a_new_checksum ... ok
+test library::tests::pending_sets_can_be_deferred_without_replanning_songs_or_exposing_any_group_edits ... ok
+test library::tests::reject_corruption_and_invalid_records_even_after_rehashing ... ok
+test library::tests::pending_sets_use_archived_rows_and_keep_local_edits_order_and_undo ... ok
+test library::tests::relink_requires_matching_bytes_format_and_an_unoccupied_path ... ok
+test library::tests::restore_batch::measured_restore_90_large_library ... ignored, actual 90-file restoration with 9910 existing index entries
+test library::tests::rehashed_invalid_set_ids_titles_members_and_undo_are_rejected ... ok
+test library::tests::same_name_different_notes_and_renamed_original_survive_restart ... ok
+test library::tests::saving_from_external_file_never_writes_to_it_or_steals_another_digest ... ok
+test library::tests::saving_visible_order_is_atomic_and_preserves_legacy_unordered_constructor ... ok
+test library::tests::snapshot_repairs_missing_unbound_copy_and_resolves_only_its_exclusion ... ok
+test library::tests::snapshot_rolls_back_on_failed_publish_and_foreign_revision ... ok
+test library::tests::snapshots_keep_local_identity_order_and_each_previous_file ... ok
+test library::tests::stale_merge_cannot_replace_another_library_or_later_changes ... ok
+test library::tests::batch_digest_lookup_keeps_live_and_undo_identity_without_stale_cache ... ok
+test library::tests::tags_keep_first_spelling_and_reverting_all_details_restores_v1_bytes ... ok
+test library::tests::restore_batch::full_reverse_batch_preserves_expired_removed_and_live_ids_and_protected_files ... ok
+test library::tests::dense_sparse_selection_and_sorted_membership_match_original_lookup ... ok
+test midi_import_settings::tests::automatic_uses_melodic_bounds_and_preserves_the_manual_choice ... ok
+test midi_import_settings::tests::changed_legacy_source_and_changed_selected_profile_refuse_save ... ok
+test midi_import_settings::tests::concurrent_and_busy_writers_keep_current_bytes_and_editable_draft ... ok
+test midi_import_settings::tests::corrupt_settings_and_unknown_legacy_schema_are_visible_without_replacement ... ok
+test midi_import_settings::tests::defaults_are_a_literal_noop_even_with_edge_pitches_and_drums ... ok
+test midi_import_settings::tests::explicit_save_restores_both_values_and_leaves_legacy_hud_and_audio_exact ... ok
+test midi_import_settings::tests::invalid_manual_range_is_refused_before_any_change_or_history ... ok
+test midi_import_settings::tests::legacy_review_and_cancel_never_write_or_activate_a_proposal ... ok
+test midi_import_settings::tests::midi_import_codec_is_exact_and_future_or_damaged_bytes_stay_invalid ... ok
+test midi_import_settings::tests::octaves_use_twelve_semitones_leave_channel_ten_and_source_unchanged_and_undo_atomically ... ok
+test midi_import_settings::tests::reset_changes_only_the_draft_and_cancel_keeps_the_published_choice ... ok
+test midi_import_settings::tests::saved_arrangement_keeps_exact_smf_and_octave_and_cannot_be_rebased ... ok
+test midi_import_settings::tests::source_symlink_and_replaced_parent_cannot_redirect_a_save ... ok
+test midi_import_settings::tests::unusable_legacy_fields_do_not_reset_valid_current_choices ... ok
+test model::keyboard_tests::etude_shows_notes_below_middle_keyboard_range ... ok
+test library::tests::streaming_source_verification_refuses_prefixes_growth_and_mid_read_cancellation ... ok
+test model::tests::assist_hud_follows_ownership_even_for_unisons_and_long_tails ... ok
+test model::tests::display_covers_held_notes_and_excludes_release_edge ... ok
+test model::tests::names_modifiers_and_repeat ... ok
+test model_selection_store::tests::corrupt_unknown_truncated_and_busy_files_are_preserved ... ok
+test model_selection_store::tests::independent_engine_histories_survive_restart_and_explicit_rollback ... ok
+test model_selection_store::tests::stale_writer_and_invalid_rollback_do_not_overwrite_verified_choice ... ok
+test music_transfer::session::tests::music_receipts_preserve_exact_scope_and_distinguish_preview_from_ready_profile ... ok
+test music_transfer::tests::manifest_is_canonical_bounded_and_rejects_unknown_members ... ok
+test music_transfer::tests::metadata_identity_uses_the_production_json_reader ... ok
+test music_transfer::tests::source_member_names_do_not_follow_paths_or_confuse_cover_roles ... ok
+test music_transfer::tests::working_receipt_has_a_distinct_scope_and_canonical_pins ... ok
+test network::address::tests::archive_hops_do_not_escape_the_trusted_hosts ... ok
+test network::address::tests::direct_is_origin_form_without_authority_ambiguity ... ok
+test network::address::tests::rejects_nonpublic_and_transition_ranges ... ok
+test network::catalog::tests::catalog_entry_never_expands_cover_or_untrusted_page_access ... ok
+test network::catalog::tests::material_inputs_and_redirects_keep_the_captured_identity ... ok
+test network::catalog::tests::virtual_piano_hops_allow_renamed_slugs_without_widening_provider_access ... ok
+test network::http::tests::accepts_framed_body_and_enforces_total_before_allocating ... ok
+test network::http::tests::captures_service_delay_and_redirect_without_consuming_error_pages ... ok
+test network::http::tests::rejects_ambiguous_messages_and_unbounded_headers ... ok
+test network::http::tests::streamed_bytes_are_exact_and_known_length_is_not_invented ... ok
+test network::http::tests::streamed_errors_never_claim_unwritten_bytes_or_read_redirect_body ... ok
+test network::page::tests::both_attribute_orders_and_html_entities_preserve_image_path ... ok
+test model::keyboard_tests::every_song_range_keeps_bass_and_treble_inside_the_frame ... ok
+test network::page::tests::inactive_markup_and_attribute_lookalikes_cannot_supply_images ... ok
+test network::page::tests::rejects_non_ascii_or_malformed_addresses_without_echoing_them ... ok
+test network::page::tests::service_pages_reject_even_an_earlier_default_cover ... ok
+test network::tests::only_composition_pages_can_supply_art ... ok
+test network::page::tests::bounds_utf8_markup_and_url_lengths ... ok
+test notes::batch::tests::a_bad_last_note_never_changes_the_valid_prefix_or_consumes_redo ... ok
+test notes::batch::tests::deltas_preserve_previous_edits_dynamics_and_distinct_releases ... ok
+test notes::batch::tests::grid_restarts_from_the_opening_position_and_respects_both_kinds_of_tie ... ok
+test notes::batch::tests::three_state_controls_restore_mixed_values_and_keep_onsets ... ok
+test notes::gesture::tests::divergent_sibling_clones_with_equal_revision_are_not_the_same_snapshot ... ok
+test notes::gesture::tests::grid_is_resolved_from_the_immutable_target_without_rounding_accumulation ... ok
+test notes::gesture::tests::one_selection_move_is_one_undo_and_redo_with_original_bytes_untouched ... ok
+test notes::gesture::tests::stale_project_reopened_archive_duplicates_and_invalid_selection_are_refused ... ok
+test notes::gesture::tests::start_and_end_resize_keep_opposite_boundary_and_reject_zero_length ... ok
+test notes::loading::selection::tests::cancelled_requests_do_not_touch_a_missing_file_or_a_changed_library ... ok
+test notes::loading::selection::tests::displayed_choice_follows_its_verified_relocation_and_ignores_a_newer_session ... ok
+test notes::loading::selection::tests::independent_result_copies_save_reopen_and_preserve_previous_edits ... ok
+test notes::loading::selection::tests::legacy_and_text_open_even_with_bad_import_profile_but_raw_midi_refuses_it ... ok
+test notes::loading::selection::tests::midi_import_defaults_are_captured_once_and_saved_arrangement_is_not_rebased ... ok
+test notes::loading::selection::tests::publication_verifies_the_captured_index_without_reopening_the_source_file ... ok
+test notes::loading::selection::tests::recognition_library_and_session_keep_their_exact_notes_despite_import_defaults ... ok
+test notes::loading::selection::tests::recognized_project_explicit_library_save_close_and_continue_keeps_edits_and_prior_pin ... ok
+test notes::loading::selection::tests::saved_and_session_reject_drafts_while_direct_open_keeps_them_editable ... ok
+test notes::loading::selection::tests::saved_and_session_requests_refuse_changed_bytes_without_refreshing_the_index ... ok
+test notes::loading::selection::tests::saved_request_keeps_its_library_when_another_folder_has_the_same_numeric_id ... ok
+test notes::loading::selection::tests::saved_selection_requires_full_metadata_even_with_a_current_index_and_same_digest ... ok
+test notes::loading::selection::tests::session_retains_source_frame_bounds_including_overflow ... ok
+test notes::loading::selection::tests::stale_index_is_refused_before_read_and_again_before_publication ... ok
+test notes::loading::selection::tests::verified_recovery_cancellation_before_and_after_decode_never_publishes ... ok
+test notes::loading::selection::tests::verified_recovery_keeps_owned_bytes_and_ignores_midi_import_defaults ... ok
+test notes::loading::selection::tests::verified_recovery_keeps_raw_last_good_rules_and_manual_pauses_until_explicit_publication ... ok
+test notes::loading::selection::tests::verified_recovery_refuses_changed_digest_loose_text_and_occupied_output_without_writes ... ok
+test notes::loading::selection::tests::verified_recovery_refuses_even_a_dangling_output_link ... ok
+test notes::loading::selection::tests::verified_result_refuses_a_changed_file_and_keeps_the_exact_loaded_image ... ok
+test notes::loading::selection::tests::zero_manual_and_automatic_import_do_not_create_an_undo_step ... ok
+test notes::loading::tests::blocked_decoder_does_not_block_poll_and_cancel_discards_a_late_success ... ok
+test notes::loading::tests::cancelled_read_never_opens_even_a_missing_path ... ok
+test notes::loading::tests::direct_reader_keeps_content_detection_and_library_keeps_path_checks ... ok
+test notes::loading::tests::dropping_pending_task_cancels_without_waiting_for_worker ... ok
+test notes::loading::tests::reader_preserves_the_captured_bytes_digest_and_note_identities ... ok
+test notes::opening_a_damaged_midi_explains_the_cause_in_russian ... ok
+test notes::pad::history::tests::compound_append_retains_only_changed_suffix_and_rule_delta_in_one_history_entry ... ok
+test notes::pad::history::tests::compound_unicode_replacement_restores_view_search_and_accessible_text ... ok
+test notes::pad::history::tests::rule_delta_does_not_copy_text_or_unchanged_pause_entries ... ok
+test accessibility::tests::stable_membership_reuse_matches_current_full_validation ... ok
+test notes::pad::syntax::tests::legacy_coloring_uses_raw_pause_keys_and_never_turns_semicolons_into_comments ... ok
+test notes::pad::syntax::tests::preserve_chords_comments_and_crlf_even_when_a_checkpoint_splits_a_sequence ... ok
+test notes::pad::syntax::tests::edits_and_history_discard_only_the_changed_suffix ... ok
+test notes::pad::tests::crossing_the_query_size_limit_and_cutting_a_long_hit_rebuilds_search ... ok
+test notes::pad::tests::delete_move_and_undo_use_complete_extended_graphemes ... ok
+test notes::pad::tests::five_page_selection_roundtrips_clipboard_text_and_visible_row ... ok
+test notes::pad::tests::hard_breaks_tabs_and_wide_glyphs_survive_wrapping_and_resize ... ok
+test bundle::manifest::tests::ten_thousand_songs_and_link_budget ... ok
+test notes::pad::tests::long_search_crosses_visual_pages_without_inserting_newlines ... ok
+test notes::pad::tests::partial_cluster_match_cannot_hide_the_next_whole_flag ... ok
+test notes::pad::tests::platform_offsets_are_global_and_selection_expands_to_safe_boundaries ... ok
+test notes::pad::tests::query_backspace_and_display_share_whole_clusters ... ok
+test notes::pad::tests::local_search_matches_complete_scan_at_every_edge_of_unicode_and_chords ... ok
+test notes::pad::tests::search_wraps_both_ways_and_updates_after_edits_on_100k_hits ... ok
+test notes::pad::tests::splice_history_survives_joining_neighbouring_clusters_and_branching ... ok
+test notes::pad::tests::view_scroll_does_not_steal_selection_or_snap_back_during_paint ... ok
+test notes::pad::tests::visual_end_home_page_and_vertical_goal_are_consistent ... ok
+test notes::pad::tests::word_navigation_respects_whitespace_cyrillic_and_punctuation ... ok
+test notes::pad::tests::byte_limit_is_atomic_and_allows_replacing_large_selection ... ok
+test notes::pending::tests::batch_recovery_keeps_original_rows_anchor_and_cursor_after_projection_changes ... ok
+test notes::pending::tests::invalid_intermediate_operations_survive_and_apply_still_refuses_without_mutation ... ok
+test notes::pending::tests::noncontiguous_group_keeps_stable_selection_and_relative_parameters ... ok
+test notes::pending::tests::a_source_only_layer_choice_is_protected_until_cancel_or_one_apply ... ok
+test notes::pending::tests::note_snapshot_preserves_savepoint_source_history_and_cancel_apply_semantics ... ok
+test notes::pending::tests::note_recovery_keeps_original_cursor_after_applied_reordering_or_exclusion ... ok
+test notes::pending::tests::saves_preserve_pending_bytes_then_cancel_can_save_the_base_with_same_origin ... ok
+test notes::pending::tests::strict_preview_and_publication_refuse_corrupt_or_mixed_state_before_any_write ... ok
+test notes::pending::tests::pending_cross_layer_mix_is_not_materialized_until_one_apply_and_undo ... ok
+test network::tests::simulated_search_and_direct_link_obey_real_rules ... ok
+test notes::roll_edit::tests::dirty_entry_and_changed_owner_or_pending_are_refused_without_overwrite ... ok
+test notes::roll_edit::tests::prior_reordering_or_exclusion_keeps_original_cursor_and_selected_ids ... ok
+test notes::roll_edit::tests::release_is_pending_recovery_roundtrips_and_apply_is_one_undo ... ok
+test notes::roll_edit::tests::repeated_release_uses_immutable_origin_and_cancel_restores_source_view ... ok
+test notes::selection::learning::tests::an_already_open_source_view_is_not_overwritten_on_return ... ok
+test notes::selection::learning::tests::empty_or_pending_selection_does_not_hide_the_source ... ok
+test notes::selection::learning::tests::learning_return_restores_marks_cursor_scroll_and_action_without_editing ... ok
+test notes::selection::learning::tests::same_bytes_reopened_as_another_document_cannot_receive_the_old_selection ... ok
+test notes::selection::mark_tests::channel_split_and_noncontiguous_marks_follow_original_attacks ... ok
+test notes::pending::tests::tracks_recovery_keeps_original_note_cursor_after_projection_changes ... ok
+test notes::selection::tests::empty_track_and_all_selection_are_explicit_and_transient ... ok
+test notes::selection::tests::reverse_range_with_holes_and_cancel_reopens_without_stale_ids ... ok
+test notes::tests::cancelling_or_undoing_a_draft_has_no_pending_changes ... ok
+test notes::tests::empty_home_has_no_notes_and_is_not_an_external_document ... ok
+test notes::tests::scrolling_does_not_edit_notes_or_move_cursor_and_navigation_follows_again ... ok
+test notes::tests::selection_viewport_preserves_group_recovery_and_history ... ok
+test notes::tests::shared_audition_cursor_accounts_for_a_pending_earlier_onset ... ok
+test notes::selection::mark_tests::mark_only_in_an_inactive_stream_is_persisted_and_does_not_bleed_into_keyboard ... ok
+test notes::pending::tests::text_performance_base_keeps_original_layers_and_never_reopens_the_text_editor ... ok
+test notes::tracks::tests::failed_preview_cancel_and_overwrite_are_local ... ok
+test notes::tracks::tests::source_change_and_edit_move_through_the_same_history ... ok
+test notes::tracks::tests::workspace_import_is_explicit_repeatable_and_one_history_step ... ok
+test notes::tracks::tests::rack_viewport_is_not_a_mixer_edit_or_recovery_field ... ok
+test notes::writing::catalog_transfer::tests::append_preserves_rules_when_active_music_exists_even_if_raw_draft_is_empty ... ok
+test notes::writing::catalog_transfer::tests::cancel_invalid_size_or_invalid_combined_text_preserve_draft_and_last_good ... ok
+test notes::tracks::tests::workspace_range_is_precise_and_switching_cues_clears_the_end ... ok
+test notes::writing::catalog_transfer::tests::changed_material_source_or_editor_identity_cannot_receive_a_valid_candidate ... ok
+test notes::writing::catalog_transfer::tests::executable_defaults_without_timing_metadata_never_recreate_or_change_rules ... ok
+test notes::writing::catalog_transfer::tests::manual_and_automatic_recommendations_form_one_chronological_text_rules_undo ... ok
+test notes::writing::catalog_transfer::tests::only_legacy_editor_accepts_capture_and_its_toolbar_has_a_round_trip_catalog_stop ... ok
+test notes::writing::catalog_transfer::tests::replace_can_repair_a_broken_draft_and_one_undo_restores_its_exact_raw_text ... ok
+test notes::writing::catalog_transfer::tests::rules_only_change_and_undo_invalidate_captured_transfer_even_at_identical_values ... ok
+test notes::writing::composition::tests::cancellation_preserves_the_original_script_position_and_history ... ok
+test notes::writing::composition::tests::direct_creation_and_initial_save_are_byte_identical ... ok
+test notes::writing::composition::tests::incomplete_score_survives_restart_conflict_and_promotion ... ok
+test notes::tracks::tests::book_reopens_exact_source_preserving_each_layer_with_no_external_file ... ok
+test notes::writing::catalog_transfer::tests::transfer_save_restart_and_recovery_preserve_last_good_until_explicit_text_apply ... ok
+test notes::writing::recovery::tests::independent_draft_ignores_previous_music_and_promotes_only_the_new_copy ... ok
+test notes::writing::composition::tests::plain_reader_only_takes_text_and_keeps_a_failed_save_as_in_place ... ok
+test notes::writing::recovery::tests::never_publish_raw_inputs_corruption_or_replace_an_existing_file ... ok
+test notes::writing::recovery::tests::plain_midi_and_history_stay_intact_while_modal_edits_are_separate ... ok
+test notes::pad::tests::random_splices_match_full_unicode_layout_and_search ... ok
+test notes::writing::tests::typed_long_note_survives_a_project_restart_and_majestic_repreparation ... ok
+test notes::writing::tests::unicode_char_messages_keep_one_scalar_and_do_not_pair_across_a_regular_key ... ok
+test notes::writing::timing::tests::explicit_dialect_keeps_source_semantics_and_rejects_timed_or_existing_studio_draft ... ok
+test notes::writing::timing::tests::legacy_rules_are_preserved_when_a_loose_draft_promotes_to_a_new_score ... ok
+test notes::writing::timing::tests::manual_only_change_is_dirty_and_stale_candidates_cannot_rebind_after_undo_or_reopen ... ok
+test notes::writing::timing::tests::save_reopen_and_recovery_keep_rules_broken_draft_last_good_and_exact_original ... ok
+test notes::writing::timing::tests::text_and_timing_share_one_chronological_history_and_view_changes_are_not_edits ... ok
+test notes::writing::timing::tests::timing_and_undo_preserve_a_scrolled_view_without_revealing_the_caret ... ok
+test playback_settings::tests::absent_profile_defaults_and_cancel_create_no_file_or_directory ... ok
+test playback_settings::tests::changed_review_before_import_or_save_preserves_draft_and_current_bytes ... ok
+test playback_settings::tests::corrupt_or_future_profile_and_legacy_are_visible_and_preserved ... ok
+test playback_settings::tests::explicit_save_restart_and_reset_leave_independent_settings_exact ... ok
+test playback_settings::tests::invalid_or_absent_legacy_loop_never_activates_the_independent_queue_repeat ... ok
+test playback_settings::tests::legacy_review_and_import_are_only_a_draft_and_cancel_preserves_the_ledger ... ok
+test playback_settings::tests::legacy_source_from_another_profile_is_refused_even_for_identical_bytes ... ok
+test playback_settings::tests::manual_choice_or_reset_replaces_import_provenance_without_touching_review ... ok
+test playback_settings::tests::playback_codec_is_exact_and_unknown_or_non_boolean_bytes_are_refused ... ok
+test playback_settings::tests::selected_profile_and_concurrent_or_busy_writer_refuse_without_losing_the_draft ... ok
+test playback_settings::tests::settings_and_review_symlinks_or_replaced_parent_cannot_redirect_save ... ok
+test playlist::tests::explicit_row_selection_still_starts_that_composition_at_its_own_speed ... ok
+test playlist::tests::natural_queue_transition_keeps_browsed_row_focus_and_page ... ok
+test playlist::tests::pending_start_keeps_a_later_explicit_row_and_focus_selection ... ok
+test playlist::tests::repeat_all_wraps_the_active_identity_without_scrolling_to_first_page ... ok
+test playlist::tests::repeat_one_keeps_the_focused_transport_control ... ok
+test playlist::tests::skipping_unavailable_rows_preserves_the_users_selected_row ... ok
+test preparation_settings::tests::changed_legacy_source_and_changed_selected_profile_refuse_save ... ok
+test preparation_settings::tests::concurrent_and_busy_writers_keep_current_bytes_and_editable_draft ... ok
+test preparation_settings::tests::corrupt_settings_and_unknown_legacy_schema_are_visible_without_replacement ... ok
+test preparation_settings::tests::explicit_save_restores_both_values_and_leaves_legacy_hud_and_audio_exact ... ok
+test preparation_settings::tests::legacy_review_and_cancel_never_write_or_activate_a_proposal ... ok
+test preparation_settings::tests::preparation_codec_is_exact_and_future_or_damaged_bytes_stay_invalid ... ok
+test preparation_settings::tests::source_symlink_and_replaced_parent_cannot_redirect_a_save ... ok
+test preparation_settings::tests::unusable_legacy_fields_do_not_reset_valid_current_choices ... ok
+test queue::tests::every_speed_boundary_is_checked_without_rescaling_source_position ... ok
+test queue::tests::finite_attempt_lists_follow_direction_and_never_repeat_failed_items ... ok
+test queue::tests::forced_process_exit_releases_lease_preserves_committed_queue_and_pending_bytes ... ok
+test queue::tests::interrupted_directory_is_preserved_only_on_new_explicit_save ... ok
+test queue::tests::invalid_fields_and_permutations_fail_even_with_a_fresh_checksum ... ok
+test notes::writing::tests::save_as_recovers_both_layers_after_conflict_and_never_reuses_the_old_path ... ok
+test queue::tests::next_moves_unique_items_in_selected_order_and_retains_speed_and_cursor ... ok
+test queue::tests::owned_queue_crash_child ... ignored, owned subprocess fixture for forced queue interruption
+test queue::tests::persisted_shuffle_restores_order_including_edits_made_while_shuffled ... ok
+test notes::writing::recovery::tests::raw_draft_active_edits_and_source_layers_survive_recovery_to_a_new_file ... ok
+test notes::writing::tests::error_across_pages_resume_edit_and_return_to_the_exact_active_layer ... ok
+test queue::tests::queue_survives_library_removal_and_library_undo_restores_original_links ... ok
+test queue::tests::redirected_queue_stage_and_lease_are_refused_without_following_targets ... ok
+test queue::tests::stale_or_interrupted_writes_never_destroy_a_valid_queue ... ok
+test queue::tests::stale_save_does_not_create_a_writer_lease ... ok
+test queue::transaction::lease_tests::finished_transaction_unlocks_even_with_inherited_open_description ... ok
+test recognition_ui::link_receipt_tests::downloaded_geometry_is_bound_to_original_hash_and_exact_source_clock ... ok
+test recognition_ui::link_receipt_tests::downloaded_source_binds_original_not_selected_pcm_and_rejects_bad_receipts ... ok
+test recognition_ui::tests::basic_pitch_progress_cannot_claim_a_different_start_mode ... ok
+test recognition_ui::tests::checkpoint_receipt_and_progress_fail_closed ... ok
+test queue::tests::unknown_legacy_and_exhausted_recovery_stages_are_not_removed ... ok
+test recognition_ui::tests::current_attempt_and_unverified_state ... ok
+test recognition_ui::tests::compressed_plan_binds_native_layout_canonical_order_and_selected_range ... ok
+test recognition_ui::tests::dettato_protocol_is_explicit_and_does_not_accept_basic_pitch_progress ... ok
+test recognition_ui::tests::dual_result_handoff_selects_projection_and_binds_the_captured_outcome ... ok
+test recognition_ui::tests::hashes_are_exact_and_unambiguous ... ok
+test recognition_ui::tests::history_must_be_retryable_before_a_later_attempt ... ok
+test recognition_ui::tests::incomplete_and_worker_permissions ... ok
+test recognition_ui::tests::explicit_plan_requires_exact_captured_engine_options_and_range ... ok
+test recognition_ui::tests::legacy_basic_pitch_verification_keeps_its_original_protocol ... ok
+test recognition_ui::tests::manual_engine_guidance_keeps_unadmitted_routes_explicit ... ok
+test recognition_ui::tests::monitor_fit_keeps_every_control_inside_the_available_client ... ok
+test recognition_ui::tests::progress_only_accepts_actual_ordered_bounded_windows ... ok
+test recognition_ui::tests::range_plan_requires_the_captured_selection_and_exact_receipt ... ok
+test recognition_ui::tests::ready_midi_is_not_an_audio_source ... ok
+test recognition_ui::tests::staged_result_is_bound_to_selected_job_attempt_and_hash ... ok
+test recognition_ui::tests::inspected_plan_refuses_mismatched_audio_geometry_and_fabricated_classification ... ok
+test recognition_ui::tests::unplayable_results_keep_the_original_identity_without_a_studio_target ... ok
+test recognition_ui::tests::versioned_result_and_audition_bind_the_complete_outcome_and_explicit_options ... ok
+test recognition_ui::transfer_progress_tests::known_and_unknown_totals_and_distinct_validation_publication ... ok
+test recognition_ui::transfer_progress_tests::model_and_audio_transfer_limits_are_independent ... ok
+test recognition_ui::transfer_progress_tests::progress_rejects_invented_counts_regressions_and_phase_skips ... ok
+test recovery::checkpoint::tests::cancel_retires_only_the_owned_pin_and_reset_does_not_claim_another_document ... ok
+test recovery::checkpoint::tests::reading_metrics_never_moves_the_epoch_and_exhaustion_never_reuses_it ... ok
+test recovery::preview::tests::checksum_and_container_errors_are_not_presented_as_valid_previews ... ok
+test recovery::checkpoint::tests::a_late_real_snapshot_cannot_pin_after_cancel_replacement_or_another_edit ... ok
+test recovery::preview::tests::preview_keeps_raw_unicode_draft_and_selection_untouched ... ok
+test queue::tests::shuffle_changes_order_when_possible_and_returns_to_the_exact_session ... ok
+test recovery::preview::tests::long_lines_whitespace_and_multibyte_boundaries_have_a_bounded_excerpt ... ok
+test recovery::tests::competing_writers_do_not_replace_one_another ... ok
+test recovery::tests::invalid_files_do_not_hide_valid_ones_or_suppress_repairs ... ok
+test recovery::view::tests::equal_payloads_remain_distinct_and_refresh_never_aliases_an_old_snapshot ... ok
+test recovery::view::tests::keyboard_tab_and_reverse_tab_share_enabled_controls_and_a_distinct_name_field ... ok
+test recovery::view::tests::keyboard_uses_independent_row_focus_and_only_explicit_activation_selects_it ... ok
+test recovery::view::tests::row_focus_preserves_selection_scroll_notice_and_bounded_offscreen_identities ... ok
+test recovery::view::tests::unicode_value_is_atomic_bounded_and_cancel_keeps_the_same_selected_version ... ok
+test recovery::view::tests::viewport_never_changes_selected_snapshot_or_focus_and_navigation_resets_it ... ok
+test releases::parse::tests::bounds_decoded_fields_and_joined_credits_before_expanding_releases ... ok
+test recovery::tests::rotation_respects_manual_and_transition_versions_and_unrelated_files ... ok
+test releases::parse::tests::kinds_share_one_limit_including_empty_entries_and_late_primary ... ok
+test releases::parse::tests::malformed_json_repeated_keys_and_invalid_counts_fail_even_in_extensions ... ok
+test releases::parse::tests::only_canonical_nonzero_ids_survive ... ok
+test releases::parse::tests::partial_credit_is_not_relabelled_as_a_solo_or_as_the_uploader ... ok
+test releases::parse::tests::partial_pages_keep_manual_options_without_proving_uniqueness ... ok
+test releases::parse::tests::preserves_credit_and_release_metadata_independent_of_field_order ... ok
+test releases::requests::tests::cancelled_request_can_extend_cooldown_and_does_not_trigger_a_retry ... ok
+test releases::requests::tests::cooldown_is_global_even_across_cancellation_and_overwritten_queries ... ok
+test releases::requests::tests::late_replies_are_bound_to_target_content_and_the_specific_request ... ok
+test releases::requests::tests::timeout_offline_close_and_invalid_edit_leave_no_late_work ... ok
+test releases::tests::disambiguation_before_display_limit_and_after_album_filter ... ok
+test releases::tests::identity_keeps_versions_words_and_collaboration_credit ... ok
+test releases::tests::malformed_ids_and_truncation_cannot_prove_a_unique_result ... ok
+test releases::tests::query_uses_bounded_escaped_fields_and_never_sends_uploader ... ok
+test releases::tests::reproduces_3186_three_recordings_and_untrusted_metadata ... ok
+test releases::tests::versions_never_auto_attach_even_when_the_query_includes_the_version ... ok
+test runtime::midi::tests::cancellation_before_and_during_open_never_sends_a_late_message ... ok
+test runtime::midi::tests::finite_eof_closes_before_terminal_and_zero_time_repeat_refuses_before_open ... ok
+test runtime::midi::tests::partial_same_tick_pause_does_not_repeat_a_finished_zero_note ... ok
+test runtime::midi::tests::pause_during_open_waits_without_initializing_and_stop_during_seed_prevents_note_on ... ok
+test runtime::midi::tests::repeated_passes_reconstruct_in_place_and_cancellation_blocks_a_third_attack ... ok
+test runtime::midi::tests::state::cleanup_failure_preserves_unresolved_count_and_disconnect_while_paused_is_observed ... ok
+test runtime::midi::tests::state::diagnostic_trace_records_actual_session_messages_and_final_owned_cleanup ... ok
+test runtime::midi::tests::state::possibly_delivered_note_failure_is_released_and_device_closes_before_error_return ... ok
+test runtime::midi::tests::state::rapid_pause_resume_cannot_leave_half_the_used_channels_at_the_old_volume ... ok
+test runtime::midi::tests::state::repeated_resume_restores_parameter_order_and_pedal_held_pairs_only ... ok
+test runtime::midi::tests::state::slider_scales_source_cc7_only_on_used_reserved_channels_and_pause_stays_silent ... ok
+test runtime::output_route::tests::default_and_explicit_routes_keep_the_opened_stream_identity ... ok
+test runtime::output_route::tests::missing_or_invalid_selected_endpoint_never_falls_back ... ok
+test runtime::repeat_tests::cancellation_or_failed_reset_at_drain_never_completes_or_restarts ... ok
+test runtime::repeat_tests::cancelled_or_focus_paused_late_open_cannot_start_audio ... ok
+test runtime::repeat_tests::configuration_is_captured_and_cancelled_open_can_be_replaced_immediately ... ok
+test runtime::repeat_tests::disabled_repeat_finishes_once_with_one_completed_pass ... ok
+test runtime::repeat_tests::pause_arriving_after_endpoint_start_keeps_the_already_played_prefix ... ok
+test runtime::repeat_tests::pause_during_drain_or_next_priming_waits_for_explicit_resume_without_duplicate_pcm ... ok
+test runtime::repeat_tests::repeat_refuses_queue_manual_and_assigned_but_allows_one_explicit_count_in ... ok
+test runtime::repeat_tests::stop_during_repeat_priming_flushes_without_an_extra_device_start ... ok
+test runtime::repeat_tests::three_drained_passes_reuse_the_exact_cue_or_range_pcm_and_generation ... ok
+test runtime::tests::cancelled_pending_open_can_be_replaced_before_worker_runs ... ok
+test runtime::tests::comparison_start_carries_position_and_pause_before_the_worker_can_play ... ok
+test runtime::tests::endpoint_selection_is_captured_before_open_and_audition_is_private ... ok
+test runtime::tests::excerpt_has_no_monitor_and_starts_only_once ... ok
+test runtime::tests::explicit_bank_choice_is_idle_local_and_captured_without_starting_playback ... ok
+test runtime::tests::focus_loss_is_idempotent_during_open_play_pending_resume_and_intro ... ok
+test runtime::tests::fragment_repeats_have_fresh_count_in_and_unscaled_boundaries ... ok
+test runtime::tests::manual_clock_ignores_song_anchor_and_completion_never_leaks_to_the_next_take ... ok
+test runtime::tests::paused_count_in_is_shared_and_enqueues_exactly_once ... ok
+test runtime::tests::queue_cues_from_original_frames_without_count_in_or_live_input ... ok
+test runtime::tests::queue_rejects_wrong_modes_and_invalid_or_rounded_past_end_cues_atomically ... ok
+test runtime::tests::rapid_resume_keeps_polling_until_its_phase_is_observed ... ok
+test runtime::tests::stopping_in_intro_or_on_its_pause_never_enqueues_audio ... ok
+test runtime::tests::studio_cue_is_bounded_and_never_combined_with_another_origin ... ok
+test runtime::tests::studio_cue_stays_silent_until_play_and_is_consumed_only_once ... ok
+test runtime::tests::studio_seek_replaces_pending_work_without_unpausing_or_starting_idle ... ok
+test runtime::tests::studio_stop_discards_the_cue_before_play_during_count_in_and_in_flight ... ok
+test runtime::tests::temporary_learning_inherits_audible_choices_without_source_or_transport_authority ... ok
+test session::attempt_review::tests::adaptive_game_archive_retains_each_phrase_and_refuses_other_wire_versions ... ok
+test session::attempt_review::tests::bounds_are_checked_from_short_headers_before_allocating_any_declared_arrays ... ok
+test session::attempt_review::tests::cancelled_read_and_actual_byte_budget_leave_all_review_archives_unchanged ... ok
+test session::attempt_review::tests::displayed_receipt_cannot_read_or_delete_a_replaced_or_corrupted_attempt ... ok
+test session::attempt_review::tests::game_detail_has_an_explicit_version_and_cannot_be_relabelled_as_local ... ok
+test session::attempt_review::tests::interrupted_events_and_fragment_origin_are_retained_without_fabricated_misses ... ok
+test session::attempt_review::tests::invalid_candidate_and_writer_lease_leave_existing_files_and_partial_stages_untouched ... ok
+test session::attempt_review::tests::save_reopen_select_and_delete_details_preserve_summary_ranking_and_other_attempts ... ok
+test session::attempt_review::tests::signed::adaptive_game_archive_preserves_an_interrupted_negative_source_observation ... ok
+test session::attempt_review::tests::signed::completed_review_can_mix_pre_roll_and_later_positive_input_without_retiming ... ok
+test session::attempt_review::tests::signed::decoder_refuses_downgrade_reserved_flags_zero_magnitude_and_unneeded_version_two ... ok
+test session::attempt_review::tests::signed::exact_old_native_archive_and_positive_event_recipe_keep_version_one_bytes ... ok
+test session::attempt_review::tests::signed::invalid_signed_scope_and_dual_positions_are_refused_before_writing ... ok
+test session::attempt_review::tests::signed::negative_reached_miss_without_an_actual_input_still_requires_version_two ... ok
+test session::attempt_review::tests::signed::signed_wrong_keeps_its_timestamp_when_ranked_into_the_first_window ... ok
+test session::attempt_review::tests::signed::version_two_retains_negative_hit_reached_time_profile_and_context ... ok
+test session::attempt_review::tests::symlink_roots_ancestors_files_and_stages_are_refused_without_touching_the_target ... ok
+test session::attempt_review::tests::unknown_versions_bad_types_trailing_bytes_and_impossible_bar_numbers_fail_closed ... ok
+test session::attempt_review::tests::versioned_roundtrip_retains_exact_plan_context_events_calibration_and_ranking ... ok
+test session::attempts::catalog::tests::adaptive_game_history_uses_the_final_plan_and_keeps_it_out_of_local_records ... ok
+test session::attempts::catalog::tests::changed_selected_receipt_is_refused_without_loading_a_replacement ... ok
+test session::attempts::catalog::tests::damaged_summary_uses_verified_backup_without_hiding_details_or_writing ... ok
+test session::attempts::catalog::tests::detail_comparison_uses_exact_plan_and_context_not_title_or_latest_date ... ok
+test session::attempts::catalog::tests::empty_read_creates_nothing_and_cancellation_keeps_all_stores ... ok
+test session::attempts::catalog::tests::fixed_progress_ignores_newer_other_charts_and_is_separate_from_attempts ... ok
+test session::attempts::catalog::tests::game_history_is_labelled_and_compares_only_completed_game_takes_of_the_same_plan ... ok
+test releases::parse::tests::byte_and_row_limits_include_discarded_entries_across_recordings ... ok
+test session::attempts::catalog::tests::game_result_link_refuses_missing_replaced_and_foreign_details_without_a_fallback ... ok
+test session::attempts::catalog::tests::partial_game_result_link_remains_read_only_and_rejects_incomplete_identity ... ok
+test session::attempts::catalog::tests::same_summary_hash_never_invents_complete_provenance_or_a_detail_link ... ok
+test session::attempts::catalog::tests::game_result_link_selects_the_exact_saved_receipt_across_reordering_and_duplicate_titles ... ok
+test session::attempts::catalog::tests::temporary_catalog_roots_keep_parallel_owners_and_existing_files_independent ... ok
+test session::attempts::plan::tests::every_input_fact_changes_identity_without_inventing_a_skill ... ok
+test session::attempts::plan::tests::v2_matches_independent_fixture_and_exact_timing_cases ... ok
+test session::attempts::plan::tests::every_start_binding_and_exact_applied_timing_separates_comparisons ... ok
+test session::attempts::records::tests::no_empty_overwrite_and_no_backup_of_corruption ... ok
+test session::attempts::records::tests::utc_and_ranking_across_restarts ... ok
+test queue::tests::maximum_shuffled_queue_round_trips_without_partial_overflow ... ok
+test session::attempts::tests::clear_handles_a_single_file_without_inventing_a_second_one ... ok
+test session::attempts::tests::clear_is_bound_to_both_snapshots_and_never_erases_a_newer_attempt ... ok
+test session::attempts::tests::preview_is_readable_when_notified_even_after_a_validation_error ... ok
+test session::attempts::tests::queue_writes_before_export_and_drains_on_shutdown ... ok
+test session::attempts::tests::quoted_utf8_embedded_delimiters_and_formula_prefix ... ok
+test session::attempts::tests::restart_backup_and_two_corrupt_files ... ok
+test session::attempts::tests::superseded_preview_does_not_approve_or_reject_the_next_request ... ok
+test session::attempts::tests::v2_append_preserves_legacy_row_bytes_backup_and_csv_fields ... ok
+test session::attempts::work::tests::cancelled_close_does_not_turn_later_history_success_into_an_exit ... ok
+test session::attempts::work::tests::failed_abandoned_writes_keep_one_report_and_revoke_deferred_close ... ok
+test session::attempts::work::tests::notification_panic_cannot_cancel_the_next_accepted_publication ... ok
+test session::attempts::work::tests::replacement_cannot_bypass_the_eight_queued_bound_or_redirect_accepted_profiles ... ok
+test session::attempts::work::tests::retired_clear_keeps_its_exact_profile_and_refuses_an_intervening_accepted_append ... ok
+test session::attempts::work::tests::successful_close_waits_for_retired_history_and_consumes_intent_once ... ok
+test session::attempts::work::tests::ui_thread_tls_drop_never_joins_but_accepted_history_still_drains ... ok
+test session::tests::a_refused_checkpoint_pin_keeps_the_exact_raw_snapshot_for_manual_recovery ... ok
+test session::tests::cancelled_pending_respects_a_foreign_stage_and_corrupt_or_deleted_session ... ok
+test session::tests::cancelling_an_owned_pending_pin_preserves_the_song_and_can_retire_an_empty_session ... ok
+test session::tests::cancelling_pending_never_retires_a_newer_digest_revision_or_profile ... ok
+test session::tests::concurrent_windows_publish_one_complete_session_per_revision ... ok
+test session::tests::displayed_choice_survives_a_newer_session_but_never_follows_replaced_content ... ok
+test session::attempts::tests::bound_order_duplicates_conflicts_and_partial_input ... ok
+test session::tests::idle_checkpoint_keeps_the_playback_cue_and_requires_its_original_session_revision ... ok
+test session::tests::independent_fields_survive_moves_updates_and_repeated_saves ... ok
+test session::tests::owned_session_crash_child ... ignored, owned subprocess for actual interrupted studio publication
+test session::tests::reject_corrupt_and_noncanonical_records_without_replacing_the_last_good_choice ... ok
+test session::tests::session_and_playback_queue_use_independent_owned_leases ... ok
+test session::tests::session_recovery_never_reclaims_unknown_legacy_or_exhausted_stage ... ok
+test session::tests::stale_writer_cannot_recreate_a_deleted_or_replaced_profile ... ok
+test shortcuts::tests::assistance_synonym_keeps_help_and_assist_distinct_and_clear_keeps_original_catalog ... ok
+test shortcuts::tests::bounded_undo_restores_preset_swap_and_clear_without_saving ... ok
+test shortcuts::tests::catalog_binding_appends_v7_and_preserves_notification_v6_bytes ... ok
+test shortcuts::tests::data_assignment_preserves_v1_to_v7_and_clears_back_from_v8 ... ok
+test shortcuts::tests::data_command_is_optional_scoped_and_respects_existing_bindings ... ok
+test shortcuts::tests::data_search_keeps_one_existing_command_and_does_not_start_maintenance ... ok
+test session::tests::forced_session_exit_preserves_actual_pending_or_published_choice_and_releases_lease ... ok
+test shortcuts::tests::exchange_checks_both_scopes_and_never_unassigns_another_action ... ok
+test shortcuts::tests::extended_text_commands_are_scoped_and_opt_in ... ok
+test shortcuts::tests::data_search_reveals_its_group_without_assigning_or_starting_cleanup ... ok
+test shortcuts::tests::help_discovery_preserves_dirty_draft_and_navigation ... ok
+test shortcuts::tests::keyboard_navigation_capture_and_scope_conflicts ... ok
+test shortcuts::tests::legacy_profile_keeps_hash_and_never_enables_text_implicitly ... ok
+test shortcuts::tests::named_setting_return_keeps_the_visible_section_without_changing_catalog ... ok
+test shortcuts::tests::find_across_groups_with_multiple_words_and_no_implicit_binding ... ok
+test shortcuts::tests::notification_assignments_preserve_v1_to_v5_and_clear_back_from_v6 ... ok
+test shortcuts::tests::notification_search_reveals_group_without_assigning_or_running ... ok
+test shortcuts::tests::notifications_are_optional_scoped_and_keep_reserved_conflicts ... ok
+test shortcuts::tests::only_three_active_and_no_implicit_accelerators ... ok
+test shortcuts::tests::p09_append_preserves_exact_v1_v2_v3_v4_bytes_until_explicit_assignment ... ok
+test shortcuts::tests::p09_keys_are_opt_in_scoped_and_respect_existing_conflicts ... ok
+test shortcuts::tests::p09_search_reveals_the_appended_group_without_binding_or_running ... ok
+test shortcuts::tests::save_as_round_trip_preserves_the_previous_composition_profile ... ok
+test shortcuts::tests::settings_search_cycles_only_current_matches_and_empty_query_preserves_catalog ... ok
+test session::attempts::records::tests::ranked_csv_recovers_one_revision_and_keeps_best_outside_recent ... ok
+test shortcuts::tests::named_settings_search_is_multilingual_order_independent_and_side_effect_free ... ok
+test shortcuts::tests::settings_search_preserves_dirty_shortcut_draft_and_undo_history ... ok
+test shortcuts::tests::studio_search_fallback_never_overrides_saved_commands_or_other_scopes ... ok
+test shortcuts::tests::swapping_transport_needs_confirmation_and_keeps_the_original_until_save ... ok
+test shortcuts::tests::text_bindings_keep_typing_and_navigation_free ... ok
+test shortcuts::tests::text_exchange_between_groups_requires_confirmation ... ok
+test shortcuts::tests::stable_profile_restarts_corruption_and_failed_save ... ok
+test recovery::tests::history_survives_relocation_and_keeps_a_large_unicode_project ... ok
+test skill_test::tests::existing_skill_is_never_replaced ... ok
+test skill_test::tests::exact_original_skill_results ... ok
+test skill_test::tests::release_shift_repeated_edges_and_chord_boundaries ... ok
+test source_audition::tests::ordinary_audition_keeps_full_arrangement_and_training_projects_only_keyboard_notes ... ok
+test source_audition::tests::range_tracks_both_edits_exclusions_and_drums_without_changing_piano_bounds ... ok
+test thumbnails::refresh_delay_tests::idle_covers_sleep_until_due_without_delaying_active_completion ... ok
+test thumbnails::tests::late_results_and_failed_replacement_cannot_repaint_another_row ... ok
+test source_audition::tests::percussion_source_and_project_passage_keep_the_existing_zero_note_contract_and_bank_error ... ok
+test thumbnails::tests::retained_and_revisited_rows_reuse_pixels_not_old_choices ... ok
+test thumbnails::tests::page_snapshot_keeps_pixels_after_cache_eviction_without_copying ... ok
+test training::clip_tests::adaptive_clip_keeps_calibration_even_when_virtual_layout_is_selected ... ok
+test training::clip_tests::completed_local_retry_restores_the_original_saved_detail_acknowledgement ... ok
+test training::clip_tests::completed_clip_fact_reaches_the_existing_result_and_saved_history_without_ranking ... ok
+test training::clip_tests::ordinary_virtual_clip_keeps_fractional_skill_timing_on_every_pass ... ok
+test training::clip_tests::pending_review_save_refuses_fragment_start_without_replacing_the_source_take ... ok
+test training::clip_tests::quiet_clip_keeps_real_counts_without_announcing_a_hidden_improvement ... ok
+test training::clip_tests::refused_studio_clip_restart_retains_score_events_timing_and_bindings ... ok
+test training::clip_tests::refused_virtual_clip_restart_retains_score_events_timing_and_bindings ... ok
+test training::combo_feedback_tests::combo_feedback_uses_existing_score_thresholds_and_rearms_after_a_reset ... ok
+test training::combo_feedback_tests::points_feedback_is_the_exact_awarded_delta_not_a_second_score ... ok
+test training::clip_tests::stopped_local_retry_restores_the_original_saved_detail_acknowledgement ... ok
+test training::entry::tests::direct_fragment_entry_keeps_idle_player_score_source_and_explicit_range ... ok
+test training::entry::tests::final_selected_note_uses_rational_ticks_and_keeps_the_held_end ... ok
+test training::entry::tests::completed_review_entry_requires_the_exact_retained_completed_session ... ok
+test training::entry::tests::selected_note_ids_keep_tempo_changes_and_refuse_stale_rows ... ok
+test training::entry::tests::stale_fragment_selection_preserves_the_existing_setup ... ok
+test training::entry::tests::interrupted_result_and_active_exercise_cannot_be_opened_as_completed ... ok
+test shortcuts::tests::whole_query_matches_keyboard_results_and_rejects_partial_or_hidden_changes ... ok
+test training::history_owner_tests::closing_completed_training_is_nonblocking_and_never_records_it_twice ... ok
+test training::review_binding_tests::a_project_bound_after_scoring_cannot_invent_a_missing_take_context ... ok
+test training::history_owner_tests::replacing_training_keeps_accepted_completion_behind_an_earlier_history_request ... ok
+test training::review_binding_tests::current_context_retains_the_original_serialized_input_layout ... ok
+test training::history_owner_tests::replacing_training_keeps_accepted_fixed_completion_behind_an_earlier_history_request ... ok
+test training::review_binding_tests::abort_preserves_old_detail_and_restart_binds_the_next_profile ... ok
+test training::review_binding_tests::endpoint_rejection_before_first_frame_updates_only_unstarted_calibration ... ok
+test training::review_binding_tests::profile_changed_after_first_frame_cannot_authorize_saved_clip ... ok
+test training::review_binding_tests::returning_from_local_clip_restores_original_take_provenance ... ok
+test training::review_binding_tests::review_details_keep_the_scored_context_after_live_profile_changes ... ok
+test training::reviews::lifetime_tests::dropping_panel_does_not_wait_for_blocked_read_or_apply_its_late_error ... ok
+test training::reviews::lifetime_tests::blocked_read_close_and_profile_replacement_keep_only_latest_request_without_waiting ... ok
+test training::review_binding_tests::returning_from_saved_clip_restores_original_take_provenance ... ok
+test training::reviews::lifetime_tests::old_profile_write_error_survives_retired_receiver_without_changing_new_profile_receipt ... ok
+test training::reviews::lifetime_tests::history_failure_cancels_both_close_intents_before_a_later_review_save_completes ... ok
+test training::reviews::lifetime_tests::retired_delete_keeps_exact_original_receipt_and_never_deletes_new_profiles_copy ... ok
+test training::reviews::lifetime_tests::profile_replacement_retains_authorized_save_and_never_rebinds_its_receipt ... ok
+test training::reviews::tests::completed_write_is_visible_even_if_refresh_fails_and_cannot_be_deleted_twice ... ok
+test training::reviews::tests::dismissed_read_completion_does_not_reopen_or_restore_a_live_take ... ok
+test training::reviews::tests::delete_confirmation_retains_exact_receipt_and_cancel_has_no_disk_work ... ok
+test training::reviews::tests::cancelled_pending_read_cannot_reopen_a_dismissed_panel ... ok
+test training::reviews::tests::historical_detail_is_read_only_for_matching_and_changed_contexts ... ok
+test training::reviews::tests::pending_work_disables_new_mutations_and_deleted_receipt_cannot_return ... ok
+test training::reviews::work::tests::cancelled_close_never_becomes_a_late_exit ... ok
+test training::reviews::work::tests::close_intent_waits_for_all_accepted_writes_and_is_consumed_once ... ok
+test training::reviews::work::tests::dropping_publisher_does_not_wait_or_abandon_accepted_work ... ok
+test training::reviews::work::tests::failed_action_or_wake_cannot_abandon_the_next_authorized_write ... ok
+test training::reviews::work::tests::failed_write_cancels_deferred_exit_even_when_following_write_succeeds ... ok
+test training::reviews::work::tests::multiple_failures_keep_first_reason_and_bounded_count_after_all_receivers_retire ... ok
+test training::reviews::work::tests::publisher_is_serial_bounded_and_keeps_accepted_writes_after_receivers_drop ... ok
+test training::reviews::tests::profile_rebind_discards_completed_old_read_and_clears_receipts ... ok
+test training::reviews::work::tests::reporting_retired_write_failure_before_close_poll_still_cancels_auto_exit ... ok
+test training::reviews::work::tests::result_is_readable_while_owner_notification_is_still_blocked ... ok
+test training::reviews::tests::worker_publishes_completion_before_the_owner_notification ... ok
+test training::saved_clip::tests::saved_clip_fresh_project_and_exact_chart_checks_reject_without_state_changes ... ok
+test training::saved_clip::tests::saved_clip_endpoint_revalidation_cancels_only_new_take_and_keeps_return ... ok
+test training::saved_clip::tests::saved_clip_return_allows_a_changed_input_but_rejects_active_or_foreign_visit ... ok
+test training::saved_clip::tests::saved_clip_prepare_commit_return_moves_the_live_take_without_changing_the_archive ... ok
+test training::saved_clip::tests::saved_clip_range_expansion_keeps_saved_assignments_outside_its_initial_clip ... ok
+test training::saved_clip::tests::saved_plan_keeps_authority_over_a_new_learning_choice_and_returns_its_notice ... ok
+test training::saved_clip::tests::saved_clip_stale_owner_revision_receipt_and_input_fail_before_any_commit ... ok
+test training::saved_clip::tests::unmeasured_virtual_saved_repeat_keeps_c2_and_returns_the_original_take ... ok
+test training::setup::game::tests::unsupported_game_choices_fail_without_substitution ... ok
+test training::setup::preferences::tests::accepted_choice_survives_restart_without_crossing_keyboard_or_skill_ownership ... ok
+test training::setup::preferences::tests::busy_writer_and_oversized_or_directory_settings_remain_untouched ... ok
+test training::setup::preferences::tests::changed_profile_directory_cannot_receive_a_previous_dialogs_acceptance ... ok
+test training::setup::preferences::tests::corrupt_defaults_and_cancel_leave_the_exact_source_until_explicit_recovery ... ok
+test training::setup::preferences::tests::exact_codec_accepts_only_supported_choices_hints_and_both_layouts ... ok
+test shortcuts::tests::studio_search_destinations_are_typed_routes_with_no_transport_or_binding_mutation ... ok
+test training::setup::preferences::tests::learning_damaged_or_unavailable_choice_is_nonfatal_and_never_recovers_on_read ... ok
+test training::setup::preferences::tests::feedback_opt_out_preserves_real_inputs_score_adaptation_and_failed_save_selection ... ok
+test training::setup::preferences::tests::learning_without_a_matching_choice_keeps_defaults_without_creating_a_profile ... ok
+test training::setup::preferences::tests::legacy_choice_reads_with_hints_without_migrating_until_accepted_start ... ok
+test training::setup::preferences::tests::stale_snapshot_changed_profile_and_unsupported_speed_cannot_overwrite_the_latest_choice ... ok
+test training::setup::preferences::tests::viewing_and_cancelling_create_no_profile_or_remembered_draft ... ok
+test training::setup::preferences::tests::learning_restores_the_exact_layout_choice_into_real_idle_training_without_writes ... ok
+test training::setup::tests::first_prepared_start_and_quick_repeat_bind_the_same_selected_calibration ... ok
+test training::setup::tests::incompatible_selected_profile_is_refused_before_replacing_a_take ... ok
+test training::setup::tests::measured_adaptive_preparation_changes_the_real_part_and_preserves_the_original ... ok
+test training::setup::tests::measured_fixed_and_adaptive_accept_the_full_virtual_piano_range ... ok
+test training::setup::tests::measured_profile_survives_mode_switch_repeat_and_local_fragment_return ... ok
+test training::setup::tests::measured_timing_and_scoring_use_the_admitted_profile_until_explicit_restart ... ok
+test training::setup::tests::one_difficulty_list_distinguishes_every_fixed_level_from_each_adaptive_ceiling ... ok
+test training::setup::game::tests::game_preserves_the_shared_fixed_mask_and_fractional_skill_without_starting ... ok
+test training::setup::tests::pending_profile_cannot_relabel_an_existing_take_as_a_local_exercise ... ok
+test training::setup::tests::preview_describes_initial_exact_ownership_without_claiming_an_adaptive_final_share ... ok
+test training::setup::tests::short_native_fixture_has_both_parts_and_the_exact_easy_adaptive_review_plan ... ok
+test training::setup::tests::ordinary_choice_survives_stop_quick_restart_and_saved_exercise_return ... ok
+test training::setup::transition_tests::new_layout_and_profile_plans_keep_the_previous_take_until_output_admits ... ok
+test training::setup::tests::actual_preparation_keeps_selected_fixed_level_or_adaptive_ceiling_and_original_notes ... ok
+test training::setup::transition_tests::refused_full_take_restart_keeps_the_completed_score_events_and_review ... ok
+test training::tests::interrupted_review_is_captured_before_cancel_and_waits_for_explicit_save ... ok
+test training::tests::saved_context_binds_project_mapping_timing_and_skill_but_not_title ... ok
+test training::tests::summary_distinguishes_selected_calibration_from_endpoint_rejection ... ok
+test training::tests::summary_does_not_invent_a_missing_project_binding ... ok
+test training::tests::summary_uses_start_binding_after_live_project_profile_and_hint_edits ... ok
+test trial_receipt::trial_reply_is_bound_to_one_build_process_and_nonce ... ok
+test update_owner::channel::tests::absence_and_legacy_policies_are_read_only_revision_zero ... ok
+test update_owner::channel::tests::cancelled_or_foreign_delayed_responses_cannot_publish_an_offer ... ok
+test update_owner::channel::tests::channel_frames_roundtrip_and_are_never_valid_old_owner_frames ... ok
+test update_owner::channel::tests::channel_identity_counters_and_offer_bounds_are_canonical ... ok
+test update_owner::channel::tests::channel_return_uses_the_unchanged_old_codec_in_a_distinct_envelope ... ok
+test update_owner::channel::tests::dormant_return_client_requires_real_status_and_retains_replay_counters ... ok
+test update_owner::channel::tests::explicit_saves_advance_epoch_even_when_a_previous_mode_returns ... ok
+test update_owner::channel::tests::failed_fetch_retires_available_and_requires_new_observation ... ok
+test update_owner::channel::tests::notification_and_manual_checks_never_become_automatic_install_consent ... ok
+test update_owner::channel::tests::progress_is_bound_to_one_download_and_return_ready_is_not_close_consent ... ok
+test update_owner::channel::tests::retired_prepare_return_only_creates_a_dormant_status_consumer ... ok
+test update_owner::channel::tests::saved_policy_change_retires_download_even_if_automatic_is_selected_again ... ok
+test update_owner::channel::tests::scheduler_waits_for_owner_ack_and_off_never_sends_automatic_work ... ok
+test update_owner::channel::tests::unknown_noncanonical_and_exhausted_policy_bytes_are_refused ... ok
+test update_owner::tests::all_message_variants_round_trip_and_no_frame_accepts_a_prefix_or_suffix ... ok
+test update_owner::tests::busy_missing_and_wrong_offers_never_grant_consent ... ok
+test update_owner::tests::cancellation_revokes_a_ticket_and_ordinary_exit_cannot_apply_a_saved_offer ... ok
+test update_owner::tests::cancelled_close_guard_cannot_commit_on_a_later_ordinary_close ... ok
+test training::setup::game::tests::ordinary_adaptive_preparation_retains_ceiling_source_and_all_checked_phrases ... ok
+test update_owner::tests::client_requires_exact_initial_status_and_rejects_stale_status_without_changes ... ok
+test update_owner::tests::client_requires_same_page_idle_app_and_every_graceful_finalization_condition ... ok
+test update_owner::tests::commit_is_consent_only_and_every_native_completion_boundary_is_required ... ok
+test update_owner::tests::delayed_grant_for_a_closed_page_can_only_be_cancelled ... ok
+test update_owner::tests::early_disconnect_revokes_consent_but_post_commit_eof_is_not_process_exit ... ok
+test update_owner::tests::fixed_wire_golden_keeps_both_full_width_nonces_current_and_target_separate ... ok
+test update_owner::tests::foreign_stale_and_replayed_owner_requests_never_mutate_the_session ... ok
+test update_owner::tests::request_sequence_never_wraps_and_terminal_states_cannot_be_reused ... ok
+test update_owner::tests::foreign_stale_and_wrong_ticket_replies_cannot_change_client_state ... ok
+test update_owner::tests::show_stays_pending_until_the_actual_owned_window_is_observed ... ok
+test update_owner::tests::unavailable_status_and_show_failure_never_attach_a_ready_owner ... ok
+test update_owner::tests::tickets_and_close_permits_never_cross_launch_boundaries ... ok
+test update_owner::tests::zero_identifiers_nonces_duplicate_pids_and_invalid_offers_are_rejected ... ok
+test update_owner::tests::unknown_versions_tags_reserved_bytes_and_unused_payload_are_rejected ... ok
+test updates::tests::an_absent_profile_directory_is_read_only_until_an_explicit_save ... ok
+test updates::tests::an_observed_owner_can_show_the_manager_but_only_a_prepared_offer_can_restart ... ok
+test updates::tests::configured_observation_only_requests_the_exact_idle_owner ... ok
+test updates::tests::abandoned_writer_is_not_removed_and_directory_failures_preserve_siblings ... ok
+test updates::tests::legacy_read_never_writes_and_a_returned_mode_cannot_revive_a_stale_epoch ... ok
+test updates::tests::exhausted_revision_refuses_save_without_changing_the_preference ... ok
+test updates::tests::manager_status_distinguishes_active_work_missing_owner_and_unavailable_owner ... ok
+test updates::tests::linked_settings_do_not_write_the_external_target ... ok
+test updates::tests::missing_preferences_are_read_only_and_every_mode_survives_restart ... ok
+test updates::tests::same_default_created_after_open_is_still_a_conflict ... ok
+test updates::tests::simultaneous_writers_keep_exactly_one_selection_and_no_partial_file ... ok
+test updates::tests::three_modes_keep_manual_requests_separate_from_automatic_policy ... ok
+test updates::tests::unconfigured_channel_never_becomes_ready_after_mode_or_owner_changes ... ok
+test updates::tests::stale_snapshots_cannot_overwrite_created_changed_deleted_or_other_profile_files ... ok
+test updates::tests::unknown_corrupt_and_oversized_preferences_are_never_reset_or_replaced ... ok
+test training::setup::transition_tests::offered_level_survives_output_refusal_and_acceptance_stays_silent ... ok
+test virtual_score::tests::fractional_tick_chords ... ok
+test virtual_score::tests::restored_timed_scores ... ok
+test training::setup::transition_tests::full_setup_admission_covers_both_modes_layouts_and_retry_without_autostart ... ok
+test library::tests::set_and_total_link_limits_are_atomic_including_hidden_members ... ok
+test library::tests::ten_thousand_rows_limit_and_full_group_recovery ... ok
+test catalog_fetch::tests::quoted_attributes_and_utf8_are_text_not_spurious_elements ... ok
+test library::tests::ten_thousand_titles_follow_the_callers_order_without_touching_paths ... ok
+test catalog_virtual_fetch::tests::page_size_utf8_complexity_and_cancellation_are_bounded ... ok
+
+test result: ok. 974 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 6.93s

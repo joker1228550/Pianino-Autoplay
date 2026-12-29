@@ -1,0 +1,32 @@
+{
+  "baseline": "592ae95f4bebbfe1adc0f839d6c4d30acbabe2f3",
+  "previous_local_baseline": "84bffe426d88b83ff48019965bdaecdc228989c5",
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "pianino-neon",
+    "--bin",
+    "pianino-neon",
+    "--frozen",
+    "-j2",
+    "training::history_owner_before_tests::",
+    "--",
+    "--nocapture"
+  ],
+  "exit_code": 101,
+  "regression_sha256": "6fff3c63e765d6ad7aa3540410e6b747c8a3a89871b6728453c40927ff11766b",
+  "physical_input": false,
+  "physical_audio": false,
+  "native_source_activation": false,
+  "expected_failures": [
+    "training::history_owner_before_tests::adaptive_completion_survives_replacement",
+    "training::history_owner_before_tests::fixed_completion_survives_replacement"
+  ],
+  "local_to_public_rust_tree_diff": [
+    "M\trust/crates/neon/src/win/game/acapella/preview.rs",
+    "M\trust/crates/neon/src/win/game/acapella/preview_terminal_tests.rs",
+    "A\trust/progress/studio-3187-20261229-p09-terminal-cue/README.md"
+  ],
+  "linux_provenance": "Only win/game/acapella sources and a progress README differ. main.rs gates mod win with cfg(windows). The added regression source is the same before-both-regression.rs."
+}
