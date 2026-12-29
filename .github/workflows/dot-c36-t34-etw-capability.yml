@@ -55,11 +55,25 @@ jobs:
             $started=$false
             Write-Host "WPR_TRACE_BYTES=$((Get-Item $etl).Length)"
             if(-not(Test-Path $x)){throw 'xperf absent after successful recording'}
-            $null=& $x -i $etl -a dumper -o $csv 2>&1
+            $null=& $x -i $etl -o $csv -a dumper 2>&1
             if($LASTEXITCODE -ne 0 -or -not(Test-Path $csv)){throw "xperf dumper failed rc=$LASTEXITCODE"}
-            $rows=0; $create=0; $close=0; $stack=0; $header=0
+            $rows=0; $create=0; $close=0; $stack=0; $header=0; $schemas=[Collections.Generic.HashSet[string]]::new()
             foreach($line in [IO.File]::ReadLines($csv)){
               $rows++
+              if ($line -match '^\s*(HandleCreate|HandleClose|StackWalk|ImageLoad|ImageUnload|ProcessStart|ProcessEnd)[^,]*,') {
+                $c=$line.Split(','); if ($c.Count -lt 40 -and $line -match 'TimeStamp|Time Stamp|Timestamp') { $null=$schemas.Add(($c | ForEach-Object {if($_ -match '^\s*[a-zA-Z][a-zA-Z0-9 _()-]{0,30}\s*
+              if($line -match '^\s*[^,]*Handle[^,]*Create[^,]*,'){$create++}
+              if($line -match '^\s*[^,]*Handle[^,]*Close[^,]*,'){$close++}
+              if($line -match '^\s*[^,]*Stack[^,]*,'){$stack++}
+            }
+            foreach($schema in $schemas){Write-Host "HEADER_SCHEMA $schema"}
+            Write-Host "XPERF_DUMP rows=$rows candidate_create=$create candidate_close=$close candidate_stack=$stack; no attribution claimed"
+          } finally {
+            if($started){$null=& $w.Source -cancel 2>&1}
+            Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+          }
+) {$_.Trim()} else {'[redacted]'}}) -join ',') }
+              }
               if($line -match '^\s*[^,]*Handle[^,]*Create[^,]*,'){$create++}
               if($line -match '^\s*[^,]*Handle[^,]*Close[^,]*,'){$close++}
               if($line -match '^\s*[^,]*Stack[^,]*,'){$stack++}
