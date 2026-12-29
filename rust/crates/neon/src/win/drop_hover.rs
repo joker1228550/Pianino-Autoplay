@@ -235,7 +235,15 @@ pub(super) fn owns_gesture(hwnd: Handle) -> bool {
 /// Calculate geometry from the same layout as paint/hit testing. No COM or file
 /// operation occurs here. A changed context invalidates every earlier intent.
 fn calculate(hwnd: Handle, app: &App) -> Policy {
-    if !OLE.get() || FAILED.get() {
+    if !OLE.get()
+        || FAILED.get()
+        || app.data.is_some()
+        || app.catalog.is_some()
+        || app.preferences.is_some()
+        || app.appearance.panel.is_some()
+        || app.import.is_some()
+        || app.loading.active()
+    {
         return Policy::default();
     }
     let full = app.music.as_ref().is_some_and(|p| p.can_hover_drop());
