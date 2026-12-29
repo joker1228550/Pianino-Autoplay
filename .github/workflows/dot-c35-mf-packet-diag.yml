@@ -1,4 +1,4 @@
-name: Pianino C35 whole CC0 MF packet guard observation
+name: Pianino C35 bounded native PCM full CC0 proof
 on:
   push:
     branches: [verification/dot-c35-mf-full-cc0-fix-20261229]
@@ -22,12 +22,24 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Build exact native companion
+      - name: Pinned toolchain and formatting
         working-directory: rust
         shell: pwsh
         run: |
-          rustup toolchain install 1.88.0 --profile minimal
+          rustup toolchain install 1.88.0 --profile minimal --component rustfmt
           if ($LASTEXITCODE -ne 0) { throw 'Pinned toolchain failed' }
+          cargo +1.88.0 fmt --all --check
+          if ($LASTEXITCODE -ne 0) { throw 'Rustfmt failed' }
+      - name: Bounded PCM cursor, ABI and existing local media regression
+        working-directory: rust
+        shell: pwsh
+        run: |
+          cargo +1.88.0 test --frozen -p pianino-output --lib wasapi::media
+          if ($LASTEXITCODE -ne 0) { throw 'Bounded media tests failed' }
+      - name: Build exact candidate native companion
+        working-directory: rust
+        shell: pwsh
+        run: |
           cargo +1.88.0 build --frozen --release -p pianino-neon --bin pianino-profile
           if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
       - name: Full CC0 author track native acquisition and no activation proof
@@ -38,7 +50,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: pianino-mf-packet-guard-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pianino-mf-bounded-full-cc0-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/whole-cc0-link.json
           if-no-files-found: warn
           retention-days: 14

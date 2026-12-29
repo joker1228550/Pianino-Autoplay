@@ -20,6 +20,10 @@ const EOS: u32 = 2;
 const TYPE_CHANGED: u32 = 0x20;
 const BAD_FLAGS: u32 = 1 | 4 | 0x10 | 0x100 | 0x200;
 const MAX_PACKET: usize = 256 * 1024;
+// Large source-reader samples are already owned by Media Foundation. Never
+// allocate a duplicate of that sample; retain bounded metadata and read blocks.
+const MAX_NATIVE_PACKET: usize = 512 * 1024 * 1024;
+const MAX_PACKET_BUFFERS: u32 = 4096;
 pub const MAX_BLOCK: usize = 4096;
 const CANCELLED: &str = "Декодирование вокала отменено.";
 
@@ -227,11 +231,9 @@ struct Sample {
     // IMFAttributes methods after IUnknown (30 slots).
     _attributes: [*const c_void; 30],
     // IMFSample methods GetSampleFlags through GetBufferByIndex.
-    _sample_prefix: [*const c_void; 4],
-    get_duration: unsafe extern "system" fn(Object, *mut i64) -> Hr,
-    _set_duration: *const c_void,
+    _sample_prefix: [*const c_void; 6],
     buffer_count: unsafe extern "system" fn(Object, *mut u32) -> Hr,
-    _get_by_index: *const c_void,
+    get_by_index: unsafe extern "system" fn(Object, u32, *mut Object) -> Hr,
     contiguous: unsafe extern "system" fn(Object, *mut Object) -> Hr,
     _add: *const c_void,
     _remove: *const c_void,
@@ -244,6 +246,9 @@ struct Buffer {
     unknown: Unknown,
     lock: unsafe extern "system" fn(Object, *mut *mut u8, *mut u32, *mut u32) -> Hr,
     unlock: unsafe extern "system" fn(Object) -> Hr,
+    get_current: unsafe extern "system" fn(Object, *mut u32) -> Hr,
+    _set_current: *const c_void,
+    get_max: unsafe extern "system" fn(Object, *mut u32) -> Hr,
 }
 
 unsafe fn receive<V>(
@@ -282,11 +287,7 @@ impl Drop for Locked<'_> {
     }
 }
 
-fn with_packet<T>(
-    sample: &Com<Sample>,
-    stride: usize,
-    consume: impl FnOnce(&[u8]) -> Result<T, String>,
-) -> Result<T, String> {
+fn packet_total(sample: &Com<Sample>) -> Result<usize, String> {
     let mut total = 0;
     // SAFETY: sample owns its buffers; total length is queried before any
     // contiguous conversion can allocate another copy.
@@ -294,19 +295,24 @@ fn with_packet<T>(
         unsafe { (sample.table().total_length)(sample.raw(), &mut total) },
         "GetTotalLength",
     )?;
-    if total == 0 || total as usize > MAX_PACKET || total as usize % stride != 0 {
-        if std::env::var_os("PIANINO_MF_PACKET_DIAGNOSTIC").is_some_and(|v| v == "1") {
-            let mut buffers = 0;
-            let mut duration = 0;
-            // SAFETY: read-only SDK calls on the live IMFSample. No buffer conversion.
-            let count_hr = unsafe { (sample.table().buffer_count)(sample.raw(), &mut buffers) };
-            let duration_hr = unsafe { (sample.table().get_duration)(sample.raw(), &mut duration) };
-            eprintln!(
-                "mf-packet-guard:total={total};stride={stride};max={MAX_PACKET};remainder={};frames={};buffers={buffers};buffer_count_hr={count_hr};duration_100ns={duration};duration_hr={duration_hr}",
-                total as usize % stride,
-                total as usize / stride,
-            );
-        }
+    Ok(total as usize)
+}
+
+fn with_packet<T>(
+    sample: &Com<Sample>,
+    stride: usize,
+    consume: impl FnOnce(&[u8]) -> Result<T, String>,
+) -> Result<T, String> {
+    with_small_packet(sample, packet_total(sample)?, stride, consume)
+}
+
+fn with_small_packet<T>(
+    sample: &Com<Sample>,
+    total: usize,
+    stride: usize,
+    consume: impl FnOnce(&[u8]) -> Result<T, String>,
+) -> Result<T, String> {
+    if total == 0 || total > MAX_PACKET || total % stride != 0 {
         return Err("Media Foundation · недопустимый размер PCM-пакета".into());
     }
     // SAFETY: ConvertToContiguousBuffer returns one owned IMFMediaBuffer.
@@ -327,7 +333,7 @@ fn with_packet<T>(
         buffer: &buffer,
         active: true,
     };
-    if data.is_null() || current != total || current > capacity {
+    if data.is_null() || current as usize != total || current > capacity {
         return Err("Media Foundation · неверный PCM-буфер".into());
     }
     // SAFETY: the validated lock owns the current byte range until Unlock.
@@ -335,6 +341,217 @@ fn with_packet<T>(
     let result = consume(bytes)?;
     lock.finish()?;
     Ok(result)
+}
+
+const BAD_PACKET: &str = "Media Foundation · недопустимый размер PCM-пакета";
+const BAD_BUFFER: &str = "Media Foundation · неверный PCM-буфер";
+
+/// Pure bounded byte cursor. Individual IMFMediaBuffers can divide an
+/// interleaved frame; only the complete sample and returned block must align.
+struct PacketPosition {
+    index: usize,
+    offset: usize,
+    remaining: usize,
+    stride: usize,
+}
+
+impl PacketPosition {
+    fn new(total: usize, stride: usize, lengths: &[usize]) -> Result<Self, String> {
+        if !matches!(stride, 4 | 8)
+            || total <= MAX_PACKET
+            || total > MAX_NATIVE_PACKET
+            || total % stride != 0
+            || lengths.is_empty()
+            || lengths.len() > MAX_PACKET_BUFFERS as usize
+            || lengths
+                .iter()
+                .try_fold(0usize, |sum, n| sum.checked_add(*n))
+                != Some(total)
+        {
+            return Err(BAD_PACKET.into());
+        }
+        Ok(Self {
+            index: 0,
+            offset: 0,
+            remaining: total,
+            stride,
+        })
+    }
+
+    fn read(
+        &mut self,
+        lengths: &[usize],
+        dst: &mut [u8],
+        stop: &AtomicBool,
+        mut copy: impl FnMut(usize, usize, &mut [u8]) -> Result<(), String>,
+    ) -> Result<usize, String> {
+        cancelled(stop)?;
+        if dst.is_empty() || dst.len() % self.stride != 0 || dst.len() > MAX_BLOCK * self.stride {
+            return Err(BAD_PACKET.into());
+        }
+        let goal = dst.len().min(self.remaining);
+        let mut written = 0;
+        while written < goal {
+            cancelled(stop)?;
+            let length = *lengths.get(self.index).ok_or(BAD_BUFFER)?;
+            if self.offset > length {
+                return Err(BAD_BUFFER.into());
+            }
+            if self.offset == length {
+                self.index += 1;
+                self.offset = 0;
+                continue;
+            }
+            let count = (length - self.offset).min(goal - written);
+            copy(self.index, self.offset, &mut dst[written..written + count])?;
+            self.offset += count;
+            written += count;
+            self.remaining -= count;
+        }
+        cancelled(stop)?;
+        Ok(written)
+    }
+}
+
+/// Read an oversized source-rate float sample directly from its existing
+/// IMFMediaBuffers. No ConvertToContiguousBuffer, whole-packet Vec, or raw
+/// slice spanning an oversized buffer: each Lock exposes only a small copy.
+struct LargePacket {
+    buffers: Vec<Com<Buffer>>,
+    lengths: Vec<usize>,
+    position: PacketPosition,
+    total: usize,
+    blocks: usize,
+    max_block: usize,
+    diagnostic: bool,
+}
+
+impl LargePacket {
+    fn open(
+        sample: &Com<Sample>,
+        total: usize,
+        stride: usize,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        cancelled(stop)?;
+        if !matches!(stride, 4 | 8)
+            || total <= MAX_PACKET
+            || total > MAX_NATIVE_PACKET
+            || total % stride != 0
+        {
+            return Err(BAD_PACKET.into());
+        }
+        let mut count = 0;
+        // SAFETY: live SDK IMFSample, writable DWORD.
+        check(
+            unsafe { (sample.table().buffer_count)(sample.raw(), &mut count) },
+            "GetBufferCount",
+        )?;
+        if count == 0 || count > MAX_PACKET_BUFFERS {
+            return Err(BAD_PACKET.into());
+        }
+        let mut buffers = Vec::new();
+        let mut lengths = Vec::new();
+        buffers
+            .try_reserve_exact(count as usize)
+            .map_err(|_| BAD_BUFFER)?;
+        lengths
+            .try_reserve_exact(count as usize)
+            .map_err(|_| BAD_BUFFER)?;
+        for index in 0..count {
+            cancelled(stop)?;
+            // SAFETY: SDK returns a reference-counted IMFMediaBuffer.
+            let buffer = unsafe {
+                receive::<Buffer>("GetBufferByIndex", |out| {
+                    (sample.table().get_by_index)(sample.raw(), index, out)
+                })
+            }?;
+            let mut current = 0;
+            let mut maximum = 0;
+            // SAFETY: live owned IMFMediaBuffer, writable DWORDs.
+            check(
+                unsafe { (buffer.table().get_current)(buffer.raw(), &mut current) },
+                "GetCurrentLength",
+            )?;
+            check(
+                unsafe { (buffer.table().get_max)(buffer.raw(), &mut maximum) },
+                "GetMaxLength",
+            )?;
+            if current > maximum {
+                return Err(BAD_BUFFER.into());
+            }
+            lengths.push(current as usize);
+            buffers.push(buffer);
+        }
+        let position = PacketPosition::new(total, stride, &lengths)?;
+        cancelled(stop)?;
+        let diagnostic =
+            std::env::var_os("PIANINO_MF_PACKET_DIAGNOSTIC").is_some_and(|v| v == "1");
+        if diagnostic {
+            eprintln!(
+                "mf-large-packet:total={total};stride={stride};buffers={count};frames={}",
+                total / stride
+            );
+        }
+        Ok(Self {
+            buffers,
+            lengths,
+            position,
+            total,
+            blocks: 0,
+            max_block: 0,
+            diagnostic,
+        })
+    }
+
+    fn read(&mut self, dst: &mut [u8], stop: &AtomicBool) -> Result<usize, String> {
+        let buffers = &self.buffers;
+        let lengths = &self.lengths;
+        let count = self.position.read(lengths, dst, stop, |index, offset, out| {
+            let buffer = buffers.get(index).ok_or(BAD_BUFFER)?;
+            let mut data = ptr::null_mut();
+            let mut capacity = 0;
+            let mut current = 0;
+            // SAFETY: live owned buffer and writable SDK lock outputs.
+            check(
+                unsafe {
+                    (buffer.table().lock)(buffer.raw(), &mut data, &mut capacity, &mut current)
+                },
+                "Lock",
+            )?;
+            let lock = Locked {
+                buffer,
+                active: true,
+            };
+            if data.is_null()
+                || current as usize != lengths[index]
+                || current > capacity
+                || offset.checked_add(out.len()).is_none_or(|end| end > current as usize)
+            {
+                return Err(BAD_BUFFER.into());
+            }
+            // SAFETY: only this validated, bounded sub-range is exposed while locked.
+            let bytes = unsafe { std::slice::from_raw_parts(data.add(offset), out.len()) };
+            out.copy_from_slice(bytes);
+            lock.finish()?;
+            Ok(())
+        })?;
+        if count != 0 {
+            self.blocks += 1;
+            self.max_block = self.max_block.max(count);
+        }
+        if self.done() && self.diagnostic {
+            eprintln!(
+                "mf-large-packet-complete:total={};blocks={};max_block={}",
+                self.total, self.blocks, self.max_block
+            );
+        }
+        Ok(count)
+    }
+
+    fn done(&self) -> bool {
+        self.position.remaining == 0
+    }
 }
 
 fn copy_packet(sample: &Com<Sample>, pending: &mut Vec<i16>) -> Result<(), String> {
@@ -529,6 +746,83 @@ mod tests {
     use std::mem::{offset_of, size_of};
 
     #[test]
+    fn oversized_packet_crosses_unaligned_buffers_in_bounded_blocks() {
+        let total = MAX_PACKET + MAX_BLOCK * 8 + 16;
+        let data = (0..total).map(|i| (i % 251) as u8).collect::<Vec<_>>();
+        let lengths = [3, 0, MAX_PACKET - 5, total - (MAX_PACKET - 2)];
+        let mut offsets = [0; 4];
+        for i in 1..offsets.len() {
+            offsets[i] = offsets[i - 1] + lengths[i - 1];
+        }
+        let stop = AtomicBool::new(false);
+        let mut cursor = PacketPosition::new(total, 8, &lengths).unwrap();
+        let mut result = Vec::new();
+        let mut block = [0u8; MAX_BLOCK * 8];
+        while cursor.remaining != 0 {
+            let got = cursor
+                .read(&lengths, &mut block, &stop, |i, offset, out| {
+                    assert!(out.len() <= MAX_BLOCK * 8);
+                    let start = offsets[i] + offset;
+                    assert!(offset + out.len() <= lengths[i]);
+                    out.copy_from_slice(&data[start..start + out.len()]);
+                    Ok(())
+                })
+                .unwrap();
+            assert!(got > 0 && got % 8 == 0 && got <= block.len());
+            result.extend_from_slice(&block[..got]);
+        }
+        assert_eq!(result, data);
+        assert_eq!(
+            cursor
+                .read(&lengths, &mut block, &stop, |_, _, _| panic!("Already drained"))
+                .unwrap(),
+            0
+        );
+    }
+
+    #[test]
+    fn oversized_packet_refuses_invalid_geometry_and_observes_cancellation() {
+        let total = MAX_PACKET + 8;
+        for (size, stride, lengths) in [
+            (0, 8, vec![0]),
+            (MAX_PACKET + 1, 8, vec![MAX_PACKET + 1]),
+            (MAX_NATIVE_PACKET + 8, 8, vec![MAX_NATIVE_PACKET + 8]),
+            (total, 2, vec![total]),
+            (total, 8, vec![total - 1]),
+            (total, 8, vec![usize::MAX, 1]),
+            (total, 8, vec![]),
+            (total, 8, vec![0; MAX_PACKET_BUFFERS as usize + 1]),
+        ] {
+            assert!(PacketPosition::new(size, stride, &lengths).is_err());
+        }
+        let stop = AtomicBool::new(false);
+        let lengths = [5, total - 5];
+        let mut cursor = PacketPosition::new(total, 8, &lengths).unwrap();
+        let mut block = [0; MAX_BLOCK * 8];
+        let mut calls = 0;
+        assert!(cursor
+            .read(&lengths, &mut block, &stop, |_, _, out| {
+                calls += 1;
+                out.fill(42);
+                stop.store(true, Ordering::Release);
+                Ok(())
+            })
+            .is_err());
+        assert_eq!(calls, 1);
+        assert!(cursor
+            .read(&lengths, &mut block, &stop, |_, _, _| panic!("Cancelled copy"))
+            .is_err());
+        let stop = AtomicBool::new(false);
+        let mut cursor = PacketPosition::new(total, 8, &lengths).unwrap();
+        assert!(cursor
+            .read(&lengths, &mut [0; 7], &stop, |_, _, _| panic!("Unaligned block"))
+            .is_err());
+        assert!(cursor
+            .read(&lengths, &mut vec![0; MAX_BLOCK * 8 + 8], &stop, |_, _, _| panic!("Oversized block"))
+            .is_err());
+    }
+
+    #[test]
     fn sdk_vtable_slots_are_exact() {
         let slot = size_of::<Object>();
         assert_eq!(offset_of!(Reader, set_selection), 4 * slot);
@@ -536,11 +830,13 @@ mod tests {
         assert_eq!(offset_of!(Reader, set_type), 7 * slot);
         assert_eq!(offset_of!(Reader, read), 9 * slot);
         assert_eq!(offset_of!(Sample, contiguous), 41 * slot);
-        assert_eq!(offset_of!(Sample, get_duration), 37 * slot);
         assert_eq!(offset_of!(Sample, buffer_count), 39 * slot);
+        assert_eq!(offset_of!(Sample, get_by_index), 40 * slot);
         assert_eq!(offset_of!(Sample, total_length), 45 * slot);
         assert_eq!(offset_of!(Buffer, lock), 3 * slot);
         assert_eq!(offset_of!(Buffer, unlock), 4 * slot);
+        assert_eq!(offset_of!(Buffer, get_current), 5 * slot);
+        assert_eq!(offset_of!(Buffer, get_max), 7 * slot);
     }
 
     #[test]

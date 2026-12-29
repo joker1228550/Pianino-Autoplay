@@ -98,7 +98,8 @@ def verify_download(text):
 
 def verify_progress(stderr):
     progress = stderr.splitlines()
-    receives, phases = [], []
+    receives, phases, large, completed = [], [], [], []
+    pending = None
     for line in progress:
         if line.startswith("link-progress=receive;"):
             require(not phases, "Receive after validation/publish")
@@ -111,12 +112,33 @@ def verify_progress(stderr):
             receives.append(count)
         elif line in (f"link-progress=validate;bytes={SIZE}", f"link-progress=publish;bytes={SIZE}"):
             phases.append(line.split("=")[1].split(";")[0])
+        elif line.startswith("mf-large-packet:"):
+            require(phases == ["validate"] and pending is None, "Unexpected large packet observation")
+            match = re.fullmatch(r"mf-large-packet:total=(\d+);stride=(\d+);buffers=(\d+);frames=(\d+)", line)
+            require(match is not None, "Invalid large packet observation")
+            total, stride, buffers, frames = map(int, match.groups())
+            require(262144 < total <= 512 * 1024 * 1024 and stride == 8 and total % stride == 0
+                    and frames == total // stride and 1 <= buffers <= 4096, "Wrong oversized packet geometry")
+            pending = total
+            large.append(dict(bytes=total, stride=stride, buffers=buffers, frames=frames))
+        elif line.startswith("mf-large-packet-complete:"):
+            match = re.fullmatch(r"mf-large-packet-complete:total=(\d+);blocks=(\d+);max_block=(\d+)", line)
+            require(match is not None and pending is not None, "Large packet completion without start")
+            total, blocks, max_block = map(int, match.groups())
+            require(total == pending and blocks == (total + 32767) // 32768 and max_block == 32768,
+                    "Oversized PCM did not use bounded complete blocks")
+            completed.append(dict(bytes=total, blocks=blocks, max_block_bytes=max_block))
+            pending = None
         else:
             raise ValueError("Unexpected native success stderr")
     require(len(receives) >= 2 and receives[-1] == SIZE and phases == ["validate", "publish"],
             "Native full receive/validate/publish progress incomplete")
+    require(pending is None and len(large) == len(completed) and len(large) > 0,
+            "Previously rejected large packet was not observed and completely drained")
     return dict(receive_events=len(receives), first_receive_bytes=receives[0],
-                final_receive_bytes=receives[-1], validate_then_publish=True)
+                final_receive_bytes=receives[-1], validate_then_publish=True,
+                oversized_packets=large, oversized_completed=completed,
+                prior_313344_byte_packet_seen=any(p["bytes"] == 313344 for p in large))
 
 
 def verify_plan(exe, queue, target, geometry):
@@ -189,7 +211,7 @@ def run(exe, report):
                   rustc=subprocess.check_output(["rustc", "+1.88.0", "--version"], text=True).strip(),
                   artifact_input_permission="CC0 author release", source_metadata_blob=AUTHOR_METADATA_BLOB,
                   expected_source_sha256=SHA, expected_source_bytes=SIZE,
-                  production_changed=False, quality_accepted=False, inference_runs=0,
+                  production_changed=False, candidate_decoder_changed=True, quality_accepted=False, inference_runs=0,
                   physical_audio=False, no_media_artifact=True)
     with tempfile.TemporaryDirectory(prefix="pn-full-link-") as directory:
         root = Path(directory)
@@ -229,6 +251,15 @@ def run(exe, report):
         report["full_plan"] = verify_plan(exe, queue, target, geometry)
         require(tree_snapshot(queue) == initial, "Read-only plan changed queue state")
         report["queue_unchanged_after_full_plan"] = True
+        decoded = cmd(exe, "--recognition-source-inspect", target, "0", "end").splitlines()
+        require(decoded[0] == "PIANINO-SOURCE-INSPECTION-1" and decoded[-1] == "writes=none",
+                "Second source scan receipt changed")
+        require(fields(decoded[1:6]) == {"source.sha256": SHA,
+                    "input.sha256": report["full_plan"]["input.sha256"], "source.frames": str(geometry[2]),
+                    "selection.first-frame": "0", "selection.end-frame": str(geometry[2])},
+                "Independently reopened native source changed full PCM hash/geometry")
+        require(tree_snapshot(queue) == initial, "Second native readback changed queue")
+        report["native_full_pcm_reopen_exact"] = True
         report["independent_decoder"] = independent_decoder(target)
         # Same private route; native destination guard must refuse before network.
         code, out, err, _ = private_download(exe, queue, target, packet)
