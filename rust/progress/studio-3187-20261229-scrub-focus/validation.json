@@ -1,0 +1,54 @@
+{
+  "baseline_commit": "a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5",
+  "local_equivalent": "be5b256a13908690b4c3c847bd4682e428fd87eb",
+  "baseline": {
+    "source_sha256": "fcfbd338e811b87c7e61e2cedbe82f0f8073ae8654db2fa021ee49e2a2290e65",
+    "kind": "host_contract_model_exact_production_source",
+    "native_executed": false,
+    "exit_code": 1,
+    "observations": {
+      "focus_capture": 1,
+      "late_up_capture": 1,
+      "focus_cancel": false,
+      "normal_commit": true,
+      "capture_transfer": true,
+      "stale_transfer": true
+    },
+    "stderr": ""
+  },
+  "candidate": {
+    "source_sha256": "6db71c51d3a374d51c465afc458a8fc586398ab2f5a8e3dbb6b58a5a16d56058",
+    "kind": "host_contract_model_exact_production_source",
+    "native_executed": false,
+    "exit_code": 0,
+    "observations": {
+      "focus_capture": 0,
+      "late_up_capture": 0,
+      "focus_cancel": true,
+      "normal_commit": true,
+      "capture_transfer": true,
+      "stale_transfer": true
+    },
+    "stderr": ""
+  },
+  "native_windows": {
+    "executed": false,
+    "status": "pending isolated baseline/candidate Windows processes"
+  },
+  "validation": {
+    "fmt": {
+      "command": "cargo fmt --all --check",
+      "exit_code": 0
+    },
+    "clippy": {
+      "command": "cargo clippy -p pianino-neon --all-targets --offline --locked --target x86_64-pc-windows-msvc -- -D warnings",
+      "exit_code": 0,
+      "reported_seconds": 46.02,
+      "rustc": "1.88.0"
+    },
+    "source_sha256": {
+      "rust/crates/neon/src/win/playback.rs": "6db71c51d3a374d51c465afc458a8fc586398ab2f5a8e3dbb6b58a5a16d56058",
+      "rust/crates/neon/src/win/playback/tests.rs": "27f6f5fc50bd66dbdff84e326846e2dc8a6eed5b65a4c4f7ec13ff88f60f8b63"
+    }
+  }
+}

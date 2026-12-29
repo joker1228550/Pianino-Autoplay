@@ -1,0 +1,18 @@
+{
+  "schema": "pianino.c41.integrated-source-match.v1",
+  "passed": true,
+  "integrated_commit": "9bf530a42eb8e586edb264d7a9f0ae8e6f3338f7",
+  "integrated_tree": "74e43198e0f3b407a42b3bd5050f752e64b3d810",
+  "checked_source_manifest": "rust/progress/studio-3187-20261229-c41-product-proof/evidence/source-after.json",
+  "checked_source_manifest_sha256": "8a1ab4d98ac0cfd14dd92c27eb0fdfa5bf79997618ac1905986bcca8c8569efe",
+  "source_inputs": 1293,
+  "proof_inputs": 9,
+  "source_and_proof_equal_checked_inputs": true,
+  "verifier_unchanged": true,
+  "raw_logs_unchanged": true,
+  "validation_receipt": "rust/progress/studio-3187-20261229-c41-product-proof/evidence/validation.json",
+  "validation_receipt_sha256": "9d62a31c40c0d0558bb9001831b7bfb1a3c59a6d55ff0686a85874d7d39e4542",
+  "additional_runtime_tests_claimed": false,
+  "windows_execution": false,
+  "full_acceptance": false
+}

@@ -2,6 +2,24 @@
 //! Queue, live lessons, manual input and P09 own separate session contracts.
 use super::*;
 
+#[cfg(test)]
+mod tests;
+
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn GetCapture() -> Handle;
+}
+
+fn release_capture(hwnd: Handle) {
+    // A synchronous capture-change callback may have found App borrowed.
+    // A stale drag must never release a different window's mouse capture.
+    unsafe {
+        if GetCapture() == hwnd {
+            ReleaseCapture();
+        }
+    }
+}
+
 pub(super) fn configure(ci: bool, player: &mut Player) -> Result<(), &'static str> {
     player.set_repeat(playback_settings::defaults(ci)?.loop_enabled)
 }
@@ -72,6 +90,11 @@ pub(super) fn scrub(
 ) -> bool {
     if matches!(msg, 0x08 | 0x215) {
         if app.scrub_frame.take().is_some() {
+            // Keyboard focus can leave while this window still captures
+            // the mouse. WM_CAPTURECHANGED already has a new owner.
+            if msg == 0x08 {
+                release_capture(hwnd);
+            }
             invalidate(hwnd);
         }
         return false;
@@ -83,9 +106,7 @@ pub(super) fn scrub(
     if !seek_visible(app) || app.pressed.is_some() {
         if drag {
             app.scrub_frame = None;
-            unsafe {
-                ReleaseCapture();
-            }
+            release_capture(hwnd);
             invalidate(hwnd);
         }
         return drag;
@@ -112,9 +133,7 @@ pub(super) fn scrub(
         }
         0x202 => {
             app.scrub_frame = None;
-            unsafe {
-                ReleaseCapture();
-            }
+            release_capture(hwnd);
             seek_to(hwnd, app, frame);
         }
         _ => app.scrub_frame = Some(frame),

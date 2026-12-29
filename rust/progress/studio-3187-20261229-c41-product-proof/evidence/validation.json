@@ -1,0 +1,87 @@
+{
+  "schema": "pianino.c41.product-proof-local.v1",
+  "passed": true,
+  "started_utc": "2026-12-29T20:17:31.840008+00:00",
+  "base_commit": "56e3e3867fae34c25e54d762a53a3e0650824a57",
+  "base_tree": "5944911ba58e53d2d79368258c303620353dcd7c",
+  "working_tree_status": " M .github/workflows/pianino-c36-state-preservation.yml\n M .github/workflows/pianino-c40-product-integrity.yml\n M .github/workflows/pianino-recognition-output-focused.yml\n M .github/workflows/pianino-rust3187-reference.yml\n M .github/workflows/pianino-rust3187.yml\n M rust/baseline/tools/product_integrity_proof.py\n M rust/baseline/tools/test_product_integrity_proof.py\n M rust/crates/neon/src/win/playback/tests.rs\n?? rust/progress/studio-3187-20261229-c41-product-proof/\n",
+  "source_before": {
+    "path": "source-before.json",
+    "sha256": "8a1ab4d98ac0cfd14dd92c27eb0fdfa5bf79997618ac1905986bcca8c8569efe"
+  },
+  "checks": [
+    {
+      "name": "reader-controls",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "baseline/tools",
+        "-p",
+        "test_product_integrity_proof.py",
+        "-v"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "seconds": 0.11434129400004167,
+      "log": "reader-controls.log",
+      "log_sha256": "0d4c721d450f49b54d5da95dc0c6c7de113d7ad81299d2887a416807bd29b27c"
+    },
+    {
+      "name": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "seconds": 5.681199850001576,
+      "log": "fmt.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "clippy-msvc",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "pianino-neon",
+        "--all-targets",
+        "--offline",
+        "--locked",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "seconds": 73.36482862699995,
+      "log": "clippy-msvc.log",
+      "log_sha256": "98b0c2e9f5fbe5b18fffcaf0561521a9171a0ef922bf4070ba21dd8f61af7622"
+    }
+  ],
+  "cases": 13,
+  "baseline_expected_failures": 11,
+  "controls": 2,
+  "graft_files": 8,
+  "windows_execution": false,
+  "physical_input": false,
+  "physical_audio": false,
+  "strict_t34_accepted": false,
+  "full_acceptance": false,
+  "source_after": {
+    "path": "source-after.json",
+    "sha256": "8a1ab4d98ac0cfd14dd92c27eb0fdfa5bf79997618ac1905986bcca8c8569efe"
+  },
+  "source_unchanged": true,
+  "proof_unchanged": true,
+  "verifier_unchanged": true,
+  "finished_utc": "2026-12-29T20:18:51.464121+00:00"
+}

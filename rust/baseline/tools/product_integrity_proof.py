@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact C38/C40 Windows regressions for editor, sound cue and recognition.
+"""Exact C38/candidate Windows regressions for editor, sound, recognition and seek.
 
 Baseline changes are limited to identical regression modules and cfg(test)
 declarations. One fixture registration for a new recognition owner is omitted
@@ -28,6 +28,7 @@ MODULES = (
     ("notes.rs", "notes/integrity_tests.rs", "integrity_tests"),
     ("win/sound.rs", "win/sound/cue_tests.rs", "cue_tests"),
     ("win/recognition.rs", "win/recognition/lifetime_tests.rs", "lifetime_tests"),
+    ("win/playback.rs", "win/playback/tests.rs", "tests"),
 )
 INPUT_PATHS = (
     "Release3187Upgrade/Current",
@@ -98,6 +99,12 @@ CASES = (
     Case("win::recognition::lifetime_tests::native_recognition_handoff_survives_borrowed_receiver",
          "PN_RECOGNITION_HANDOFF_BORROW_BOUNDARY", "PN_RECOGNITION_HANDOFF_RETAINED", "win/recognition.rs",
          "borrow", "borrow_panic", True),
+    Case("win::playback::tests::native_studio_scrub_focus_loss_releases_capture_without_seeking",
+         "PN_STUDIO_SCRUB_FOCUS_BOUNDARY", "PN_STUDIO_SCRUB_FOCUS_RELEASED", "win/playback/tests.rs",
+         "studio scrub retained mouse capture after focus loss", "assertion", True),
+    Case("win::playback::tests::native_studio_scrub_capture_transfer_preserves_new_owner",
+         "PN_STUDIO_SCRUB_TRANSFER_BOUNDARY", "PN_STUDIO_SCRUB_TRANSFER_PRESERVED", "win/playback/tests.rs",
+         "", "control", True),
 )
 
 

@@ -2,7 +2,7 @@ name: Pianino editor, sound cue and recognition lifetime
 
 on:
   push:
-    branches: [implementation/autonomous-cycle-20261229-c40]
+    branches: [implementation/autonomous-cycle-20261229-c40, implementation/autonomous-cycle-20261229-c41]
     paths:
       - .github/workflows/pianino-c40-product-integrity.yml
       - rust/baseline/tools/product_integrity_proof.py

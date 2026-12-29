@@ -2318,7 +2318,7 @@
   "implemented_blocks_in_this_cycle": [
     {
       "id": "editor-excluded-source-retention",
-      "state": "implemented_local_before_after_pass_exact_windows_pending",
+      "state": "implemented_native_windows_before_after_pass_independent_product_readback_pass",
       "requirements": [
         "6.1",
         "7.1.3",
@@ -2346,11 +2346,12 @@
         "unrepaired zero duration rejected",
         "repaired excluded note editable",
         "one-step Undo/Redo"
-      ]
+      ],
+      "native_evidence": "rust/progress/studio-3187-20261229-c40-sound/evidence/c40-product-native-52604173895.json"
     },
     {
       "id": "sound-musical-cue-through-tempo-changes",
-      "state": "implemented_core_tests_and_msvc_compilation_pass_exact_windows_pending",
+      "state": "implemented_native_windows_before_after_pass_independent_product_readback_pass",
       "requirements": [
         "7.1.6",
         "7.1.9",
@@ -2366,11 +2367,12 @@
         110250,
         250568
       ],
-      "expected_native_baseline_failures": 1
+      "expected_native_baseline_failures": 1,
+      "native_evidence": "rust/progress/studio-3187-20261229-c40-sound/evidence/c40-product-native-52604173895.json"
     },
     {
       "id": "recognition-panel-native-lifetime",
-      "state": "implemented_msvc_compilation_pass_actual_windows_pending",
+      "state": "implemented_native_windows_before_after_pass_independent_product_readback_pass",
       "evidence": "rust/progress/studio-3187-20261229-c40-recognition/README.md",
       "hwnd_identity_independent_of_panel_borrow": true,
       "panel_and_fonts_retained_through_callback": true,
@@ -2378,12 +2380,13 @@
       "busy_close_guard_preserved": true,
       "audition_stop_precedes_pause": true,
       "handoff_revalidates_queue_and_generation": true,
-      "expected_native_baseline_failures": 6
+      "expected_native_baseline_failures": 6,
+      "native_evidence": "rust/progress/studio-3187-20261229-c40-sound/evidence/c40-product-native-52604173895.json"
     }
   ],
   "remaining_work": [
-    "Run exact C40 Windows product before/after: 10 expected original failures plus one passing control, then 11 candidate passes; independently verify original logs, source identities and executable hashes.",
-    "Run the repaired M0 fresh-proof/Portable, completion lifetime fixture and current-bundle workflows; retain original C38 failures and independently read matching artifacts.",
+    "Exact C40 product native before/after and independent artifact readback completed: 10 original regressions, one control, 11 candidate passes. Follow-up C41 adds a new focus/capture regression and requires its own source-bound validation.",
+    "The C40 completion native rerun passed all 17 candidate scenarios; M0/Portable and current-bundle reruns are still executing. Retain original C38 failures.",
     "Finish the exact candidate Windows/Linux debug/release matrix; local MSVC Clippy proves compilation, not actual Windows execution.",
     "T34 remains FAIL with unchanged thresholds. Establish the retained UIA/COM/RPC resource cause; the recognition lifetime repair does not prove closure of T34.",
     "Continuous 21000-second software acceptance on the final exact candidate remains required; c93ead5 completed 4200 cycles but does not accept C40.",
@@ -2567,19 +2570,19 @@
     }
   },
   "integrated_runs": {
-    "state": "prepared_actual_windows_pending",
+    "state": "native_product_and_completion_pass_other_gates_running",
     "product_integrity": {
       "workflow": ".github/workflows/pianino-c40-product-integrity.yml",
       "producer_and_reader": "rust/baseline/tools/product_integrity_proof.py",
-      "state": "not_yet_executed_on_windows",
+      "state": "native_windows_pass_independent_artifact_readback_pass",
       "baseline": "a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5",
-      "candidate": "85ccb46176e2b38f20a36672e633f64a5a395f7c",
+      "candidate": "169d32c157613636fbe4a6dcb62c403d3271477c",
       "paired_cases": 11,
       "expected_baseline_failures": 10,
       "expected_baseline_controls_passed": 1,
       "expected_candidate_passed": 11,
-      "observed_baseline_failures": null,
-      "observed_candidate_passed": null,
+      "observed_baseline_failures": 10,
+      "observed_candidate_passed": 11,
       "cases": [
         {
           "test": "notes::integrity_tests::excluded_projection_reopens_with_original_ids_and_reversible_note_edits",
@@ -2590,7 +2593,9 @@
           "kind": "assertion",
           "expected_baseline": "fail",
           "expected_candidate": "pass",
-          "observed_windows_result": "pending"
+          "observed_windows_result": "expected_baseline_and_candidate_pass",
+          "observed_baseline_exit_code": 101,
+          "observed_candidate_exit_code": 0
         },
         {
           "test": "notes::integrity_tests::pending_reinclusion_over_silent_applied_base_roundtrips_without_applying_it",
@@ -2601,7 +2606,9 @@
           "kind": "assertion",
           "expected_baseline": "fail",
           "expected_candidate": "pass",
-          "observed_windows_result": "pending"
+          "observed_windows_result": "expected_baseline_and_candidate_pass",
+          "observed_baseline_exit_code": 101,
+          "observed_candidate_exit_code": 0
         },
         {
           "test": "notes::integrity_tests::excluded_projection_reset_restores_every_original_without_extra_undo_steps",
@@ -2612,7 +2619,9 @@
           "kind": "assertion",
           "expected_baseline": "fail",
           "expected_candidate": "pass",
-          "observed_windows_result": "pending"
+          "observed_windows_result": "expected_baseline_and_candidate_pass",
+          "observed_baseline_exit_code": 101,
+          "observed_candidate_exit_code": 0
         },
         {
           "test": "notes::integrity_tests::genuinely_empty_external_sources_stay_rejected_but_repaired_notes_stay_readable",
@@ -2623,7 +2632,9 @@
           "kind": "control",
           "expected_baseline": "pass",
           "expected_candidate": "pass",
-          "observed_windows_result": "pending"
+          "observed_windows_result": "expected_baseline_and_candidate_pass",
+          "observed_baseline_exit_code": 0,
+          "observed_candidate_exit_code": 0
         },
         {
           "test": "win::sound::cue_tests::source_switch_keeps_reviewed_musical_position_and_round_trip",
@@ -2634,7 +2645,9 @@
           "kind": "assertion",
           "expected_baseline": "fail",
           "expected_candidate": "pass",
-          "observed_windows_result": "pending"
+          "observed_windows_result": "expected_baseline_and_candidate_pass",
+          "observed_baseline_exit_code": 101,
+          "observed_candidate_exit_code": 0
         },
         {
           "test": "win::recognition::lifetime_tests::native_recognition_destroy_during_update_reaps_after_borrow",
@@ -2645,7 +2658,9 @@
           "kind": "callback_abort",
           "expected_baseline": "fail",
           "expected_candidate": "pass",
-          "observed_windows_result": "pending"
+          "observed_windows_result": "expected_baseline_and_candidate_pass",
+          "observed_baseline_exit_code": 3221226505,
+          "observed_candidate_exit_code": 0
         },
         {
           "test": "win::recognition::lifetime_tests::native_recognition_destroy_during_layout_retains_both_fonts",
@@ -2656,7 +2671,9 @@
           "kind": "assertion",
           "expected_baseline": "fail",
           "expected_candidate": "pass",
-          "observed_windows_result": "pending"
+          "observed_windows_result": "expected_baseline_and_candidate_pass",
+          "observed_baseline_exit_code": 101,
+          "observed_candidate_exit_code": 0
         },
         {
           "test": "win::recognition::lifetime_tests::native_recognition_close_intent_survives_borrowed_panel",
@@ -2667,7 +2684,9 @@
           "kind": "assertion",
           "expected_baseline": "fail",
           "expected_candidate": "pass",
-          "observed_windows_result": "pending"
+          "observed_windows_result": "expected_baseline_and_candidate_pass",
+          "observed_baseline_exit_code": 101,
+          "observed_candidate_exit_code": 0
         },
         {
           "test": "win::recognition::lifetime_tests::native_recognition_close_all_survives_borrowed_panel",
@@ -2678,7 +2697,9 @@
           "kind": "borrow_panic",
           "expected_baseline": "fail",
           "expected_candidate": "pass",
-          "observed_windows_result": "pending"
+          "observed_windows_result": "expected_baseline_and_candidate_pass",
+          "observed_baseline_exit_code": 101,
+          "observed_candidate_exit_code": 0
         },
         {
           "test": "win::recognition::lifetime_tests::native_recognition_audition_intents_survive_borrowed_panel",
@@ -2689,7 +2710,9 @@
           "kind": "assertion",
           "expected_baseline": "fail",
           "expected_candidate": "pass",
-          "observed_windows_result": "pending"
+          "observed_windows_result": "expected_baseline_and_candidate_pass",
+          "observed_baseline_exit_code": 101,
+          "observed_candidate_exit_code": 0
         },
         {
           "test": "win::recognition::lifetime_tests::native_recognition_handoff_survives_borrowed_receiver",
@@ -2700,23 +2723,36 @@
           "kind": "borrow_panic",
           "expected_baseline": "fail",
           "expected_candidate": "pass",
-          "observed_windows_result": "pending"
+          "observed_windows_result": "expected_baseline_and_candidate_pass",
+          "observed_baseline_exit_code": 101,
+          "observed_candidate_exit_code": 0
         }
       ],
       "source_and_executable_identity_required": true,
       "independent_linux_readback_required": true,
       "compile_error_timeout_or_unrelated_panic_is_not_expected_failure": true,
       "producer_binding_commit": "1939f6d4023322ff6d484bca58352c35c719b6c9",
-      "bound_input_count": 1292
+      "bound_input_count": 1292,
+      "run_id": 52604173895,
+      "observed_baseline_controls_passed": 1,
+      "evidence": "rust/progress/studio-3187-20261229-c40-sound/evidence/c40-product-native-52604173895.json",
+      "jobs_passed": 4,
+      "jobs_total": 4
     },
     "m0_portable": {
       "state": "pending_repaired_workflow_execution",
       "original_corpus_and_portable_gates_unchanged": true
     },
     "completion_native": {
-      "state": "pending_repaired_fixture_execution",
+      "state": "native_windows_pass",
       "journal_saved_suppression_expectation_corrected": true,
-      "on_disk_publication_checks_preserved": true
+      "on_disk_publication_checks_preserved": true,
+      "run_id": 52604173710,
+      "expected_baseline_failures_observed": 17,
+      "candidate_passed": 17,
+      "jobs_passed": 5,
+      "jobs_total": 5,
+      "review_scope": "producer raw logs and actual GitHub job results; product artifacts independently read separately"
     },
     "current_bundle": {
       "state": "pending_separate_precompile_execution",
@@ -2814,15 +2850,18 @@
   "additional_open_findings": [
     {
       "id": "editor-excluded-source-native-reopen",
-      "state": "local_fix_and_model_regressions_pass_actual_windows_pending"
+      "state": "fixed_native_before_after_pass",
+      "evidence": "rust/progress/studio-3187-20261229-c40-sound/evidence/c40-product-native-52604173895.json"
     },
     {
       "id": "sound-musical-cue-native-switch",
-      "state": "core_and_msvc_pass_actual_windows_pending"
+      "state": "fixed_native_before_after_pass",
+      "evidence": "rust/progress/studio-3187-20261229-c40-sound/evidence/c40-product-native-52604173895.json"
     },
     {
       "id": "recognition-native-callback-lifetime",
-      "state": "msvc_pass_six_actual_windows_pairs_pending"
+      "state": "fixed_native_before_after_pass",
+      "evidence": "rust/progress/studio-3187-20261229-c40-sound/evidence/c40-product-native-52604173895.json"
     },
     {
       "id": "c38-ci-repair-reexecution",
@@ -3127,7 +3166,8 @@
     "additional_scope": "Release3187Upgrade/Current, including Windows signed.rs and its manifest.rs dependency",
     "final_product_reader_controls": 8,
     "runtime_retest_claimed": false,
-    "native_windows_executed": false
+    "native_windows_executed": true,
+    "native_evidence": "rust/progress/studio-3187-20261229-c40-sound/evidence/c40-product-native-52604173895.json"
   },
   "final_reader_controls": {
     "product": 8,
@@ -3136,5 +3176,7 @@
     "ci_input_scope": 3,
     "combined_receipt_preserved_unchanged": true,
     "product_extension_evidence": "rust/progress/studio-3187-20261229-autonomous-c40/evidence/source-binding-addendum.json"
-  }
+  },
+  "published_commit": "169d32c157613636fbe4a6dcb62c403d3271477c",
+  "published_tree": "a1ad352d5d4febbdfd9e3040b377965dffaff46e"
 }

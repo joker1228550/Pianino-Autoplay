@@ -1,0 +1,488 @@
+{
+  "schema": "pianino.c40.native-product-independent-review.v1",
+  "reviewed_at_utc": "2026-12-29T20:16:08.224922+00:00",
+  "passed": true,
+  "candidate_commit": "169d32c157613636fbe4a6dcb62c403d3271477c",
+  "candidate_tree": "a1ad352d5d4febbdfd9e3040b377965dffaff46e",
+  "baseline_commit": "a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5",
+  "workflow": {
+    "id": 52604173895,
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "169d32c157613636fbe4a6dcb62c403d3271477c",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52604173895",
+    "created_at": "2026-12-29T20:11:28Z",
+    "updated_at": "2026-12-29T20:13:49Z"
+  },
+  "jobs": [
+    {
+      "id": 162777521946,
+      "name": "Product integrity candidate",
+      "run_id": 52604173895,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 162777522467,
+      "name": "Product integrity baseline",
+      "run_id": 52604173895,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 162778749413,
+      "name": "Independent product readback baseline",
+      "run_id": 52604173895,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 162778749415,
+      "name": "Independent product readback candidate",
+      "run_id": 52604173895,
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "driver_sha256": {
+    "rust/baseline/tools/product_integrity_proof.py": "9232425ed8c7ceb4b030c2389a3b4d16e3134776c0daff1ca64c7a5a332f7a59",
+    "rust/baseline/tools/completion_lifetime_proof.py": "503381c42e140553a4ae1dbf2f32d803c2c191516c7a5268334a1394a69ff2eb",
+    "rust/baseline/tools/autonomous_audio_lifetime.py": "bca6c42588809d5875490c516b5dcc0e2f120123a88e6511b6f11a80b68058e4"
+  },
+  "local_candidate_checkout_clean": true,
+  "local_baseline_checkout_clean": true,
+  "local_readback_only": true,
+  "windows_binary_executed_on_linux": false,
+  "baseline_expected_regressions": 10,
+  "baseline_positive_controls": 1,
+  "candidate_passed_cases": 11,
+  "arms": {
+    "baseline": {
+      "artifact_id": 18180342204,
+      "artifact_name": "pianino-c40-product-baseline-52604173895-1",
+      "artifact_zip_sha256": "d85877978cf6a0ab95aec5440733a7763b12e358c72fed3ffab8c4a82158e3ca",
+      "artifact_zip_size": 12641176,
+      "artifact_zip_sha256_matches_github": true,
+      "result_json_sha256": "ef3580f0149664d34e5ebfd39306f9a644279b2f091c5fe2fd291ea68b9682ab",
+      "retained_executable_sha256": "926b0b30349d672940211e0a38f8fd423fdff913640482e3be6d20ce8cf94da3",
+      "source_commit": "a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5",
+      "source_files": 1290,
+      "source_unchanged": true,
+      "drivers_unchanged": true,
+      "local_independent_readback": {
+        "schema": "pianino.c40.product-readback.v1",
+        "candidate_commit": "169d32c157613636fbe4a6dcb62c403d3271477c",
+        "mode": "baseline",
+        "cases": 11,
+        "passed": true,
+        "executable_sha256": "926b0b30349d672940211e0a38f8fd423fdff913640482e3be6d20ce8cf94da3",
+        "physical_audio": false,
+        "physical_input": false,
+        "strict_t34_accepted": false,
+        "full_acceptance": false
+      },
+      "local_readback_exit_code": 0,
+      "native_process_exit_codes": [
+        101,
+        101,
+        101,
+        0,
+        101,
+        3221226505,
+        101,
+        101,
+        101,
+        101,
+        101
+      ]
+    },
+    "candidate": {
+      "artifact_id": 18179454665,
+      "artifact_name": "pianino-c40-product-candidate-52604173895-1",
+      "artifact_zip_sha256": "22558a7f1f3a6b662ba81044682487f70cf18879ccdb071a9624de704b99bf24",
+      "artifact_zip_size": 12644593,
+      "artifact_zip_sha256_matches_github": true,
+      "result_json_sha256": "1b89694f86c7c81ac4c124b24b8d6651e932293b1eaf9f824494fd96272e3672",
+      "retained_executable_sha256": "25b69fe2501f510267aa611dd97a097360de2cd9450e76dd01578bc979798d83",
+      "source_commit": "169d32c157613636fbe4a6dcb62c403d3271477c",
+      "source_files": 1292,
+      "source_unchanged": true,
+      "drivers_unchanged": true,
+      "local_independent_readback": {
+        "schema": "pianino.c40.product-readback.v1",
+        "candidate_commit": "169d32c157613636fbe4a6dcb62c403d3271477c",
+        "mode": "candidate",
+        "cases": 11,
+        "passed": true,
+        "executable_sha256": "25b69fe2501f510267aa611dd97a097360de2cd9450e76dd01578bc979798d83",
+        "physical_audio": false,
+        "physical_input": false,
+        "strict_t34_accepted": false,
+        "full_acceptance": false
+      },
+      "local_readback_exit_code": 0,
+      "native_process_exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "case_observations": [
+    {
+      "name": "notes::integrity_tests::excluded_projection_reopens_with_original_ids_and_reversible_note_edits",
+      "kind": "assertion",
+      "boundary_marker": "PN_EDITOR_REOPEN_BOUNDARY",
+      "completion_marker": "PN_EDITOR_REOPEN_AFTER",
+      "baseline": {
+        "exit_code": 101,
+        "expected_result_passed": true,
+        "stdout_sha256": "1e3bfc4e418d5b18664ab48f9654aee465e3a219bfe6424b3439480595bd3b5b",
+        "stderr_sha256": "459473acd6129540bedc3ca0788c196d33bcb841277c91d838b0c8502bc8a212",
+        "markers": [
+          "PN_EDITOR_REOPEN_BOUNDARY"
+        ],
+        "boundary_count": 1,
+        "completion_count": 0,
+        "first_panic_excerpt": "thread 'notes::integrity_tests::excluded_projection_reopens_with_original_ids_and_reversible_note_edits' panicked at crates\\neon\\src\\notes\\integrity_tests.rs:40:10:\nan excluded projection must retain access to its archived notes: \"В партии нет звучащих нот\""
+      },
+      "candidate": {
+        "exit_code": 0,
+        "expected_result_passed": true,
+        "stdout_sha256": "6ee4c028a95d238b9e31e96079a3559239264f35e1ec8256992e5ad77158802e",
+        "stderr_sha256": "63d994106b79f14dbcc61cedf3e7bdc7ad3a4d124ac3f160ed55fdf6239d0d2a",
+        "markers": [
+          "PN_EDITOR_REOPEN_BOUNDARY",
+          "PN_EDITOR_REOPEN_AFTER"
+        ],
+        "boundary_count": 1,
+        "completion_count": 1,
+        "first_panic_excerpt": null
+      }
+    },
+    {
+      "name": "notes::integrity_tests::pending_reinclusion_over_silent_applied_base_roundtrips_without_applying_it",
+      "kind": "assertion",
+      "boundary_marker": "PN_EDITOR_PENDING_BOUNDARY",
+      "completion_marker": "PN_EDITOR_PENDING_AFTER",
+      "baseline": {
+        "exit_code": 101,
+        "expected_result_passed": true,
+        "stdout_sha256": "887d8afaaf29ba45bcfe298e2d0edee06083fbe405eb27beb56c20beb6eb509b",
+        "stderr_sha256": "2fb9a961fdbc36120ed3cbb126715d49cd77104116fcda80a24d90cf99463e0c",
+        "markers": [
+          "PN_EDITOR_PENDING_BOUNDARY"
+        ],
+        "boundary_count": 1,
+        "completion_count": 0,
+        "first_panic_excerpt": "thread 'notes::integrity_tests::pending_reinclusion_over_silent_applied_base_roundtrips_without_applying_it' panicked at crates\\neon\\src\\notes\\integrity_tests.rs:80:10:\npending reinclusion must retain the silent applied source: \"В основе ожидающей правки нет звучащих нот\""
+      },
+      "candidate": {
+        "exit_code": 0,
+        "expected_result_passed": true,
+        "stdout_sha256": "932ac56e9cd5698ec1b86b9ed8f698aa80a751c5fedb5155d47089d71b251733",
+        "stderr_sha256": "48fc25ccabe00e68a68e52bd0bea763d287202dc025f4f32757323fc198bb238",
+        "markers": [
+          "PN_EDITOR_PENDING_BOUNDARY",
+          "PN_EDITOR_PENDING_AFTER"
+        ],
+        "boundary_count": 1,
+        "completion_count": 1,
+        "first_panic_excerpt": null
+      }
+    },
+    {
+      "name": "notes::integrity_tests::excluded_projection_reset_restores_every_original_without_extra_undo_steps",
+      "kind": "assertion",
+      "boundary_marker": "PN_EDITOR_RESET_BOUNDARY",
+      "completion_marker": "PN_EDITOR_RESET_AFTER",
+      "baseline": {
+        "exit_code": 101,
+        "expected_result_passed": true,
+        "stdout_sha256": "e3f2b7eebee989043944ed0b84a5d24a5ee3ca4c8e69cf60905c38e6b9f52ad7",
+        "stderr_sha256": "fcef2b44e7569ee5d7dd66eca2868029c71f64da7ad750d40faf85c2fc2c00a4",
+        "markers": [
+          "PN_EDITOR_RESET_BOUNDARY"
+        ],
+        "boundary_count": 1,
+        "completion_count": 0,
+        "first_panic_excerpt": "thread 'notes::integrity_tests::excluded_projection_reset_restores_every_original_without_extra_undo_steps' panicked at crates\\neon\\src\\notes\\integrity_tests.rs:102:10:\nReturn MIDI must be reachable after saving an excluded projection: \"В партии нет звучащих нот\""
+      },
+      "candidate": {
+        "exit_code": 0,
+        "expected_result_passed": true,
+        "stdout_sha256": "8b6f499631619873c28dc46cadff5a7682702ddedb9a35b9ccfe802bc2859b6b",
+        "stderr_sha256": "42589233bc9bd5f1d34b60fe214f1d9fb7f358a42fee073c191383769ee03e94",
+        "markers": [
+          "PN_EDITOR_RESET_BOUNDARY",
+          "PN_EDITOR_RESET_AFTER"
+        ],
+        "boundary_count": 1,
+        "completion_count": 1,
+        "first_panic_excerpt": null
+      }
+    },
+    {
+      "name": "notes::integrity_tests::genuinely_empty_external_sources_stay_rejected_but_repaired_notes_stay_readable",
+      "kind": "control",
+      "boundary_marker": "PN_EDITOR_CONTROL_BOUNDARY",
+      "completion_marker": "PN_EDITOR_CONTROL_AFTER",
+      "baseline": {
+        "exit_code": 0,
+        "expected_result_passed": true,
+        "stdout_sha256": "d10cdabf4ebfc0c221653094f26e51cd1ac079cac04a490ef32f7811338ba918",
+        "stderr_sha256": "c0adec8d40d0ba2ae0249ebccadaccf0d5808d7749cf9de468dcec88679e795b",
+        "markers": [
+          "PN_EDITOR_CONTROL_BOUNDARY",
+          "PN_EDITOR_CONTROL_AFTER"
+        ],
+        "boundary_count": 1,
+        "completion_count": 1,
+        "first_panic_excerpt": null
+      },
+      "candidate": {
+        "exit_code": 0,
+        "expected_result_passed": true,
+        "stdout_sha256": "d10cdabf4ebfc0c221653094f26e51cd1ac079cac04a490ef32f7811338ba918",
+        "stderr_sha256": "c0adec8d40d0ba2ae0249ebccadaccf0d5808d7749cf9de468dcec88679e795b",
+        "markers": [
+          "PN_EDITOR_CONTROL_BOUNDARY",
+          "PN_EDITOR_CONTROL_AFTER"
+        ],
+        "boundary_count": 1,
+        "completion_count": 1,
+        "first_panic_excerpt": null
+      }
+    },
+    {
+      "name": "win::sound::cue_tests::source_switch_keeps_reviewed_musical_position_and_round_trip",
+      "kind": "assertion",
+      "boundary_marker": "PN_SOUND_SOURCE_SWITCH_BOUNDARY",
+      "completion_marker": "PN_SOUND_SOURCE_SWITCH_AFTER",
+      "baseline": {
+        "exit_code": 101,
+        "expected_result_passed": true,
+        "stdout_sha256": "5f3e33b6b58496df20adc2c05bd49b25e3953b2df5426120727ad187eb62d019",
+        "stderr_sha256": "65514c5eee1b5041e5d0773268d681bb5bd00dae8d7dc106acdc94be56f4d7ab",
+        "markers": [
+          "PN_SOUND_SOURCE_SWITCH_BOUNDARY source=110250 review=250568 tick=2000"
+        ],
+        "boundary_count": 1,
+        "completion_count": 0,
+        "first_panic_excerpt": "thread 'win::sound::cue_tests::source_switch_keeps_reviewed_musical_position_and_round_trip' panicked at crates\\neon\\src\\win\\sound\\cue_tests.rs:90:9:\nassertion `left == right` failed: PN_SOUND_SOURCE_SWITCH_LOST_MUSICAL_CUE"
+      },
+      "candidate": {
+        "exit_code": 0,
+        "expected_result_passed": true,
+        "stdout_sha256": "492f93cc866514c4aaccb52d849bff2a387ae1f48c5ebca9aca7c9506a459c3b",
+        "stderr_sha256": "0c88d9e397b586b08db7a0bef1f8bfcb47cb5c7708d0dd3345af5caf68030b24",
+        "markers": [
+          "PN_SOUND_SOURCE_SWITCH_BOUNDARY source=110250 review=250568 tick=2000",
+          "PN_SOUND_SOURCE_SWITCH_AFTER switches=8 same_tick=1 drift=0 no_start=1 unchanged_document=1 unchanged_master=1"
+        ],
+        "boundary_count": 1,
+        "completion_count": 1,
+        "first_panic_excerpt": null
+      }
+    },
+    {
+      "name": "win::recognition::lifetime_tests::native_recognition_destroy_during_update_reaps_after_borrow",
+      "kind": "callback_abort",
+      "boundary_marker": "PN_RECOGNITION_UPDATE_DESTROY_BOUNDARY",
+      "completion_marker": "PN_RECOGNITION_UPDATE_REAP",
+      "baseline": {
+        "exit_code": 3221226505,
+        "expected_result_passed": true,
+        "stdout_sha256": "6912c02f8b4401eb98c1114399dd9e8b31e2347f8c319448f5be5f75e3705a81",
+        "stderr_sha256": "ff3d9508d05d0ac55283e912f180686fa183371893d2f863e009bb985e3d81a0",
+        "markers": [
+          "PN_RECOGNITION_UPDATE_DESTROY_BOUNDARY"
+        ],
+        "boundary_count": 1,
+        "completion_count": 0,
+        "first_panic_excerpt": "thread 'win::recognition::lifetime_tests::native_recognition_destroy_during_update_reaps_after_borrow' panicked at crates\\neon\\src\\win\\recognition.rs:2247:40:\nalready mutably borrowed: BorrowError"
+      },
+      "candidate": {
+        "exit_code": 0,
+        "expected_result_passed": true,
+        "stdout_sha256": "c6af6be8a7b4a429ca2612e217134c77a430a8f3b9f893487a882e9eb9b10866",
+        "stderr_sha256": "b300e2a7496dd7692860fc9b27409acf427e2982b409e8ce22b5f256828ead40",
+        "markers": [
+          "PN_RECOGNITION_UPDATE_DESTROY_BOUNDARY",
+          "PN_RECOGNITION_UPDATE_REAP font=0 reopen=1"
+        ],
+        "boundary_count": 1,
+        "completion_count": 1,
+        "first_panic_excerpt": null
+      }
+    },
+    {
+      "name": "win::recognition::lifetime_tests::native_recognition_destroy_during_layout_retains_both_fonts",
+      "kind": "assertion",
+      "boundary_marker": "PN_RECOGNITION_LAYOUT_DESTROY_BOUNDARY",
+      "completion_marker": "PN_RECOGNITION_LAYOUT_REAP",
+      "baseline": {
+        "exit_code": 101,
+        "expected_result_passed": true,
+        "stdout_sha256": "15d563dde7717fba401567105a43ce39a53f52fdf92acd994b8adc3677ee48cc",
+        "stderr_sha256": "9ca160ca68c900aadf400e4fe673b394ce3e863e9c51d50595c5895df72339e4",
+        "markers": [
+          "PN_RECOGNITION_LAYOUT_DESTROY_BOUNDARY"
+        ],
+        "boundary_count": 1,
+        "completion_count": 0,
+        "first_panic_excerpt": "thread 'win::recognition::lifetime_tests::native_recognition_destroy_during_layout_retains_both_fonts' panicked at crates\\neon\\src\\win\\recognition\\lifetime_tests.rs:240:5:\nassertion `left == right` failed: recognition old font released inside layout"
+      },
+      "candidate": {
+        "exit_code": 0,
+        "expected_result_passed": true,
+        "stdout_sha256": "64162dc313c0e43e618693b160dbf991222b3a51cd714044bb86651fb8401628",
+        "stderr_sha256": "b9edd632da06789d6c458a80aaff9f1e6f4b061fdbcdc8d84fcfe9783f81d103",
+        "markers": [
+          "PN_RECOGNITION_LAYOUT_DESTROY_BOUNDARY",
+          "PN_RECOGNITION_LAYOUT_REAP old_font=0 new_font=0"
+        ],
+        "boundary_count": 1,
+        "completion_count": 1,
+        "first_panic_excerpt": null
+      }
+    },
+    {
+      "name": "win::recognition::lifetime_tests::native_recognition_close_intent_survives_borrowed_panel",
+      "kind": "assertion",
+      "boundary_marker": "PN_RECOGNITION_CLOSE_BORROW_BOUNDARY",
+      "completion_marker": "PN_RECOGNITION_CLOSE_RETAINED",
+      "baseline": {
+        "exit_code": 101,
+        "expected_result_passed": true,
+        "stdout_sha256": "f80e1e05e67a92ea9856861a71241b105f7dce95b2438cb122035266774e9eb6",
+        "stderr_sha256": "2cfcf1e32d87c2e0e64493cf3d49c8e9aaa4d2484e308dab9f53c87ce5e98096",
+        "markers": [
+          "PN_RECOGNITION_CLOSE_BORROW_BOUNDARY"
+        ],
+        "boundary_count": 1,
+        "completion_count": 0,
+        "first_panic_excerpt": "thread 'win::recognition::lifetime_tests::native_recognition_close_intent_survives_borrowed_panel' panicked at crates\\neon\\src\\win\\recognition\\lifetime_tests.rs:273:5:\nassertion `left == right` failed: recognition close intent was lost"
+      },
+      "candidate": {
+        "exit_code": 0,
+        "expected_result_passed": true,
+        "stdout_sha256": "b1d3b5427a4ce0c139bc27313878501e8d14f544ad5d730d89fb7796a83daf58",
+        "stderr_sha256": "058932c8b4891e276a4ae11cef67f15c59e6e618800389c85cfd396c29a538fc",
+        "markers": [
+          "PN_RECOGNITION_CLOSE_BORROW_BOUNDARY",
+          "PN_RECOGNITION_CLOSE_RETAINED window=0 font=0 busy_guard=1"
+        ],
+        "boundary_count": 1,
+        "completion_count": 1,
+        "first_panic_excerpt": null
+      }
+    },
+    {
+      "name": "win::recognition::lifetime_tests::native_recognition_close_all_survives_borrowed_panel",
+      "kind": "borrow_panic",
+      "boundary_marker": "PN_RECOGNITION_CLOSE_ALL_BORROW_BOUNDARY",
+      "completion_marker": "PN_RECOGNITION_CLOSE_ALL_RETAINED",
+      "baseline": {
+        "exit_code": 101,
+        "expected_result_passed": true,
+        "stdout_sha256": "59f808e02e09db2bd438eb0d30555c4b2d0027912b7e9f91033426158d9a4809",
+        "stderr_sha256": "664789b5efe12f285cae850a9b3ccacffa3df5cb9b50f70d827aecd973c571d8",
+        "markers": [
+          "PN_RECOGNITION_CLOSE_ALL_BORROW_BOUNDARY"
+        ],
+        "boundary_count": 1,
+        "completion_count": 0,
+        "first_panic_excerpt": "thread 'win::recognition::lifetime_tests::native_recognition_close_all_survives_borrowed_panel' panicked at crates\\neon\\src\\win\\recognition.rs:2522:39:\nalready mutably borrowed: BorrowError"
+      },
+      "candidate": {
+        "exit_code": 0,
+        "expected_result_passed": true,
+        "stdout_sha256": "196ea3d7f6daa840e87e42636a2b636422c0d1eaa84d9f52d1487b2f93f90b7e",
+        "stderr_sha256": "38c18c9c7b8069bbad1dbd679cec0b396ec4d14ff8a9274760a17fd6f92bc5ac",
+        "markers": [
+          "PN_RECOGNITION_CLOSE_ALL_BORROW_BOUNDARY",
+          "PN_RECOGNITION_CLOSE_ALL_RETAINED window=0 font=0"
+        ],
+        "boundary_count": 1,
+        "completion_count": 1,
+        "first_panic_excerpt": null
+      }
+    },
+    {
+      "name": "win::recognition::lifetime_tests::native_recognition_audition_intents_survive_borrowed_panel",
+      "kind": "assertion",
+      "boundary_marker": "PN_RECOGNITION_AUDITION_BORROW_BOUNDARY",
+      "completion_marker": "PN_RECOGNITION_AUDITION_RETAINED",
+      "baseline": {
+        "exit_code": 101,
+        "expected_result_passed": true,
+        "stdout_sha256": "ffbb0df3336e65b8bb6c5be4c6a6bd36f82d72c9d6aff0f64172458c6654b2f9",
+        "stderr_sha256": "369929f75d7396d280c7ccb3691b84c1241d581592057b35389c649e17eb1905",
+        "markers": [
+          "PN_RECOGNITION_AUDITION_BORROW_BOUNDARY"
+        ],
+        "boundary_count": 1,
+        "completion_count": 0,
+        "first_panic_excerpt": "thread 'win::recognition::lifetime_tests::native_recognition_audition_intents_survive_borrowed_panel' panicked at crates\\neon\\src\\win\\recognition\\lifetime_tests.rs:384:9:\nassertion `left == right` failed: recognition pause intent was lost"
+      },
+      "candidate": {
+        "exit_code": 0,
+        "expected_result_passed": true,
+        "stdout_sha256": "6941bff0e2ebf741cc94581523666c440ffa56d740a8b21b8dfd266a299ef625",
+        "stderr_sha256": "c78b439ab3bb912a1a0ab8cf3c9c8e23facaa733bc46e43e068cb13e2764c72b",
+        "markers": [
+          "PN_RECOGNITION_AUDITION_BORROW_BOUNDARY",
+          "PN_RECOGNITION_AUDITION_RETAINED pause=1 stop=2 next_epoch=0"
+        ],
+        "boundary_count": 1,
+        "completion_count": 1,
+        "first_panic_excerpt": null
+      }
+    },
+    {
+      "name": "win::recognition::lifetime_tests::native_recognition_handoff_survives_borrowed_receiver",
+      "kind": "borrow_panic",
+      "boundary_marker": "PN_RECOGNITION_HANDOFF_BORROW_BOUNDARY",
+      "completion_marker": "PN_RECOGNITION_HANDOFF_RETAINED",
+      "baseline": {
+        "exit_code": 101,
+        "expected_result_passed": true,
+        "stdout_sha256": "0216f5ceee0cf0d66bc9a4d6d3caa50adbc28ba9eabf9ba5f318848eb59089cc",
+        "stderr_sha256": "857ffefdfb8c232313102191ec4c1f20f67f7ed1c757085f5b5fec185ee58bb6",
+        "markers": [
+          "PN_RECOGNITION_HANDOFF_BORROW_BOUNDARY"
+        ],
+        "boundary_count": 1,
+        "completion_count": 0,
+        "first_panic_excerpt": "thread 'win::recognition::lifetime_tests::native_recognition_handoff_survives_borrowed_receiver' panicked at crates\\neon\\src\\win\\recognition.rs:2603:14:\nalready mutably borrowed: BorrowError"
+      },
+      "candidate": {
+        "exit_code": 0,
+        "expected_result_passed": true,
+        "stdout_sha256": "5427e46e87379591a720f94c06e752a69f1cf8216950ac097f2a65bcc4eedaa4",
+        "stderr_sha256": "62539af999c9f08826c764cb958d5ef7186a7ba9d23fd72216e98ab7875eea0d",
+        "markers": [
+          "PN_RECOGNITION_HANDOFF_BORROW_BOUNDARY",
+          "PN_RECOGNITION_HANDOFF_RETAINED pending=1 stale_refused=1 source_unchanged=1"
+        ],
+        "boundary_count": 1,
+        "completion_count": 1,
+        "first_panic_excerpt": null
+      }
+    }
+  ],
+  "physical_audio": false,
+  "physical_input": false,
+  "strict_t34_accepted": false,
+  "full_acceptance": false
+}
