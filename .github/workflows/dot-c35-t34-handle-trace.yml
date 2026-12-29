@@ -1,0 +1,96 @@
+name: T34 handle-stack capability probe (diagnostic only)
+on:
+  push:
+    branches: [verification/dot-c35-t34-handle-trace-20261229]
+    paths: ['.github/workflows/dot-c35-t34-handle-trace.yml']
+permissions:
+  contents: read
+concurrency:
+  group: dot-c35-t34-handle-trace
+  cancel-in-progress: false
+jobs:
+  trace-capability:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Probe built-in Windows tracing tools without collecting system-wide events
+        shell: pwsh
+        run: |
+          $out=Join-Path $env:RUNNER_TEMP 'trace-capability'
+          New-Item -ItemType Directory -Path $out
+          $wpr=Get-Command wpr.exe -ErrorAction SilentlyContinue
+          if ($wpr) { & $wpr.Source -profiles 2>&1 | Out-File "$out/wpr-profiles.txt" }
+          $kits=Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10'
+          $cdb=Join-Path $kits 'Debuggers\x64\cdb.exe'
+          $wpa=Join-Path $kits 'Windows Performance Toolkit\wpaexporter.exe'
+          [ordered]@{cdb=(Test-Path $cdb);wpr=[bool]$wpr;wpaexporter=(Test-Path $wpa)} | ConvertTo-Json | Set-Content "$out/tools.json"
+          Write-Host "Tracing tools:"
+          Get-Content "$out/tools.json"
+          if (-not (Test-Path $cdb)) { throw 'CDB unavailable; no process tracing attempted' }
+          $env:CDB_EXE=$cdb
+          @'
+          import ctypes, json, os, pathlib, re, subprocess, sys
+          from pathlib import Path
+          out=Path(os.environ['RUNNER_TEMP'])/'trace-capability'
+          child_code="""import ctypes,sys
+          from ctypes import wintypes as W
+          k=ctypes.WinDLL('kernel32',use_last_error=True)
+          k.CreateEventW.argtypes=[ctypes.c_void_p,W.BOOL,W.BOOL,W.LPCWSTR]
+          k.CreateEventW.restype=W.HANDLE
+          k.CloseHandle.argtypes=[W.HANDLE]
+          k.CloseHandle.restype=W.BOOL
+          h=None
+          print('ready',flush=True)
+          for command in sys.stdin:
+              if command.strip()=='create':
+                  h=k.CreateEventW(None,False,False,None)
+                  assert h
+                  print(hex(h),flush=True)
+              elif command.strip()=='close':
+                  assert h and k.CloseHandle(h)
+                  h=None
+                  print('closed',flush=True)
+              elif command.strip()=='stop':
+                  break
+          """
+          proc=subprocess.Popen([sys.executable,'-u','-c',child_code],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+          def cmd(s):
+              proc.stdin.write(s+'\n');proc.stdin.flush()
+              return proc.stdout.readline().strip()
+          def debug(label,s):
+              result=subprocess.run([os.environ['CDB_EXE'],'-p',str(proc.pid),'-c',s+'; .echo PN_TRACE_DONE; qd'],
+                                    stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60,text=True,errors='replace')
+              (out/(label+'.txt')).write_text(result.stdout,encoding='utf-8')
+              assert result.returncode==0 and 'PN_TRACE_DONE' in result.stdout and proc.poll() is None,(label,result.returncode)
+              return result.stdout
+          try:
+              assert proc.stdout.readline().strip()=='ready'
+              debug('enable','!htrace -enable; !htrace -snapshot')
+              handle=int(cmd('create'),16)
+              live=debug('live','!htrace -diff; !htrace '+hex(handle)+'; !handle '+hex(handle)+' 3')
+              assert cmd('close')=='closed'
+              closed=debug('closed','!htrace -diff; !htrace '+hex(handle)+'; !handle '+hex(handle)+' 3')
+              # A real target-specific observed OPEN and CLOSE record is the capability bar;
+              # never claim snapshot continuity based on debugger exit code alone.
+              def action(text,kind):
+                  return bool(re.search(r'(?im)^\s*Handle\s+(?:0x)?0*'+format(handle,'x')+r'\s*-\s*'+kind+r'\s*:',text))
+              evidence=dict(diagnostic_only=True,product_acceptance=False,pid=proc.pid,handle=hex(handle),
+                            open_trace=action(live,'OPEN'),close_trace=action(closed,'CLOSE'))
+              (out/'probe.json').write_text(json.dumps(evidence,indent=2))
+              print(json.dumps(evidence))
+              assert evidence['open_trace'] and evidence['close_trace'],'No proven persisted target handle stack'
+              debug('disable','!htrace -disable')
+          finally:
+              if proc.poll() is None:
+                  proc.stdin.write('stop\n');proc.stdin.flush()
+                  try: proc.wait(timeout=10)
+                  except subprocess.TimeoutExpired: proc.kill();proc.wait()
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Target-specific handle trace capability not proven' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: trace-capability-${{ github.run_id }}
+          path: ${{ runner.temp }}/trace-capability/
+          if-no-files-found: error
+          retention-days: 14
