@@ -46,7 +46,7 @@ FAMILIES={
  "percussion":("drums","other-percussion"),"brass":("brass",),
  "winds":("winds",),"voice":("voice",),
 }
-VERSIONS={"ai-edge-litert":"2.5.0","flatbuffers":"25.9.23","backports.strenum":"1.3.1",
+VERSIONS={"ai-edge-litert":"2.5.0","flatbuffers":"25.9.23",
           "tqdm":"4.67.1","typing-extensions":"4.16.0","protobuf":"7.37.1","ml_dtypes":"0.7.0",
           "numpy":"2.3.5","scipy":"1.17.0"}
 
@@ -61,8 +61,10 @@ def verify(path,size,digest):
 def guard_network():
     """Linux seccomp filter installed before model/runtime imports or audio read."""
     require(sys.platform=="linux","Network guard unavailable")
-    require(not any(os.readlink(p).startswith("socket:") for p in Path("/proc/self/fd").iterdir()
-                    if p.exists()),"Inherited socket")
+    for p in Path("/proc/self/fd").iterdir():
+        try: target=os.readlink(p)
+        except FileNotFoundError: continue
+        require(not target.startswith("socket:"),"Inherited socket")
     sc=ctypes.CDLL("libseccomp.so.2",use_errno=True)
     sc.seccomp_init.argtypes=[ctypes.c_uint32];sc.seccomp_init.restype=ctypes.c_void_p
     sc.seccomp_syscall_resolve_name.argtypes=[ctypes.c_char_p];sc.seccomp_syscall_resolve_name.restype=ctypes.c_int
