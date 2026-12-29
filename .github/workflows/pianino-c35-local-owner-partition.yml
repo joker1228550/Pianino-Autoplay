@@ -1,0 +1,93 @@
+name: Pianino C35 local owner partition diagnostic
+on:
+  push:
+    branches: ['verification/dot-c35-local-owner-partition-20261229']
+permissions:
+  contents: read
+concurrency:
+  group: c35-local-owner-partition
+  cancel-in-progress: true
+jobs:
+  local-proof:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      GIT_CONFIG_KEY_1: core.autocrlf
+      GIT_CONFIG_VALUE_1: 'false'
+      GIT_CONFIG_KEY_2: core.eol
+      GIT_CONFIG_VALUE_2: lf
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Exact formatting, new native projection and existing identity controls
+        shell: bash
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          cargo fmt --all --check
+          cargo test --frozen --release -p pianino-recognition --features frontend-research --lib dettato::instrument_scope::tests
+          cargo test --frozen --release -p pianino-recognition --features frontend-research --lib dettato::grouper_decode::tests
+          cargo check --frozen --release -p pianino-recognition --bin pianino-recognize
+      - name: Independent local owner receipt and original scope refusal tests
+        shell: bash
+        working-directory: rust/baseline/tools
+        run: python -B -m unittest -v test_dettato_local_owner_readback test_dettato_instrument_scope
+      - name: Build private diagnostic Linux host and minimal independent reader
+        if: matrix.os == 'ubuntu-24.04'
+        shell: python
+        run: |
+          from pathlib import Path
+          from hashlib import sha256
+          import json, os, shutil, subprocess
+
+          def run(*args, cwd=None):
+              return subprocess.check_output(args, text=True, cwd=cwd).strip()
+          root = Path.cwd()
+          rust = root / "rust"
+          commit = os.environ["GITHUB_SHA"]
+          assert run("git", "rev-parse", "HEAD") == commit
+          assert run("git", "diff", "--exit-code", "HEAD") == ""
+          argv = ["cargo", "build", "--frozen", "--release", "-p", "pianino-recognition",
+                  "--features", "frontend-research", "--bin", "pianino-recognize"]
+          subprocess.run(argv, cwd=rust, check=True, timeout=540)
+          assert run("git", "diff", "--exit-code", "HEAD") == ""
+          out = Path(os.environ["RUNNER_TEMP"]) / "local-owner-proof"
+          out.mkdir()
+          binary = rust / "target/release/pianino-recognize"
+          assert binary.read_bytes()[:6] == b"\x7fELF\x02\x01"
+          shutil.copy2(binary, out / binary.name)
+          names = ("dettato_local_owner_readback.py", "dettato_instrument_scope.py", "dettato_eval.py",
+                   "dettato_context_parity.py", "recognition_quality.py", "recognition_corpus_freeze.py")
+          reader = out / "reader"
+          reader.mkdir()
+          for name in names:
+              shutil.copyfile(rust / "baseline/tools" / name, reader / name)
+          files = {p.relative_to(out).as_posix(): {"bytes":p.stat().st_size,
+                    "sha256":sha256(p.read_bytes()).hexdigest()} for p in sorted(out.rglob("*")) if p.is_file()}
+          receipt = dict(schema="pianino.dettato.local-owner-cli.v1", source_commit=commit,
+                   base_commit="c93ead567b7360d22d45aea4da3d1199ad59de94",
+                   source_tree=run("git", "rev-parse", "HEAD^{tree}"),
+                   rustc=run("rustc", "-Vv", cwd=rust), cargo=run("cargo", "-V", cwd=rust),
+                   build_argv=argv, files=files, private_audio_fetched=False,
+                   model_inference=False, quality_accepted=False, published=False)
+          (out / "receipt.json").write_text(json.dumps(receipt, sort_keys=True, indent=2) + "\n")
+          print(json.dumps(receipt, sort_keys=True))
+      - name: Retain local-only diagnostic host and reader (no media)
+        if: matrix.os == 'ubuntu-24.04'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-c35-local-owner-cli-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/local-owner-proof/
+          retention-days: 14
+          if-no-files-found: error
