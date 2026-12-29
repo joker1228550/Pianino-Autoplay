@@ -38,6 +38,9 @@ class Proof(TextProof):
         (drop/"Этюд 🎵.mid").write_bytes(tone(60))
         (drop/"Компактный.mid").write_bytes(tone(64))
         (drop/"Unsupported.example").write_bytes(b"not a musical file")
+        folder=drop/"Моя папка 🎹"; folder.mkdir(exist_ok=True)
+        (folder/"Synthetic.mid").write_bytes(tone(67))
+        (drop/"Соло.mid").write_bytes(tone(69))
         env={k:v for k,v in os.environ.items() if not k.upper().startswith("PIANINO_")}
         env.update(LOCALAPPDATA=str(work/"LocalAppData"),APPDATA=str(work/"Roaming"),
             PIANINO_DESKTOP_PROFILE=str(work/"desktop-settings.v1"),PIANINO_LIBRARY_DIR=str(work/"Music"),
@@ -110,6 +113,9 @@ class Proof(TextProof):
         require(self.hover(1,zone)==1,prefix+" valid native DragEnter effect")
         self.cue_node(prefix+"_before_drop",zone,True,expected,original_focus,before)
         self.capture(prefix+"_hover.png")
+        # The posted legacy pathway must not duplicate an active OLE gesture.
+        require(self.ui.message(self.hwnd,0x8157,1,0)==1,prefix+" synthetic legacy message")
+        self.cue_node(prefix+"_legacy_suppressed",zone,True,expected,original_focus,before)
         # Leaving the actual library region clears the cue, no source is read
         # or queued; an outside-document route may preserve its own COPY effect.
         require(self.hover(5,4)==0,prefix+" outside client accepted")
@@ -124,6 +130,10 @@ class Proof(TextProof):
         self.cue_node(prefix+"_unsupported",zone,False,expected,original_focus,before)
         require(self.hover(3,zone)==0,prefix+" DragLeave return")
         self.clear_node(prefix+"_leave",zone,expected,original_focus,before)
+        require(self.hover(10,zone)==1,prefix+" local folder/mixed names hover")
+        self.cue_node(prefix+"_folder_mixed",zone,True,expected,original_focus,before)
+        require(self.hover(3,zone)==0,prefix+" folder leave")
+        self.clear_node(prefix+"_folder_left",zone,expected,original_focus,before)
         require(self.hover(1,zone)==1,prefix+" valid re-enter")
         self.cue_node(prefix+"_second_enter",zone,True,expected,original_focus,before)
         require(self.hover(4,zone)==1,prefix+" valid native Drop refused")
@@ -159,8 +169,10 @@ class Proof(TextProof):
             self.snapshot(f"cycle{i}_home",lambda n:"home.music" in n)
             self.wait(lambda:self.hover(8)==0 and self.hover(7)==0,f"cycle{i} released")
         self.evidence["registration_cycles"]=12
-        self.close()
-        self.launch(work,"compact",song=True)
+        # Home (not registered) must still open the existing single-file
+        # WM_DROPFILES route, then the compact region registers normally.
+        require(self.ui.message(self.hwnd,0x8157,1,0)==1,"legacy Home file drop")
+        self.wait(lambda:self.metric(70)==1 and self.metric(790)==1,"legacy opens synthetic document",15)
         self.snapshot("compact_open",lambda n:"studio.compact" in n)
         self.exercise(2,1)
         self.close()
