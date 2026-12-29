@@ -31,8 +31,10 @@ impl Engine {
     /// guidance describes intended use, not a recognition or quality verdict.
     pub fn manual_guidance(self) -> &'static str {
         match self {
-            Self::BasicPitch => "Basic Pitch: один инструмент; партии не разделяются.",
-            Self::Dettato => "Dettato (эксп.): несколько инструментов; партии приблизительны.",
+            Self::BasicPitch => "Корень очереди · Basic Pitch: один инструмент; без разделения.",
+            Self::Dettato => {
+                "Корень очереди · Dettato (эксп.): несколько инструментов; партии приблизительны."
+            }
         }
     }
 
@@ -1346,9 +1348,19 @@ pub fn parse(s: &str) -> Result<(Engine, Vec<Job>), &'static str> {
 mod tests {
     #[test]
     fn manual_engine_guidance_keeps_unadmitted_routes_explicit() {
-        assert!(Engine::BasicPitch.manual_guidance().contains("один инструмент"));
+        assert!(
+            Engine::BasicPitch
+                .manual_guidance()
+                .contains("один инструмент")
+        );
         assert!(Engine::Dettato.manual_guidance().contains("приблизительны"));
-        for hint in ["вручную", "ещё не допущены", "не является прямым аудиофайлом", "Модели…", "Моя музыка"] {
+        for hint in [
+            "вручную",
+            "ещё не допущены",
+            "не является прямым аудиофайлом",
+            "Модели…",
+            "Моя музыка",
+        ] {
             assert!(MANUAL_ENGINE_HELP.contains(hint));
         }
     }
@@ -1358,7 +1370,13 @@ mod tests {
         for name in ["original.mid", "track.MIDI", "name.with.dots.MiD"] {
             assert!(local_ready_midi(std::path::Path::new(name)));
         }
-        for name in ["original.wav", "original.mp3", "original.mid.wav", "mid", "original.mid.bak"] {
+        for name in [
+            "original.wav",
+            "original.mp3",
+            "original.mid.wav",
+            "mid",
+            "original.mid.bak",
+        ] {
             assert!(!local_ready_midi(std::path::Path::new(name)));
         }
     }
