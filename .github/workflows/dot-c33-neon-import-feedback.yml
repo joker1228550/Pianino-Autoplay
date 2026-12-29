@@ -13,10 +13,17 @@ jobs:
         shell: pwsh
         working-directory: rust
     steps:
+      - name: Enable long paths before checkout
+        working-directory: .
+        run: git config --global core.longpaths true
       - uses: actions/checkout@v4
       - name: Native Windows commit and import boundary tests
         run: |
           cargo test --locked -p pianino-neon import_feedback -- --nocapture
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo test --locked -p pianino-neon full_library -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p pianino-neon cancelled_import_keeps_search -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p pianino-neon library_drop_accepts -- --nocapture
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
