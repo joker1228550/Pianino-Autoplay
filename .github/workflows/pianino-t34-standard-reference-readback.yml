@@ -1,0 +1,64 @@
+name: Pianino T34 retained standard reference strict JSON readback
+on:
+  push:
+    branches: [verification/dot-c33-standard-reference-readback-20261229]
+    paths:
+      - '.github/workflows/pianino-t34-standard-reference-readback.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  PN_SOURCE_COMMIT: '4b5b5a4f26f2415d1f10364e34173faa538a5523'
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo,run_id=52423695543;
+            const run=(await github.rest.actions.getWorkflowRun({owner,repo,run_id})).data;
+            if(run.head_sha!==process.env.PN_SOURCE_COMMIT||run.run_attempt!==1||run.path!=='.github/workflows/pianino-t34-standard-reference.yml'||run.conclusion!=='failure') throw Error('Original identity changed');
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id,per_page:100});
+            if(jobs.filter(j=>j.name==='native'&&j.conclusion==='success').length!==1) throw Error('Missing original native success');
+            const a=(await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{owner,repo,run_id,per_page:100})).filter(x=>x.name==='t34-standard-control-reference'&&!x.expired);
+            if(a.length!==1||a[0].workflow_run?.head_sha!==process.env.PN_SOURCE_COMMIT||a[0].id!==18104500559||a[0].size_in_bytes!==389486||a[0].digest!=='sha256:1ee8fc1cd2973b77868fc3b98cf6b703c2f6c993beb332432874d5639acdc8c2') throw Error('Original native evidence differs');
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PN_SOURCE_COMMIT }}
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52423695543'
+          name: t34-standard-control-reference
+          path: artifact
+      - name: Original readback; only Windows CRLF normalized before exact comparison
+        run: |
+          set -euo pipefail
+          python -B rust/baseline/tools/t34_standard_reference_receipt.py artifact/proof artifact/reference.exe "$PN_SOURCE_COMMIT" reference-readback.json
+          python -B - <<'PY'
+          import pathlib,hashlib,json
+          a=pathlib.Path("artifact/local-readback.json").read_bytes()
+          b=pathlib.Path("reference-readback.json").read_bytes()
+          if a.replace(b"\r\n",b"\n") != b or b"\r" in b:
+              raise ValueError("retained result differs beyond Windows line ending")
+          # No numeric tolerance, field elision, reserialization or ignored bytes.
+          d={"windows_bytes":len(a),"linux_bytes":len(b),"crlf_pairs":a.count(b"\r\n"),
+             "linux_sha256":hashlib.sha256(b).hexdigest(),"exact_after_crlf_only":True,
+             "root_cause_proven":False,"full_T34_accepted":False}
+          pathlib.Path("comparison.json").write_text(json.dumps(d,indent=2)+"\n")
+          print(json.dumps(d,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: t34-standard-reference-retained-readback
+          path: |
+            reference-readback.json
+            comparison.json
+          retention-days: 14
+          if-no-files-found: error
