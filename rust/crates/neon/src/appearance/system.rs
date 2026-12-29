@@ -54,8 +54,7 @@ pub fn read() -> Observation {
 pub fn animations_enabled() -> bool {
     let mut enabled: i32 = 0;
     // SAFETY: SPI_GETCLIENTAREAANIMATION writes a Win32 BOOL.
-    (unsafe { SystemParametersInfoW(0x1042, 0, (&raw mut enabled).cast(), 0) != 0 })
-        && enabled != 0
+    (unsafe { SystemParametersInfoW(0x1042, 0, (&raw mut enabled).cast(), 0) != 0 }) && enabled != 0
 }
 
 pub fn observe() -> Palette {
@@ -90,7 +89,11 @@ pub fn set_application_reduced_motion(reduced: bool) {
 }
 
 pub fn motion_allowed() -> bool {
-    decorative_motion_allowed(APPLICATION_REDUCED.get(), WINDOWS_MOTION.get(), current().high_contrast())
+    decorative_motion_allowed(
+        APPLICATION_REDUCED.get(),
+        WINDOWS_MOTION.get(),
+        current().high_contrast(),
+    )
 }
 
 /// The native proof's caller must first require an owned --ci window. This
