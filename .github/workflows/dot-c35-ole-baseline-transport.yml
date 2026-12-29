@@ -2,7 +2,6 @@ name: C35 historical OLE intake focused native proof
 on:
   push:
     branches: ['verification/dot-c35-ole-baseline-transport-20261229']
-    paths-ignore: ['.github/workflows/dot-c35-drop-transport-inspection.yml']
 permissions:
   contents: read
 env:
@@ -58,6 +57,31 @@ jobs:
           $out = Join-Path $root 'proof/intake'
           New-Item -ItemType Directory -Force $out | Out-Null
           ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$root/piano.bin" -Midi (Resolve-Path 'rust/fixtures/neon-etude.mid').Path -OutputDir $out -DropOnly
+      - name: Independently read exact historical receipt and transport sequence
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'c35-drop'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $e = Get-Content -Raw "$root/proof/intake/window-check.json" | ConvertFrom-Json
+          if ($e.schema -cne 'pianino.library-drop.window.v1' -or !$e.passed -or !$e.closed_cleanly -or $e.commit -cne $env:GITHUB_SHA -or $e.exe_sha256 -cne (Get-FileHash "$bin/pianino-neon.exe").Hash.ToLowerInvariant()) { throw 'Wrong focused source, binary or receipt' }
+          if ($e.intake.checks -ne 55 -or $e.intake.clean_exits -ne 2 -or $e.compact_historical_drop.checks -ne 18 -or $e.compact_historical_drop.clean_exits -ne 1 -or $e.closed_runs.Count -ne 3) { throw 'Historical assertions or clean exits missing' }
+          $expected=@('6:OLE-full-library','6:OLE-full-library','7:OLE-full-library','8:OLE-full-library','7:WM_DROPFILES','6:OLE-full-library')
+          $actual=@($e.intake.transports | ForEach-Object { "$($_.fixture):$($_.transport)" })
+          if (($actual -join ',') -cne ($expected -join ',')) { throw 'Historical transport sequence differs' }
+          $legacy=@($e.intake.transports | Where-Object { $_.transport -ceq 'WM_DROPFILES' })
+          if ($legacy.Count -ne 1 -or !$legacy[0].busy -or !$legacy[0].legacy_style -or $legacy[0].registered -ne 0 -or $legacy[0].ole_enter -ne -1 -or $legacy[0].ole_drop -ne -1 -or $legacy[0].result -ne 1) { throw 'Busy legacy fixture was not genuine fallback' }
+          $compact=@($e.compact_historical_drop.transports | ForEach-Object { "$($_.fixture):$($_.transport)" })
+          if (($compact -join ',') -cne '6:OLE-compact-library,7:OLE-compact-library,6:OLE-compact-library') { throw 'Compact historical transport sequence differs' }
+          $ole=@($e.intake.transports | Where-Object { $_.transport -ceq 'OLE-full-library' }) + @($e.compact_historical_drop.transports)
+          if ($ole.Count -ne 8 -or @($ole | Where-Object { $_.registered -ne 1 -or $_.legacy_style -or $_.ole_enter -ne 1 -or $_.ole_drop -ne 1 }).Count -ne 0) { throw 'A registered OLE fixture was not accepted on both callbacks' }
+          foreach ($stage in 'duplicate','rejected','reading','cancelled','reused','reopened') {
+              if ($e.intake.("${stage}_sha256") -cne $e.intake.renamed_sha256) { throw "Historical durable index changed at $stage" }
+          }
+          foreach ($name in 'check_window.ps1','drop_transport.ps1','library_drop.ps1') {
+              if ($e.drop_source_sha256.$name -cne (Get-FileHash "rust/baseline/tools/$name").Hash.ToLowerInvariant()) { throw "Historical receipt source mismatch: $name" }
+          }
+          if ($e.intake.physical_explorer -or $e.compact_historical_drop.physical_explorer -or @($e.closed_runs | Where-Object { $_.exit_code -ne 0 }).Count -ne 0) { throw 'Incorrect physical claim or close' }
+          [ordered]@{passed=$true;commit=$e.commit;historical_checks=$e.intake.checks;compact_checks=$e.compact_historical_drop.checks;clean_exits=$e.closed_runs.Count;transport=$actual;compact_transport=$compact;source_sha256=$e.drop_source_sha256} | ConvertTo-Json -Depth 5 -Compress
       - name: Existing registered OLE native hover and lifetime proof
         shell: pwsh
         run: |
