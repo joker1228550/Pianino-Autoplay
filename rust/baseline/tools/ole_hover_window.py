@@ -120,6 +120,9 @@ class Proof(TextProof):
         # or queued; an outside-document route may preserve its own COPY effect.
         require(self.hover(5,4)==0,prefix+" outside client accepted")
         self.clear_node(prefix+"_outside",zone,expected,original_focus,before)
+        if zone==2:
+            require(self.hover(5,3)==1,"outside compact keeps existing document copy route")
+            self.clear_node(prefix+"_document_region",zone,expected,original_focus,before)
         require(self.hover(5,zone)==1,prefix+" return into region")
         self.cue_node(prefix+"_returned",zone,True,expected,original_focus,before)
         self.ui.message(self.hwnd,0x100,27,0)
