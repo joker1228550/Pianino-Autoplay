@@ -1,0 +1,83 @@
+name: Pianino C34 bounded CPU numeric cohort
+on:
+  push:
+    branches: ['dot/t18-c34-cpu-numeric-cohort-20261229']
+    paths:
+      - 'rust/crates/recognition/src/dettato/numeric_proof.rs'
+      - 'rust/baseline/tools/dettato_cpu_numeric_cohort.py'
+      - 'rust/baseline/tools/test_dettato_cpu_numeric_cohort.py'
+      - '.github/workflows/pianino-t18-c34-cpu-numeric-cohort.yml'
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            label: linux
+          - os: windows-2022
+            label: windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Strict receipt tests
+        run: |
+          cd baseline/tools
+          python -B -m unittest -v test_dettato_cpu_numeric_cohort test_dettato_numeric_review
+      - name: Actual portable probe then isolated AVX2 no-FMA test binary
+        run: |
+          python -B baseline/tools/dettato_cpu_numeric_cohort.py host --root . --output "$RUNNER_TEMP/cpu-numeric-${{ matrix.label }}" --platform ${{ matrix.label }} --commit "$GITHUB_SHA"
+      - name: Repository Rust formatting
+        if: always() && runner.os == 'Linux'
+        run: cargo fmt --all --check
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t18-c34-cpu-numeric-${{ matrix.label }}
+          path: ${{ runner.temp }}/cpu-numeric-${{ matrix.label }}
+          retention-days: 7
+  numerical-review:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t18-c34-cpu-numeric-linux
+          path: ${{ runner.temp }}/t18-linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t18-c34-cpu-numeric-windows
+          path: ${{ runner.temp }}/t18-windows
+      - name: Separate same-host and cross-platform bit and ULP comparison
+        run: |
+          python -B rust/baseline/tools/dettato_cpu_numeric_cohort.py review --linux "$RUNNER_TEMP/t18-linux" --windows "$RUNNER_TEMP/t18-windows" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/t18-cpu-numeric-review.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t18-c34-cpu-numeric-review
+          path: ${{ runner.temp }}/t18-cpu-numeric-review.json
+          retention-days: 7
