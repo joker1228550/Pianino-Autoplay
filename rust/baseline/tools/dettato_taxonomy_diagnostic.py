@@ -140,7 +140,7 @@ def upstream_rows(raw):
 def verify_native(source, log):
     rows = upstream_rows(source)
     lines = [v.split("TAXONOMY_NATIVE_V1 ", 1)[1] for v in log.decode("utf-8", errors="strict").splitlines()
-             if v.startswith("TAXONOMY_NATIVE_V1 ")]
+             if "TAXONOMY_NATIVE_V1 " in v]
     require(len(lines) == 1, "Expected single native taxonomy test receipt")
     native = json.loads(lines[0])
     wanted = [dict(index=i, name=name, program=programs[0],
