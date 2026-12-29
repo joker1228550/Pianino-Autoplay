@@ -1156,7 +1156,10 @@ fn apply_decisions_with_archive(
 }
 
 impl Study {
-    pub fn candidate_midi(&self, stop: &AtomicBool) -> Result<Option<crate::writer::Dettato>, String> {
+    pub fn candidate_midi(
+        &self,
+        stop: &AtomicBool,
+    ) -> Result<Option<crate::writer::Dettato>, String> {
         match &self.song {
             Some(song) if self.local_archive => song.midi_lossless(stop),
             Some(song) => song.midi(),
