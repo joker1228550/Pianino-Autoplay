@@ -1,0 +1,74 @@
+name: Pianino C35 exact archive CLI Linux ABI
+on:
+  push:
+    branches: [verification/dot-c35-owner-archive-linux-abi-20261229]
+permissions:
+  contents: read
+jobs:
+  compatible-cli:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 4bbd555af04e14339b8fb2fe3c82dfb8bf0cb83a
+          persist-credentials: false
+      - name: Build unchanged exact tested source
+        working-directory: rust
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "4bbd555af04e14339b8fb2fe3c82dfb8bf0cb83a"
+          rustup toolchain install 1.88.0 --profile minimal
+          cargo +1.88.0 build --frozen --release -p pianino-recognition --bin pianino-recognize --features frontend-research
+      - name: ABI proof, no-input loader smoke and receipt
+        shell: bash
+        run: |
+          mkdir -p evidence/reader
+          cp rust/target/release/pianino-recognize evidence/
+          for f in dettato_local_owner_readback.py dettato_instrument_scope.py dettato_eval.py dettato_context_parity.py recognition_quality.py recognition_corpus_freeze.py; do
+            cp "rust/baseline/tools/$f" evidence/reader/
+          done
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, subprocess
+          root = pathlib.Path("evidence")
+          binary = root/"pianino-recognize"
+          digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+          cmd = lambda *args: subprocess.check_output(args, text=True).strip()
+          info = cmd("readelf", "--version-info", str(binary))
+          versions = sorted({tuple(map(int, v)) for v in re.findall(r"GLIBC_(\d+)\.(\d+)", info)})
+          assert versions and max(versions) <= (2, 41), versions
+          smoke = subprocess.run([str(binary)], capture_output=True, text=True, timeout=10)
+          assert smoke.returncode == 1 and smoke.stdout.strip() == '{"status":"error"}', smoke
+          assert "--dettato-native-instrument-scope" in smoke.stderr, smoke.stderr
+          linked = cmd("ldd", str(binary))
+          assert "not found" not in linked
+          (root/"readelf-version-info.txt").write_text(info+"\n", encoding="utf-8")
+          receipt = dict(schema="pianino.research-local-owner-archive-linux-abi-v1",
+                         source=cmd("git", "rev-parse", "HEAD"),
+                         tree=cmd("git", "rev-parse", "HEAD^{tree}"),
+                         workflow_commit=os.environ["GITHUB_SHA"],
+                         runner_os=os.environ.get("ImageOS", ""), runner_image_version=os.environ.get("ImageVersion", ""),
+                         os_release=pathlib.Path("/etc/os-release").read_text(),
+                         host_glibc=cmd("getconf", "GNU_LIBC_VERSION"),
+                         ldd_version=cmd("ldd", "--version").splitlines()[0],
+                         glibc_import_versions=[".".join(map(str,v)) for v in versions],
+                         max_glibc_import=".".join(map(str,max(versions))),
+                         glibc_max_allowed="2.41", loader_smoke_exit=smoke.returncode,
+                         loader_smoke_usage=True,
+                         rustc=cmd("rustc", "+1.88.0", "--version"),
+                         cargo=cmd("cargo", "+1.88.0", "--version"),
+                         build="cargo +1.88.0 build --frozen --release -p pianino-recognition --bin pianino-recognize --features frontend-research",
+                         rustflags=os.getenv("RUSTFLAGS", ""), encoded_rustflags=os.getenv("CARGO_ENCODED_RUSTFLAGS", ""),
+                         binary_sha256=digest(binary), binary_bytes=binary.stat().st_size,
+                         readers={p.name:digest(p) for p in sorted((root/"reader").iterdir())},
+                         production_changed=False, quality_accepted=False, private_music_loaded=False,
+                         hardware_playback_verified=False)
+          print(json.dumps(receipt, sort_keys=True))
+          (root/"receipt.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-c35-owner-archive-linux-abi-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
