@@ -609,7 +609,13 @@ impl Builder<'_> {
             list.scroll = Some(Scroll::new(first, count, p.len()));
             list.selection_required = p.len() != 0;
         }
+        if let Some((text,_)) = drop_hover::cue().compact() { list.help = text.into(); }
         self.add(list, (!p.more).then_some(Command::CompactScroll));
+        if let Some((text,_)) = drop_hover::cue().compact() {
+            let mut status = Node::new("studio.compact.drop-status", text, Role::Text, self.layout.accessible_compact_drop_status());
+            status.parent = "studio.compact".into();
+            self.add(status, None);
+        }
         for (cmd, bounds) in self.layout.accessible_compact_actions(self.app) {
             let id = match cmd {
                 C::Open => "open",
@@ -1236,7 +1242,9 @@ impl Builder<'_> {
                 self.add(n, Some(Command::Song(song.id)));
             }
         }
-        self.status(if p.message.is_empty() {
+        self.status(if let Some((tip,_)) = drop_hover::cue().full() {
+            tip.to_owned()
+        } else if p.message.is_empty() {
             format!(
                 "Композиций: {}. Выбрано: {}.",
                 p.view.rows().len(),
