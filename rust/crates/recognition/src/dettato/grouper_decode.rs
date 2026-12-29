@@ -821,6 +821,50 @@ pub(super) fn source_decisions_with_clock(
     Ok(named)
 }
 
+/// Explicit research-only local partition decisions, before rendering or
+/// deduplication. The exact previous distinct-evidence policy is reused;
+/// ordinary decode and the earlier source-wide scope are not modified.
+#[cfg(feature = "frontend-research")]
+pub(super) fn local_owner_labels(
+    model: &Model,
+    rows: &[Row],
+    pred: &SongPredictions,
+    cfg: Config,
+    stop: &AtomicBool,
+) -> Result<Vec<usize>, String> {
+    if cfg.protect_distinct || cfg.min_notes != 30 || rows.len() > instrument_study::MAX_NOTES {
+        return Err(INVALID.into());
+    }
+    let variant = Config {
+        protect_distinct: true,
+        ..cfg
+    };
+    let mut labels = vec![usize::MAX; rows.len()];
+    for ids in groups_with_stages_clock(rows, pred, variant, false, None, stop)?.0 {
+        check(stop)?;
+        let label = label_track(
+            model,
+            rows,
+            pred,
+            &ids,
+            variant.alpha,
+            variant.expected_credit,
+            stop,
+        )?;
+        for id in ids {
+            let value = labels.get_mut(id).ok_or(INVALID)?;
+            if *value != usize::MAX {
+                return Err(INVALID.into());
+            }
+            *value = label.index;
+        }
+    }
+    if labels.iter().any(|&index| index >= COUNT) {
+        return Err(INVALID.into());
+    }
+    Ok(labels)
+}
+
 pub(super) fn decode_scope(
     model: &Model,
     rows: &[Row],
