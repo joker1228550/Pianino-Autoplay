@@ -64,8 +64,9 @@ def main(exe):
         for hint in ("вручную", "Basic Pitch", "Dettato", "ещё не допущены",
                      "Моя музыка", "YouTube", "Модели…"):
             native.check(hint in body, f"Missing guidance text: {hint}")
-        ok = native.child(dialog, 1)
-        native.check(ok and native.post(ok, 0x00F5, 0, 0), "Cannot dismiss help")
+        # Windows' themed message-box implementation need not expose an
+        # IDOK child through GetDlgItem. Exercise its standard Close route.
+        native.check(native.post(dialog, 0x0010, 0, 0), "Cannot close help dialog")
         window.wait(lambda: help_dialog(window) is None, "dismissed help dialog")
         native.check(not window.enabled(native.PLAN), "Help unexpectedly enabled queue work")
         native.check(window.enabled(HELP), "Guidance did not return owner focus")
