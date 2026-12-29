@@ -94,7 +94,9 @@ fn run() -> Result<(), String> {
         return Ok(());
     }
     if args.len() == 1 && args[0] == "--combined-capability" {
-        println!("PIANINO_COMBINED_MATH_V1;policies=native-combined,portable-combined;dispatch=none;checkpoint=none;writes=none");
+        println!(
+            "PIANINO_COMBINED_MATH_V1;policies=native-combined,portable-combined;dispatch=none;checkpoint=none;writes=none"
+        );
         return Ok(());
     }
     if args.len() == 1 && args[0] == "--tick-risk-capability" {
@@ -153,7 +155,11 @@ fn run() -> Result<(), String> {
         if source_bytes.len() as u64 != metadata.len() {
             return Err("Источник исследования изменился".into());
         }
-        Some(combined_research::Guard::begin(frames, rate, sha256(&source_bytes))?)
+        Some(combined_research::Guard::begin(
+            frames,
+            rate,
+            sha256(&source_bytes),
+        )?)
     } else {
         None
     };
@@ -224,8 +230,10 @@ fn run() -> Result<(), String> {
     } else if let Some(contexts) = combined_contexts {
         (
             "pianino-dettato-combined-inference-v1",
-            format!(r#","combined_contexts":{contexts},"portable_tuning":{}"#,
-                selected == FrontendResearchPolicy::PortableCombined),
+            format!(
+                r#","combined_contexts":{contexts},"portable_tuning":{}"#,
+                selected == FrontendResearchPolicy::PortableCombined
+            ),
         )
     } else {
         ("pianino-dettato-frontend-inference-v1", String::new())
