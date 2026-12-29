@@ -20,7 +20,7 @@ import wave
 
 import dettato_eval as ev
 from dettato_build_comparison import environment, measured_host
-from dettato_cross_platform import midi_fingerprints
+from dettato_cross_platform import midi_fingerprints, fingerprint
 from dettato_frontend_inference_study import validate_trace
 from dettato_cpu_numeric_cohort import bit_digest, compiler_fields, COMMIT, digest_file, SHA
 
@@ -254,6 +254,21 @@ def load_host(folder, commit, platform):
                 "Wrong policy evidence")
         validate_trace(value, FRAMES, RATE)
         validate_context(value, row["source"])
+        rows = value["events"]
+        require(isinstance(rows, list) and len(rows) == value["notes"] and rows == sorted(rows)
+                and fingerprint(rows) == value["midi_fingerprints"]["all_events"],
+                "Retained integer MIDI event projection differs")
+        for event in rows:
+            require(len(event) == 6 and all(type(x) is int for x in event)
+                    and 0 <= event[0] < event[1] <= SECONDS * 9600
+                    and 0 <= event[2] <= 127 and 0 <= event[3] <= 127
+                    and event[4] in (0, 1) and 1 <= event[5] <= 127,
+                    "Invalid retained integer MIDI event")
+        decoded = [ev.note(on / 9600, off / 9600, pitch, program, bool(drum), velocity)
+                   for on, off, pitch, program, drum, velocity in rows]
+        computed = ev.compare(row["source"]["truth"], decoded, False)
+        computed["velocity_mae"] = None
+        require(computed == value["quality"], "Independent synthetic quality recomputation differs")
         require(value["process"]["exit_code"] == 0 and value["process"]["timeout"] is False
                 and value["process"]["wall_seconds"] > 0, "Bad process receipt")
     return row
