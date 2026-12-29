@@ -34,7 +34,9 @@ jobs:
             rust
             Release3187Upgrade/Current
       - name: Queue protocol, manual guidance and explicit MIDI bypass
-        run: cargo test --frozen -p pianino-neon --bin pianino-neon recognition_ui::
+        run: |
+          cargo test --frozen -p pianino-neon --bin pianino-neon recognition_ui::
       - name: Native Windows controls and regression
         if: runner.os == 'Windows'
-        run: cargo test --frozen -p pianino-neon --bin pianino-neon win::recognition::tests::
+        run: |
+          cargo test --frozen -p pianino-neon --bin pianino-neon win::recognition::tests::
