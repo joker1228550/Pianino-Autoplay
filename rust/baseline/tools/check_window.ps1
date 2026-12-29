@@ -1175,7 +1175,7 @@ try {
     $evidence['notation']=[ordered]@{checks=[Collections.Generic.List[object]]::new()}
     if ($DropOnly) {
         . "$PSScriptRoot/library_drop.ps1"
-        Test-PianinoLibraryDrop
+        Test-PianinoLibraryDrop -AlsoCompact
         $evidence.schema='pianino.library-drop.window.v1'
         $evidence.closed_cleanly=$true
         $evidence.passed=$true
