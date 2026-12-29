@@ -376,8 +376,19 @@ impl Canvas<'_> {
                 );
             }
             if let Some(accent) = p.import_accent(song.id, now) {
-                let fill = if selected { 0x20364b } else if playing { 0x19283d } else { 0x0d1223 };
-                self.round_as(Role::Accent, (row.right() - 5, row.y + 4, 3, row.height - 8), 1, mix(fill, CYAN, accent, 100));
+                let fill = if selected {
+                    0x20364b
+                } else if playing {
+                    0x19283d
+                } else {
+                    0x0d1223
+                };
+                self.round_as(
+                    Role::Accent,
+                    (row.right() - 5, row.y + 4, 3, row.height - 8),
+                    1,
+                    mix(fill, CYAN, accent, 100),
+                );
             }
             self.label(
                 (row.x + 9, row.center_y(), row.width - 28),
