@@ -1,0 +1,98 @@
+name: Pianino C34 bounded math-policy interventions
+on:
+  push:
+    branches: ['dot/t18-c34-portable-math-policy-20261229']
+    paths:
+      - 'rust/crates/recognition/src/dettato/numeric_proof.rs'
+      - 'rust/crates/recognition/src/dettato/frontend.rs'
+      - 'rust/baseline/tools/dettato_cpu_math_policy_cohort.py'
+      - 'rust/baseline/tools/test_dettato_cpu_math_policy_cohort.py'
+      - '.github/workflows/pianino-t18-c34-portable-math-policy.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            label: linux
+          - os: windows-2022
+            label: windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Strict policy and witness receipt tests
+        run: |
+          cd baseline/tools
+          python -B -m unittest -v test_dettato_cpu_math_policy_cohort test_dettato_cpu_numeric_cohort test_dettato_numeric_review
+      - name: One generic binary four isolated fixed-input policies
+        run: |
+          python -B baseline/tools/dettato_cpu_math_policy_cohort.py host --root . --output "$RUNNER_TEMP/math-policy-${{ matrix.label }}" --platform ${{ matrix.label }} --commit "$GITHUB_SHA"
+      - name: Rust formatting
+        if: always() && runner.os == 'Linux'
+        run: cargo fmt --all --check
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t18-math-policy-${{ matrix.label }}
+          path: ${{ runner.temp }}/math-policy-${{ matrix.label }}
+          retention-days: 7
+  review:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t18-math-policy-linux
+          path: ${{ runner.temp }}/math-linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t18-math-policy-windows
+          path: ${{ runner.temp }}/math-windows
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 52505823408
+          name: t18-c34-cpu-numeric-linux
+          path: ${{ runner.temp }}/prior-linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 52505823408
+          name: t18-c34-cpu-numeric-windows
+          path: ${{ runner.temp }}/prior-windows
+      - name: Verify exact historical native bits and measure interventions
+        run: |
+          python -B rust/baseline/tools/dettato_cpu_math_policy_cohort.py review --linux "$RUNNER_TEMP/math-linux" --windows "$RUNNER_TEMP/math-windows" --prior-linux "$RUNNER_TEMP/prior-linux" --prior-windows "$RUNNER_TEMP/prior-windows" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/math-policy-review.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t18-math-policy-review
+          path: ${{ runner.temp }}/math-policy-review.json
+          retention-days: 7
