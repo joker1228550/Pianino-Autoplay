@@ -38,7 +38,7 @@ SECONDS = 600
 FRAMES = SECONDS * 22050
 OPTION_IDS = tuple(sorted([201, 202, 203, *range(210, 216), *range(1001, 1007),
                           1010, 1011, 1012, 1020, 1021, 1022, 1100, 1101]))
-PANEL_IDS = tuple(range(101, 132)) + tuple(range(201, 209))
+PANEL_IDS = tuple(range(101, 131)) + tuple(range(201, 209))
 BUTTONS = (110, 111, 114, 116, 121, 122, 124, 128, 129, 130)
 STEPS = ("idle_playing", "queued_blocked", "idle_stopped", "worker_running",
          "ready_verified", "ready_exported", "ready_playing", "ready_paused",
