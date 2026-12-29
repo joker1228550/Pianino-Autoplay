@@ -14,15 +14,17 @@ param(
     [switch]$CatalogMaterialOnly,
     [switch]$CatalogDownloadOnly,
     [switch]$CatalogVirtualOnly,
-    [switch]$CatalogVirtualDownloadOnly
+    [switch]$CatalogVirtualDownloadOnly,
+    [switch]$DropOnly
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if (-not $IsWindows) { throw 'Run in PowerShell 7 on Windows.' }
-if (@($P09Only,$CoversOnly,$CatalogOnly,$CatalogMaterialOnly,$CatalogDownloadOnly,$CatalogVirtualOnly,$CatalogVirtualDownloadOnly | Where-Object { $_ }).Count -gt 1) {
+if (@($P09Only,$CoversOnly,$CatalogOnly,$CatalogMaterialOnly,$CatalogDownloadOnly,$CatalogVirtualOnly,$CatalogVirtualDownloadOnly,$DropOnly | Where-Object { $_ }).Count -gt 1) {
     throw 'Choose one isolated window probe.'
 }
 Add-Type -AssemblyName System.Drawing
+. "$PSScriptRoot/drop_transport.ps1"
 Add-Type -TypeDefinition @'
 using System;
 using System.Diagnostics;
@@ -1171,6 +1173,14 @@ try {
     $fixtureDir = Split-Path -Parent $Midi
     Initialize-PianinoLoadingProof
     $evidence['notation']=[ordered]@{checks=[Collections.Generic.List[object]]::new()}
+    if ($DropOnly) {
+        . "$PSScriptRoot/library_drop.ps1"
+        Test-PianinoLibraryDrop
+        $evidence.schema='pianino.library-drop.window.v1'
+        $evidence.closed_cleanly=$true
+        $evidence.passed=$true
+        return
+    }
     if ($CoversOnly) {
         . "$PSScriptRoot/library_covers.ps1"
         Test-PianinoLibraryCovers
@@ -3792,32 +3802,8 @@ try {
         if((Get-FileHash $inputFile).Hash -ne $inputHash){throw "T25 modified $part"}
     }
     Write-Host "M1_CHANGES_PASS $($evidence.majestic.checks.Count-$priorChecks) preparation checks, repeat links and grouped sources"
-    # M1.20 / T05. Only a numeric fixture ID crosses the process boundary.
-    # The child builds and consumes the Unicode HDROP in its own address space.
-    Add-Type -TypeDefinition @'
-using System;
-using System.Diagnostics;
-using System.Runtime.InteropServices;
-public static class PianinoDropProbe {
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr w, out uint pid);
-    [DllImport("user32.dll", ExactSpelling=true)] private static extern IntPtr GetWindowLongPtrW(IntPtr w, int index);
-    [DllImport("user32.dll", ExactSpelling=true)] private static extern IntPtr SendMessageTimeoutW(
-        IntPtr w, uint msg, IntPtr wp, IntPtr lp, uint flags, uint ms, out IntPtr result);
-    public static int Send(Process child, int id) {
-        IntPtr w = child.MainWindowHandle;
-        uint pid;
-        if (id < 1 || id > 8 || child.HasExited || w == IntPtr.Zero ||
-            GetWindowThreadProcessId(w, out pid) == 0 || pid != child.Id)
-            throw new InvalidOperationException("Expected an owned fixture window.");
-        if ((GetWindowLongPtrW(w, -20).ToInt64() & 0x10) == 0)
-            throw new InvalidOperationException("WS_EX_ACCEPTFILES is missing.");
-        IntPtr result;
-        if (SendMessageTimeoutW(w, 0x8157, new IntPtr(id), IntPtr.Zero, 0x23, 5000, out result) == IntPtr.Zero)
-            throw new TimeoutException("No reply to the local WM_DROPFILES fixture.");
-        return result.ToInt32();
-    }
-}
-'@
+    # M1.20 / T05. The same numeric child-owned fixture uses the active
+    # native document target, or the strictly verified legacy fallback.
     $dropDir = [IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Ноты и MIDI')).FullName
     [IO.File]::Copy((Join-Path $fixtureDir 't08-dense.mid'),(Join-Path $dropDir 'start.mid'))
     [IO.File]::Copy((Join-Path $fixtureDir 't08-majestic.mid'),(Join-Path $dropDir 'Этюд 🎵.mid'))
@@ -3843,12 +3829,13 @@ public static class PianinoDropProbe {
     Wait-PianinoState Ready 'T05 local drop window'
     $window.SimulateFocus($true)
     $evidence['drops'] = [ordered]@{
-        input='Child-owned HDROP through WM_DROPFILES'; physical_explorer=$false
+        input='Child-owned HDROP through registered OLE or verified WM_DROPFILES fallback'; physical_explorer=$false
         cases=[Collections.Generic.List[object]]::new()
     }
-    function Test-PianinoDrop([string]$Step, [int]$Id, [int]$Accepted, [int]$Notes, [int]$Events) {
+    function Test-PianinoDrop([string]$Step, [int]$Id, [int]$Accepted, [int]$Notes, [int]$Events, [switch]$LegacyOnly) {
         $failures = $window.Practice(694,0)
-        $actual = [PianinoDropProbe]::Send($child,$Id)
+        $actual = if ($LegacyOnly) { [PianinoDropProbe]::SendLegacy($child,$Id) } else { [PianinoDropProbe]::Send($child,$Id) }
+        $transport = [PianinoDropProbe]::LastTransport
         # The reply accepts a request. Completion owns the final outcome.
         # Release the bounded worker fixture, then wait for its actual result.
         [void]$window.Practice(690,1)
@@ -3863,6 +3850,8 @@ public static class PianinoDropProbe {
         $messages = $window.Practice(46,0)
         $evidence.drops.cases.Add([ordered]@{
             step=$Step; fixture=$Id; result=$actual; chart_notes=$count; source_notes=$sourceCount; sheet_messages=$messages
+            transport=$transport; ole_enter=[PianinoDropProbe]::LastEnter; ole_drop=[PianinoDropProbe]::LastDrop
+            registered=[PianinoDropProbe]::LastRegistered; legacy_style=[PianinoDropProbe]::LastLegacyStyle
         })
         if ($actual -ne $Accepted -or $count -ne $Notes -or $sourceCount -ne $Notes -or
             $messages -ne $Events -or $window.State() -ne 'Ready') {
@@ -3875,6 +3864,7 @@ public static class PianinoDropProbe {
     $installedBefore = $window.Practice(692,0)
     $cancelledBefore = $window.Practice(693,0)
     if ([PianinoDropProbe]::Send($child,1) -ne 1) { throw 'Held local read was not accepted' }
+    $heldDropTransport=[PianinoDropProbe]::LastTransport
     $deadline = $clock.ElapsedMilliseconds + 5000
     while ($window.Practice(691,1) -ne 1) {
         if ($clock.ElapsedMilliseconds -gt $deadline) { throw 'Local reader did not reach fixture gate' }
@@ -3903,6 +3893,7 @@ public static class PianinoDropProbe {
     }
     $evidence.drops['loading'] = [ordered]@{
         bounded_real_read=$true; held_after_decode=$true; responsive_roundtrips_ms=$roundtrips.ToArray()
+        transport=$heldDropTransport
         cancelled_without_install=$true; current_notes_after_cancel=21
     }
     Test-PianinoDrop 'MIDI with spaces and Unicode' 1 1 $gameSourceInventory.notes -1
@@ -3912,7 +3903,7 @@ public static class PianinoDropProbe {
     $window.Tap(0x78)
     Wait-PianinoGame 'Drop preparation ready' 101 1
     Select-PianinoLegacyPreparation
-    Test-PianinoDrop 'Busy preparation panel' 2 0 $gameSourceInventory.notes -1
+    Test-PianinoDrop 'Busy preparation panel' 2 0 $gameSourceInventory.notes -1 -LegacyOnly
     Wait-PianinoGame 'Drop kept preparation panel' 100 1
     Wait-PianinoGame 'Drop kept draft and source drums' 112 $gameSourceInventory.drums
     $window.Tap(27)
@@ -3925,7 +3916,7 @@ public static class PianinoDropProbe {
     $window.Tap(13)
     $window.Tap(0x56)
     Wait-PianinoEdit 'Drop draft velocity' 33 63
-    Test-PianinoDrop 'Edit in progress' 1 0 24 48
+    Test-PianinoDrop 'Edit in progress' 1 0 24 48 -LegacyOnly
     Wait-PianinoEdit 'Drop kept editor' 30 2
     Wait-PianinoEdit 'Drop kept draft velocity' 33 63
     $window.Tap(13)
@@ -5122,7 +5113,7 @@ Version: 3.2
             $window.ClickSync(757,471)
             Wait-PianinoText 'New invalid apply keeps the draft' 175 1
             Wait-PianinoText 'New invalid apply kept old notes' 70 $oldNotes
-            if([PianinoDropProbe]::Send($child,1) -ne 0){throw 'Drop replaced an unsaved draft'}
+            if([PianinoDropProbe]::SendLegacy($child,1) -ne 0){throw 'Drop replaced an unsaved draft'}
             Wait-PianinoText 'New drop preserved selection' 167 1
             Wait-PianinoText 'New drop preserved caret' 163 ($newError+1)
             [IO.File]::WriteAllText($newProject,'occupied')
