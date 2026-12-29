@@ -15,6 +15,7 @@ use std::{mem::size_of, sync::atomic::AtomicBool};
 pub const SCHEMA: &str = "context-features/source-decision-v1";
 const MIXED_SCHEMA: &str = "context-features/source-clock-decision-v2";
 const LOCAL_SCHEMA: &str = "context-features/local-partition-owner-v1";
+const LOCAL_ARCHIVE_SCHEMA: &str = "context-features/local-partition-owner-lossless-v1";
 const MAX_SECONDS: usize = 128;
 const MAX_CONTEXTS: usize = 8;
 const MAX_ROWS: usize = 16_384;
@@ -422,6 +423,7 @@ struct WindowReceipt {
 
 pub struct Study {
     local_owner: bool,
+    local_archive: bool,
     local_programs: Vec<Vec<u8>>,
     pub song: Option<Stitched>,
     reason: Option<&'static str>,
@@ -448,9 +450,13 @@ impl Capture {
         stop: &AtomicBool,
     ) -> Result<Study, String> {
         check(stop)?;
+        let local_archive = cfg!(feature = "frontend-research")
+            && std::env::var("PIANINO_DETTATO_SCOPE_LOCAL_OWNER_LOSSLESS").as_deref() == Ok("1");
         let mut study = Study {
-            local_owner: cfg!(feature = "frontend-research")
-                && std::env::var("PIANINO_DETTATO_SCOPE_LOCAL_OWNER").as_deref() == Ok("1"),
+            local_owner: local_archive
+                || (cfg!(feature = "frontend-research")
+                    && std::env::var("PIANINO_DETTATO_SCOPE_LOCAL_OWNER").as_deref() == Ok("1")),
+            local_archive,
             local_programs: Vec::new(),
             song: None,
             reason: self.refusal.or(trace.refusal),
@@ -565,7 +571,7 @@ impl Capture {
                 }
             };
             drop(self.contexts);
-            match apply_decisions(baseline, &rows, &named, stop) {
+            match apply_decisions_with_archive(baseline, &rows, &named, study.local_archive, stop) {
                 Ok(song) => study.song = Some(song),
                 Err(reason) => {
                     check(stop)?;
@@ -1072,6 +1078,16 @@ fn apply_decisions(
     named: &[(usize, Vec<usize>)],
     stop: &AtomicBool,
 ) -> Result<Stitched, &'static str> {
+    apply_decisions_with_archive(baseline, rows, named, false, stop)
+}
+
+fn apply_decisions_with_archive(
+    baseline: &Stitched,
+    rows: &[Row],
+    named: &[(usize, Vec<usize>)],
+    local_archive: bool,
+    stop: &AtomicBool,
+) -> Result<Stitched, &'static str> {
     check(stop).map_err(|_| "cancelled")?;
     if baseline.notes.is_empty() {
         // The ordinary writer deliberately has no SMF for an empty result.
@@ -1126,13 +1142,28 @@ fn apply_decisions(
     {
         return Err("lineage-not-bijective");
     }
-    if !midi_pairing_preserved(&candidate, stop)? {
-        return Err("midi-pairing-ambiguity");
+    match midi_pairing_check(&candidate, stop)? {
+        PairingCheck::Preserved if local_archive => return Err("lossless-archive-not-needed"),
+        PairingCheck::Preserved => {}
+        PairingCheck::Conflict(a, _) if local_archive && !a.0 => {
+            // Candidate-only archive. The baseline was already verified
+            // against ordinary FIFO. Actual lossless serialization and
+            // independent readback must both preserve every event.
+        }
+        _ => return Err("midi-pairing-ambiguity"),
     }
     Ok(candidate)
 }
 
 impl Study {
+    pub fn candidate_midi(&self, stop: &AtomicBool) -> Result<Option<crate::writer::Dettato>, String> {
+        match &self.song {
+            Some(song) if self.local_archive => song.midi_lossless(stop),
+            Some(song) => song.midi(),
+            None => Ok(None),
+        }
+    }
+
     pub fn refuse_output(&mut self) {
         self.reason = Some("candidate-output-limit");
         self.song = None;
@@ -1190,7 +1221,9 @@ impl Study {
         let hex = midi_hex.map_or_else(|| "null".to_owned(), |s| format!("\"{s}\""));
         let r = &self.retained;
         let s = &self.stitch;
-        let schema = if self.local_owner {
+        let schema = if self.local_archive {
+            LOCAL_ARCHIVE_SCHEMA
+        } else if self.local_owner {
             LOCAL_SCHEMA
         } else if self.mixed_window_seconds.is_some() {
             MIXED_SCHEMA
@@ -1208,8 +1241,13 @@ impl Study {
             "source"
         };
         let local = if self.local_owner {
+            let archive = if self.local_archive {
+                r#","archive_route":"candidate-only-fifo-lanes-v1""#
+            } else {
+                ""
+            };
             format!(
-                r#","local_policy":"distinct-evidence-v1","local_owner_programs":{:?}"#,
+                r#","local_policy":"distinct-evidence-v1","local_owner_programs":{:?}{archive}"#,
                 self.local_programs
             )
         } else {

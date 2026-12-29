@@ -711,3 +711,58 @@ fn local_owner_refuses_conflicting_discarded_near_unison() {
     let consistent = vec![vec![28, 0, 28], vec![0, 0, 0]];
     assert!(local_owner_named(&contexts, &baseline, &rows, &lineage, &consistent, &stop).is_ok());
 }
+
+#[cfg(feature = "frontend-research")]
+#[test]
+fn local_archive_preserves_nested_candidate_and_drum_route() {
+    let stop = AtomicBool::new(false);
+    let mut baseline = pairing_song((0., 2., 80), (0.5, 1., 100));
+    baseline.notes.push(event(0.25, true));
+    let rows = assignment_rows(&baseline);
+    let named = [(0, vec![0, 1])];
+    let ordinary = baseline.midi().unwrap().unwrap().transcription;
+    assert_eq!(
+        apply_decisions(&baseline, &rows, &named, &stop).unwrap_err(),
+        "midi-pairing-ambiguity"
+    );
+    let candidate = apply_decisions_with_archive(&baseline, &rows, &named, true, &stop).unwrap();
+    assert!(same_events(&baseline, &candidate));
+    assert_eq!(candidate.notes[2], baseline.notes[2]);
+    let archive = candidate.midi_lossless(&stop).unwrap().unwrap();
+    let parsed = pianino_midi::parse(&archive.transcription).unwrap();
+    let mut melodic = parsed
+        .notes
+        .iter()
+        .filter(|n| n.channel != 9)
+        .map(|n| (n.start_tick, n.end_tick, n.velocity))
+        .collect::<Vec<_>>();
+    melodic.sort_unstable();
+    assert_eq!(melodic, [(0, 19200, 80), (4800, 9600, 100)]);
+    let routes = parsed
+        .notes
+        .iter()
+        .filter(|n| n.channel != 9)
+        .map(|n| (n.port, n.channel))
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(routes.len(), 2);
+    let drums = parsed
+        .notes
+        .iter()
+        .filter(|n| n.channel == 9)
+        .collect::<Vec<_>>();
+    assert_eq!(drums.len(), 1);
+    assert_eq!(drums[0].port, 0);
+    assert_eq!(baseline.midi().unwrap().unwrap().transcription, ordinary);
+    // No archive fallback for an already-ambiguous ordinary baseline.
+    let bad_baseline = candidate.clone();
+    assert_eq!(
+        apply_decisions_with_archive(&bad_baseline, &rows, &named, true, &stop).unwrap_err(),
+        "midi-pairing-ambiguity"
+    );
+    // Archive mode is not an alternative route when FIFO already works.
+    assert_eq!(
+        apply_decisions_with_archive(&baseline, &rows, &[(0, vec![0]), (5, vec![1])], true, &stop)
+            .unwrap_err(),
+        "lossless-archive-not-needed"
+    );
+}

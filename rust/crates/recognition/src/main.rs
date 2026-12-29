@@ -370,17 +370,9 @@ fn dettato_task_mode(
     };
     let mut result = if instrument_scope {
         let (result, mut study) = engine.run_wav_instrument_scope(&mut source, stop, progress)?;
-        let hex = match study
-            .song
-            .as_ref()
-            .map(|song| song.midi())
-            .transpose()
-            .and_then(|midi| {
-                diagnostic_midi_hex(
-                    midi.flatten().as_ref().map(|m| m.transcription.as_slice()),
-                    stop,
-                )
-            }) {
+        let hex = match study.candidate_midi(stop).and_then(|midi| {
+            diagnostic_midi_hex(midi.as_ref().map(|m| m.transcription.as_slice()), stop)
+        }) {
             Ok(hex) if study.song.is_some() => Some(hex),
             Ok(_) => None,
             Err(_) => {

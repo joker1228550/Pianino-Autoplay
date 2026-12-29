@@ -24,6 +24,8 @@ SCHEMA = "pianino-dettato-instrument-scope-evaluation-v1"
 SCOPE = "context-features/source-decision-v1"
 MIXED_SCOPE = "context-features/source-clock-decision-v2"
 LOCAL_SCOPE = "context-features/local-partition-owner-v1"
+LOCAL_ARCHIVE_SCOPE = "context-features/local-partition-owner-lossless-v1"
+LOCAL_ARCHIVE_ROUTE = "candidate-only-fifo-lanes-v1"
 LOCAL_PROGRAMS = frozenset([0,4,6,7,46,8,9,10,11,12,13,14,15,108,112,114,16,19,20,21,22,24,26,104,105,106,107,32,33,38,40,41,42,44,50,52,54,56,57,58,60,61,62,64,65,66,67,68,69,70,71,109,111,72,73,74,75,76,77,78,79,55,80,88,96,47,113,115,116,117,118,119,120])
 COHORT = {
     "three-segments-22k": (
@@ -180,13 +182,36 @@ def same_constants(actual, expected, label):
             require(type(actual[key]) is type(value) and actual[key] == value, label + " changed " + key)
 
 
-def validate_scope(row, baseline_bytes, frames, rate, diagnostic, *, local_owner=False):
+def fifo_route_counts(notes):
+    """Independent minimum ordered-release lane count by program."""
+    groups = {}
+    for note in notes:
+        key = (note["drum"], note["program"], note["pitch"])
+        groups.setdefault(key, []).append((round(note["on"] * 9600), note["velocity"],
+                                          round(note["off"] * 9600)))
+    result = Counter()
+    for (drum, program, _), rows in groups.items():
+        ends = []
+        for _, _, end in sorted(rows):
+            valid = [i for i, last in enumerate(ends) if last <= end]
+            if valid:
+                ends[max(valid, key=lambda i: ends[i])] = end
+            else:
+                ends.append(end)
+        result[drum, program] = max(result[drum, program], len(ends))
+    return result
+
+
+def validate_scope(row, baseline_bytes, frames, rate, diagnostic, *, local_owner=False,
+                   local_archive=False):
     """Independent geometry/lineage/window checks against the actual SMF.
 
     Capture byte counts are bounded native observations, not reconstructed
     allocation sizes or process RSS. The retained feature tensors themselves
     are not exported, and this reader does not claim to verify their values.
     """
+    require(type(local_archive) is bool and (not local_archive or local_owner),
+            "Archive validation requires explicit local owner mode")
     fields = ("instrument_scope", "status", "reason", "feature_scope", "decision_scope",
               "source_rate", "source_frames", "source_decisions", "ratio_bits", "decoder_config",
               "limits", "retained", "contexts", "lineage", "windows", "stitch", "changed_notes",
@@ -194,8 +219,12 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic, *, local_owner
     mixed = isinstance(row, dict) and (row.get("instrument_scope") == MIXED_SCOPE
                                        or (local_owner and "base_window_seconds" in row))
     local_fields = ("local_policy", "local_owner_programs") if local_owner else ()
-    keys(row, fields + local_fields + (("base_window_seconds",) if mixed else ()), "instrument scope")
-    allowed_schema = (LOCAL_SCOPE,) if local_owner else (SCOPE, MIXED_SCOPE)
+    archive_fields = ("archive_route",) if local_archive else ()
+    keys(row, fields + local_fields + archive_fields + (("base_window_seconds",) if mixed else ()),
+         "instrument scope")
+    allowed_schema = (LOCAL_ARCHIVE_SCOPE,) if local_archive else (LOCAL_SCOPE,) if local_owner else (SCOPE, MIXED_SCOPE)
+    if local_archive:
+        require(row["archive_route"] == LOCAL_ARCHIVE_ROUTE, "Unknown archive route")
     require(row["instrument_scope"] in allowed_schema and row["feature_scope"] == "context"
             and row["decision_scope"] == ("local-owner" if local_owner else "source"),
             "Instrument scope claims different feature/decision provenance")
@@ -245,7 +274,10 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic, *, local_owner
             and isinstance(row["lineage"], list) and isinstance(row["windows"], list),
             "Invalid context/lineage/window collections")
     if row["status"] == "refused":
-        require(isinstance(row["reason"], str) and row["reason"] in (REFUSALS | {"local-partition-refused", "local-ambiguous-owner"} if local_owner else REFUSALS) and row["midi_hex"] is None
+        refusals = REFUSALS | ({"local-partition-refused", "local-ambiguous-owner"} if local_owner else set())
+        if local_archive:
+            refusals = refusals | {"lossless-archive-not-needed"}
+        require(isinstance(row["reason"], str) and row["reason"] in refusals and row["midi_hex"] is None
                 and row["identity_preserved"] is False and row["changed_notes"] == 0,
                 "Refused scope supplied a candidate or omitted its reason")
         # A refusal before projection deliberately releases its partial
@@ -388,7 +420,16 @@ def validate_scope(row, baseline_bytes, frames, rate, diagnostic, *, local_owner
     require(isinstance(encoded, str) and 0 < len(encoded) <= 1024 * 1024 and len(encoded) % 2 == 0
             and re.fullmatch(r"[0-9a-f]+", encoded), "Invalid candidate MIDI encoding")
     data = bytes.fromhex(encoded)
-    candidate = ev.inspect_native_smf(data, frames / rate)["notes"]
+    parsed = ev.inspect_native_smf(data, frames / rate, allow_repeated_programs=local_archive)
+    candidate = parsed["notes"]
+    if local_archive:
+        required = fifo_route_counts(lineage_candidate)
+        require(any(count > 1 for (drum, _), count in required.items() if not drum)
+                and all(count == 1 for (drum, _), count in required.items() if drum),
+                "Archive did not require pitched FIFO repair or had ambiguous drums")
+        actual_routes = Counter((t["kind"] == "drum", t["program"])
+                                for t in parsed["tracks"] if t["kind"] != "conductor")
+        require(actual_routes == required, "Archive MIDI route counts differ from minimal FIFO lanes")
     require(Counter(event_key(n, True) for n in lineage_candidate)
             == Counter(event_key(n, True) for n in candidate), "Candidate programs differ from actual MIDI")
     require(Counter(event_key(n) for n in baseline) == Counter(event_key(n) for n in candidate),

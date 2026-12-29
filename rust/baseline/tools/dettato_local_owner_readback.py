@@ -24,7 +24,7 @@ def read_regular(path, bound):
     return raw
 
 
-def readback(audio, ordinary, baseline, log, output=None, truth=None):
+def readback(audio, ordinary, baseline, log, output=None, truth=None, *, archive=False):
     require = scope.require
     ordinary_raw = read_regular(ordinary, 16 * 1024 * 1024)
     baseline_raw = read_regular(baseline, 16 * 1024 * 1024)
@@ -34,7 +34,7 @@ def readback(audio, ordinary, baseline, log, output=None, truth=None):
     trace = scope.scope_receipt(log)
     diagnostic = ev.native_diagnostics(log)
     report, candidate_raw, candidate = scope.validate_scope(
-        trace, baseline_raw, frames, rate, diagnostic, local_owner=True)
+        trace, baseline_raw, frames, rate, diagnostic, local_owner=True, local_archive=archive)
     original = ev.inspect_native_smf(baseline_raw, frames / rate)["notes"]
     result = dict(schema="pianino.dettato.local-owner-readback-v1", status=report["status"],
                   reason=report["reason"], policy=report["local_policy"],
@@ -44,6 +44,9 @@ def readback(audio, ordinary, baseline, log, output=None, truth=None):
                   baseline_notes=len(original), candidate_notes=None, changed_notes=report["changed_notes"],
                   drum_notes=report["drum_notes"], local_decisions=report["source_decisions"],
                   production_changed=False, quality_accepted=False, heldout_confirmed=False)
+    if archive:
+        result.update(schema="pianino.dettato.local-owner-archive-readback-v1",
+                      archive_route=report["archive_route"], hardware_playback_verified=False)
     if candidate_raw is None:
         require(output is None, "Refused candidate cannot write MIDI")
         return result
@@ -51,6 +54,11 @@ def readback(audio, ordinary, baseline, log, output=None, truth=None):
                   candidate_notes=len(candidate), exact_musical_events=True,
                   native_source_owner_verified=report["source_lineage_and_projected_coverage_verified"],
                   raw_float_identity_independently_verified=False)
+    if archive:
+        lanes = scope.fifo_route_counts(candidate)
+        result.update(pitched_routes=sum(count for (drum, _), count in lanes.items() if not drum),
+                      pitched_programs=sum(1 for drum, _ in lanes if not drum),
+                      drum_routes=sum(count for (drum, _), count in lanes.items() if drum))
     if truth is not None:
         if truth.suffix.lower() in (".mid", ".midi"):
             from recognition_quality import parse_midi
@@ -73,6 +81,7 @@ if __name__ == "__main__":
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--candidate", type=Path)
     parser.add_argument("--truth", type=Path)
+    parser.add_argument("--archive", action="store_true", help="Require candidate-only FIFO lane archive schema")
     args = parser.parse_args()
     print(json.dumps(readback(args.audio, args.ordinary, args.baseline, args.log,
-                              args.candidate, args.truth), sort_keys=True, allow_nan=False))
+                              args.candidate, args.truth, archive=args.archive), sort_keys=True, allow_nan=False))

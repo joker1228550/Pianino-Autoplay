@@ -1,0 +1,73 @@
+name: Pianino C35 candidate-only local owner archive
+on:
+  push:
+    branches: [verification/dot-c35-local-owner-archive-20261229]
+permissions:
+  contents: read
+jobs:
+  proof:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rust toolchain
+        run: rustup toolchain install 1.88.0 --profile minimal --component rustfmt
+      - name: Rust format and ordinary build boundary
+        working-directory: rust
+        run: |
+          cargo +1.88.0 fmt --all --check
+          cargo +1.88.0 check --locked -p pianino-recognition --bin pianino-recognize
+      - name: Scoped native owner and FIFO proof
+        working-directory: rust
+        run: cargo +1.88.0 test --locked -p pianino-recognition --features frontend-research instrument_scope::tests
+      - name: Independent strict readback controls
+        working-directory: rust/baseline/tools
+        run: python -m unittest -v test_dettato_instrument_scope test_dettato_local_owner_readback
+      - name: Research-only CLI
+        if: runner.os == 'Linux'
+        working-directory: rust
+        run: cargo +1.88.0 build --locked --release -p pianino-recognition --bin pianino-recognize --features frontend-research
+      - name: Bind Linux CLI exact source and readers
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mkdir -p evidence/reader
+          cp rust/target/release/pianino-recognize evidence/
+          for f in dettato_local_owner_readback.py dettato_instrument_scope.py dettato_eval.py dettato_context_parity.py recognition_quality.py recognition_corpus_freeze.py; do
+            cp "rust/baseline/tools/$f" evidence/reader/
+          done
+          python - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          root = pathlib.Path("evidence")
+          digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+          cmd = lambda *args: subprocess.check_output(args, text=True).strip()
+          receipt = dict(schema="pianino.research-local-owner-archive-build-v1",
+                         source=cmd("git", "rev-parse", "HEAD"),
+                         tree=cmd("git", "rev-parse", "HEAD^{tree}"),
+                         rustc=cmd("rustc", "+1.88.0", "--version"),
+                         cargo=cmd("cargo", "+1.88.0", "--version"),
+                         build="cargo +1.88.0 build --locked --release -p pianino-recognition --bin pianino-recognize --features frontend-research",
+                         rustflags=os.getenv("RUSTFLAGS", ""),
+                         encoded_rustflags=os.getenv("CARGO_ENCODED_RUSTFLAGS", ""),
+                         binary_sha256=digest(root/"pianino-recognize"),
+                         binary_bytes=(root/"pianino-recognize").stat().st_size,
+                         readers={p.name:digest(p) for p in sorted((root/"reader").iterdir())},
+                         production_changed=False, quality_accepted=False,
+                         private_music_loaded=False, hardware_playback_verified=False)
+          print(json.dumps(receipt, sort_keys=True))
+          (root/"receipt.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: pianino-c35-local-owner-archive-cli-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
