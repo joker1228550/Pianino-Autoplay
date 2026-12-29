@@ -1,0 +1,40 @@
+name: Pianino C33 manual recognition guidance
+on:
+  push:
+    branches:
+      - 'dot/recognition-manual-guidance-c33-20261229'
+    paths:
+      - 'rust/crates/neon/src/recognition_ui.rs'
+      - 'rust/crates/neon/src/win/recognition.rs'
+      - '.github/workflows/pianino-recognition-manual-guidance-c33.yml'
+permissions:
+  contents: read
+jobs:
+  focused:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_INCREMENTAL: '0'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Queue protocol, manual guidance and explicit MIDI bypass
+        run: cargo test --frozen -p pianino-neon --bin pianino-neon recognition_ui::
+      - name: Native Windows controls and regression
+        if: runner.os == 'Windows'
+        run: cargo test --frozen -p pianino-neon --bin pianino-neon win::recognition::tests::
