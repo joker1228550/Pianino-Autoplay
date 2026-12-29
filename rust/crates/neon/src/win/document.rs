@@ -954,6 +954,7 @@ pub(super) fn local_drop(id: usize) -> Option<Handle> {
         7 => &["Ошибка в конце"],
         8 => &["Долгая проверка"],
         9 => &["Unsupported.example"],
+        10 => &["Компактный.mid"],
         _ => return None,
     };
     let mut list = String::new();
