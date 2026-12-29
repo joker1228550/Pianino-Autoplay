@@ -7,6 +7,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
+mod motion;
+
 pub const NAME: &str = "appearance-settings.v1";
 const MAGIC: &[u8; 8] = b"PNAPPR1\0";
 const LIMIT: usize = 512;
@@ -157,15 +159,17 @@ pub enum Action {
     Reset,
     Cancel,
     Save,
+    Motion,
 }
 impl Action {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Scale(TextScale::Normal),
         Self::Scale(TextScale::Large),
         Self::Scale(TextScale::Larger),
         Self::Reset,
         Self::Cancel,
         Self::Save,
+        Self::Motion,
     ];
     pub const fn id(self) -> &'static str {
         match self {
@@ -175,6 +179,7 @@ impl Action {
             Self::Reset => "appearance.reset",
             Self::Cancel => "appearance.cancel",
             Self::Save => "appearance.save",
+            Self::Motion => "appearance.motion",
         }
     }
     pub const fn label(self) -> &'static str {
@@ -183,6 +188,7 @@ impl Action {
             Self::Reset => "По умолчанию",
             Self::Cancel => "Отмена",
             Self::Save => "Сохранить",
+            Self::Motion => "Меньше движения",
         }
     }
 }
@@ -192,12 +198,26 @@ pub struct Panel {
     pub focus: Action,
     pub notice: String,
     pub revision: u64,
+    motion: Result<motion::Snapshot, &'static str>,
+}
+impl Panel {
+    pub fn motion_label(&self) -> &'static str {
+        match &self.motion {
+            Ok(s) if s.reduced => "Меньше движения: вкл.",
+            Ok(_) => "Меньше движения: выкл.",
+            Err(_) => "Движение: недоступно",
+        }
+    }
+    pub fn motion_reduced(&self) -> bool {
+        self.motion.as_ref().map_or(true, |s| s.reduced)
+    }
 }
 
 /// A draft changes the sample only. The live layout changes after an explicit
 /// successful save, and every ordinary restart reads the same validated file.
 pub struct State {
     pub applied: Settings,
+    pub reduced_motion: bool,
     pub panel: Option<Panel>,
     revision: u64,
 }
@@ -207,8 +227,13 @@ impl State {
             .and_then(|path| Store::new(path).load().ok())
             .map(|snapshot| snapshot.settings)
             .unwrap_or_default();
+        let reduced_motion = motion::location()
+            .and_then(|path| motion::Snapshot::load(path).ok())
+            .map_or(true, |s| s.reduced);
+        apply_motion(reduced_motion);
         Self {
             applied,
+            reduced_motion,
             panel: None,
             revision: 0,
         }
@@ -222,6 +247,7 @@ impl State {
             focus,
             notice: String::new(),
             revision: self.revision,
+            motion: motion::location().ok_or(IO).and_then(motion::Snapshot::load),
         });
         Ok(())
     }
@@ -234,6 +260,14 @@ impl State {
             Action::Scale(scale) => panel.editor.set_text_scale(scale),
             Action::Reset => panel.editor.reset(),
             Action::Cancel => self.panel = None,
+            Action::Motion => {
+                let current = panel.motion.as_ref().map_err(|&error| error)?;
+                let saved = current.toggle(&motion::location().ok_or(IO)?)?;
+                self.reduced_motion = saved.reduced;
+                apply_motion(self.reduced_motion);
+                panel.motion = Ok(saved);
+                panel.notice = "Движение сохранено сразу. Отмена относится только к масштабу.".into();
+            }
             Action::Save => {
                 self.applied = panel.editor.save(&location().ok_or(IO)?)?;
                 self.panel = None;
@@ -248,10 +282,18 @@ impl State {
                 .iter()
                 .position(|&a| a == panel.focus)
                 .unwrap_or(0);
-            panel.focus = Action::ALL[(index + if backwards { 5 } else { 1 }) % 6];
+            let len = Action::ALL.len();
+            panel.focus = Action::ALL[(index + if backwards { len - 1 } else { 1 }) % len];
         }
     }
 }
+fn apply_motion(reduced: bool) {
+    #[cfg(windows)]
+    pianino_neon::appearance::system::set_application_reduced_motion(reduced);
+    #[cfg(not(windows))]
+    let _ = reduced;
+}
+
 impl Editor {
     pub fn new(store: Store) -> Result<Self, &'static str> {
         let current = store.load()?;
