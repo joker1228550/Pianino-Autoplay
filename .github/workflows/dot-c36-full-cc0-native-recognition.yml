@@ -1,0 +1,53 @@
+name: Pianino C36 whole CC0 native recognition comparison
+on:
+  push:
+    branches: [verification/dot-c36-full-cc0-native-recognition-20261229]
+permissions:
+  contents: read
+jobs:
+  full-author-native:
+    runs-on: windows-2022
+    timeout-minutes: 95
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Stage independent diagnostic and detach exact C36 source
+        shell: pwsh
+        run: |
+          Copy-Item 'rust/baseline/tools/dot_c36_full_cc0_native.py' "$env:RUNNER_TEMP/dot_c36_full_cc0_native.py"
+          git checkout --detach 89df769243d461f2d7b1928cc728b744a6946131
+          if ($LASTEXITCODE -ne 0 -or (git rev-parse HEAD) -ne '89df769243d461f2d7b1928cc728b744a6946131') { throw 'Exact C36 source checkout failed' }
+          python -m pip install --disable-pip-version-check mido==1.3.3
+          if ($LASTEXITCODE -ne 0) { throw 'Independent MIDI reader unavailable' }
+      - name: Build exact native companion with ordinary defaults
+        working-directory: rust
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.88.0 --profile minimal
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned toolchain failed' }
+          cargo +1.88.0 build --frozen --release -p pianino-neon --bin pianino-profile
+          if ($LASTEXITCODE -ne 0) { throw 'Native C36 build failed' }
+      - name: Full direct authorized MP3, paired author MIDI and both pinned actual native models
+        shell: pwsh
+        run: |
+          python -B "$env:RUNNER_TEMP/dot_c36_full_cc0_native.py" "rust/target/release/pianino-profile.exe" "$env:RUNNER_TEMP/whole-cc0-native-comparison.json"
+          if ($LASTEXITCODE -ne 0) { throw 'At least one full recognition arm was blocked' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pianino-c36-full-cc0-native-comparison-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/whole-cc0-native-comparison.json
+          if-no-files-found: warn
+          retention-days: 14
