@@ -14,6 +14,7 @@ use std::{mem::size_of, sync::atomic::AtomicBool};
 
 pub const SCHEMA: &str = "context-features/source-decision-v1";
 const MIXED_SCHEMA: &str = "context-features/source-clock-decision-v2";
+const LOCAL_SCHEMA: &str = "context-features/local-partition-owner-v1";
 const MAX_SECONDS: usize = 128;
 const MAX_CONTEXTS: usize = 8;
 const MAX_ROWS: usize = 16_384;
@@ -420,6 +421,8 @@ struct WindowReceipt {
 }
 
 pub struct Study {
+    local_owner: bool,
+    local_programs: Vec<Vec<u8>>,
     pub song: Option<Stitched>,
     reason: Option<&'static str>,
     source_rate: u32,
@@ -446,6 +449,9 @@ impl Capture {
     ) -> Result<Study, String> {
         check(stop)?;
         let mut study = Study {
+            local_owner: cfg!(feature = "frontend-research")
+                && std::env::var("PIANINO_DETTATO_SCOPE_LOCAL_OWNER").as_deref() == Ok("1"),
+            local_programs: Vec::new(),
             song: None,
             reason: self.refusal.or(trace.refusal),
             source_rate: self.source_rate,
@@ -524,6 +530,50 @@ impl Capture {
         }
         study.lineage = lineage;
         study.windows = windows;
+        #[cfg(feature = "frontend-research")]
+        if study.local_owner {
+            // Do not replay any alternative note rendering or stitch.
+            // Projection was only used to verify ordinary initial-owner
+            // lineage and independent geometry. Keep the local raw rows.
+            drop(prediction);
+            study.decisions = self.contexts.len();
+            let labels = match local_partitions(&self.contexts, model, config, stop) {
+                Ok(value) => value,
+                Err(reason) => {
+                    check(stop)?;
+                    study.reason = Some(reason);
+                    return Ok(study);
+                }
+            };
+            study.local_programs = labels
+                .iter()
+                .map(|context| context.iter().map(|&index| TABLE[index].1).collect())
+                .collect();
+            let named = match local_owner_named(
+                &self.contexts,
+                baseline,
+                &rows,
+                &study.lineage,
+                &labels,
+                stop,
+            ) {
+                Ok(value) => value,
+                Err(reason) => {
+                    check(stop)?;
+                    study.reason = Some(reason);
+                    return Ok(study);
+                }
+            };
+            drop(self.contexts);
+            match apply_decisions(baseline, &rows, &named, stop) {
+                Ok(song) => study.song = Some(song),
+                Err(reason) => {
+                    check(stop)?;
+                    study.reason = Some(reason);
+                }
+            }
+            return Ok(study);
+        }
         // Captured local tensors no longer coexist with the global decoder's
         // distance matrices and centres. Projection remains bounded by caps.
         drop(self.contexts);
@@ -903,6 +953,109 @@ fn midi_pairing_check(song: &Stitched, stop: &AtomicBool) -> Result<PairingCheck
     Ok(PairingCheck::Preserved)
 }
 
+/// Compute the same local distinct-evidence partition as the previous
+/// replay, but never render, deduplicate or stitch its musical events.
+#[cfg(feature = "frontend-research")]
+fn local_partitions(
+    contexts: &[Context],
+    model: &Model,
+    config: Config,
+    stop: &AtomicBool,
+) -> Result<Vec<Vec<usize>>, &'static str> {
+    contexts
+        .iter()
+        .map(|context| {
+            check(stop).map_err(|_| "cancelled")?;
+            let rows = context
+                .values
+                .rows
+                .iter()
+                .enumerate()
+                .map(|(source, row)| Row {
+                    source,
+                    meta: row.meta,
+                    quantized: [[0; super::evidence::CHANNELS]; 3],
+                    scales: [0; 3],
+                })
+                .collect::<Vec<_>>();
+            grouper_decode::local_owner_labels(
+                model,
+                &rows,
+                &context.values.prediction,
+                config,
+                stop,
+            )
+            .map_err(|_| "local-partition-refused")
+        })
+        .collect()
+}
+
+/// Project only labels through the ordinary immutable initial-owner row.
+/// A discarded near-unison with a conflicting alternative label is
+/// ambiguous, not authority to change the retained event's instrument.
+#[cfg(feature = "frontend-research")]
+fn local_owner_named(
+    contexts: &[Context],
+    baseline: &Stitched,
+    rows: &[Row],
+    lineage: &[Lineage],
+    labels: &[Vec<usize>],
+    stop: &AtomicBool,
+) -> Result<Vec<(usize, Vec<usize>)>, &'static str> {
+    if labels.len() != contexts.len() || lineage.len() != baseline.notes.len() {
+        return Err("lineage-not-bijective");
+    }
+    let mut rendered = Vec::new();
+    for (c, local) in contexts.iter().zip(labels) {
+        check(stop).map_err(|_| "cancelled")?;
+        if local.len() != c.values.rows.len() || local.iter().any(|&label| label >= COUNT) {
+            return Err("lineage-not-bijective");
+        }
+        let mut used = vec![false; local.len()];
+        for &id in c.values.rendered.iter().flatten() {
+            let flag = used.get_mut(id).ok_or("lineage-not-bijective")?;
+            if std::mem::replace(flag, true) {
+                return Err("lineage-not-bijective");
+            }
+        }
+        rendered.push(used);
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    let mut named = std::collections::BTreeMap::<usize, Vec<usize>>::new();
+    for (projected, row) in rows.iter().enumerate() {
+        check(stop).map_err(|_| "cancelled")?;
+        let event = baseline.notes.get(row.source).ok_or("lineage-not-bijective")?;
+        let link = lineage.get(row.source).ok_or("lineage-not-bijective")?;
+        let segment = link.origin.segment;
+        let id = link.context_row.ok_or("lineage-not-bijective")?;
+        let c = contexts.get(segment).ok_or("lineage-not-bijective")?;
+        let meta = c.values.rows.get(id).ok_or("lineage-not-bijective")?.meta;
+        let label = *labels[segment].get(id).ok_or("lineage-not-bijective")?;
+        if event.drum || meta[2] != f32::from(event.note.pitch)
+            || c.values.rendered.get(link.origin.track).and_then(|v| v.get(link.origin.row)) != Some(&id)
+            || !seen.insert((segment, id))
+        {
+            return Err("lineage-not-bijective");
+        }
+        if TABLE[label].1 != event.program {
+            for (other, candidate) in c.values.rows.iter().enumerate() {
+                check(stop).map_err(|_| "cancelled")?;
+                if !rendered[segment][other] && labels[segment][other] != label
+                    && candidate.meta[2] == meta[2]
+                    && (f64::from(candidate.meta[0]) - f64::from(meta[0])).abs() * c.values.ratio <= 0.03
+                {
+                    return Err("local-ambiguous-owner");
+                }
+            }
+        }
+        named.entry(label).or_default().push(projected);
+    }
+    if seen.len() != baseline.notes.iter().filter(|event| !event.drum).count() {
+        return Err("lineage-not-bijective");
+    }
+    Ok(named.into_iter().collect())
+}
+
 fn apply_decisions(
     baseline: &Stitched,
     rows: &[Row],
@@ -1027,7 +1180,9 @@ impl Study {
         let hex = midi_hex.map_or_else(|| "null".to_owned(), |s| format!("\"{s}\""));
         let r = &self.retained;
         let s = &self.stitch;
-        let schema = if self.mixed_window_seconds.is_some() {
+        let schema = if self.local_owner {
+            LOCAL_SCHEMA
+        } else if self.mixed_window_seconds.is_some() {
             MIXED_SCHEMA
         } else {
             SCHEMA
@@ -1038,7 +1193,7 @@ impl Study {
                 format!(r#","base_window_seconds":{seconds}"#)
             });
         format!(
-            r#"{{"instrument_scope":"{schema}","status":"{status}","reason":{reason},"feature_scope":"context","decision_scope":"source","source_rate":{},"source_frames":{},"source_decisions":{},"ratio_bits":{ratio}{clock},"decoder_config":{},"limits":{{"seconds":{MAX_SECONDS},"contexts":{MAX_CONTEXTS},"captured_rows":{MAX_ROWS},"owned_notes":{MAX_OWNED},"window_visits":{MAX_VISITS},"trace_rows":{MAX_TRACE_ROWS},"capture_bytes":{CAPTURE_BYTES}}},"retained":{{"contexts":{},"captured_rows":{},"windows":{},"window_visits":{},"capture_bytes":{},"decoder_rows":{},"decoder_windows":{},"decoder_window_visits":{}}},"contexts":[{contexts}],"lineage":[{lineage}],"windows":[{windows}],"stitch":{{"raw_rows":{},"created":{},"duplicates":{},"continuations":{},"dropped":{}}},"changed_notes":{changed},"drum_notes":{drums},"identity_preserved":{},"midi_hex":{hex}}}"#,
+            r#"{{"instrument_scope":"{schema}","status":"{status}","reason":{reason},"feature_scope":"context","decision_scope":"{decision_scope}"{local},"source_rate":{},"source_frames":{},"source_decisions":{},"ratio_bits":{ratio}{clock},"decoder_config":{},"limits":{{"seconds":{MAX_SECONDS},"contexts":{MAX_CONTEXTS},"captured_rows":{MAX_ROWS},"owned_notes":{MAX_OWNED},"window_visits":{MAX_VISITS},"trace_rows":{MAX_TRACE_ROWS},"capture_bytes":{CAPTURE_BYTES}}},"retained":{{"contexts":{},"captured_rows":{},"windows":{},"window_visits":{},"capture_bytes":{},"decoder_rows":{},"decoder_windows":{},"decoder_window_visits":{}}},"contexts":[{contexts}],"lineage":[{lineage}],"windows":[{windows}],"stitch":{{"raw_rows":{},"created":{},"duplicates":{},"continuations":{},"dropped":{}}},"changed_notes":{changed},"drum_notes":{drums},"identity_preserved":{},"midi_hex":{hex}}}"#,
             self.source_rate,
             self.source_frames,
             self.decisions,
