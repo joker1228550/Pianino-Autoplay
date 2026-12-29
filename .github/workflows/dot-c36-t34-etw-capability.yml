@@ -1,0 +1,71 @@
+name: C36 T34 ETW capability only
+on:
+  push:
+    branches: [verification/dot-c36-t34-etw-capability-20261230]
+    paths: ['.github/workflows/dot-c36-t34-etw-capability.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - name: Check official WPT tools and record only synthetic control
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $p=Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\Windows Performance Toolkit'
+          $x=Join-Path $p 'xperf.exe'
+          $w=Get-Command wpr.exe -ErrorAction SilentlyContinue
+          $a=Join-Path $p 'wpaexporter.exe'
+          Write-Host "CAPABILITY wpr=$([bool]$w) xperf=$(Test-Path $x) exporter=$(Test-Path $a)"
+          if (-not $w) { throw 'WPR absent' }
+          $profileText=(& $w.Source -profiles 2>&1 | Out-String)
+          $rc=$LASTEXITCODE
+          Write-Host "WPR_PROFILES rc=$rc"
+          $profileText.Split([char]10) | Where-Object {$_ -match 'Handle'} | ForEach-Object {Write-Host $_.Trim()}
+          if(Test-Path $x) {
+            $sw=(& $x -help stackwalk 2>&1 | Out-String)
+            $sf=(& $x -providers K 2>&1 | Out-String)
+            Write-Host "XPERF_STACK_HandleCreate=$($sw -match 'HandleCreate') HandleClose=$($sw -match 'HandleClose') ProvidersObject=$($sf -match 'OBJECT')"
+          }
+          $profiles=@($profileText.Split([char]10) | ForEach-Object {if($_ -match '^\s*(\S+)\s+.*Handle usage'){ $Matches[1] }})
+          if($profiles.Count -ne 1){ throw 'Handle usage profile not uniquely present' }
+          $profile=$profiles[0]
+          $dir=Join-Path $env:RUNNER_TEMP 'etw-control-private'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          $etl=Join-Path $dir 'control.etl'
+          $csv=Join-Path $dir 'control.csv'
+          $started=$false
+          try {
+            $null=& $w.Source -start $profile -filemode 2>&1
+            if($LASTEXITCODE -ne 0){throw "WPR start failed rc=$LASTEXITCODE"}
+            $started=$true
+            $synthetic=@'
+          $h=@()
+          for($i=0;$i -lt 17;$i++){ $h += [System.Threading.EventWaitHandle]::new($false,[System.Threading.EventResetMode]::ManualReset) }
+          Start-Sleep -Milliseconds 600
+          foreach($e in $h){$e.Dispose()}
+          '@
+            $encoded=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($synthetic))
+            $child=Start-Process powershell.exe -ArgumentList @('-NoProfile','-NonInteractive','-EncodedCommand',$encoded) -PassThru -Wait -WindowStyle Hidden
+            if($child.ExitCode -ne 0){throw 'Synthetic control failed'}
+            $null=& $w.Source -stop $etl 2>&1
+            if($LASTEXITCODE -ne 0){throw "WPR stop failed rc=$LASTEXITCODE"}
+            $started=$false
+            Write-Host "WPR_TRACE_BYTES=$((Get-Item $etl).Length)"
+            if(-not(Test-Path $x)){throw 'xperf absent after successful recording'}
+            $null=& $x -i $etl -a dumper -o $csv 2>&1
+            if($LASTEXITCODE -ne 0 -or -not(Test-Path $csv)){throw "xperf dumper failed rc=$LASTEXITCODE"}
+            $rows=0; $create=0; $close=0; $stack=0; $header=0
+            foreach($line in [IO.File]::ReadLines($csv)){
+              $rows++
+              if($line -match '^\s*[^,]*Handle[^,]*Create[^,]*,'){$create++}
+              if($line -match '^\s*[^,]*Handle[^,]*Close[^,]*,'){$close++}
+              if($line -match '^\s*[^,]*Stack[^,]*,'){$stack++}
+            }
+            Write-Host "XPERF_DUMP rows=$rows candidate_create=$create candidate_close=$close candidate_stack=$stack; no attribution claimed"
+          } finally {
+            if($started){$null=& $w.Source -cancel 2>&1}
+            Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+          }
