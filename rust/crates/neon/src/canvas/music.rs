@@ -414,9 +414,9 @@ impl Canvas<'_> {
         let cue = crate::win::drop_hover::cue().full();
         let (tip, ink) = if let Some((tip, accepted)) = cue {
             let ink = if accepted { CYAN } else { 0xff92a5 };
-            self.bar_as(Role::Accent,32,150,3,(h-280).max(0),ink);
-            self.bar_as(Role::Accent,w-35,150,3,(h-280).max(0),ink);
-            (tip,ink)
+            self.bar_as(Role::Accent, 32, 150, 3, (h - 280).max(0), ink);
+            self.bar_as(Role::Accent, w - 35, 150, 3, (h - 280).max(0), ink);
+            (tip, ink)
         } else if let Some((done, total)) = p.progress() {
             status = if total == 0 {
                 "Собираем список файлов. Esc отменяет добавление.".to_owned()
