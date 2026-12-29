@@ -7,23 +7,23 @@
 static LONGLONG now(){LARGE_INTEGER q;if(!QueryPerformanceCounter(&q))std::abort();return q.QuadPart;}
 static unsigned long long number(HANDLE h){return (unsigned long long)(ULONG_PTR)h;}
 static void need(bool b){if(!b)std::exit(30);}
-static FILE* logf;
-static void openlog(const std::wstring& p){need(!_wfopen_s(&logf,p.c_str(),L"wt")&&logf);}
+static FILE* receipt_file;
+static void openlog(const std::wstring& p){need(!_wfopen_s(&receipt_file,p.c_str(),L"wt")&&receipt_file);}
 static HANDLE make(){
  auto a=now();auto h=CreateEventW(nullptr,TRUE,TRUE,nullptr);auto b=now();need(h!=nullptr);
- fprintf(logf,"C %lu %lu %llu %lld %lld\n",GetCurrentProcessId(),GetCurrentThreadId(),number(h),a,b);
+ fprintf(receipt_file,"C %lu %lu %llu %lld %lld\n",GetCurrentProcessId(),GetCurrentThreadId(),number(h),a,b);
  return h;
 }
 static void closeown(HANDLE h){
  need(WaitForSingleObject(h,0)==WAIT_OBJECT_0);
  auto a=now();BOOL ok=CloseHandle(h);auto b=now();need(ok!=FALSE);
- fprintf(logf,"X %lu %lu %llu %lld %lld\n",GetCurrentProcessId(),GetCurrentThreadId(),number(h),a,b);
+ fprintf(receipt_file,"X %lu %lu %llu %lld %lld\n",GetCurrentProcessId(),GetCurrentThreadId(),number(h),a,b);
 }
 static HANDLE dup(HANDLE srcProcess,DWORD srcPID,HANDLE src,HANDLE destProcess,DWORD destPID,bool closeSource){
  HANDLE dest=nullptr;auto a=now();
  BOOL ok=DuplicateHandle(srcProcess,src,destProcess,&dest,0,FALSE,DUPLICATE_SAME_ACCESS|(closeSource?DUPLICATE_CLOSE_SOURCE:0));auto b=now();
  need(ok&&dest);
- fprintf(logf,"D %lu %lu %lu %llu %lu %llu %d %lld %lld\n",GetCurrentProcessId(),GetCurrentThreadId(),srcPID,number(src),destPID,number(dest),closeSource?1:0,a,b);
+ fprintf(receipt_file,"D %lu %lu %lu %llu %lu %llu %d %lld %lld\n",GetCurrentProcessId(),GetCurrentThreadId(),srcPID,number(src),destPID,number(dest),closeSource?1:0,a,b);
  if(closeSource && srcPID==GetCurrentProcessId() && (destPID!=srcPID||dest!=src)){
    DWORD f=0;SetLastError(0);need(!GetHandleInformation(src,&f)&&GetLastError()==ERROR_INVALID_HANDLE);
  }
@@ -52,13 +52,13 @@ static int child(DWORD parent,const std::wstring& folder){
  closeown(hval(in[0]));closeown(hval(in[1]));
  auto src=make();auto back=make();
  HANDLE pp=OpenProcess(PROCESS_DUP_HANDLE,FALSE,parent);need(pp!=nullptr);
- auto remote=dup(pp==nullptr?nullptr:GetCurrentProcess(),me,back,pp,parent,true);
+ auto remote=dup(GetCurrentProcess(),me,back,pp,parent,true);
  // Parent calls DuplicateHandle with child source: verifies source PID != caller PID.
  send(folder+L"\\return.txt",{number(src),number(remote)});
  recv(folder+L"\\done.txt",1);
  closeown(src);
  CloseHandle(pp);
- need(fclose(logf)==0);return 0;
+ need(fclose(receipt_file)==0);return 0;
 }
 int wmain(int argc,wchar_t** argv){
  if(argc==4&&std::wstring(argv[1])==L"--child")return child(wcstoul(argv[2],nullptr,10),argv[3]);
@@ -83,5 +83,5 @@ int wmain(int argc,wchar_t** argv){
  need(WaitForSingleObject(pi.hProcess,10000)==WAIT_OBJECT_0);
  DWORD code=1;need(GetExitCodeProcess(pi.hProcess,&code)&&code==0);
  CloseHandle(pi.hProcess);
- need(fclose(logf)==0);return 0;
+ need(fclose(receipt_file)==0);return 0;
 }
