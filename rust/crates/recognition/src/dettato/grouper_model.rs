@@ -396,6 +396,8 @@ impl Model {
             self.feat.add(&scalars, token, &mut scratch, stop)?;
         }
         let features = self.front.compute_grouper(&window.audio, stop)?;
+        #[cfg(feature = "frontend-research")]
+        super::combined_research::features(false, &window.audio, &features, stop)?;
         if features.channels != AUDIO_CHANNELS {
             return Err(INVALID.into());
         }
