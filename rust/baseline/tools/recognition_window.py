@@ -251,7 +251,7 @@ class Window:
                     size = W.SIZE()
                     check(old and text_extent(dc, label, len(label), C.byref(size)),
                           f"Cannot measure label {id}")
-                    padding = 8 if id < 200 else 0
+                    padding = 8 if id < 200 or id == 202 else 0
                     check(size.cx <= r - x - padding and size.cy <= b - y,
                           f"Clipped label {id}: {label}, text {(size.cx, size.cy)}, "
                           f"control {(r-x, b-y)}, layout DPI={layout_dpi}")
