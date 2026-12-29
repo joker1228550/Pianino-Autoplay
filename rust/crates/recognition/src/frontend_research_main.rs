@@ -58,6 +58,34 @@ fn trace_row(batch: &Batch, segment: usize) -> String {
     )
 }
 
+// Explicit short synthetic attribution only. These are the existing
+// source-clock diagnostic rows, not a new decoder or note filter.
+fn detailed_trace_row(batch: &Batch, segment: usize) -> Result<String, String> {
+    if batch.rows.len() > 128 {
+        return Err("Исследование октав ограничено 128 строками на этап".into());
+    }
+    let mut rows = Vec::with_capacity(batch.rows.len());
+    for (index, row) in batch.rows.iter().enumerate() {
+        let source = row.source.map_or_else(|| "null".into(), |n| n.to_string());
+        let slot = row.slot.map_or_else(|| "null".into(), |n| n.to_string());
+        let velocity = row
+            .velocity_proxy
+            .map_or_else(|| "null".into(), |n| n.to_string());
+        rows.push(format!(
+            r#"{{"index":{index},"source":{source},"pitch":{},"slot":{slot},"velocity_proxy":{velocity},"on_bits":"{:016x}","off_bits":"{:016x}","confidence_bits":"{:08x}"}}"#,
+            row.pitch,
+            row.on.to_bits(),
+            row.off.to_bits(),
+            row.confidence.to_bits()
+        ));
+    }
+    Ok(format!(
+        r#"{{"segment":{segment},"phase":"{}","rows":[{}]}}"#,
+        batch.phase.name(),
+        rows.join(",")
+    ))
+}
+
 fn stitched_row(song: &Stitched) -> String {
     let mut identity = Vec::new();
     let mut onsets = Vec::new();
@@ -93,6 +121,10 @@ fn run() -> Result<(), String> {
         );
         return Ok(());
     }
+    if args.len() == 1 && args[0] == "--octave-lineage-capability" {
+        println!("PIANINO_OCTAVE_LINEAGE_V1;policy=native-combined;rows=bounded;filter=none;writes=none");
+        return Ok(());
+    }
     if args.len() == 1 && args[0] == "--combined-capability" {
         println!(
             "PIANINO_COMBINED_MATH_V1;policies=native-combined,portable-combined;dispatch=none;checkpoint=none;writes=none"
@@ -124,8 +156,10 @@ fn run() -> Result<(), String> {
         );
     };
     let routing = mode == "--historical-log-route";
+    let octave_lineage = mode == "--octave-lineage";
     let (selected, survey, tick_risk) = match mode.to_str() {
         Some("--native-threshold") => (FrontendResearchPolicy::Native, true, false),
+        Some("--octave-lineage") => (FrontendResearchPolicy::NativeCombined, false, false),
         Some("--historical-log-threshold") => (FrontendResearchPolicy::HistoricalLog, true, false),
         Some("--historical-log-tick" | "--historical-log-route") => {
             (FrontendResearchPolicy::HistoricalLog, false, true)
@@ -228,6 +262,20 @@ fn run() -> Result<(), String> {
             ),
         )
     } else if let Some(contexts) = combined_contexts {
+        if octave_lineage {
+            let details = trace
+                .iter()
+                .enumerate()
+                .map(|(i, batch)| detailed_trace_row(batch, i / 3 + 1))
+                .collect::<Result<Vec<_>, _>>()?;
+            (
+                "pianino-dettato-octave-lineage-v1",
+                format!(
+                    r#","combined_contexts":{contexts},"portable_tuning":false,"lineage_rows":[{}],"note_filter":false"#,
+                    details.join(",")
+                ),
+            )
+        } else {
         (
             "pianino-dettato-combined-inference-v1",
             format!(
@@ -235,6 +283,7 @@ fn run() -> Result<(), String> {
                 selected == FrontendResearchPolicy::PortableCombined
             ),
         )
+        }
     } else {
         ("pianino-dettato-frontend-inference-v1", String::new())
     };
