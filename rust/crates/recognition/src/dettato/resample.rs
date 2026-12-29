@@ -416,6 +416,26 @@ pub(super) fn pitched_cached(
     Ok(Retuned { pcm, tuning })
 }
 
+/// Same source-rate preparation as the native path, with the existing
+/// bounded tuning candidate. Compiled only into the research feature.
+#[cfg(feature = "frontend-research")]
+pub(super) fn pitched_portable_research(
+    pcm: &[f32],
+    source_rate: u32,
+    cache: &mut RateCache,
+    stop: &AtomicBool,
+) -> Result<Retuned, String> {
+    let mono = cache.convert(pcm, f64::from(source_rate), 16000., stop)?;
+    let tuning = tuning::estimate_portable_research(&mono, stop)?;
+    let pcm = if tuning.ratio == 1. {
+        mono
+    } else {
+        convert(&mono, 16000., 16000. / tuning.ratio, stop)?
+    };
+    super::spectral::validate_pcm(&pcm, 1, stop)?;
+    Ok(Retuned { pcm, tuning })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
