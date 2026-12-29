@@ -1,6 +1,7 @@
 #include <windows.h>
 #include <cstdio>
 #include <array>
+#include <cstdlib>
 static LONGLONG qpc(){ LARGE_INTEGER n; if(!QueryPerformanceCounter(&n))std::abort(); return n.QuadPart; }
 int wmain(int argc, wchar_t** argv){
  if(argc!=2)return 2;
