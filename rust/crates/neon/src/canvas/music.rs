@@ -263,6 +263,7 @@ impl Canvas<'_> {
             self.label((60, 242, w - 120), b, 14, 600, MUTED, 1);
             return;
         }
+        let now = std::time::Instant::now();
         for i in first..(first + n).min(total) {
             let s = view.song(&p.lib, i).unwrap();
             let y = TOP + (i - first) as i32 * HEIGHT;
@@ -278,6 +279,16 @@ impl Canvas<'_> {
                 10,
                 if selected { 0x28274b } else { SURFACE },
             );
+            if let Some(accent) = p.import_accent(s.id, now) {
+                // This edge is strictly decorative: never move hit targets or focus.
+                let base = if selected { 0x28274b } else { SURFACE };
+                self.round_as(
+                    Role::Accent,
+                    (39, y + 7, 4, 23),
+                    2,
+                    mix(base, CYAN, accent, 100),
+                );
+            }
             self.cover_tile(p, s.id, i, y, selected);
             self.round(49, y + 10, 18, 18, 5, if selected { CYAN } else { BORDER });
             if selected {

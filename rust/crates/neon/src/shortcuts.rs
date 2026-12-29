@@ -185,8 +185,8 @@ pub const SETTING_DESTINATIONS: &[SettingDestination] = &[
     SettingDestination {
         control: Control::OpenAppearance,
         title: "Масштаб текста…",
-        description: "100, 110 или 125% для основных экранов; применяется после сохранения.",
-        aliases: "настройки оформление масштаб текст шрифт крупный размер 100 110 125 доступность",
+        description: "Масштаб 100, 110 или 125% после сохранения; меньше движения применяется сразу.",
+        aliases: "настройки оформление масштаб текст шрифт крупный размер 100 110 125 доступность движение анимации меньше motion reduced",
     },
     SettingDestination {
         control: Control::OpenPreparation,

@@ -351,6 +351,7 @@ impl Canvas<'_> {
             );
         }
         let first = p.page_start(l.row_count);
+        let now = std::time::Instant::now();
         for i in 0..l.row_count {
             let Some(song) = p.item(first + i) else {
                 break;
@@ -372,6 +373,21 @@ impl Canvas<'_> {
                     (row.x, row.y + 4, 2, row.height - 8),
                     2,
                     if playing { CYAN } else { PURPLE },
+                );
+            }
+            if let Some(accent) = p.import_accent(song.id, now) {
+                let fill = if selected {
+                    0x20364b
+                } else if playing {
+                    0x19283d
+                } else {
+                    0x0d1223
+                };
+                self.round_as(
+                    Role::Accent,
+                    (row.right() - 5, row.y + 4, 3, row.height - 8),
+                    1,
+                    mix(fill, CYAN, accent, 100),
                 );
             }
             self.label(

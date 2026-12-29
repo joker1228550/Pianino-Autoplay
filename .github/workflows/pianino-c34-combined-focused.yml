@@ -1,0 +1,101 @@
+name: Pianino C34 combined Neon and recognition focused proof
+on:
+  push:
+    branches: ['verification/native-modal-lifecycle-dot-c34-20261229']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-c34-combined-focused-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  GIT_CONFIG_COUNT: '3'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  GIT_CONFIG_KEY_2: core.longpaths
+  GIT_CONFIG_VALUE_2: 'true'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  CARGO_INCREMENTAL: '0'
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Whole workspace formatting and independent source protocol checks
+        working-directory: rust
+        run: |
+          set -eu
+          cargo fmt --all --check
+          cargo test --frozen -p pianino-neon --bin pianino-neon recognition_ui::
+          cargo test --frozen -p pianino-neon global_motion
+          cargo test --frozen -p pianino-neon appearance_store
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Enable long paths before checkout
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Both focused blocks on one exact Windows compilation
+        working-directory: rust
+        run: |
+          $ErrorActionPreference='Stop'
+          cargo fmt --all --check
+          if ($LASTEXITCODE -ne 0) { throw 'Formatting failed' }
+          foreach ($filter in @('global_motion','appearance_store','import_feedback','full_library','cancelled_import_keeps_search','library_drop_accepts','recognition_ui::','win::recognition::tests::')) {
+            cargo test --frozen -p pianino-neon $filter -- --nocapture
+            if ($LASTEXITCODE -ne 0) { throw "Focused tests failed: $filter" }
+          }
+      - name: Prepare pinned asset and build exact app and companion
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=Join-Path $env:RUNNER_TEMP 'combined-motion3187'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Asset preparation failed' }
+          Push-Location rust
+          try {
+            cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+            if ($LASTEXITCODE -ne 0) { throw 'Exact release build failed' }
+          } finally { Pop-Location }
+          $bin=(Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Loader preparation failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Owned fixture binding failed' }
+      - name: Actual global motion UIA window and profile relocation
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=Join-Path $env:RUNNER_TEMP 'combined-motion3187'
+          $bin=(Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/global_motion_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/window" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Actual motion window proof failed' }
+      - name: Actual recognition help, geometry and bound queue controls, no inference
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=Join-Path $env:RUNNER_TEMP 'combined-motion3187'
+          $bin=(Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/recognition_manual_guidance_window.py "$bin/pianino-neon.exe" | Tee-Object -FilePath "$root/recognition-guidance.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual recognition window proof failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: c34-exact-combined-focused
+          path: |
+            ${{ runner.temp }}/combined-motion3187/proof/window/text-scale
+            ${{ runner.temp }}/combined-motion3187/recognition-guidance.json
+          retention-days: 14
+          if-no-files-found: warn

@@ -9,12 +9,14 @@ impl Layout {
             .map(|(a, r)| (a, self.accessible_rect(r.x, r.y, r.width, r.height)))
             .collect()
     }
-    fn appearance_areas(&self) -> [(Action, reflow::Rect); 6] {
+    fn appearance_areas(&self) -> [(Action, reflow::Rect); 7] {
         let left = 48;
         let span = (self.w - 120) / 3;
         std::array::from_fn(|i| {
             let rect = if i < 3 {
                 reflow::Rect::new(left + i as i32 * (span + 12), 163, span, 54)
+            } else if i == 6 {
+                reflow::Rect::new(self.w - 270, 247, 204, 42)
             } else {
                 reflow::Rect::new(
                     if i == 3 {
@@ -53,14 +55,25 @@ impl Canvas<'_> {
         );
         self.label(
             (48, 136, w - 96),
-            "Выбор меняет образец. Применение — после сохранения.",
+            "Масштаб меняет образец. Применение — после сохранения.",
             14,
             600,
             MUTED,
             0,
         );
+        self.round(48, 238, w - 96, 78, 12, SURFACE);
+        self.label(
+            (66, 276, w - 354),
+            "Ноты · Слушать · Сохранить",
+            reflow::font(panel.editor.draft.text_scale, 16),
+            700,
+            WHITE,
+            0,
+        );
+        self.label((w - 270, 302, 204), "Сохраняется сразу", 12, 600, MUTED, 1);
         for (action, r) in self.layout.appearance_areas() {
-            let selected = matches!(action,Action::Scale(s) if s == panel.editor.draft.text_scale);
+            let selected = matches!(action,Action::Scale(s) if s == panel.editor.draft.text_scale)
+                || action == Action::Motion && panel.motion_reduced();
             let focused = panel.focus == action;
             self.round(
                 r.x - 2,
@@ -87,21 +100,17 @@ impl Canvas<'_> {
                     Role::ButtonText
                 },
                 (r.x + 8, r.center_y(), r.width - 16),
-                action.label(),
-                (17, 700),
+                if action == Action::Motion {
+                    panel.motion_label()
+                } else {
+                    action.label()
+                },
+                (if action == Action::Motion { 14 } else { 17 }, 700),
                 if selected { BG } else { WHITE },
                 1,
             );
         }
-        self.round(48, 238, w - 96, 78, 12, SURFACE);
-        self.label(
-            (66, 276, w - 132),
-            "Ноты · Слушать · Сохранить",
-            reflow::font(panel.editor.draft.text_scale, 16),
-            700,
-            WHITE,
-            0,
-        );
+
         self.label(
             (48, 343, w - 96),
             "Главная, студия и список нот. Шапка, HUD и остальные панели — 100%.",

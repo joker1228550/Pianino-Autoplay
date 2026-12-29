@@ -18,6 +18,7 @@ use std::{
 mod audit;
 pub(crate) mod codec;
 pub(crate) mod covers;
+mod import_feedback;
 pub(crate) mod legacy;
 pub(crate) mod quick;
 mod resume;
@@ -127,6 +128,7 @@ pub struct Panel {
     composing: bool,
     scan: Option<Scan>,
     scan_displayed: (usize, usize),
+    import_feedback: Option<import_feedback::Feedback>,
 }
 impl Panel {
     fn new(lib: Library, deck: playlist::Deck, scan: Option<Scan>, selected: Option<Id>) -> Self {
@@ -157,6 +159,7 @@ impl Panel {
             composing: false,
             scan,
             scan_displayed: (0, 0),
+            import_feedback: None,
         };
         panel.rebuild(selected);
         if let Some(notice) = panel.lib.interrupted_notice() {
@@ -204,6 +207,7 @@ impl Panel {
         let Some(completed) = Scan::take_finished(&mut self.scan) else {
             return false;
         };
+        self.import_feedback = None;
         let scan::Completed::Ready(result) = completed else {
             self.notice(CANCELLED, false);
             return true;
@@ -211,8 +215,21 @@ impl Panel {
         let keep = self.view.selected(&self.lib);
         // The reader's late success is discarded before this sole commit
         // point whenever the request has been cancelled or its view closed.
+        let before = result.as_ref().ok().and_then(|_| {
+            pianino_neon::appearance::system::motion_allowed()
+                .then(|| import_feedback::snapshot(&self.lib))
+        });
         match result.and_then(|files| self.lib.add(files)) {
             Ok(n) => {
+                if n > 0 {
+                    self.import_feedback = before.and_then(|old| {
+                        import_feedback::Feedback::committed(
+                            &old,
+                            &self.lib,
+                            std::time::Instant::now(),
+                        )
+                    });
+                }
                 let focus = self.focus;
                 self.rebuild(keep);
                 if focus == Search {
@@ -226,6 +243,23 @@ impl Panel {
             Err(e) => self.notice(format!("Группа не добавлена. {e}"), true),
         }
         true
+    }
+    pub fn import_accent(&self, id: Id, now: std::time::Instant) -> Option<i32> {
+        if !pianino_neon::appearance::system::motion_allowed() {
+            return None;
+        }
+        self.import_feedback.as_ref()?.accent(id, now)
+    }
+    fn advance_import_feedback(&mut self, now: std::time::Instant) -> bool {
+        if !pianino_neon::appearance::system::motion_allowed()
+            || self
+                .import_feedback
+                .as_ref()
+                .is_some_and(|effect| effect.expired(now))
+        {
+            self.import_feedback = None;
+        }
+        self.import_feedback.is_some()
     }
     fn finish_cancelled_import(&mut self) {
         if self.cancelling() {
@@ -707,6 +741,7 @@ fn start(hwnd: Handle, p: &mut Panel, paths: Vec<PathBuf>, ci: bool) -> Result<(
     match scan {
         Ok(scan) => {
             p.scan = Some(scan);
+            p.import_feedback = None;
             p.scan_displayed = (0, 0);
         }
         Err(error) => {
@@ -748,7 +783,13 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         return;
     }
     if p.scan.is_none() {
-        stop_timer(hwnd);
+        let had_feedback = p.import_feedback.is_some();
+        if !p.advance_import_feedback(std::time::Instant::now()) {
+            stop_timer(hwnd);
+        }
+        if had_feedback {
+            invalidate(hwnd);
+        }
         return;
     }
     if !p.finish_import() {
@@ -761,7 +802,9 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         }
         return;
     }
-    stop_timer(hwnd);
+    if p.import_feedback.is_none() {
+        stop_timer(hwnd);
+    }
     invalidate(hwnd)
 }
 /// A closed library owns no commit authority. App keeps the one cancelled

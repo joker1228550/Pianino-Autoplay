@@ -497,7 +497,8 @@ impl HudFace<'_> {
                 WHITE_INK,
                 1,
             );
-            let motion = !app.placement.settings().still;
+            let motion = !app.placement.settings().still
+                && pianino_neon::appearance::system::motion_allowed();
             let score_flash = t.score_event.and_then(|(at, points)| {
                 let remaining = score_flash_remaining(app.frame.saturating_sub(at));
                 (app.state == Phase::Playing && remaining != 0).then_some((points, remaining))

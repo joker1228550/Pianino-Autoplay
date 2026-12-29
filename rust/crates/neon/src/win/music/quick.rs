@@ -95,6 +95,7 @@ pub struct State {
     pending: Option<(Id, Instant)>,
     pub(super) performance_after_load: Option<Id>,
     import: Option<ImportTask>,
+    import_feedback: Option<super::import_feedback::Feedback>,
 }
 impl State {
     pub(in crate::win) fn new(ci: bool) -> Self {
@@ -129,9 +130,11 @@ impl State {
             pending: None,
             performance_after_load: None,
             import: None,
+            import_feedback: None,
         }
     }
     pub(in crate::win) fn reload(&mut self, ci: bool) {
+        self.import_feedback = None;
         self.cancel_edit();
         self.dismiss_menu();
         self.performance_after_load = None;
@@ -151,6 +154,12 @@ impl State {
             }
         };
         self.rebuild();
+    }
+    pub fn import_accent(&self, id: Id, now: Instant) -> Option<i32> {
+        if !pianino_neon::appearance::system::motion_allowed() {
+            return None;
+        }
+        self.import_feedback.as_ref()?.accent(id, now)
     }
     pub(super) fn library(&self) -> Option<&Library> {
         self.library.as_ref()
@@ -590,6 +599,7 @@ fn start_import(hwnd: Handle, app: &mut App) -> Result<(), String> {
         .name("quick-music-import".into())
         .spawn(move || prepare(paths, &child, |_, _| {}))
         .map_err(|_| "Не удалось запустить проверку файлов")?;
+    app.quick_music.import_feedback = None;
     app.quick_music.import = Some((cancel, task));
     app.quick_music
         .notice("Проверяем файлы…  Esc — отменить", false);
@@ -720,6 +730,7 @@ pub(in crate::win) fn tick(hwnd: Handle, app: &mut App) {
         .is_some_and(|(_, task)| task.is_finished())
     {
         let (cancel, task) = p.import.take().unwrap();
+        p.import_feedback = None;
         if cancel.load(Ordering::Relaxed) {
             p.notice("Добавление отменено", false);
         } else {
@@ -727,7 +738,19 @@ pub(in crate::win) fn tick(hwnd: Handle, app: &mut App) {
                 .join()
                 .map_err(|_| "Не удалось проверить файлы".to_string())
                 .and_then(|r| r)
-                .and_then(|files| p.library_mut()?.add(files));
+                .and_then(|files| {
+                    let lib = p.library_mut()?;
+                    let before = pianino_neon::appearance::system::motion_allowed()
+                        .then(|| super::import_feedback::snapshot(lib));
+                    let n = lib.add(files)?;
+                    if n > 0 {
+                        let feedback = before.and_then(|old| {
+                            super::import_feedback::Feedback::committed(&old, lib, Instant::now())
+                        });
+                        p.import_feedback = feedback;
+                    }
+                    Ok(n)
+                });
             match result {
                 Ok(n) => {
                     p.rebuild();
@@ -746,7 +769,19 @@ pub(in crate::win) fn tick(hwnd: Handle, app: &mut App) {
             app.quick_music.notice(error, true);
         }
     }
-    if app.quick_music.pending.is_none() && app.quick_music.import.is_none() {
+    if !pianino_neon::appearance::system::motion_allowed()
+        || app
+            .quick_music
+            .import_feedback
+            .as_ref()
+            .is_some_and(|effect| effect.expired(Instant::now()))
+    {
+        app.quick_music.import_feedback = None;
+    }
+    if app.quick_music.pending.is_none()
+        && app.quick_music.import.is_none()
+        && app.quick_music.import_feedback.is_none()
+    {
         unsafe {
             KillTimer(hwnd, TIMER);
         }

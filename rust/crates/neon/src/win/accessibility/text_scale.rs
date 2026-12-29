@@ -20,7 +20,15 @@ impl Builder<'_> {
         group.selection_required = true;
         self.add(group, None);
         for (action, bounds) in controls {
-            let mut node = Node::button(action.id(), action.label(), bounds);
+            let mut node = Node::button(
+                action.id(),
+                if action == Action::Motion {
+                    panel.motion_label()
+                } else {
+                    action.label()
+                },
+                bounds,
+            );
             node.identity = format!("{}:{}", panel.revision, action.id());
             node.focused = action == panel.focus;
             if let Action::Scale(scale) = action {
@@ -28,6 +36,9 @@ impl Builder<'_> {
                 node.parent = "appearance.scales".into();
                 node.selected = Some(scale == panel.editor.draft.text_scale);
                 node.help = "Изменяет только образец; применяется после сохранения".into();
+            }
+            if action == Action::Motion {
+                node.help = "Сохраняет настройку движения сразу. Отмена и Сохранить относятся только к масштабу текста. Системный запрет и высокая контрастность имеют приоритет.".into();
             }
             self.add(
                 node,
