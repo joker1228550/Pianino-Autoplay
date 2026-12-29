@@ -216,8 +216,7 @@ impl Panel {
         // The reader's late success is discarded before this sole commit
         // point whenever the request has been cancelled or its view closed.
         let before = result.as_ref().ok().and_then(|_| {
-            (pianino_neon::appearance::system::current().decoration()
-                && pianino_neon::appearance::system::animations_enabled())
+            pianino_neon::appearance::system::motion_allowed()
                 .then(|| import_feedback::snapshot(&self.lib))
         });
         match result.and_then(|files| self.lib.add(files)) {
@@ -242,10 +241,12 @@ impl Panel {
         true
     }
     pub fn import_accent(&self, id: Id, now: std::time::Instant) -> Option<i32> {
+        if !pianino_neon::appearance::system::motion_allowed() { return None; }
         self.import_feedback.as_ref()?.accent(id, now)
     }
     fn advance_import_feedback(&mut self, now: std::time::Instant) -> bool {
-        if self.import_feedback.as_ref().is_some_and(|effect| effect.expired(now)) {
+        if !pianino_neon::appearance::system::motion_allowed()
+            || self.import_feedback.as_ref().is_some_and(|effect| effect.expired(now)) {
             self.import_feedback = None;
         }
         self.import_feedback.is_some()
