@@ -2761,6 +2761,75 @@ mod tests {
     }
 
     #[test]
+    fn manual_recognition_guidance_in_native_controls_bypasses_midi_worker() {
+        let window = HandoffWindow::new();
+        let root = window.root.clone();
+        put(window.panel, ROOT, root.to_str().unwrap());
+        let mut panel = Panel {
+            hwnd: window.panel,
+            owner: window.owner,
+            ci: true,
+            exe: root.join("absent-profile.exe"),
+            root: Some(root.clone()),
+            engine: Some(Engine::BasicPitch),
+            rows: Vec::new(),
+            fresh: true,
+            pending: None,
+            worker: None,
+            progress: None,
+            font: 0,
+            needs_refresh: false,
+            proposal: None,
+            verified: None,
+            checked_cache: None,
+            last_poll: Instant::now(),
+            options: Options::for_engine("basic-pitch").unwrap(),
+            listening: None,
+            audition_epoch: 0,
+            model_history: pianino_neon::model_package::ModelHistory::default(),
+            model_store: None,
+            model_snapshot: None,
+        };
+        panel.update(window.panel);
+        assert_eq!(
+            field_text(window.panel, 202).unwrap().to_str(),
+            Some(Engine::BasicPitch.manual_guidance())
+        );
+        assert_ne!(unsafe { IsWindowEnabled(item(window.panel, ENGINE_HELP)) }, 0);
+        assert_eq!(
+            field_text(window.panel, ENGINE_HELP).unwrap().to_str(),
+            Some("Как выбрать?")
+        );
+
+        // A typed local MIDI path is guided back to library import before
+        // queue work, including when the companion executable is absent.
+        let midi = root.join("original.MIDI");
+        put(window.panel, WAV, midi.to_str().unwrap());
+        panel.dispatch(window.panel, PLAN).unwrap();
+        panel.update(window.panel);
+        assert_eq!(
+            field_text(window.panel, STATUS).unwrap().to_str(),
+            Some(protocol::READY_MIDI_GUIDANCE)
+        );
+        assert!(panel.pending.is_none() && panel.worker.is_none() && panel.proposal.is_none());
+        assert_eq!(unsafe { IsWindowEnabled(item(window.panel, ADD)) }, 0);
+        assert_eq!(field_text(window.panel, WAV).unwrap(), midi.into_os_string());
+
+        panel.engine = Some(Engine::Dettato);
+        panel.update(window.panel);
+        assert_eq!(
+            field_text(window.panel, 202).unwrap().to_str(),
+            Some(Engine::Dettato.manual_guidance())
+        );
+        panel.fresh = false;
+        panel.update(window.panel);
+        assert_eq!(
+            field_text(window.panel, 202).unwrap().to_str(),
+            Some("Корень очереди: отдельная папка. Движок выбирается вручную.")
+        );
+    }
+
+    #[test]
     fn ready_handoff_survives_due_refresh_and_other_worker_completion_until_owner_accepts() {
         let window = HandoffWindow::new();
         let root = window.root.clone();
