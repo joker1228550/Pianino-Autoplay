@@ -1,0 +1,76 @@
+name: C35 historical OLE intake focused native proof
+on:
+  push:
+    branches: ['verification/dot-c35-ole-baseline-transport-20261229']
+    paths-ignore: ['.github/workflows/dot-c35-drop-transport-inspection.yml']
+permissions:
+  contents: read
+env:
+  GIT_CONFIG_COUNT: 3
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  GIT_CONFIG_KEY_2: core.longpaths
+  GIT_CONFIG_VALUE_2: 'true'
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Rust format and historical receipt-source references
+        shell: bash
+        run: |
+          cd rust
+          cargo fmt --all --check
+          cd ..
+          git grep -n -e 'check_window.ps1' -e 'library_drop.ps1' -e '"intake"' -- '*.py' ':!rust/progress' || [ "$?" = 1 ]
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Prepare source-only pinned assets
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'c35-drop'
+          python -B Release3187/native.py prepare-source-only --root $root
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build exact Windows executable and companion
+        working-directory: rust
+        shell: pwsh
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Bind exact executable, bank and synthetic fixture
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'c35-drop'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Actual historical DropOnly script (full assertions and compact history)
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'c35-drop'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $out = Join-Path $root 'proof/intake'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$root/piano.bin" -Midi (Resolve-Path 'rust/fixtures/neon-etude.mid').Path -OutputDir $out -DropOnly
+      - name: Existing registered OLE native hover and lifetime proof
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'c35-drop'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/ole_hover_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/window" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain scoped receipts and real window captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c35-historical-drop-focused
+          path: |
+            ${{ runner.temp }}/c35-drop/proof/intake
+            ${{ runner.temp }}/c35-drop/proof/window/text-scale
+          retention-days: 7
