@@ -1,0 +1,76 @@
+"""Verify manual recognition help on actual native controls, with no audio input."""
+import ctypes as C
+from ctypes import wintypes as W
+from pathlib import Path
+import sys
+import json
+
+import recognition_window as native
+
+HELP = 202
+get_text = native.api("GetWindowTextW", C.c_int, W.HWND, W.LPWSTR, C.c_int)
+enum_children = native.api("EnumChildWindows", W.BOOL, W.HWND, native.ENUM, W.LPARAM)
+
+
+def text(hwnd):
+    value = C.create_unicode_buffer(32768)
+    get_text(hwnd, value, len(value))
+    return value.value
+
+
+def help_dialog(window):
+    found = []
+
+    @native.ENUM
+    def inspect(hwnd, _):
+        pid = W.DWORD()
+        native.window_pid(hwnd, C.byref(pid))
+        if pid.value == window.process.pid and native.is_visible(hwnd):
+            if text(hwnd) == "Как выбрать движок распознавания?":
+                found.append(hwnd)
+        return True
+
+    native.enum_windows(inspect, 0)
+    return found[0] if found else None
+
+
+def main(exe):
+    geometries = []
+    for dpi in (96, 120, 144):
+        with native.Window(exe, dpi) as window:
+            geometry = window.geometry()
+            native.check(geometry["controls"] == 38, "Recognition child closure changed")
+            native.check("Как выбрать" in window.text(HELP), "Missing visible guidance")
+            geometries.append(geometry)
+
+    with native.Window(exe) as window:
+        native.check(window.enabled(HELP), "Guidance unavailable without a queue")
+        # BM_CLICK must be posted instead of synchronously sent: a modal help
+        # dialog runs the owner message loop until explicitly dismissed.
+        native.check(native.post(window.control(HELP), 0x00F5, 0, 0), "Cannot click guidance")
+        window.wait(lambda: help_dialog(window), "accessible help dialog")
+        dialog = help_dialog(window)
+        labels = []
+
+        @native.ENUM
+        def inspect(hwnd, _):
+            labels.append(text(hwnd))
+            return True
+
+        enum_children(dialog, inspect, 0)
+        body = "\n".join(labels)
+        for hint in ("вручную", "Basic Pitch", "Dettato", "ещё не допущены",
+                     "Моя музыка", "YouTube", "Модели…"):
+            native.check(hint in body, f"Missing guidance text: {hint}")
+        ok = native.child(dialog, 1)
+        native.check(ok and native.post(ok, 0x00F5, 0, 0), "Cannot dismiss help")
+        window.wait(lambda: help_dialog(window) is None, "dismissed help dialog")
+        native.check(not window.enabled(native.PLAN), "Help unexpectedly enabled queue work")
+        native.check(window.enabled(HELP), "Guidance did not return owner focus")
+
+    print(json.dumps({"layout": geometries, "native_help": True, "inference_started": False},
+                     ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]).resolve())
