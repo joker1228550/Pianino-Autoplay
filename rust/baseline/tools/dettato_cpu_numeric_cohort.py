@@ -88,7 +88,14 @@ def read_log(text, target):
     lengths = {}
     for line in text.splitlines():
         if "M1_T18_CPU_NUMERIC_PROFILE" in line:
-            match = PROFILE.fullmatch(line.strip())
+            # The native test harness may prefix the first println with
+            # precisely this test's name, as in the existing V2 collector.
+            line = line.strip()
+            start = line.index("M1_T18_CPU_NUMERIC_PROFILE")
+            prefix = line[:start]
+            require(not prefix or re.fullmatch(r"test [a-z_:]+numeric_cross_platform_components \.\.\. ", prefix),
+                    "Unexpected CPU profile prefix")
+            match = PROFILE.fullmatch(line[start:])
             require(match is not None, "Invalid CPU profile row")
             profiles.append(match.groups())
         elif "M1_T18_CPU_NUMERIC_BITS" in line:
