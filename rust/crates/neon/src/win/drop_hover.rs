@@ -747,6 +747,19 @@ pub(super) fn ci(hwnd: Handle, command: usize, zone: isize) -> isize {
     if command == 9 {
         return isize::from(unsafe { GetWindowLongPtrW(hwnd, -20) } & 0x10 != 0);
     }
+    if command == 11 {
+        return isize::from(PENDING.with(|slot| slot.borrow().is_some()));
+    }
+    // Preserve the existing CI fixture oracle. Only a bounded fixture ID and
+    // zone cross the process boundary; the child still creates its own medium.
+    if zone < 0 || zone > 0x0804 {
+        return -1;
+    }
+    let fixture = (zone >> 8) as usize;
+    let zone = zone & 0xff;
+    if fixture != 0 && !(1..=8).contains(&fixture) {
+        return -1;
+    }
     let Some(reg) = REG.get().filter(|r| r.hwnd == hwnd) else {
         return -1;
     };
@@ -770,7 +783,9 @@ pub(super) fn ci(hwnd: Handle, command: usize, zone: isize) -> isize {
     let mut effect = COPY;
     let mut data = FixtureData {
         vtable: &FIXTURE_VTABLE,
-        id: if command == 2 {
+        id: if fixture != 0 {
+            fixture
+        } else if command == 2 {
             9
         } else if command == 10 {
             6
