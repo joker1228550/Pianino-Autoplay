@@ -14,7 +14,6 @@ jobs:
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
       DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
-      NUGET_PACKAGES: ${{ runner.temp }}/t34-traceevent-packages
       _NT_SYMBOL_PATH: ''
       _NT_ALT_SYMBOL_PATH: ''
     steps:
@@ -22,6 +21,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Compile exact Microsoft TraceEvent version and native known-handle control before recording
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/t34-traceevent-packages
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
