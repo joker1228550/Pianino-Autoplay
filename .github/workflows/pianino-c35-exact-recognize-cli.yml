@@ -1,0 +1,81 @@
+name: Pianino C35 exact Linux recognition CLI
+on:
+  push:
+    branches: ['verification/dot-c35-exact-recognize-cli-20261229']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PN_SOURCE_COMMIT: c93ead567b7360d22d45aea4da3d1199ad59de94
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: c93ead567b7360d22d45aea4da3d1199ad59de94
+          persist-credentials: false
+      - name: Build untouched exact C35 CLI, no model or audio downloads
+        shell: python
+        run: |
+          import hashlib, json, os, shutil, subprocess
+          from pathlib import Path
+
+          def command(*argv, cwd=None):
+              return subprocess.check_output(argv, cwd=cwd, text=True).strip()
+
+          def digest(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+
+          source = os.environ["PN_SOURCE_COMMIT"]
+          assert command("git", "rev-parse", "HEAD") == source
+          assert command("git", "diff", "--exit-code", "HEAD") == ""
+          root = Path.cwd()
+          rust = root / "rust"
+          inputs = ["Cargo.lock", "Cargo.toml", "rust-toolchain.toml", ".cargo/config.toml",
+                    "crates/recognition/Cargo.toml", "crates/recognition/src/main.rs"]
+          pins = {name: digest(rust / name) for name in inputs}
+          toolchain = command("rustc", "-Vv", cwd=rust)
+          cargo = command("cargo", "-V", cwd=rust)
+          argv = ["cargo", "build", "--frozen", "--release", "-p", "pianino-recognition",
+                  "--bin", "pianino-recognize"]
+          subprocess.run(argv, cwd=rust, check=True, timeout=540)
+          assert command("git", "rev-parse", "HEAD") == source
+          assert command("git", "diff", "--exit-code", "HEAD") == ""
+          assert {name: digest(rust / name) for name in inputs} == pins
+          binary = rust / "target/release/pianino-recognize"
+          assert binary.is_file() and not binary.is_symlink()
+          raw = binary.read_bytes()
+          assert raw[:6] == b"\x7fELF\x02\x01" and raw[18:20] == b"\x3e\x00"
+          assert os.access(binary, os.X_OK)
+          output = Path(os.environ["RUNNER_TEMP"]) / "exact-c35-cli"
+          output.mkdir()
+          kept = output / binary.name
+          shutil.copy2(binary, kept)
+          sha = digest(binary)
+          assert digest(kept) == sha
+          (output / "sha256.txt").write_text(f"{sha}  pianino-recognize\n", encoding="ascii", newline="\n")
+          report = dict(schema="pianino.exact-c35-recognition-cli.v1", source_commit=source,
+                        source_tree=command("git", "rev-parse", "HEAD^{tree}"),
+                        workflow_commit=os.environ["GITHUB_SHA"], build_argv=argv, build_exit_code=0,
+                        rustc_verbose=toolchain, cargo_version=cargo, input_sha256=pins,
+                        binary=dict(file=kept.name, bytes=len(raw), sha256=sha, format="ELF64-x86_64"),
+                        source_changed=False, original_model_inference=False, audio_fetched=False,
+                        models_fetched=False, production_acceptance=False, published=False)
+          (output / "source-build-receipt.json").write_text(
+              json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+          print(json.dumps(report, sort_keys=True))
+      - name: Keep only exact Linux CLI and integrity receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-exact-c35-linux-recognize-cli-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/exact-c35-cli/
+          retention-days: 14
+          if-no-files-found: error
