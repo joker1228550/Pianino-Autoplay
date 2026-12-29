@@ -6,7 +6,7 @@ from diagnostic_handle_types import OwnedHandleTypes,calibrate_known_types
 class IdleCycles(Cycles):
     def observe_resources(self,phase,index,sample):
         if phase!="after_final_exit":return
-        assert index==50 and self.client is None
+        assert index==self.count and self.client is None
         h=self.ui.open_process(0x00101410,False,self.host.process.pid)
         assert h and self.ui.process_id(h)==self.host.process.pid
         start=time.monotonic()
@@ -23,4 +23,5 @@ class IdleCycles(Cycles):
                 out.write_text(json.dumps(report,indent=2),encoding="utf-8")
         finally:self.ui.close_handle(h)
 if __name__=="__main__":
-    print(json.dumps(IdleCycles(*sys.argv[1:5]).run_cycles(),sort_keys=True))
+    assert len(sys.argv) in (5,6) and (len(sys.argv)==5 or sys.argv[5]=='--steady')
+    print(json.dumps(IdleCycles(*sys.argv[1:5],steady=len(sys.argv)==6).run_cycles(),sort_keys=True))
