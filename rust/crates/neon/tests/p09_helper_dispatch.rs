@@ -147,8 +147,7 @@ fn remove_released_executable(exe: &Path) {
         match fs::remove_file(exe) {
             Ok(()) => return,
             Err(error)
-                if matches!(error.raw_os_error(), Some(32 | 33))
-                    && Instant::now() < deadline =>
+                if matches!(error.raw_os_error(), Some(32 | 33)) && Instant::now() < deadline =>
             {
                 thread::sleep(Duration::from_millis(20));
             }
