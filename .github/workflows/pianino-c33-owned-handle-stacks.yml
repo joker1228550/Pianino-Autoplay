@@ -1,0 +1,135 @@
+name: C33 target-only retained handle stack diagnostic
+on:
+  push:
+    branches: [verification/dot-c33-owned-handle-stack-20261229]
+    paths: ['.github/workflows/pianino-c33-owned-handle-stacks.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  owned-stack:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Verify installed debugger on one newly owned control process only
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          @'
+          import json,os,pathlib,re,shutil,subprocess,sys,time
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'htrace-control'
+          p.mkdir()
+          root=pathlib.Path(os.environ.get('ProgramFiles(x86)',r'C:\Program Files (x86)'))/'Windows Kits'/'10'/'Debuggers'/'x64'/'cdb.exe'
+          found=shutil.which('cdb.exe')
+          cdb=pathlib.Path(found) if found else root
+          def receipt(**kw):
+              (p/'control.json').write_text(json.dumps(dict(diagnostic_only=True,strict_T34_accepted=False,**kw),indent=2),encoding='utf-8')
+              print(json.dumps(kw),flush=True)
+          if not cdb.is_file():
+              receipt(status='debugger_unavailable',trace_verified=False)
+              raise SystemExit(2)
+          symbols=p/'symbols';symbols.mkdir()
+          child_script="""import ctypes,sys
+          k=ctypes.WinDLL('kernel32',use_last_error=True)
+          k.CreateEventW.argtypes=[ctypes.c_void_p,ctypes.c_int,ctypes.c_int,ctypes.c_wchar_p]
+          k.CreateEventW.restype=ctypes.c_void_p
+          k.CloseHandle.argtypes=[ctypes.c_void_p]
+          print('READY',flush=True)
+          assert sys.stdin.readline().strip()=='create'
+          h=k.CreateEventW(None,0,0,None)
+          assert h
+          print(hex(h),flush=True)
+          assert sys.stdin.readline().strip()=='close'
+          assert k.CloseHandle(h)
+          print('CLOSED',flush=True)
+          """
+          child=subprocess.Popen([sys.executable,'-u','-c',child_script],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+          try:
+              assert child.stdout.readline().strip()=='READY' and child.poll() is None
+              def debug(label,cmd):
+                  assert child.poll() is None
+                  result=subprocess.run([str(cdb),'-y',str(symbols),'-p',str(child.pid),'-c',cmd+';qd'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace',timeout=35)
+                  (p/(label+'.txt')).write_text(result.stdout,encoding='utf-8')
+                  assert result.returncode==0 and child.poll() is None, 'debugger or owned child exit'
+                  return result.stdout
+              enable=debug('enable','!htrace -enable 0x4000')
+              child.stdin.write('create\n');child.stdin.flush()
+              handle=child.stdout.readline().strip()
+              assert re.fullmatch('0x[0-9a-f]+',handle), 'owned event creation not observed'
+              trace=debug('read','!htrace '+handle+';!htrace -disable')
+              # Require an actual OPEN entry for the control handle, not mere command echo.
+              m=any(int(x.group(1),16)==int(handle,16) and int(x.group(2),16)==child.pid for x in re.finditer(r'(?im)^Handle\s*=\s*(0x[0-9a-f]+)\s*-\s*OPEN\s*$\nThread ID\s*=\s*0x[0-9a-f]+,\s*Process ID\s*=\s*(0x[0-9a-f]+)',trace)) and 'KERNELBASE!CreateEventW' in trace and 'Handle tracing enabled.' in enable and 'Handle tracing disabled.' in trace
+              child.stdin.write('close\n');child.stdin.flush()
+              assert child.stdout.readline().strip()=='CLOSED'
+              assert child.wait(timeout=10)==0
+              receipt(status='verified' if m else 'trace_not_verified',trace_verified=bool(m),owned_event_handle=handle,owned_child_clean_exit=True)
+              if not m: raise SystemExit(2)
+          finally:
+              if child.poll() is None: child.kill();child.wait(timeout=10)
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Owned-only trace capability not verified' }
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            .github/scripts
+            Release3187Package
+            Release3187Upgrade
+            Release3180/Overlay
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52415387146'
+          name: current-exact-portable-input
+          path: ${{ runner.temp }}/owned-stack-pin
+      - name: Bind exact C33 Portable and executable, no product rebuild
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          @'
+          import hashlib,json,os,sys
+          from pathlib import Path
+          sys.path.insert(0,'rust/baseline/tools')
+          from portable_stock import stage_portable
+          root=Path(os.environ['RUNNER_TEMP'])
+          archive=root/'owned-stack-pin/Pianino_Studio_3.18.7_Rust_Portable.zip'
+          binding=json.loads((root/'owned-stack-pin/binding.json').read_text())
+          source='327b49a85aa8e09d37920a4cdc181760920308ca'
+          portable='063f689732fa78f201ab0bd3f230bd7d3b22b6669dc6eb7d225f8c3d71023d67'
+          assert binding['source_commit']==source and binding['portable_sha256']==portable and binding['producer_run']==52410355517 and binding['producer_artifact']==18098952762
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()==portable
+          stage_portable(archive,root/'owned-stack-bundle',source)
+          assert hashlib.sha256((root/'owned-stack-bundle/Pianino_Studio.exe').read_bytes()).hexdigest()=='e61787b4ef26317030966463393e3a7ed1c762e17fa9fcc9ae7debc3b21d40a6'
+          (root/'owned-stack-proof').mkdir()
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Exact Portable staging failed' }
+      - name: Capture retained target handles and targeted stack entries during genuine UIA route
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$false
+          $root=$env:RUNNER_TEMP
+          python -B rust/baseline/tools/c33_owned_handle_stack.py "$root/owned-stack-bundle/Pianino_Studio.exe" "$root/owned-stack-bundle/bank.bin" "$root/owned-stack-proof" '327b49a85aa8e09d37920a4cdc181760920308ca'
+          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic route refused or unmodified strict threshold failed; keep original diagnostic evidence' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: c33-owned-target-stack-evidence
+          path: |
+            ${{ runner.temp }}/htrace-control/control.json
+            ${{ runner.temp }}/owned-stack-proof/diagnostic-export/owned-stack/owned-stacks.json
+            ${{ runner.temp }}/owned-stack-proof/diagnostic-export/cycles.json
+            ${{ runner.temp }}/owned-stack-proof/diagnostic-export/cycle-progress.jsonl
+          retention-days: 14
+          if-no-files-found: error
