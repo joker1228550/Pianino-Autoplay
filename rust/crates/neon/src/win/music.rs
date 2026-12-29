@@ -18,8 +18,8 @@ use std::{
 mod audit;
 pub(crate) mod codec;
 pub(crate) mod covers;
-pub(crate) mod legacy;
 mod import_feedback;
+pub(crate) mod legacy;
 pub(crate) mod quick;
 mod resume;
 mod scan;
@@ -223,7 +223,11 @@ impl Panel {
             Ok(n) => {
                 if n > 0 {
                     self.import_feedback = before.and_then(|old| {
-                        import_feedback::Feedback::committed(&old, &self.lib, std::time::Instant::now())
+                        import_feedback::Feedback::committed(
+                            &old,
+                            &self.lib,
+                            std::time::Instant::now(),
+                        )
                     });
                 }
                 let focus = self.focus;
@@ -241,12 +245,18 @@ impl Panel {
         true
     }
     pub fn import_accent(&self, id: Id, now: std::time::Instant) -> Option<i32> {
-        if !pianino_neon::appearance::system::motion_allowed() { return None; }
+        if !pianino_neon::appearance::system::motion_allowed() {
+            return None;
+        }
         self.import_feedback.as_ref()?.accent(id, now)
     }
     fn advance_import_feedback(&mut self, now: std::time::Instant) -> bool {
         if !pianino_neon::appearance::system::motion_allowed()
-            || self.import_feedback.as_ref().is_some_and(|effect| effect.expired(now)) {
+            || self
+                .import_feedback
+                .as_ref()
+                .is_some_and(|effect| effect.expired(now))
+        {
             self.import_feedback = None;
         }
         self.import_feedback.is_some()
