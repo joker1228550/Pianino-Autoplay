@@ -4,6 +4,7 @@ from ctypes import wintypes as W
 from pathlib import Path
 import sys
 import json
+import tempfile
 
 import recognition_window as native
 
@@ -71,7 +72,23 @@ def main(exe):
         native.check(not window.enabled(native.PLAN), "Help unexpectedly enabled queue work")
         native.check(window.enabled(HELP), "Guidance did not return owner focus")
 
-    print(json.dumps({"layout": geometries, "native_help": True, "inference_started": False},
+    bound = []
+    with tempfile.TemporaryDirectory(prefix="recognition-guidance-") as temporary:
+        with native.Window(exe) as window:
+            for button, engine in ((native.INIT, "Basic Pitch"),
+                                   (native.INIT_DETTATO, "Dettato")):
+                root = Path(temporary) / str(button)
+                window.set(native.ROOT, root)
+                window.click(button)
+                window.wait(lambda: window.enabled(native.PLAN) and
+                            engine in window.text(HELP), f"bound {engine} queue")
+                native.check("Корень очереди" in window.text(HELP),
+                             "Bound engine guidance lost the queue-root label")
+                bound.append({"engine": engine, "layout": window.geometry()})
+                native.check(not window.enabled(native.RUN), "Empty queue unexpectedly runnable")
+
+    print(json.dumps({"layout": geometries, "bound": bound, "native_help": True,
+                      "inference_started": False},
                      ensure_ascii=False))
 
 
