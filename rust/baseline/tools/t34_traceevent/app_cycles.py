@@ -6,6 +6,7 @@ from ctypes import wintypes as W
 from pathlib import Path
 import json
 import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from diagnostic_close_cycles import Cycles
 from diagnostic_handle_types import OwnedHandleTypes,Entry,MAX_BYTES,MAX_HANDLES
 from accessibility_receipt import require
