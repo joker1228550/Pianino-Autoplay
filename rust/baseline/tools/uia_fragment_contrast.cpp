@@ -1,8 +1,9 @@
 // Standalone CI-only contrast. No Pianino product code or system handle manipulation.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#include <UIAutomation.h>
+#include <objbase.h>
 #include <oleauto.h>
+#include <UIAutomation.h>
 #include <atomic>
 #include <array>
 #include <string>
@@ -56,7 +57,7 @@ struct Provider final : IRawElementProviderSimple, IRawElementProviderFragment,
     std::wstring id() const {return index<0?L"pianino.studio":L"controls.contrast."+std::to_wstring(101+index);}
     std::wstring label() const {return index<0?L"Standalone contrast":L"Cycle "+std::to_wstring(gen)+L" item "+std::to_wstring(index+1);}
     IFACEMETHODIMP GetPropertyValue(PROPERTYID idp,VARIANT* out) override {
-        if(!out)return E_POINTER;VariantInit(out);if(!live)return UIA_E_ELEMENTNOTAVAILABLE;
+        if(!out)return E_POINTER;VariantInit(out);if(!live&&!(disconnecting&&idp==UIA_NativeWindowHandlePropertyId))return UIA_E_ELEMENTNOTAVAILABLE;
         switch(idp){
         case UIA_AutomationIdPropertyId:case UIA_NamePropertyId:case UIA_ClassNamePropertyId:
             out->vt=VT_BSTR;out->bstrVal=SysAllocString((idp==UIA_AutomationIdPropertyId?id():
@@ -66,6 +67,7 @@ struct Provider final : IRawElementProviderSimple, IRawElementProviderFragment,
         case UIA_ProcessIdPropertyId:out->vt=VT_I4;out->lVal=static_cast<LONG>(GetCurrentProcessId());break;
         case UIA_IsControlElementPropertyId:case UIA_IsContentElementPropertyId:case UIA_IsEnabledPropertyId:
             out->vt=VT_BOOL;out->boolVal=VARIANT_TRUE;break;
+        case UIA_IsInvokePatternAvailablePropertyId:out->vt=VT_BOOL;out->boolVal=index>=0?VARIANT_TRUE:VARIANT_FALSE;break;
         case UIA_IsOffscreenPropertyId:case UIA_HasKeyboardFocusPropertyId:case UIA_IsKeyboardFocusablePropertyId:
             out->vt=VT_BOOL;out->boolVal=VARIANT_FALSE;break;
         case UIA_NativeWindowHandlePropertyId:out->vt=VT_I4;out->lVal=index<0?static_cast<LONG>(reinterpret_cast<LONG_PTR>(host)):0;break;
