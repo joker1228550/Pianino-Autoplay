@@ -571,7 +571,9 @@ fn standardise(channel: &mut [f32], cancel: &AtomicBool) -> Result<(), String> {
 // than 200 frames so the subtractive tail is exercised. Check exact output
 // against the normal path; only return generated-data diagnostics.
 #[cfg(test)]
-fn pcen_numeric_stages<M: FrontendMath>(stop: &AtomicBool) -> Result<Vec<(&'static str, Vec<f32>)>, String> {
+fn pcen_numeric_stages<M: FrontendMath>(
+    stop: &AtomicBool,
+) -> Result<Vec<(&'static str, Vec<f32>)>, String> {
     const K: usize = 200;
     const S: f64 = 0.025;
     const D: f64 = 1. - S;
