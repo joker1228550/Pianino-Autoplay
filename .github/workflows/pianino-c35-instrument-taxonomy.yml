@@ -1,0 +1,59 @@
+name: Pianino C35 instrument taxonomy diagnostic
+on:
+  push:
+    branches: ['verification/dot-c35-instrument-taxonomy-20261229']
+permissions:
+  contents: read
+jobs:
+  taxonomy:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      GIT_CONFIG_KEY_1: core.autocrlf
+      GIT_CONFIG_VALUE_1: 'false'
+      GIT_CONFIG_KEY_2: core.eol
+      GIT_CONFIG_VALUE_2: lf
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Native compiled taxonomy and source format
+        shell: bash
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          cargo fmt --all --check
+          cargo test --frozen --release -p pianino-recognition --lib dettato::instruments::tests -- --nocapture --test-threads=1 | tee "$RUNNER_TEMP/taxonomy-native.log"
+      - name: Fetch only exact pinned upstream source code, not music or weights
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 60 'https://raw.githubusercontent.com/kobimusic/dettato/097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a/src/dettato/grouper/instruments.py' -o "$RUNNER_TEMP/taxonomy-upstream.py"
+      - name: Independent aggregate reader and negative controls
+        shell: bash
+        working-directory: rust/baseline/tools
+        run: |
+          set -euo pipefail
+          export PN_TAXONOMY_SOURCE="$RUNNER_TEMP/taxonomy-upstream.py"
+          export PN_TAXONOMY_LOG="$RUNNER_TEMP/taxonomy-native.log"
+          python -B -m unittest -v test_dettato_taxonomy_diagnostic
+          python -B dettato_taxonomy_diagnostic.py --source "$PN_TAXONOMY_SOURCE" --native-log "$PN_TAXONOMY_LOG" | tee "$RUNNER_TEMP/taxonomy-receipt.json"
+      - name: Preserve source/code receipt only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c35-taxonomy-${{ matrix.os }}-${{ github.run_id }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/taxonomy-native.log
+            ${{ runner.temp }}/taxonomy-receipt.json
