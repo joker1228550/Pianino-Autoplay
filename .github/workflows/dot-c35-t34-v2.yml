@@ -50,6 +50,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          fetch-depth: 32
       - name: Validate original exact M0 producer before reading retained bytes
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
         with:
@@ -71,6 +72,10 @@ jobs:
       - name: Verify exact stock/native receipts, stage exact Portable and bind PE
         shell: pwsh
         run: |
+          git cat-file -e "$env:PN_SOURCE_COMMIT^{commit}"
+          if ($LASTEXITCODE -ne 0) { throw 'Exact source ancestry missing' }
+          git diff --exit-code $env:PN_SOURCE_COMMIT -- rust/crates rust/baseline/tools/diagnostic_close_cycles.py rust/baseline/tools/diagnostic_cycle_receipt.py
+          if ($LASTEXITCODE -ne 0) { throw 'Product or old reader changed' }
           @'
           import hashlib,json,os,pathlib,shutil,sys
           sys.path.insert(0,'rust/baseline/tools')
