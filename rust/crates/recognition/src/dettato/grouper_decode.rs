@@ -6,7 +6,7 @@
 use super::{
     INVALID, Track, check,
     grouper::Row,
-    grouper_cluster::{compact, linkage, overlap},
+    grouper_cluster::{compact, grouping_optimized, linkage, overlap},
     grouper_model::Model,
     grouper_predictions::{
         SongPredictions, WindowPrediction, blend_track_log, label_track, posterior_top_two, select,
@@ -130,8 +130,12 @@ impl Config {
     }
 }
 
+fn norm(x: &[f64]) -> f64 {
+    x.iter().map(|v| v * v).sum::<f64>().sqrt().max(1e-9)
+}
+
 fn unit(x: &mut [f64]) {
-    let norm = x.iter().map(|v| v * v).sum::<f64>().sqrt().max(1e-9);
+    let norm = norm(x);
     for v in x {
         *v /= norm;
     }
@@ -247,6 +251,7 @@ fn chain(
     Ok(labels)
 }
 
+#[derive(Default)]
 struct Centres {
     sizes: Vec<usize>,
     emb: Vec<f64>,
@@ -262,56 +267,77 @@ impl Centres {
         normalize_emb: bool,
         stop: &AtomicBool,
     ) -> Result<Self, String> {
+        let mut c = Self::default();
+        c.rebuild(pred, labels, normalize_prob, normalize_emb, stop)?;
+        Ok(c)
+    }
+
+    /// Reuse only allocation capacity. Every accumulator is reset to
+    /// positive zero; note order, F64 summation and division are unchanged.
+    fn rebuild(
+        &mut self,
+        pred: &SongPredictions,
+        labels: &[usize],
+        normalize_prob: bool,
+        normalize_emb: bool,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
         let (_, e) = pred.dimensions();
         let count = labels.iter().max().map_or(0, |v| v + 1);
-        if count
-            .checked_mul((e + COUNT) * 8 + 8)
-            .is_none_or(|n| n > CENTRE_BYTES)
+        if !(1..=128).contains(&e)
+            || count
+                .checked_mul((e + COUNT) * 8 + 8)
+                .is_none_or(|n| n > CENTRE_BYTES)
         {
             return Err("Превышен лимит центров дорожек Grouper".into());
         }
-        let mut c = Self {
-            sizes: vec![0; count],
-            emb: vec![0.; count * e],
-            prob: vec![0.; count * COUNT],
-            e,
-        };
-        let mut ev = vec![0.; e];
+        self.sizes.clear();
+        self.sizes.resize(count, 0);
+        self.emb.clear();
+        self.emb.resize(count * e, 0.);
+        self.prob.clear();
+        self.prob.resize(count * COUNT, 0.);
+        self.e = e;
+        let mut ev = [0.; 128];
+        let ev = &mut ev[..e];
         for (i, &label) in labels.iter().enumerate() {
             check(stop)?;
-            c.sizes[label] += 1;
+            self.sizes[label] += 1;
             for (a, &b) in ev.iter_mut().zip(pred.embedding(i).ok_or(INVALID)?) {
                 *a = f64::from(b);
             }
             if normalize_emb {
-                unit(&mut ev);
+                unit(ev);
             }
             let mut pv = pred.probabilities[i].map(f64::from);
             if normalize_prob {
                 unit(&mut pv);
             }
-            for (a, &b) in c.emb[label * e..(label + 1) * e].iter_mut().zip(&ev) {
+            for (a, &b) in self.emb[label * e..(label + 1) * e]
+                .iter_mut()
+                .zip(ev.iter())
+            {
                 *a += b;
             }
-            for (a, b) in c.prob[label * COUNT..(label + 1) * COUNT]
+            for (a, b) in self.prob[label * COUNT..(label + 1) * COUNT]
                 .iter_mut()
                 .zip(pv)
             {
                 *a += b;
             }
         }
-        for (label, &size) in c.sizes.iter().enumerate() {
+        for (label, &size) in self.sizes.iter().enumerate() {
             check(stop)?;
             if size != 0 {
-                for v in &mut c.emb[label * e..(label + 1) * e] {
+                for v in &mut self.emb[label * e..(label + 1) * e] {
                     *v /= size as f64;
                 }
-                for v in &mut c.prob[label * COUNT..(label + 1) * COUNT] {
+                for v in &mut self.prob[label * COUNT..(label + 1) * COUNT] {
                     *v /= size as f64;
                 }
             }
         }
-        Ok(c)
+        Ok(())
     }
 
     fn e(&self, i: usize) -> &[f64] {
@@ -332,6 +358,19 @@ impl Centres {
     }
 }
 
+fn largest_tracklets(sizes: &[usize], candidate: bool) -> Vec<usize> {
+    let mut selected: Vec<_> = (0..sizes.len()).collect();
+    let order = |&a: &usize, &b: &usize| sizes[b].cmp(&sizes[a]).then(a.cmp(&b));
+    if candidate && selected.len() > GLOBAL_CAP {
+        selected.select_nth_unstable_by(GLOBAL_CAP, order);
+    } else {
+        selected.sort_by(order);
+    }
+    selected.truncate(GLOBAL_CAP);
+    selected.sort_unstable();
+    selected
+}
+
 fn global_merge(
     pred: &SongPredictions,
     labels: &mut [usize],
@@ -341,10 +380,7 @@ fn global_merge(
     let centres = Centres::new(pred, labels, true, false, stop)?;
     // Match reference's cap: only the largest 600 tracklets merge
     // freely. The remaining ones are retained for the refinement step.
-    let mut selected: Vec<_> = (0..centres.sizes.len()).collect();
-    selected.sort_by(|&a, &b| centres.sizes[b].cmp(&centres.sizes[a]).then(a.cmp(&b)));
-    selected.truncate(GLOBAL_CAP);
-    selected.sort_unstable();
+    let selected = largest_tracklets(&centres.sizes, grouping_optimized());
     let weights = selected.iter().map(|&i| centres.sizes[i]).collect();
     let lab = linkage(weights, cfg.tau2, stop, |i, j| {
         let (i, j) = (selected[i], selected[j]);
@@ -436,36 +472,103 @@ fn refine(
     cfg: Config,
     stop: &AtomicBool,
 ) -> Result<(), String> {
+    super::network::timed("grouper_refine_exact", || {
+        refine_mode(pred, labels, cfg, stop, grouping_optimized()).map(|_| ())
+    })
+}
+
+fn refresh_centres(
+    centres: &mut Centres,
+    pred: &SongPredictions,
+    labels: &[usize],
+    normalize_emb: bool,
+    stop: &AtomicBool,
+    candidate: bool,
+) -> Result<(), String> {
+    if candidate {
+        centres.rebuild(pred, labels, false, normalize_emb, stop)
+    } else {
+        *centres = Centres::new(pred, labels, false, normalize_emb, stop)?;
+        Ok(())
+    }
+}
+
+fn refine_mode(
+    pred: &SongPredictions,
+    labels: &mut [usize],
+    cfg: Config,
+    stop: &AtomicBool,
+    candidate: bool,
+) -> Result<usize, String> {
     let (_, e) = pred.dimensions();
     let mut ev = vec![0.; e];
+    let mut centres = Centres::default();
+    let mut norms = Vec::<f64>::new();
+    let mut rounds = 0;
     for _ in 0..cfg.refine {
         check(stop)?;
-        let mut centres = Centres::new(pred, labels, false, false, stop)?;
+        refresh_centres(&mut centres, pred, labels, false, stop, candidate)?;
         let big = refinement_seeds(&centres, cfg, false);
         if big.len() < 2 {
             break;
         }
         centres.normalize();
+        if candidate && norms.is_empty() {
+            norms.try_reserve_exact(labels.len()).map_err(|_| INVALID)?;
+        }
+        let mut changed = false;
         for (i, label) in labels.iter_mut().enumerate() {
             check(stop)?;
             for (a, &b) in ev.iter_mut().zip(pred.embedding(i).ok_or(INVALID)?) {
                 *a = f64::from(b);
             }
             let mut pv = pred.probabilities[i].map(f64::from);
-            unit(&mut pv);
-            *label = best_of(&big, |j| {
+            if candidate {
+                // The immutable per-note posterior is the same in every
+                // refinement round. Cache only its exact F64 denominator,
+                // not rounded values or a reciprocal multiplication.
+                let divisor = match norms.get(i) {
+                    Some(&value) => value,
+                    None => {
+                        let value = norm(&pv);
+                        norms.push(value);
+                        value
+                    }
+                };
+                for v in &mut pv {
+                    *v /= divisor;
+                }
+            } else {
+                unit(&mut pv);
+            }
+            let next = best_of(&big, |j| {
                 dot(&ev, centres.e(j)) + cfg.lam * dot(&pv, centres.p(j))
             });
+            changed |= *label != next;
+            *label = next;
         }
-        compact(labels);
+        let count = compact(labels);
+        rounds += 1;
+        // Exact fixed point only: same labels and already compact IDs
+        // imply identical centres, seed order and scores next round.
+        // Never use convergence tolerances or drop the final small-group pass.
+        if candidate && !changed && count == centres.sizes.len() {
+            break;
+        }
     }
-    let mut centres = Centres::new(pred, labels, false, false, stop)?;
+    drop(norms);
+    refresh_centres(&mut centres, pred, labels, false, stop, candidate)?;
     let big = refinement_seeds(&centres, cfg, true);
     centres.normalize();
     let mut map: Vec<_> = (0..centres.sizes.len()).collect();
     for (i, target) in map.iter_mut().enumerate() {
         check(stop)?;
-        if centres.sizes[i] < cfg.min_notes && !big.contains(&i) {
+        let kept = if candidate {
+            big.binary_search(&i).is_ok()
+        } else {
+            big.contains(&i)
+        };
+        if centres.sizes[i] < cfg.min_notes && !kept {
             *target = best_of(&big, |j| dot(centres.p(i), centres.p(j)));
         }
     }
@@ -473,7 +576,8 @@ fn refine(
         *label = map[*label];
     }
     compact(labels);
-    Ok(())
+    check(stop)?;
+    Ok(rounds)
 }
 
 fn absorb(
@@ -487,9 +591,11 @@ fn absorb(
     }
     let (_, e) = pred.dimensions();
     let mut ev = vec![0.; e];
+    let mut centres = Centres::default();
+    let candidate = grouping_optimized();
     loop {
         check(stop)?;
-        let mut centres = Centres::new(pred, labels, false, true, stop)?;
+        refresh_centres(&mut centres, pred, labels, true, stop, candidate)?;
         if centres.sizes.len() < 2 {
             break;
         }
@@ -502,16 +608,25 @@ fn absorb(
             if share >= cfg.absorb_fraction {
                 break;
             }
-            let larger: Vec<_> = (0..centres.sizes.len())
-                .filter(|&j| centres.sizes[j] > centres.sizes[i])
-                .collect();
             let limit = cfg.absorb * (1. - share / cfg.absorb_fraction);
-            if larger
-                .iter()
-                .any(|&j| 1. - dot(centres.e(i), centres.e(j)) < limit)
-            {
-                target = Some((i, larger));
-                break;
+            let eligible = |&j: &usize| centres.sizes[j] > centres.sizes[i];
+            if candidate {
+                if (0..centres.sizes.len())
+                    .filter(eligible)
+                    .any(|j| 1. - dot(centres.e(i), centres.e(j)) < limit)
+                {
+                    target = Some((i, (0..centres.sizes.len()).filter(eligible).collect()));
+                    break;
+                }
+            } else {
+                let larger: Vec<_> = (0..centres.sizes.len()).filter(eligible).collect();
+                if larger
+                    .iter()
+                    .any(|&j| 1. - dot(centres.e(i), centres.e(j)) < limit)
+                {
+                    target = Some((i, larger));
+                    break;
+                }
             }
         }
         let Some((small, larger)) = target else { break };

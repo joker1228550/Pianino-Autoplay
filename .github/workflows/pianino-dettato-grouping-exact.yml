@@ -1,0 +1,114 @@
+name: Pianino exact Dettato grouping and original-weight A/B
+on:
+  push:
+    branches: ['verification/dettato-grouping-exact-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-grouping-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Reject invalid formatting before expensive cross-OS builds
+        working-directory: rust
+        run: cargo fmt --all --check
+  core:
+    needs: format
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Exact legacy and candidate partitions and real route rejection controls
+        run: |
+          cargo test --release --frozen -p pianino-recognition --lib
+          PIANINO_DETTATO_GROUPING_OPT=1 cargo test --release --frozen -p pianino-recognition --lib
+          PIANINO_DETTATO_GROUPING_OPT=1 cargo test --release --frozen -p pianino-recognition --features frontend-research --lib
+          python -B -m unittest discover -s baseline/tools -p 'test_dettato_grouping_ab.py' -v
+      - name: Actual five-pair dense grouping benchmark
+        run: |
+          cargo test --release --frozen -p pianino-recognition --lib measured_exact_grouping -- --ignored --nocapture
+          cargo test --release --frozen -p pianino-recognition --lib measured_exact_refinement -- --ignored --nocapture
+      - name: Strict lint
+        run: cargo clippy --frozen -p pianino-recognition --all-targets --features frontend-research -- -D warnings
+  original-model:
+    needs: core
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Build actual native model host
+        working-directory: rust
+        run: cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+      - name: Pinned evaluation-only audio dependencies
+        shell: bash
+        run: python -m pip install --disable-pip-version-check numpy==1.26.4 soundfile==0.13.1
+      - name: Real solo piano, mixed and non-piano model outputs
+        shell: bash
+        run: |
+          suffix=""
+          if [ "$RUNNER_OS" = Windows ]; then suffix=".exe"; fi
+          python -B rust/baseline/tools/dettato_grouping_ab.py --host "rust/target/release/pianino-recognize$suffix" --work "$RUNNER_TEMP/grouping-proof"
+      - name: Retain measured counters and identities only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-grouping-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/grouping-proof/check.json
+          retention-days: 14

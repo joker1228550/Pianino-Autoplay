@@ -18,7 +18,7 @@ import dettato_eval as ev
 from recognition_transkun_study import stage_track
 import recognition_input_efficiency as perf
 
-def measure(host, models, source, output, spectral, postprocess, cap):
+def measure(host, models, source, output, spectral, postprocess, cap, *, grouping=False):
     env = dict(os.environ, PIANINO_DETTATO_DENSE_KERNEL="wide",
                PIANINO_DETTATO_CPU_LIMIT=str(cap),
                PIANINO_DETTATO_SPECTRAL_SERIAL="0" if spectral else "1",
@@ -26,7 +26,9 @@ def measure(host, models, source, output, spectral, postprocess, cap):
                PIANINO_DETTATO_PROFILE_STREAM="1",
                PIANINO_DETTATO_POSTPROCESS="1" if postprocess else "0",
                PIANINO_DETTATO_POSTPROCESS_REPORT="1",
-               PIANINO_DETTATO_LAYER_PROFILE="1")
+               PIANINO_DETTATO_LAYER_PROFILE="1",
+               PIANINO_DETTATO_GROUPING_OPT="1" if grouping else "0",
+               PIANINO_DETTATO_GROUPING_REPORT="1")
     # A dedicated process, bounded output files, and OS CPU/RSS counters.
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
         start = time.perf_counter_ns()
@@ -91,8 +93,14 @@ def measure(host, models, source, output, spectral, postprocess, cap):
         ev.require(layer_names <= {r["layer_profile"] for r in layers}
                    and all(r["ok"] is True and r["elapsed_us"] >= 0 for r in layers),
                    "Actual stage measurement missing or failed")
+        grouping_rows = [row for row in rows if "grouping_stage" in row]
+        if grouping_rows or grouping:
+            ev.require({"linkage", "overlap"} <= {r["grouping_stage"] for r in grouping_rows}
+                       and all(r["candidate"] is grouping and type(r["rows"]) is int
+                               and 0 <= r["rows"] <= 4096 for r in grouping_rows),
+                       "Incomplete exact grouping route or wrong candidate")
         ev.require(peak > 0 and cpu >= 0, "Missing process measurements")
-        return dict(receipt=receipt, midi_sha256=ev.digest(output),
+        return dict(receipt=receipt, midi_sha256=ev.digest(output), grouping=grouping_rows,
                     segments=[r for r in rows if "segment_info" in r],
                     stitch=[r for r in rows if "stitch_info" in r],
                     postprocess=post, spectral=spectral_rows, worker_cap=caps[0], layers=layers,
