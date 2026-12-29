@@ -172,6 +172,24 @@ pub struct Appearance {
     pub text_scale: TextScale,
 }
 
+/// A decorative effect needs explicit permission from all three sources.
+/// Musical timing, note position and semantic state are not decoration.
+pub const fn decorative_motion_allowed(app_reduced: bool, windows_enabled: bool, high_contrast: bool) -> bool {
+    !app_reduced && windows_enabled && !high_contrast
+}
+
+#[cfg(test)]
+#[test]
+fn global_motion_policy_all_combinations() {
+    for app in [false, true] {
+        for windows in [false, true] {
+            for contrast in [false, true] {
+                assert_eq!(decorative_motion_allowed(app, windows, contrast), !app && windows && !contrast);
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
