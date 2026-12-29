@@ -40,6 +40,7 @@ jobs:
           $pin=$lock.dependencies['net8.0']['Microsoft.Diagnostics.Tracing.TraceEvent']
           if($pin.resolved -ne '4.0.2' -or -not $pin.contentHash){throw 'TraceEvent version mismatch'}
           Write-Host "TRACE_EVENT_PIN version=$($pin.resolved) NuGetContentHash=$($pin.contentHash)"
+          if((Get-FileHash 'rust/baseline/tools/t34_traceevent/packages.lock.json').Hash -ne '73812AFF323BA965A8FA4D858D9E69EA9204B3E45739EC5B23D03111619FCB68'){throw 'Dependency graph hash differs from verified official restore'}
           Write-Host "LOCK_SHA256=$((Get-FileHash 'rust/baseline/tools/t34_traceevent/packages.lock.json').Hash)"
           foreach($key in $lock.dependencies['net8.0'].Keys){$v=$lock.dependencies['net8.0'][$key]; Write-Host "DEPENDENCY $key $($v.resolved) $($v.contentHash)"}
           dotnet build $p -c Release --no-restore
@@ -63,11 +64,29 @@ jobs:
           $identity=Join-Path $dir 'identity.txt'
           $started=$false
           try {
-            $null=& wpr.exe -start Handle -filemode 2>&1
+            $profile=Join-Path $dir 'handle.wprp'
+            $null=& wpr.exe -exportprofile Handle $profile -filemode 2>&1
+            if($LASTEXITCODE -ne 0){throw 'Official profile export failed'}
+            [xml]$xml=Get-Content $profile -Raw
+            $collectors=@($xml.SelectNodes("//*[local-name()='SystemCollector' or local-name()='EventCollector']"))
+            if($collectors.Count -lt 1 -or $collectors.Count -gt 4){throw 'Unexpected profile collector count'}
+            foreach($c in $collectors){
+              $size=$c.SelectSingleNode("*[local-name()='BufferSize']")
+              $buffers=$c.SelectSingleNode("*[local-name()='Buffers']")
+              if(-not $size -or -not $buffers){throw 'Unexpected collector buffer config'}
+              Write-Host "PROFILE_BUFFERS previous_kb=$($size.Value) previous_count=$($buffers.Value)"
+              $size.SetAttribute('Value','1024')
+              $buffers.SetAttribute('Value','256')
+              $buffers.RemoveAttribute('PercentageOfTotalMemory')
+            }
+            $xml.Save($profile)
+            $null=& wpr.exe -start $profile -filemode -recordtempto $dir 2>&1
             if($LASTEXITCODE -ne 0){throw 'Official WPR Handle start failed'}
             $started=$true
             & "$env:RUNNER_TEMP/t34-etw-control.exe" $identity
             if($LASTEXITCODE -ne 0){throw 'Known handle lifecycle failed'}
+            $status=(& wpr.exe -status collectors 2>&1 | Out-String)
+            $status.Split([char]10) | Where-Object {$_ -match 'Events Lost|Buffer Size|Number of Buffers'} | ForEach-Object {Write-Host $_.Trim()}
             $null=& wpr.exe -stop $etl 2>&1
             if($LASTEXITCODE -ne 0){throw 'Official WPR Handle stop failed'}
             $started=$false
