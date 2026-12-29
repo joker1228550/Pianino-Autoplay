@@ -64,6 +64,8 @@ pub enum FrontendResearchPolicy {
     LaneOnly,
     GrouperOnly,
     HistoricalLog,
+    NativeCombined,
+    PortableCombined,
 }
 
 #[cfg(feature = "frontend-research")]
@@ -75,6 +77,8 @@ impl FrontendResearchPolicy {
             "--lane-only" => Self::LaneOnly,
             "--grouper-only" => Self::GrouperOnly,
             "--historical-log" => Self::HistoricalLog,
+            "--native-combined" => Self::NativeCombined,
+            "--portable-combined" => Self::PortableCombined,
             _ => return None,
         })
     }
@@ -86,7 +90,13 @@ impl FrontendResearchPolicy {
             Self::LaneOnly => "lane-only",
             Self::GrouperOnly => "grouper-only",
             Self::HistoricalLog => "historical-log",
+            Self::NativeCombined => "native-combined",
+            Self::PortableCombined => "portable-combined",
         }
+    }
+
+    pub fn combined(self) -> bool {
+        matches!(self, Self::NativeCombined | Self::PortableCombined)
     }
 
     fn branches(self) -> (bool, bool) {
@@ -95,7 +105,8 @@ impl FrontendResearchPolicy {
             Self::Portable => (true, true),
             Self::LaneOnly => (true, false),
             Self::GrouperOnly => (false, true),
-            Self::HistoricalLog => (false, false),
+            Self::HistoricalLog | Self::NativeCombined => (false, false),
+            Self::PortableCombined => (true, true),
         }
     }
 }
@@ -110,6 +121,8 @@ fn frontend_research_policy_keeps_the_two_branches_independent() {
         (LaneOnly, (true, false)),
         (GrouperOnly, (false, true)),
         (HistoricalLog, (false, false)),
+        (NativeCombined, (false, false)),
+        (PortableCombined, (true, true)),
     ] {
         assert_eq!(mode.branches(), parts);
         assert_eq!(
@@ -184,9 +197,15 @@ impl Engine {
         if samples > 32 * rate as usize {
             return Err("Исследование Dettato принимает запись до 32 секунд".into());
         }
+        if policy.combined() && (rate != 16_000 || samples > 20 * rate as usize) {
+            return Err("Комбинированное исследование: до 20 секунд, 16 кГц".into());
+        }
         let count = chunks_at_rate(samples, rate as usize)?.len();
         let (lane, grouper) = policy.branches();
         self.pitched.select_portable_research(lane, grouper);
+        if policy == FrontendResearchPolicy::PortableCombined {
+            self.pitched.select_portable_tuning_research();
+        }
         if policy == FrontendResearchPolicy::HistoricalLog {
             self.pitched.select_historical_log_research();
         }
@@ -504,6 +523,8 @@ impl Engine {
                 if let Some(capture) = scope.as_deref_mut() {
                     capture.record(chunk, scoped_fragment, stop)?;
                 }
+                #[cfg(feature = "frontend-research")]
+                super::combined_research::context_finish(chunk, &tracks, &info, stop)?;
                 check(stop)?;
                 Ok((tracks, info))
             },
