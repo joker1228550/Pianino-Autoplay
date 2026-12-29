@@ -1,4 +1,5 @@
 // Independent Windows SDK observer: same MF mono PCM16 type, no sample payload access.
+#define NOMINMAX
 #include <windows.h>
 #include <mfapi.h>
 #include <mfidl.h>
