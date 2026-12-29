@@ -411,18 +411,21 @@ fn numeric_policy<M: Math>(policy: &str) {
         );
         witness_f64(
             "math_powf64",
-            &samples
-                .iter()
-                .map(|&x| M::pow2(x - 4.))
-                .collect::<Vec<_>>(),
+            &samples.iter().map(|&x| M::pow2(x - 4.)).collect::<Vec<_>>(),
         );
         witness_f64(
             "math_atan2",
-            &samples.iter().map(|&x| M::atan2(x, 4. - x)).collect::<Vec<_>>(),
+            &samples
+                .iter()
+                .map(|&x| M::atan2(x, 4. - x))
+                .collect::<Vec<_>>(),
         );
         witness_f64(
             "math_hypot",
-            &samples.iter().map(|&x| M::hypot(x, 4. - x)).collect::<Vec<_>>(),
+            &samples
+                .iter()
+                .map(|&x| M::hypot(x, 4. - x))
+                .collect::<Vec<_>>(),
         );
         witness_f64(
             "math_hypot_ordered_candidate",
