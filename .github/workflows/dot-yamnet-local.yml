@@ -1,0 +1,22 @@
+name: YAMNet local diagnostic contract (synthetic)
+on:
+  push:
+    branches: [verification/dot-c35-yamnet-local-diagnostic-20261229]
+    paths:
+      - '.github/workflows/dot-yamnet-local.yml'
+      - 'rust/baseline/tools/*yamnet*.py'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - working-directory: rust/baseline/tools
+        run: |
+          python -m py_compile yamnet_local_prepare.py yamnet_local_diagnostic.py
+          python -m unittest test_yamnet_local_diagnostic -v
