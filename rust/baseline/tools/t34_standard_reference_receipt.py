@@ -52,7 +52,7 @@ def verify(folder,mode,round_index,commit,expected):
         expected=[]
         for cycle in range(1+(number-1)*25,1+number*25):
             hwnd=rows[cycle-1]["modal"]
-            expected += [(f"bind-{cycle}",dict(op="bind-native-settings",hwnd=hwnd,pid=pid),dict(pid=pid,class_name="#32770",hwnd=hwnd)),
+            expected += [(f"bind-{cycle}",dict(op="bind-native-settings",hwnd=hwnd,pid=pid),dict(pid=pid,class_name="PianinoT34StandardModal",hwnd=hwnd)),
                          (f"close-{cycle}",dict(op="invoke",id="1",text="",number=0),dict(pid=pid,id="1",pattern="Invoke"))]
         expected.append(("client_quit",dict(op="quit"),True))
         require(len(e["commands"])==len(expected) and len(lines)==len(expected)+1,"client route count")
@@ -71,6 +71,6 @@ if __name__=="__main__":
     rows=[verify(a.folder/f"round-{rnd}-{mode}",mode,rnd,a.commit,expected) for rnd,order in ((1,("native","uia")),(2,("uia","native"))) for mode in order]
     require(len({r["pid"] for r in rows})==4 and all(r["calibration"]==rows[0]["calibration"] for r in rows),"fixture process or runner calibration reused/different")
     result=dict(commit=a.commit,exe_sha256=expected,routes=rows,cycles=200,diagnostic_only=True,root_cause_proven=False,full_T34_accepted=False,
-        limitation="This standard Win32 MessageBox comparison is not Studio or an equivalent custom provider; even similar resource growth is only an OS-control observation, not allocator attribution.")
+        limitation="This standard Win32 BUTTON/modal comparison is not Studio or an equivalent custom provider; even similar resource growth is only an OS-control observation, not allocator attribution.")
     a.out.write_text(json.dumps(result,indent=2)+"\n")
     print(json.dumps(result,sort_keys=True))

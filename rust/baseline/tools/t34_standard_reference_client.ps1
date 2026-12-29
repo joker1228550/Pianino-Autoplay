@@ -16,11 +16,11 @@ while ($null -ne ($line=[Console]::ReadLine())) {
             'bind-native-settings' {
                 $root=[System.Windows.Automation.AutomationElement]::FromHandle([IntPtr][long]$r.hwnd)
                 $ownerPid=[int]$r.pid
-                if ($null -eq $root -or $root.Current.ProcessId -ne $ownerPid -or $root.Current.ClassName -ne '#32770') { throw 'not exact owned standard modal' }
+                if ($null -eq $root -or $root.Current.ProcessId -ne $ownerPid -or $root.Current.ClassName -ne 'PianinoT34StandardModal') { throw 'not exact owned standard modal' }
                 Send @{ok=$true;result=@{pid=$ownerPid;class_name=$root.Current.ClassName;hwnd=[long]$r.hwnd}}
             }
             'invoke' {
-                if ($null -eq $root -or $r.id -ne '1' -or $root.Current.ProcessId -ne $ownerPid -or $root.Current.ClassName -ne '#32770') { throw 'not exact owned bound root' }
+                if ($null -eq $root -or $r.id -ne '1' -or $root.Current.ProcessId -ne $ownerPid -or $root.Current.ClassName -ne 'PianinoT34StandardModal') { throw 'not exact owned bound root' }
                 $condition=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty,'1')
                 $button=$root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$condition)
                 if ($null -eq $button -or $button.Current.ProcessId -ne $ownerPid -or $button.Current.AutomationId -ne '1' -or $button.Current.ClassName -ne 'Button' -or -not $button.Current.IsEnabled) { throw 'not owned native OK button' }

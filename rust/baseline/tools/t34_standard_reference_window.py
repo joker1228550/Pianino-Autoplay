@@ -44,7 +44,7 @@ def modal(pid,main):
     def visit(hwnd,_):
         p=W.DWORD()
         if pidof(hwnd,C.byref(p)) and p.value==pid and hwnd!=main and ownerof(hwnd,4)==main:
-            if wc(hwnd)=="#32770":found.append(hwnd)
+            if wc(hwnd)=="PianinoT34StandardModal":found.append(hwnd)
         return True
     require(enum(visit,0),"enumeration failed")
     require(len(found)<2,"ambiguous owned modal")
@@ -109,7 +109,7 @@ def run(exe, root, mode, round_index, commit):
             button=wait(proc,native_ok,"standard OK control initialized")
             if client:
                 r=client.call(f"bind-{cycle}","bind-native-settings",hwnd=int(dialog),pid=proc.pid)
-                require(r["result"]==dict(pid=proc.pid,class_name="#32770",hwnd=int(dialog)),"wrong UIA bind")
+                require(r["result"]==dict(pid=proc.pid,class_name="PianinoT34StandardModal",hwnd=int(dialog)),"wrong UIA bind")
                 r=client.call(f"close-{cycle}","invoke",id="1")
                 require(r["result"]==dict(pid=proc.pid,id="1",pattern="Invoke"),"wrong UIA close")
             else:
