@@ -1,7 +1,7 @@
 # M1.51. Call inside check_window.ps1 after the original library tests.
-# Use the same per-process WM_DROPFILES route and metrics as the rest of M1.
-# Only a fixture number crosses the process boundary. The child owns and frees
-# its HDROP. No Explorer input, global keyboard hook or desktop interaction.
+# Use the registered OLE target for idle intake and the genuine legacy fallback
+# while the paused reader owns the library. Only a fixture number crosses the
+# process boundary; the child owns the CF_HDROP medium or legacy HDROP.
 function Test-PianinoLibraryDrop {
     $root = [IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Перенос папки')).FullName
     $indexDir = [IO.Directory]::CreateDirectory((Join-Path $root 'Индекс')).FullName
@@ -46,16 +46,29 @@ function Test-PianinoLibraryDrop {
         }
         $proof[$When + '_sha256'] = $hash
     }
-    function Send-IntakeDrop([int]$Number) {
-        if ([PianinoDropProbe]::Send($child,$Number) -ne 1) {
-            throw "Intake fixture $Number could not be delivered to the owned library."
+    function Send-IntakeDrop([int]$Number,[switch]$Busy) {
+        $actual = if ($Busy) {
+            [PianinoDropProbe]::SendLegacy($child,$Number)
+        } else {
+            [PianinoDropProbe]::SendLibrary($child,$Number)
         }
+        $transport = [PianinoDropProbe]::LastTransport
+        $expected = if ($Busy) { 'WM_DROPFILES' } else { 'OLE-full-library' }
+        if ($actual -ne 1 -or $transport -cne $expected) {
+            throw "Intake fixture $Number could not be delivered through $expected."
+        }
+        $proof.transports.Add([ordered]@{
+            fixture=$Number; busy=[bool]$Busy; transport=$transport; result=$actual
+            ole_enter=[PianinoDropProbe]::LastEnter; ole_drop=[PianinoDropProbe]::LastDrop
+            registered=[PianinoDropProbe]::LastRegistered; legacy_style=[PianinoDropProbe]::LastLegacyStyle
+        })
     }
 
     $first = $evidence.notation.checks.Count
     $runs = $evidence.closed_runs.Count
     $proof = [ordered]@{
-        input='Child-owned HDROP through WM_DROPFILES'
+        input='Child-owned HDROP through registered OLE or verified WM_DROPFILES fallback'
+        transports=[Collections.Generic.List[object]]::new()
         physical_explorer=$false
         source_sha256=(Get-IntakeSources)
         scan_barrier_after=1
@@ -128,7 +141,8 @@ function Test-PianinoLibraryDrop {
                 Set-PianinoClientSize 880 520
                 Confirm-IntakeIndex 'reading'
                 # A second drop while the worker is active must not replace it.
-                Send-IntakeDrop 7
+                # This is the genuine restored WM_DROPFILES fallback, not a retry after OLE refusal.
+                Send-IntakeDrop 7 -Busy
                 Wait-PianinoText 'Intake retained scan after second drop' 288 1
                 Wait-PianinoText 'Intake no superseding error' 197 0
                 $window.Tap(27)
@@ -171,6 +185,9 @@ function Test-PianinoLibraryDrop {
     foreach ($name in $proof.source_sha256.Keys) {
         if ($after[$name] -ne $proof.source_sha256[$name]) { throw "Intake source changed: $name" }
     }
+    $expectedTransports=@('6:OLE-full-library','6:OLE-full-library','7:OLE-full-library','8:OLE-full-library','7:WM_DROPFILES','6:OLE-full-library')
+    $actualTransports=@($proof.transports | ForEach-Object { "$($_.fixture):$($_.transport)" })
+    if (($actualTransports -join ',') -cne ($expectedTransports -join ',')) { throw 'Intake fixture transport sequence changed.' }
     $proof['checks']=$evidence.notation.checks.Count-$first
     $proof['clean_exits']=$evidence.closed_runs.Count-$runs
     Write-Host "M1_INTAKE_PASS $($proof.checks) checks, $($proof.clean_exits) clean exits"
