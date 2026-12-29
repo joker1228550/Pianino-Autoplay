@@ -22,7 +22,8 @@ jobs:
         shell: bash
         run: |
           cd rust
-          cargo fmt --all --check >/tmp/ole-fmt.txt 2>&1 && echo FMT_BEFORE_PASS || echo FMT_BEFORE_FAIL
+          before=0
+          cargo fmt --all --check >/tmp/ole-fmt.txt 2>&1 && echo FMT_BEFORE_PASS || { echo FMT_BEFORE_FAIL; before=1; }
           cargo fmt --all
           cargo fmt --all --check
           cd ..
@@ -40,6 +41,7 @@ jobs:
               for pos in range(0,len(raw),2048): print("FMT_CHUNK",raw[pos:pos+2048])
               print("FMT_END",path)
           PY
+          exit "$before"
   native:
     runs-on: windows-2022
     timeout-minutes: 25
@@ -67,6 +69,10 @@ jobs:
         shell: pwsh
         working-directory: rust
         run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Focused app lint (retain all warnings)
+        shell: pwsh
+        working-directory: rust
+        run: cargo clippy --locked --release -p pianino-neon --bin pianino-neon -- -W clippy::all
       - name: Bind exact binaries and synthetic fixtures
         shell: pwsh
         run: |
