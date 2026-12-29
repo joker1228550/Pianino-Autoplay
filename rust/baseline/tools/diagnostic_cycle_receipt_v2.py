@@ -212,7 +212,7 @@ def verify_studio(folder, commit, exe, *, steady=False):
         wanted.update(("before_exit","after_exit","after_new_client"))
     require(set(transitions)==wanted, "missing actual client-lifetime observations")
     for row in transitions.values():
-        validate_detail(row)
+        require_owned_refs(validate_detail(row))
     elapsed = -1
     for index, cycle in enumerate(cycles, 1):
         session_index = 0 if steady or index <= 75 else 1
