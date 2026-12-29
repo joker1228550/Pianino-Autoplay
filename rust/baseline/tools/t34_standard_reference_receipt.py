@@ -41,7 +41,7 @@ def verify(folder,mode,round_index,commit,expected):
     require(set(d["calibration_before"]["types"])=={"Event","Process","Thread","Mutant","Semaphore","Timer","Section","IoCompletion","Job","File"},"missing calibrated types")
     mapping={str(v):k for k,v in d["calibration_before"]["types"].items()}
     clients=d["clients"]
-    require(len(clients)==(2 if mode=="uia" else 0),"bad client count")
+    require(len(clients)==(2 if mode=="uia-read" else 0),"bad client count")
     client_ids=[]
     for number,e in enumerate(clients,1):
         require(e["client_startup"]["ready"] is True and e["client_exit"]==0 and e["client"]==dict(ready=True,apartment="MTA",api="System.Windows.Automation"),"client lifecycle not observed")
@@ -53,11 +53,22 @@ def verify(folder,mode,round_index,commit,expected):
         for cycle in range(1+(number-1)*25,1+number*25):
             hwnd=rows[cycle-1]["modal"]
             expected += [(f"bind-{cycle}",dict(op="bind-native-settings",hwnd=hwnd,pid=pid),dict(pid=pid,class_name="PianinoT34StandardModal",hwnd=hwnd)),
-                         (f"close-{cycle}",dict(op="invoke",id="1",text="",number=0),dict(pid=pid,id="1",pattern="Invoke"))]
+                         (f"inspect-{cycle}",dict(op="inspect",id="1"),dict(pid=pid,id="1",class_name="Button",hwnd=rows[cycle-1]["button"],enabled=True))]
         expected.append(("client_quit",dict(op="quit"),True))
         require(len(e["commands"])==len(expected) and len(lines)==len(expected)+1,"client route count")
         for index,(cmd,(label,req,result),line) in enumerate(zip(e["commands"],expected,lines[1:]),1):
-            require(cmd["ordinal"]==index and cmd["label"]==label and cmd["request"]==req and cmd["response_sha256"]==sha(line) and cmd["response_bytes"]==len(line) and parse(line)==dict(ok=True,result=result),"wrong native UIA transcript")
+            response=parse(line)
+            if req["op"]=="inspect":
+                observed=response.get("result",{})
+                require(response.get("ok") is True and type(observed.get("patterns")) is list and
+                        all(type(x) is int and x>0 for x in observed["patterns"]) and
+                        len(set(observed["patterns"]))==len(observed["patterns"]) and
+                        set(observed)==set(result)|{"patterns"} and
+                        observed["class_name"].casefold()=="button" and
+                        all(observed[k]==v for k,v in result.items() if k!="class_name"),"wrong actual native UIA read")
+            else:
+                require(response==dict(ok=True,result=result),"wrong native UIA lifecycle")
+            require(cmd["ordinal"]==index and cmd["label"]==label and cmd["request"]==req and cmd["response_sha256"]==sha(line) and cmd["response_bytes"]==len(line),"wrong native UIA transcript")
     require(len(set(client_ids))==len(client_ids) and pid not in client_ids,"client generations not distinct")
     summary,screen=screen_summary(rows,d["resources"])
     delta=histogram_delta(rows[3],rows[-1])
@@ -68,9 +79,9 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("folder",type=Path);p.add_argument("exe",type=Path);p.add_argument("commit");p.add_argument("out",type=Path)
     a=p.parse_args();expected=sha(read(a.exe))
-    rows=[verify(a.folder/f"round-{rnd}-{mode}",mode,rnd,a.commit,expected) for rnd,order in ((1,("native","uia")),(2,("uia","native"))) for mode in order]
+    rows=[verify(a.folder/f"round-{rnd}-{mode}",mode,rnd,a.commit,expected) for rnd,order in ((1,("native","uia-read")),(2,("uia-read","native"))) for mode in order]
     require(len({r["pid"] for r in rows})==4 and all(r["calibration"]==rows[0]["calibration"] for r in rows),"fixture process or runner calibration reused/different")
     result=dict(commit=a.commit,exe_sha256=expected,routes=rows,cycles=200,diagnostic_only=True,root_cause_proven=False,full_T34_accepted=False,
-        limitation="This standard Win32 BUTTON/modal comparison is not Studio or an equivalent custom provider; even similar resource growth is only an OS-control observation, not allocator attribution.")
+        limitation="This standard Win32 BUTTON/modal read-only UIA/native-close comparison is not Studio or an equivalent custom provider; even similar resource growth is only an OS-control observation, not allocator attribution.")
     a.out.write_text(json.dumps(result,indent=2)+"\n")
     print(json.dumps(result,sort_keys=True))

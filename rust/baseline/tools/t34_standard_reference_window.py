@@ -86,14 +86,14 @@ def run(exe, root, mode, round_index, commit):
             return StandardClient(out,e,startup_timeout=45)
         def observe(cycle,phase):
             evidence["transitions"].append(dict(cycle=cycle,phase=phase,**sample()))
-        if mode=="uia":client=new_client(1)
+        if mode=="uia-read":client=new_client(1)
         observe(0,"baseline")
         for cycle in range(1,51):
             if cycle==26:
                 observe(25,"before_exit")
                 if client:client.finish();client=None
                 observe(25,"after_exit")
-                if mode=="uia":client=new_client(2)
+                if mode=="uia-read":client=new_client(2)
                 observe(25,"after_new_client")
             require(not modal(proc.pid,main) and enabled(main),"stale modal before open")
             require(post(main,0x8001,cycle,0),"fixture open refused")
@@ -110,10 +110,11 @@ def run(exe, root, mode, round_index, commit):
             if client:
                 r=client.call(f"bind-{cycle}","bind-native-settings",hwnd=int(dialog),pid=proc.pid)
                 require(r["result"]==dict(pid=proc.pid,class_name="PianinoT34StandardModal",hwnd=int(dialog)),"wrong UIA bind")
-                r=client.call(f"close-{cycle}","invoke",id="1")
-                require(r["result"]==dict(pid=proc.pid,id="1",pattern="Invoke"),"wrong UIA close")
-            else:
-                require(post(button,0xf5,0,0),"native BM_CLICK refused")
+                r=client.call(f"inspect-{cycle}","inspect",id="1")
+                v=r["result"]
+                require(v["pid"]==proc.pid and v["id"]=="1" and v["class_name"].casefold()=="button" and
+                        v["hwnd"]==int(button) and v["enabled"] is True and type(v["patterns"]) is list,"wrong owned UIA control read")
+            require(post(button,0xf5,0,0),"native BM_CLICK refused")
             wait(proc,lambda:not iswindow(dialog) and enabled(main),"modal close")
             require(reply()==dict(cycle=cycle,reply=1) and not modal(proc.pid,main),"not actual OK return")
             time.sleep(.15)
@@ -142,5 +143,5 @@ if __name__=="__main__":
     p.add_argument("exe",type=Path);p.add_argument("output",type=Path);p.add_argument("commit")
     a=p.parse_args()
     a.output.mkdir()
-    for round_index,arms in ((1,("native","uia")),(2,("uia","native"))):
+    for round_index,arms in ((1,("native","uia-read")),(2,("uia-read","native"))):
         for mode in arms:run(a.exe.resolve(strict=True),a.output,mode,round_index,a.commit)
