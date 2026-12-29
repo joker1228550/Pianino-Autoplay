@@ -31,19 +31,28 @@ def check(path,n,h):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("destination",type=Path)
+    p.add_argument("--reuse-verified",action="store_true")
     a=p.parse_args()
     if sys.version_info[:2]!=(3,12) or sys.platform!="linux":
         raise ValueError("Expected Linux CP312 x86_64")
-    a.destination.mkdir(parents=True,exist_ok=False)
+    if not a.reuse_verified:
+        a.destination.mkdir(parents=True,exist_ok=False)
     for name,n,h,url in FILES:
-        with urlopen(url,timeout=60) as response:
-            raw=response.read(n+1)
-        if len(raw)!=n or hashlib.sha256(raw).hexdigest()!=h:
-            raise ValueError("Upstream byte mismatch: "+name)
-        (a.destination/name).write_bytes(raw)
+        if not a.reuse_verified:
+            with urlopen(url,timeout=60) as response:
+                raw=response.read(n+1)
+            if len(raw)!=n or hashlib.sha256(raw).hexdigest()!=h:
+                raise ValueError("Upstream byte mismatch: "+name)
+            (a.destination/name).write_bytes(raw)
         check(a.destination/name,n,h)
         print("verified",name,n,flush=True)
-    wheels=[str(a.destination/name) for name,*_ in FILES if name.endswith(".whl")]
+    # LiteRT 2.5.0 metadata unconditionally lists backports.strenum, whose wheel
+    # requires Python <3.11. Audited exact wheel uses stdlib enum.StrEnum on
+    # >=3.11 in all six AOT vendor modules; CPU Interpreter does not use
+    # those optional modules. Do not install an incompatible backport or
+    # override Requires-Python; this scoped diagnostic is not a product runtime.
+    wheels=[str(a.destination/name) for name,*_ in FILES if name.endswith(".whl")
+            and not name.startswith("backports_strenum-")]
     subprocess.run([sys.executable,"-m","pip","install","--no-index","--no-deps","--no-compile",
                     "--disable-pip-version-check","--target",str(a.destination/"runtime"),*wheels],
                    check=True)
