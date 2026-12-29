@@ -1243,6 +1243,10 @@ fn app_layout(hwnd: Handle, app: &App) -> canvas::Layout {
     client_layout(hwnd).with_app(app)
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    if msg == 0x233 && drop_hover::owns_gesture(hwnd) {
+        document::discard_drop(wp);
+        return Some(0);
+    }
     if msg == drop_hover::WAKE {
         if wp == 0 && lp == 0 { drop_hover::dispatch(hwnd, app); }
         return Some(0);
