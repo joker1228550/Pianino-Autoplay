@@ -229,7 +229,7 @@ impl State {
             .unwrap_or_default();
         let reduced_motion = motion::location()
             .and_then(|path| motion::Snapshot::load(path).ok())
-            .map_or(true, |s| s.reduced);
+            .is_none_or(|s| s.reduced);
         apply_motion(reduced_motion);
         Self {
             applied,
