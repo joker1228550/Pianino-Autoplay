@@ -1,0 +1,72 @@
+name: C33 isolated UIA client GC contrast
+on:
+  push:
+    branches: [verification/dot-c33-owned-handle-stack-20261229]
+    paths: ['.github/workflows/pianino-c33-client-gc-contrast.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  owned-stack:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 20
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52415387146'
+          name: current-exact-portable-input
+          path: ${{ runner.temp }}/owned-stack-pin
+      - name: Bind exact C33 Portable and executable, no product rebuild
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          @'
+          import hashlib,json,os,sys
+          from pathlib import Path
+          sys.path.insert(0,'rust/baseline/tools')
+          from portable_stock import stage_portable
+          root=Path(os.environ['RUNNER_TEMP'])
+          archive=root/'owned-stack-pin/Pianino_Studio_3.18.7_Rust_Portable.zip'
+          binding=json.loads((root/'owned-stack-pin/binding.json').read_text())
+          source='327b49a85aa8e09d37920a4cdc181760920308ca'
+          portable='063f689732fa78f201ab0bd3f230bd7d3b22b6669dc6eb7d225f8c3d71023d67'
+          assert binding['source_commit']==source and binding['portable_sha256']==portable and binding['producer_run']==52410355517 and binding['producer_artifact']==18098952762
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()==portable
+          stage_portable(archive,root/'owned-stack-bundle',source)
+          assert hashlib.sha256((root/'owned-stack-bundle/Pianino_Studio.exe').read_bytes()).hexdigest()=='e61787b4ef26317030966463393e3a7ed1c762e17fa9fcc9ae7debc3b21d40a6'
+          (root/'owned-stack-proof').mkdir()
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Exact Portable staging failed' }
+      - name: Observe resources before and after client-side finalization during 50 ordinary cycles
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference=$false
+          $root=$env:RUNNER_TEMP
+          python -B rust/baseline/tools/c33_client_gc_contrast.py "$root/owned-stack-bundle/Pianino_Studio.exe" "$root/owned-stack-bundle/bank.bin" "$root/owned-stack-proof" '327b49a85aa8e09d37920a4cdc181760920308ca'
+          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic route refused or unmodified strict threshold failed; keep original diagnostic evidence' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: c33-client-gc-contrast-evidence
+          path: |
+            ${{ runner.temp }}/owned-stack-proof/diagnostic-export/client-gc-contrast.json
+            ${{ runner.temp }}/owned-stack-proof/diagnostic-export/cycles.json
+            ${{ runner.temp }}/owned-stack-proof/diagnostic-export/cycle-progress.jsonl
+          retention-days: 14
+          if-no-files-found: error
