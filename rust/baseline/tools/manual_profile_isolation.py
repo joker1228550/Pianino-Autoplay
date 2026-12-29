@@ -129,9 +129,9 @@ def main():
     try:
         a=session("A","A-original",125,True)
         original_before=inventory(paths["A"][0])
-        b=session("B","B-disposable",150,True)
+        b=session("B","B-disposable",110,True)
         require(original_before==inventory(paths["A"][0]),"B mutated original A")
-        b2=session("B","B-restart",150,False)
+        b2=session("B","B-restart",110,False)
         require(original_before==inventory(paths["A"][0]),"B restart mutated original A")
         a2=session("A","A-restart",125,False)
         require(a["inventory"]["Music/music.pnlib"]==a2["inventory"]["Music/music.pnlib"] and b["inventory"]["Music/music.pnlib"]==b2["inventory"]["Music/music.pnlib"],"library changed across normal restart")
