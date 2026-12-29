@@ -50,11 +50,14 @@ const MODELS: usize = 127;
 const OPTIONS: usize = 128;
 const LISTEN: usize = 129;
 const STOP_LISTEN: usize = 130;
+const ENGINE_HELP: usize = 131;
 const AUDITION_METRIC: u32 = 0x817f;
 pub(super) const TRANSFER: u32 = 0x8078;
 
 #[link(name = "user32")]
 unsafe extern "system" {
+    #[link_name = "MessageBoxW"]
+    fn RecognitionHelpMessageBox(hwnd: Handle, text: *const u16, title: *const u16, style: u32) -> i32;
     fn GetDlgItem(hwnd: Handle, id: i32) -> Handle;
     fn EnableWindow(hwnd: Handle, enable: i32) -> i32;
     fn IsWindowEnabled(hwnd: Handle) -> i32;
@@ -676,6 +679,7 @@ impl Panel {
         enabled(hwnd, INIT, idle && stopped);
         enabled(hwnd, INIT_DETTATO, idle && stopped);
         enabled(hwnd, MODELS, idle && stopped);
+        enabled(hwnd, ENGINE_HELP, idle && stopped);
         let engine = if bound && self.fresh {
             self.engine
         } else {
@@ -685,6 +689,14 @@ impl Panel {
             hwnd,
             201,
             engine.map_or("Изолированная локальная очередь", Engine::title),
+        );
+        put(
+            hwnd,
+            202,
+            engine.map_or(
+                "Корень очереди: отдельная папка. Движок выбирается вручную.",
+                Engine::manual_guidance,
+            ),
         );
         put(
             hwnd,
@@ -1055,6 +1067,19 @@ impl Panel {
         if PREVIEW_DPI.get().is_some() {
             return Err("Стенд масштаба: операции с файлами отключены.".into());
         }
+        if id == ENGINE_HELP {
+            // Native dialog is keyboard and screen-reader accessible.
+            // No queue mutation, inference, or network request is involved.
+            unsafe {
+                RecognitionHelpMessageBox(
+                    hwnd,
+                    wide(protocol::MANUAL_ENGINE_HELP).as_ptr(),
+                    wide("Как выбрать движок распознавания?").as_ptr(),
+                    0x40,
+                );
+            }
+            return Ok(());
+        }
         if id == STOP_LISTEN {
             self.audition_epoch = self.audition_epoch.wrapping_add(1);
             if let Some(listening) = &mut self.listening {
@@ -1200,7 +1225,13 @@ impl Panel {
                     if let Some(url) = raw.to_str().filter(|text| text.contains("://")) {
                         self.begin_link(hwnd, url.to_owned(), root, selection)?;
                     } else {
-                        self.begin_plan(hwnd, path(hwnd, WAV)?, selection, None)?;
+                        let source = path(hwnd, WAV)?;
+                        if protocol::local_ready_midi(&source) {
+                            self.proposal = None;
+                            notice(hwnd, protocol::READY_MIDI_GUIDANCE);
+                            return Ok(());
+                        }
+                        self.begin_plan(hwnd, source, selection, None)?;
                     }
                 }
                 ADD => {
@@ -1786,7 +1817,7 @@ const EDIT: u32 = TAB | 0x00800000 | 0x0080;
 const BUTTON: u32 = TAB | 0xb; // BS_OWNERDRAW; native button semantics
 const LIST_STYLE: u32 = TAB | 0x00800000 | 0x00200000 | 0x0101;
 
-fn controls() -> [Control; 38] {
+fn controls() -> [Control; 39] {
     let c = |id, class, label, style, rect| Control {
         id,
         class,
@@ -1812,10 +1843,11 @@ fn controls() -> [Control; 38] {
         c(
             202,
             "STATIC",
-            "Корень очереди (отдельная папка):",
+            "Корень очереди: отдельная папка. Движок выбирается вручную.",
             0,
-            [16, 37, 732, 22],
+            [16, 37, 580, 22],
         ),
+        c(ENGINE_HELP, "BUTTON", "Как выбрать?", BUTTON, [606, 36, 142, 23]),
         c(ROOT, "EDIT", "", EDIT, [16, 60, 490, 26]),
         c(CONNECT, "BUTTON", "Подключить", BUTTON, [516, 60, 110, 26]),
         c(INIT, "BUTTON", "Создать BP", BUTTON, [636, 60, 112, 26]),
@@ -2104,6 +2136,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                         | INIT_DETTATO
                         | MODELS
                         | OPTIONS
+                        | ENGINE_HELP
                         | LISTEN
                         | STOP_LISTEN
                         | PLAN
