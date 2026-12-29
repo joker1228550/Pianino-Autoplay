@@ -34,9 +34,95 @@ static class Program
    }
    return frames.ToArray();
  }
+
+ static int App(string etl,string identity)
+ {
+   using var doc=JsonDocument.Parse(File.ReadAllText(identity));
+   var pid=doc.RootElement.GetProperty("pid").GetInt32();
+   var snapshots=doc.RootElement.GetProperty("snapshots").EnumerateArray().Select(x=>new{
+      Phase=x.GetProperty("phase").GetString(),
+      Index=x.GetProperty("index").GetInt32(),
+      Start=x.GetProperty("start").GetInt64(),
+      End=x.GetProperty("end").GetInt64(),
+      Handles=x.GetProperty("handles").EnumerateObject().ToDictionary(y=>int.Parse(y.Name),y=>y.Value.GetInt32())
+   }).ToArray();
+   Need(snapshots.Length==7&&snapshots[0].Index==4&&snapshots[2].Index==6&&snapshots[5].Index==50,"snapshot sequence");
+   using var log=new TraceLog(TraceLog.CreateFromEventTraceLogFile(etl,etl+".etlx",new TraceLogOptions{ConversionLog=TextWriter.Null}));
+   Console.WriteLine("APP_EVENTS_LOST "+log.EventsLost);
+   Need(log.EventsLost==0,"trace lost events");
+   using var source=log.Events.GetSource();
+   var events=new List<Seen>();var duplicateEvents=new List<(long Time,int Handle,int Source,int Target)>();
+   #pragma warning disable CS0618
+   void Record(ObjectHandleTraceData e,bool opens){
+      if(e.ProcessID==pid)events.Add(new Seen(opens,e.Handle,e.Object,e.ObjectType,e.TimeStampQPC,opens?Modules(e):Array.Empty<string>()));
+   }
+   source.Kernel.ObjectCreateHandle+=e=>Record(e,true);
+   source.Kernel.ObjectCloseHandle+=e=>Record(e,false);
+   source.Kernel.ObjectDuplicateHandle+=e=>{
+      if(e.TargetProcessID==pid||e.SourceProcessID==pid)
+           duplicateEvents.Add((e.TimeStampQPC,e.TargetHandle,e.SourceProcessID,e.TargetProcessID));
+   };
+   #pragma warning restore CS0618
+   source.Process();
+   Need(source.EventsLost==0,"trace read lost events");
+   var byHandle=events.GroupBy(e=>e.Handle).ToDictionary(g=>g.Key,g=>g.OrderBy(e=>e.Time).ToArray());
+   var initial=snapshots[2]; // cycle 6, same no-panel settled state as last three
+   var comparisons=new List<object>();
+   foreach(var end in snapshots.Skip(3)){
+      var newlyNumbered=end.Handles.Keys.Except(initial.Handles.Keys).ToArray();
+      var removed=initial.Handles.Keys.Except(end.Handles.Keys).Count();
+      int attributed=0,unresolved=0,replaced=0;
+      var histogram=new SortedDictionary<string,int>();
+      var modules=new SortedDictionary<string,int>();
+      var unresolvedReasons=new SortedDictionary<string,int>();
+      void Refusal(string why){unresolved++;unresolvedReasons[why]=unresolvedReasons.GetValueOrDefault(why)+1;}
+      foreach(var h in end.Handles.Keys){
+         if(!byHandle.TryGetValue(h,out var all)) {
+            if(!initial.Handles.ContainsKey(h))Refusal("no_event");
+            continue;
+         }
+         var lastStart=all.LastOrDefault(e=>e.Time<initial.Start);
+         var lastEnd=all.LastOrDefault(e=>e.Time<end.Start);
+         bool newNumber=!initial.Handles.ContainsKey(h);
+         bool newGeneration=lastEnd!=null&&lastEnd.Create&&lastEnd.Time>initial.End;
+         if(!newNumber) {
+            // Record replacements separately, never count as net new handle number.
+            if(newGeneration)replaced++;
+            continue;
+         }
+         if(lastEnd==null||!lastEnd.Create||!newGeneration){Refusal("no_current_create_after_initial");continue;}
+         if(lastEnd.Object==0||lastEnd.Type!=end.Handles[h]){Refusal("object_type_mismatch");continue;}
+         if(all.Any(e=>e.Time>=end.Start&&e.Time<=end.End)||all.Any(e=>e.Time>=initial.Start&&e.Time<=initial.End)){Refusal("snapshot_race");continue;}
+         if(duplicateEvents.Any(e=>e.Handle==h&&e.Time>=lastEnd.Time&&e.Time<=end.End)){Refusal("duplicate_path_unverified");continue;}
+         var sameTime=all.Count(e=>e.Time==lastEnd.Time);
+         if(sameTime!=1){Refusal("duplicate_timestamp");continue;}
+         var prior=all.Where(e=>e.Time<lastEnd.Time).LastOrDefault();
+         if(prior!=null&&prior.Create){Refusal("unclosed_prior_generation");continue;}
+         // Validate any previously observed close paired with its preceding create.
+         bool bad=false; Seen? prev=null;
+         foreach(var ev in all.Where(e=>e.Time<=lastEnd.Time)){
+            if(prev!=null&&prev.Create&&(ev.Create||prev.Object!=ev.Object||prev.Type!=ev.Type)){bad=true;break;}
+            prev=ev;
+         }
+         if(bad){Refusal("prior_lifetime_mismatch");continue;}
+         if(lastEnd.Modules.Length==0||lastEnd.Modules.All(x=>x.StartsWith("["))){Refusal("no_module_stack");continue;}
+         attributed++;
+         string key="type="+end.Handles[h]+"; "+string.Join(">",lastEnd.Modules);
+         histogram[key]=histogram.GetValueOrDefault(key)+1;
+         foreach(var m in lastEnd.Modules.Distinct())modules[m]=modules.GetValueOrDefault(m)+1;
+      }
+      Need(attributed+unresolved==newlyNumbered.Length,"attribution conservation");
+      comparisons.Add(new{end.Phase,end.Index,initialCount=initial.Handles.Count,finalCount=end.Handles.Count,newNumbers=newlyNumbered.Length,removed,replaced,attributed,unresolved,unresolvedReasons,modules,stackSignatures=histogram});
+   }
+   Console.WriteLine(JsonSerializer.Serialize(new{stage="app",initialCycle=6,comparisons,
+      creates=events.Count(e=>e.Create),closes=events.Count(e=>!e.Create),duplicatePathEvents=duplicateEvents.Count,lost=log.EventsLost,production_acceptance=false}));
+   // Diagnostic completeness is bounded to explicit accounted new handles, not gate acceptance.
+   return 0;
+ }
  static int Main(string[] args)
  {
   try {
+   if(args.Length==3&&args[0]=="app") return App(args[1],args[2]);
    Need(args.Length==2,"arguments");
    var lines=File.ReadAllLines(args[1]);
    var who=lines[0].Split(' ');
