@@ -70,7 +70,7 @@ class ReceiptTests(unittest.TestCase):
             w.setnchannels(1)
             w.setsampwidth(2)
             w.setframerate(44100)
-            w.writeframes(b"\\0" * 88200)
+            w.writeframes(bytes(88200))
         m=mido.MidiFile(ticks_per_beat=480)
         t=mido.MidiTrack()
         m.tracks.append(t)
