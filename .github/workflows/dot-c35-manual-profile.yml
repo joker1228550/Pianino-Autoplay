@@ -1,0 +1,127 @@
+name: C35 retained normal launch profile separation (manual preflight only)
+on:
+  push:
+    branches: [verification/dot-c35-manual-profile-20261229]
+    paths:
+      - '.github/workflows/dot-c35-manual-profile.yml'
+      - 'rust/baseline/tools/manual_profile_isolation.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: dot-c35-manual-profile-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PN_SOURCE_COMMIT: 'c93ead567b7360d22d45aea4da3d1199ad59de94'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 32
+      - name: New negative controls, old strict reader and search tests unchanged
+        run: |
+          python -B rust/baseline/tools/diagnostic_cycle_receipt_v2.py --selftest
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_cycle_receipt.py -v
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_search.py -v
+          test "$(git hash-object rust/baseline/tools/uia_fragment_contrast.cpp)" = 7d1a615ae66cefe19a8fd5509471bf41638655b0
+          test "$(git hash-object rust/baseline/tools/uia_fragment_contrast.py)" = afd449a5db0733ad8472bc0af276b3f739cf4ad8
+          git diff --exit-code "$PN_SOURCE_COMMIT" -- rust/crates rust/baseline/tools/diagnostic_close_cycles.py rust/baseline/tools/diagnostic_cycle_receipt.py
+  native:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 32
+      - name: Validate original exact M0 producer before reading retained bytes
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo,run_id=52519242596;
+            const run=await github.rest.actions.getWorkflowRun({owner,repo,run_id});
+            if(run.data.head_sha!==process.env.PN_SOURCE_COMMIT || run.data.conclusion!=='success') throw Error('Retained M0 source/status differs');
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id,per_page:100});
+            if(jobs.filter(j=>j.name==='verify'&&j.conclusion==='success').length!==1) throw Error('Missing actual successful M0');
+            const name='windows-piano-proof-52519242596-1';
+            const a=(await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{owner,repo,run_id,per_page:100})).filter(x=>x.name===name&&!x.expired);
+            if(a.length!==1||a[0].workflow_run?.head_sha!==process.env.PN_SOURCE_COMMIT||a[0].id!==18144958535||a[0].size_in_bytes!==88434528||a[0].digest!=='sha256:bb87fcf1608973a2ace65d7ed11bd38a1f51dfe41f8efd20612ac5aebb070f51') throw Error('Wrong producer artifact');
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52519242596'
+          name: windows-piano-proof-52519242596-1
+          path: ${{ runner.temp }}/t34v2-producer
+      - name: Verify exact stock/native receipts, stage exact Portable and bind PE
+        shell: pwsh
+        run: |
+          git cat-file -e "$env:PN_SOURCE_COMMIT^{commit}"
+          if ($LASTEXITCODE -ne 0) { throw 'Exact source ancestry missing' }
+          git diff --exit-code $env:PN_SOURCE_COMMIT -- rust/crates rust/baseline/tools/diagnostic_close_cycles.py rust/baseline/tools/diagnostic_cycle_receipt.py
+          if ($LASTEXITCODE -ne 0) { throw 'Product or old reader changed' }
+          @'
+          import hashlib,json,os,pathlib,shutil,sys
+          sys.path.insert(0,'rust/baseline/tools')
+          from portable_zip_receipt import verify
+          from portable_stock import stage_portable
+          from diagnostic_cycle_receipt_v2 import *
+          base=pathlib.Path(os.environ['RUNNER_TEMP'])
+          proof=base/'t34v2-producer'; out=base/'t34v2-proof'; out.mkdir()
+          def one(pattern):
+              p=[p for p in proof.rglob(pattern) if p.is_file()]
+              assert len(p)==1,pattern
+              return p[0]
+          archive=one('Pianino_Studio_3.18.7_Rust_Portable.zip')
+          stock=json.loads(one('portable-stock.json').read_text(encoding='utf-8'))
+          native=[p for p in proof.rglob('check.json') if p.parent.name=='portable-zip']
+          assert len(native)==1
+          receipt=verify(native[0],archive,COMMIT)
+          assert receipt['passed'] is True and receipt['portable']['portable_sha256']==PORTABLE_SHA
+          assert stock['commit']==COMMIT and stock['portable_sha256']==PORTABLE_SHA
+          assert stock['checked_zip']==stock['checked_folder']==stock['checked_rust_folder']==128
+          assert stock['overwrite_refused'] is True and stock['tamper_refused'] is True
+          shutil.copyfile(archive,out/'portable.zip')
+          bundle=base/'t34v2-bundle'
+          stage_portable(archive,bundle,COMMIT)
+          shutil.copyfile(bundle/'Pianino_Studio.exe',out/'Pianino_Studio.exe')
+          b=dict(source_commit=COMMIT,producer_run=PRODUCER,producer_artifact=ARTIFACT,outer_size=OUTER_SIZE,
+                 outer_sha256=OUTER_SHA,portable_sha256=PORTABLE_SHA,pe_sha256=PE_SHA,
+                 native_receipt=receipt['receipt_sha256'],control_source=CONTROL_SOURCE,
+                 control_blobs=CONTROL_BLOBS,production_acceptance=False)
+          (out/'binding.json').write_text(json.dumps(b,indent=2))
+          verify_binding(out)
+          (out/'short').mkdir();(out/'steady').mkdir()
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Exact Portable pin or native proof refused' }
+      - name: Two real normal launches with process-local profile directories, import and reopen
+        shell: pwsh
+        run: |
+          $out=Join-Path $env:RUNNER_TEMP 't34v2-proof'
+          $bundle=Join-Path $env:RUNNER_TEMP 't34v2-bundle'
+          python -B rust/baseline/tools/manual_profile_isolation.py "$bundle/Pianino_Studio.exe" "$out/manual-isolation"
+          if ($LASTEXITCODE -ne 0) { throw 'Normal launch isolation not proven' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: c35-normal-profile-isolation-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/t34v2-proof/manual-isolation/
+            ${{ runner.temp }}/t34v2-proof/binding.json
+          if-no-files-found: error
+          retention-days: 14
