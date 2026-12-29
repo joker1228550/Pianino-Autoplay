@@ -1,0 +1,66 @@
+name: Standalone STA vs MTA UIA parity contrast
+on:
+  push:
+    branches: [verification/dot-c35-uia-mta-parity-20261229]
+    paths:
+      - '.github/workflows/dot-c35-uia-mta-contrast.yml'
+      - 'rust/baseline/tools/uia_apartment_contrast.*'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dot-c35-uia-mta-contrast-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  contrast:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 16
+      - name: No product or old gate changes
+        shell: pwsh
+        run: |
+          git diff --exit-code c93ead567b7360d22d45aea4da3d1199ad59de94 -- rust/crates rust/baseline/tools/diagnostic_close_cycles.py rust/baseline/tools/diagnostic_cycle_receipt.py
+          if ($LASTEXITCODE -ne 0) { throw 'Product or strict gate changed' }
+      - name: Compile one standalone SDK binary, not Pianino
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VSDIR=%%i
+          if not defined VSDIR exit /b 2
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 3
+          cl /nologo /EHsc /std:c++17 /DUNICODE /D_UNICODE rust\baseline\tools\uia_apartment_contrast.cpp /Fe:"%RUNNER_TEMP%\uia_apartment_contrast.exe" /Fo:"%RUNNER_TEMP%\uia_apartment_contrast.obj" /link user32.lib ole32.lib oleaut32.lib uuid.lib uiautomationcore.lib
+          if errorlevel 1 exit /b 4
+      - name: Actual external UIA parity, same-run STA and separated MTA
+        shell: pwsh
+        run: |
+          python -B rust/baseline/tools/uia_apartment_contrast.py "$env:RUNNER_TEMP/uia_apartment_contrast.exe" "$env:RUNNER_TEMP/apartment-proof"
+          if ($LASTEXITCODE -ne 0) { throw 'Apartment functional parity incomplete; no candidate' }
+          Get-Content "$env:RUNNER_TEMP/apartment-proof/summary.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: standalone-uia-apartment-contrast-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/apartment-proof/
+            ${{ runner.temp }}/uia_apartment_contrast.exe
+          if-no-files-found: error
+          retention-days: 14
+      - name: Prototype gate, not product T34
+        shell: pwsh
+        run: |
+          $x=Get-Content "$env:RUNNER_TEMP/apartment-proof/summary.json" -Raw | ConvertFrom-Json
+          if ($x.prototype_gate_passed -ne $true) { throw 'No qualifying resource improvement; do not redesign product' }
