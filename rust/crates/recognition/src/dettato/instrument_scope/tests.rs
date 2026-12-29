@@ -674,12 +674,14 @@ fn local_owner_partition_changes_only_exact_source_labels() {
     // Stand-in exact local classification vectors: different owners in
     // the formerly single piano-like group are not relabeled wholesale.
     let labels = vec![vec![0, 28, 22], vec![22, 22, 28]];
-    let named =
-        local_owner_named(&contexts, &baseline, &rows, &lineage, &labels, &stop).unwrap();
+    let named = local_owner_named(&contexts, &baseline, &rows, &lineage, &labels, &stop).unwrap();
     assert_eq!(named, [(0, vec![0]), (22, vec![2]), (28, vec![1, 3])]);
     let song = apply_decisions(&baseline, &rows, &named, &stop).unwrap();
     assert!(same_events(&baseline, &song));
-    assert_eq!(song.notes.iter().map(|e| e.program).collect::<Vec<_>>(), [0, 0, 33, 26, 33]);
+    assert_eq!(
+        song.notes.iter().map(|e| e.program).collect::<Vec<_>>(),
+        [0, 0, 33, 26, 33]
+    );
     assert_eq!(song.notes[1], baseline.notes[1]);
     assert_eq!(song.notes.len(), 5);
     assert!(midi_pairing_preserved(&song, &stop).unwrap());
