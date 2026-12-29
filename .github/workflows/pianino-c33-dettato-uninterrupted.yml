@@ -1,0 +1,112 @@
+name: Pianino C33 exact retained Dettato 1800s uninterrupted synthetic queue
+on:
+  push:
+    branches: [verification/dot-c33-dettato-uninterrupted-20261229]
+    paths:
+      - '.github/workflows/pianino-c33-dettato-uninterrupted.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pianino-c33-dettato-uninterrupted-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            rust/crates/recognition
+            .github/scripts
+            Release3187Package
+      - run: python -B rust/baseline/tools/c33_dettato_uninterrupted.py self-test
+  native:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 360
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: 'lf'
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo,run_id=52415387146;
+            const run=(await github.rest.actions.getWorkflowRun({owner,repo,run_id})).data;
+            if(run.head_sha!=='a574c5d16a35c1b958b11a44cd26ec2c141f3617') throw Error('Wrong exact C33 pin workflow');
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id,per_page:100});
+            if(jobs.filter(j=>j.name==='current-pin'&&j.conclusion==='success').length!==1) throw Error('Current pin not verified');
+            const a=(await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{owner,repo,run_id,per_page:100})).filter(x=>x.name==='current-exact-portable-input'&&!x.expired);
+            if(a.length!==1||a[0].id!==18099264282||a[0].size_in_bytes!==30791216||a[0].digest!=='sha256:4c72e8744a64a44f94581e946aba638d539c114c3c00f5d40c34d6ce707bb733') throw Error('Wrong exact tested C33 archive');
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            .github/scripts
+            Release3187Package
+            Release3187Upgrade
+            Release3180/Overlay
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52415387146'
+          name: current-exact-portable-input
+          path: ${{ runner.temp }}/c33-pin
+      - name: Run single original-weight queue attempt, no cancellation, synthetic 1800 seconds
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          python -B rust/baseline/tools/c33_dettato_uninterrupted.py run "$env:RUNNER_TEMP/c33-pin/Pianino_Studio_3.18.7_Rust_Portable.zip" "$env:RUNNER_TEMP/c33-work" "$env:RUNNER_TEMP/c33-evidence"
+          if ($LASTEXITCODE -ne 0) { throw 'Uninterrupted native gate did not complete; retain partial synthetic context evidence' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: c33-dettato-uninterrupted-proof
+          path: ${{ runner.temp }}/c33-evidence/
+          if-no-files-found: error
+          retention-days: 14
+  readback:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            rust/crates/recognition
+            .github/scripts
+            Release3187Package
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: c33-dettato-uninterrupted-proof
+          path: evidence
+      - name: Download independently assembled original synthetic 113-context oracle
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '51380179852'
+          name: context-1800s-assembled
+          path: oracle
+      - name: Independently recompute context inventory, MIDI, detached export and compare historical synthetic result
+        run: python -B rust/baseline/tools/c33_dettato_uninterrupted.py readback evidence oracle
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c33-dettato-uninterrupted-readback
+          path: evidence/independent-readback.json
+          retention-days: 14
+          if-no-files-found: error
