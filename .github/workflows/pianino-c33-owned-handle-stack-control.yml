@@ -1,0 +1,86 @@
+name: C33 owned handle stack capability control
+on:
+  push:
+    branches: [verification/dot-c33-owned-handle-stack-20261229]
+    paths: ['.github/workflows/pianino-c33-owned-handle-stack-control.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  control:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - name: Verify installed debugger on one newly owned control process only
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          @'
+          import json,os,pathlib,re,shutil,subprocess,sys,time
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'htrace-control'
+          p.mkdir()
+          root=pathlib.Path(os.environ.get('ProgramFiles(x86)',r'C:\Program Files (x86)'))/'Windows Kits'/'10'/'Debuggers'/'x64'/'cdb.exe'
+          found=shutil.which('cdb.exe')
+          cdb=pathlib.Path(found) if found else root
+          def receipt(**kw):
+              (p/'control.json').write_text(json.dumps(dict(diagnostic_only=True,strict_T34_accepted=False,**kw),indent=2),encoding='utf-8')
+              print(json.dumps(kw),flush=True)
+          if not cdb.is_file():
+              receipt(status='debugger_unavailable',trace_verified=False)
+              raise SystemExit(0)
+          symbols=p/'symbols';symbols.mkdir()
+          child_script="""import ctypes,sys
+          k=ctypes.WinDLL('kernel32',use_last_error=True)
+          k.CreateEventW.argtypes=[ctypes.c_void_p,ctypes.c_int,ctypes.c_int,ctypes.c_wchar_p]
+          k.CreateEventW.restype=ctypes.c_void_p
+          k.CloseHandle.argtypes=[ctypes.c_void_p]
+          print('READY',flush=True)
+          assert sys.stdin.readline().strip()=='create'
+          h=k.CreateEventW(None,0,0,None)
+          assert h
+          print(hex(h),flush=True)
+          assert sys.stdin.readline().strip()=='close'
+          assert k.CloseHandle(h)
+          print('CLOSED',flush=True)
+          """
+          child=subprocess.Popen([sys.executable,'-u','-c',child_script],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+          try:
+              assert child.stdout.readline().strip()=='READY' and child.poll() is None
+              def debug(label,cmd):
+                  assert child.poll() is None
+                  result=subprocess.run([str(cdb),'-y',str(symbols),'-p',str(child.pid),'-c',cmd+';qd'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace',timeout=35)
+                  (p/(label+'.txt')).write_text(result.stdout,encoding='utf-8')
+                  assert result.returncode==0 and child.poll() is None, 'debugger or owned child exit'
+                  return result.stdout
+              enable=debug('enable','!htrace -enable 0x4000')
+              child.stdin.write('create\n');child.stdin.flush()
+              handle=child.stdout.readline().strip()
+              assert re.fullmatch('0x[0-9a-f]+',handle), 'owned event creation not observed'
+              trace=debug('read','!htrace '+handle+';!htrace -diff;!htrace -disable')
+              # Require an actual OPEN entry for the control handle, not mere command echo.
+              m=re.search(r'(?im)^\s*Handle\s+(?:0x)?0*'+handle[2:]+r'\s*-\s*OPEN\s*:',trace)
+              child.stdin.write('close\n');child.stdin.flush()
+              assert child.stdout.readline().strip()=='CLOSED'
+              assert child.wait(timeout=10)==0
+              receipt(status='verified' if m else 'trace_not_verified',trace_verified=bool(m),owned_event_handle=handle,owned_child_clean_exit=True)
+              if not m: raise SystemExit(2)
+          finally:
+              if child.poll() is None: child.kill();child.wait(timeout=10)
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Owned-only trace capability not verified' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: owned-handle-stack-control
+          path: ${{ runner.temp }}/htrace-control/*.json
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: owned-handle-stack-control-logs
+          path: ${{ runner.temp }}/htrace-control/*.txt
+          if-no-files-found: ignore
+          retention-days: 14
