@@ -1248,7 +1248,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         return Some(0);
     }
     if msg == drop_hover::WAKE {
-        if wp == 0 && lp == 0 { drop_hover::dispatch(hwnd, app); }
+        if wp == 0 && lp == 0 {
+            drop_hover::dispatch(hwnd, app);
+        }
         return Some(0);
     }
     if msg == 0x100 && wp == 27 && drop_hover::cancel(hwnd) {
@@ -2108,7 +2110,11 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         return 0;
     }
     if msg == drop_hover::CI {
-        let ci = APP.with(|slot| slot.try_borrow().ok().is_some_and(|s| s.as_ref().is_some_and(|a| a.ci)));
+        let ci = APP.with(|slot| {
+            slot.try_borrow()
+                .ok()
+                .is_some_and(|s| s.as_ref().is_some_and(|a| a.ci))
+        });
         return if ci { drop_hover::ci(hwnd, wp, lp) } else { -1 };
     }
     // UIA queries read the published immutable scene, never an APP borrow.
