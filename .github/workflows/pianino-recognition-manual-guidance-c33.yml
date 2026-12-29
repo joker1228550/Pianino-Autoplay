@@ -6,6 +6,7 @@ on:
     paths:
       - 'rust/crates/neon/src/recognition_ui.rs'
       - 'rust/crates/neon/src/win/recognition.rs'
+      - 'rust/baseline/tools/recognition_manual_guidance_window.py'
       - '.github/workflows/pianino-recognition-manual-guidance-c33.yml'
 permissions:
   contents: read
@@ -40,3 +41,8 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           cargo test --frozen -p pianino-neon --bin pianino-neon win::recognition::tests::
+      - name: Actual native modal and geometry at 100 125 and 150 percent
+        if: runner.os == 'Windows'
+        run: |
+          cargo build --frozen -p pianino-neon --bin pianino-profile --bin pianino-neon
+          python -B baseline/tools/recognition_manual_guidance_window.py target/debug/pianino-neon.exe
