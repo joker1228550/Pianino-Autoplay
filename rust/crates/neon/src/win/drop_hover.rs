@@ -69,6 +69,7 @@ unsafe extern "system" {
 unsafe extern "system" {
     fn PostMessageW(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> i32;
     fn IsWindow(hwnd: Handle) -> i32;
+    fn IsWindowEnabled(hwnd: Handle) -> i32;
 }
 #[link(name = "kernel32")]
 unsafe extern "system" { fn GetDriveTypeW(root: *const u16) -> u32; }
@@ -122,7 +123,7 @@ impl Cue {
     }
     pub(crate) fn compact(self) -> Option<(&'static str, bool)> {
         match self {
-            Self::CompactAccept => Some(("Отпустите: проверить и добавить", true)),
+            Self::CompactAccept => Some(("Отпустите для проверки", true)),
             Self::CompactReject => Some(("Формат не поддерживается", false)),
             _ => None,
         }
@@ -248,6 +249,10 @@ fn read_names(data: *mut Data) -> Option<Vec<PathBuf>> {
 
 fn feedback(point: Point, allowed: u32) -> u32 {
     let policy = POLICY.get();
+    if policy.hwnd == 0 || unsafe { IsWindowEnabled(policy.hwnd) == 0 || IsWindowVisible(policy.hwnd) == 0 } {
+        reset_session(policy.hwnd);
+        return 0;
+    }
     let zone = policy.zone(point);
     let Some(accepted) = SESSION.with(|slot| slot.borrow().as_ref().map(|s|
         s.epoch == EPOCH.get() && allowed & COPY != 0 && zone.is_some_and(|z| s.accepts(z)))) else {
@@ -305,6 +310,10 @@ unsafe extern "system" fn enter(_: *mut Target, data: *mut Data, _: u32, point: 
     let allowed = unsafe { *effect };
     let p = POLICY.get();
     reset_session(p.hwnd);
+    if p.hwnd == 0 || unsafe { IsWindowEnabled(p.hwnd) == 0 || IsWindowVisible(p.hwnd) == 0 } {
+        unsafe { *effect = 0; }
+        return S_OK;
+    }
     let epoch = EPOCH.get();
     let serial = SERIAL.get();
     let session = classify(read_names(data), epoch);
@@ -335,7 +344,9 @@ unsafe extern "system" fn drop_data(_: *mut Target, data: *mut Data, _: u32, poi
     reset_session(policy.hwnd);
     let serial = SERIAL.get();
     let (Some(session), Some(zone)) = (session, policy.zone(point)) else { return S_OK; };
-    if epoch != session.epoch || allowed & COPY == 0 || !session.accepts(zone) { return S_OK; }
+    if epoch != session.epoch || allowed & COPY == 0 || !session.accepts(zone)
+        || unsafe { IsWindowEnabled(policy.hwnd) == 0 || IsWindowVisible(policy.hwnd) == 0 }
+    { return S_OK; }
     let Some(paths) = read_names(data) else { return S_OK; };
     if serial != SERIAL.get() || epoch != EPOCH.get() || session.paths.as_ref() != Some(&paths) { return S_OK; }
     let admitted = PENDING.with(|slot| {
@@ -392,6 +403,9 @@ fn revoke() {
 pub(super) fn sync_registration() {
     if !OLE.get() || BUSY.get() || FAILED.get() { return; }
     let p = POLICY.get();
+    // A nested message loop may have received WAKE while App was borrowed.
+    // The outer owner retries the one pending delivery, never a COM callback.
+    if PENDING.with(|slot| slot.borrow().is_some()) { let _ = post(p.hwnd); }
     if let Some(reg) = REG.get() {
         if !p.active() || reg.hwnd != p.hwnd { revoke(); }
         return;
@@ -418,7 +432,11 @@ pub(super) fn deactivate() {
 }
 pub(super) fn owner_destroyed(hwnd: Handle) {
     if POLICY.get().hwnd == hwnd { set_policy(Policy::default()); }
-    if REG.get().is_some_and(|r| r.hwnd == hwnd) { revoke(); }
+    // Ordinary destruction comes from DefWindowProc outside App. If an
+    // unusual nested callback destroys the window while App is borrowed,
+    // defer COM revoke to the outer owner instead of re-entering App/UIA.
+    let outside_app = APP.with(|slot| slot.try_borrow().is_ok());
+    if outside_app && REG.get().is_some_and(|r| r.hwnd == hwnd) { revoke(); }
 }
 pub(super) struct Apartment;
 impl Apartment {
@@ -468,7 +486,7 @@ pub(super) fn ci(hwnd: Handle, command: usize, zone: isize) -> isize {
         _ => return -1,
     };
     let mut effect = COPY;
-    let mut data = FixtureData { vtable:&FIXTURE_VTABLE, id: if command == 2 {9} else {1} };
+    let mut data = FixtureData { vtable:&FIXTURE_VTABLE, id: if command == 2 {9} else if zone == 2 {10} else {1} };
     let raw = (&raw mut data).cast::<Data>();
     // Own a reference for the full callback even if a reentrant close revokes.
     unsafe { add_ref(reg.object); }
