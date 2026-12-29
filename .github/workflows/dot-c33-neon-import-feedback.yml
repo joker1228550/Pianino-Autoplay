@@ -1,4 +1,4 @@
-name: C33 Neon import row feedback (isolated)
+name: C33 Neon import feedback and global motion (isolated)
 on:
   push:
     branches: ['verification/dot-neon-import-c33-20261229']
@@ -7,7 +7,7 @@ permissions:
 jobs:
   import:
     runs-on: windows-2022
-    timeout-minutes: 20
+    timeout-minutes: 25
     defaults:
       run:
         shell: pwsh
@@ -17,8 +17,17 @@ jobs:
         working-directory: .
         run: git config --global core.longpaths true
       - uses: actions/checkout@v4
+      - name: Profile inventory implementation references
+        working-directory: .
+        run: |
+          git grep -n -e 'appearance-settings.v1' -e 'desktop-settings.v1' -e 'profile_inventory' -e 'profile-inventory' -- '*.rs' '*.py' '*.ps1'
+          if ($LASTEXITCODE -gt 1) { exit $LASTEXITCODE }
       - name: Native Windows commit and import boundary tests
         run: |
+          cargo test --locked -p pianino-neon global_motion -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p pianino-neon appearance_store -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo test --locked -p pianino-neon import_feedback -- --nocapture
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo test --locked -p pianino-neon full_library -- --nocapture
@@ -27,3 +36,44 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo test --locked -p pianino-neon library_drop_accepts -- --nocapture
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  window:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - name: Enable long paths before checkout
+        shell: pwsh
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Prepare pinned assets for owned native window
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'motion3187'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build exact app and companion
+        shell: pwsh
+        working-directory: rust
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Bind exact binaries and fixture
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'motion3187'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Real UIA search, motion toggle, independent cancellation, restart, contrast
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'motion3187'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/global_motion_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/window" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain owned-window frames and trace
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: global-motion-owned-window
+          path: ${{ runner.temp }}/motion3187/proof/window/text-scale
+          retention-days: 7
