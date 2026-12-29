@@ -1,0 +1,90 @@
+name: Pianino C33 Dettato synthetic speed and exact parity diagnostic
+on:
+  push:
+    branches: [verification/dot-c33-dettato-speed-parity-20261229]
+    paths: ['.github/workflows/pianino-c33-dettato-speed-parity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pianino-c33-dettato-speed-parity
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 100
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            .github/scripts
+            Release3187Package
+            Release3187Upgrade
+            Release3180/Overlay
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52415387146'
+          name: current-exact-portable-input
+          path: ${{ runner.temp }}/c33-pin
+      - name: Verify AVX2 CPU safely before building and running a diagnostic worker
+        working-directory: rust
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          rustc --edition=2024 --crate-name dettato_projection_lab -C opt-level=3 baseline/tools/dettato_projection_lab.rs -o "$env:RUNNER_TEMP/cpu-check.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'CPU check build failed' }
+          $cap=& "$env:RUNNER_TEMP/cpu-check.exe" --cpu
+          if ($LASTEXITCODE -ne 0 -or "$cap" -ne 'M1_PANEL_CPU avx2=true') { throw 'AVX2 capability not proven' }
+          Remove-Item Env:CARGO_ENCODED_RUSTFLAGS -ErrorAction SilentlyContinue
+          $env:RUSTFLAGS='-C target-feature=+avx2,-fma'
+          cargo build --release --frozen -p pianino-neon --bin pianino-profile --target-dir "$env:RUNNER_TEMP/specialized"
+          if ($LASTEXITCODE -ne 0) { throw 'Specialized diagnostic worker build failed' }
+      - name: Actual paired synthetic inference with exact retained C33 and specialized worker
+        shell: pwsh
+        run: |
+          python -B rust/baseline/tools/c33_dettato_speed_parity.py run "$env:RUNNER_TEMP/c33-pin/Pianino_Studio_3.18.7_Rust_Portable.zip" "$env:RUNNER_TEMP/specialized/release/pianino-profile.exe" "$env:RUNNER_TEMP/speed-work" "$env:RUNNER_TEMP/speed-evidence"
+          if ($LASTEXITCODE -ne 0) { throw 'Native parity diagnostic did not complete' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: c33-speed-parity
+          path: ${{ runner.temp }}/speed-evidence/
+          if-no-files-found: error
+          retention-days: 14
+  readback:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            rust/crates/recognition
+            .github/scripts
+            Release3187Package
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: c33-speed-parity
+          path: evidence
+      - run: python -B rust/baseline/tools/c33_dettato_speed_parity.py readback evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c33-speed-parity-readback
+          path: evidence/independent-summary.json
+          retention-days: 14
