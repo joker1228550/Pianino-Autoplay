@@ -65,6 +65,28 @@ class Proof(TextProof):
         if self.client is None: self.client=Client(self.output,self.evidence)
         self.call(label+"_bind","bind",pid=self.process.pid,hwnd=int(self.hwnd))
 
+    def capture(self,name):
+        # Cache::submitted uses create_new for the text-layout receipt. Follow
+        # the existing text-scale proof's fresh-destination contract; one
+        # successful native request per frame, never retry a capture.
+        layout=self.work/"text-layout.json"
+        layout.unlink(missing_ok=True)
+        super().capture(name)
+        if layout.exists():
+            retained=self.output/(name+".layout.json")
+            require(not retained.exists(),"duplicate layout capture")
+            retained.write_bytes(layout.read_bytes())
+
+    def failure_state(self):
+        state=super().failure_state()
+        if self.process is not None and self.process.poll() is None and self.hwnd:
+            try:
+                state["drop_hover"]={str(k):self.hover(k) for k in (6,7,8,9)}
+                state["library"]={str(k):self.metric(k) for k in (190,191,198,790,791,792,793)}
+            except Exception as error:
+                state["drop_hover_read_error"]=f"{type(error).__name__}: {error}"
+        return state
+
     def hover(self,op,zone=0):
         self.owned()
         return self.ui.message(self.hwnd,CI,op,zone)
