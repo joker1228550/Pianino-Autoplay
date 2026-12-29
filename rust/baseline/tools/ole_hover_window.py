@@ -107,7 +107,7 @@ class Proof(TextProof):
         count,busy=(191,198) if zone==1 else (791,793)
         self.registered(prefix)
         before=self.index_bytes()
-        initial=self.snapshot(prefix+"_initial",lambda n:("library.back" if zone==1 else "studio.compact") in n)
+        initial=self.snapshot(prefix+"_initial",lambda n:("library.action.back" if zone==1 else "studio.compact") in n)
         original_focus=focus(initial)
         sel=self.metric(194 if zone==1 else 792)
         require(self.hover(1,zone)==1,prefix+" valid native DragEnter effect")
@@ -157,18 +157,18 @@ class Proof(TextProof):
         self.evidence["schema"]="pianino.ole-hover.native.v1"
         self.launch(work,"home")
         self.call("home_library","invoke",id="home.music")
-        self.snapshot("full_open",lambda n:"library.back" in n)
+        self.snapshot("full_open",lambda n:"library.action.back" in n)
         self.exercise(1,0)
-        self.call("full_back","invoke",id="library.back")
+        self.call("full_back","invoke",id="library.action.back")
         self.snapshot("home_again",lambda n:"home.music" in n)
         self.wait(lambda:self.hover(8)==0 and self.hover(7)==0 and self.hover(9)==1,"released target on close")
         # Explicitly count our own COM target ownership during repeated open/close.
         # This is not the unrelated strict T34 whole-process resource acceptance.
         for i in range(12):
             self.call(f"cycle{i}_open","invoke",id="home.music")
-            self.snapshot(f"cycle{i}_open",lambda n:"library.back" in n)
+            self.snapshot(f"cycle{i}_open",lambda n:"library.action.back" in n)
             self.registered(f"cycle{i}")
-            self.call(f"cycle{i}_close","invoke",id="library.back")
+            self.call(f"cycle{i}_close","invoke",id="library.action.back")
             self.snapshot(f"cycle{i}_home",lambda n:"home.music" in n)
             self.wait(lambda:self.hover(8)==0 and self.hover(7)==0,f"cycle{i} released")
         self.evidence["registration_cycles"]=12
