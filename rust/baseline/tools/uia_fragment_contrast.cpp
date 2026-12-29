@@ -180,6 +180,7 @@ static LRESULT CALLBACK Proc(HWND h,UINT m,WPARAM w,LPARAM l){
         case 3:return dropped.load();case 4:return disconnected;case 5:return disconnectFailed;case 6:return custom;
         case 7:return opened?N:0;default:return -1;}
     }
+    if(m==WM_CLOSE){PostQuitMessage(0);return 0;}
     if(m==WM_DESTROY){UiaReturnRawElementProvider(h,0,0,nullptr);PostQuitMessage(0);return 0;}
     return DefWindowProcW(h,m,w,l);
 }
