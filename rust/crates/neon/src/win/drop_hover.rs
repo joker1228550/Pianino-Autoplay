@@ -752,7 +752,7 @@ pub(super) fn ci(hwnd: Handle, command: usize, zone: isize) -> isize {
     }
     // Preserve the existing CI fixture oracle. Only a bounded fixture ID and
     // zone cross the process boundary; the child still creates its own medium.
-    if zone < 0 || zone > 0x0804 {
+    if !(0..=0x0804).contains(&zone) {
         return -1;
     }
     let fixture = (zone >> 8) as usize;
