@@ -1024,15 +1024,23 @@ fn local_owner_named(
     let mut named = std::collections::BTreeMap::<usize, Vec<usize>>::new();
     for (projected, row) in rows.iter().enumerate() {
         check(stop).map_err(|_| "cancelled")?;
-        let event = baseline.notes.get(row.source).ok_or("lineage-not-bijective")?;
+        let event = baseline
+            .notes
+            .get(row.source)
+            .ok_or("lineage-not-bijective")?;
         let link = lineage.get(row.source).ok_or("lineage-not-bijective")?;
         let segment = link.origin.segment;
         let id = link.context_row.ok_or("lineage-not-bijective")?;
         let c = contexts.get(segment).ok_or("lineage-not-bijective")?;
         let meta = c.values.rows.get(id).ok_or("lineage-not-bijective")?.meta;
         let label = *labels[segment].get(id).ok_or("lineage-not-bijective")?;
-        if event.drum || meta[2] != f32::from(event.note.pitch)
-            || c.values.rendered.get(link.origin.track).and_then(|v| v.get(link.origin.row)) != Some(&id)
+        if event.drum
+            || meta[2] != f32::from(event.note.pitch)
+            || c.values
+                .rendered
+                .get(link.origin.track)
+                .and_then(|v| v.get(link.origin.row))
+                != Some(&id)
             || !seen.insert((segment, id))
         {
             return Err("lineage-not-bijective");
@@ -1040,9 +1048,11 @@ fn local_owner_named(
         if TABLE[label].1 != event.program {
             for (other, candidate) in c.values.rows.iter().enumerate() {
                 check(stop).map_err(|_| "cancelled")?;
-                if !rendered[segment][other] && labels[segment][other] != label
+                if !rendered[segment][other]
+                    && labels[segment][other] != label
                     && candidate.meta[2] == meta[2]
-                    && (f64::from(candidate.meta[0]) - f64::from(meta[0])).abs() * c.values.ratio <= 0.03
+                    && (f64::from(candidate.meta[0]) - f64::from(meta[0])).abs() * c.values.ratio
+                        <= 0.03
                 {
                     return Err("local-ambiguous-owner");
                 }
