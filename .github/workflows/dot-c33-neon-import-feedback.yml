@@ -1,0 +1,22 @@
+name: C33 Neon import row feedback (isolated)
+on:
+  push:
+    branches: ['verification/dot-neon-import-c33-20261229']
+permissions:
+  contents: read
+jobs:
+  import:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - name: Native Windows commit and import boundary tests
+        run: |
+          cargo test --locked -p pianino-neon import_feedback -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p pianino-neon full_library -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
