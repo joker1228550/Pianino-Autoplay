@@ -27,12 +27,25 @@ struct Guid {
     c: u16,
     d: [u8; 8],
 }
-const UNKNOWN: Guid = Guid { a: 0, b: 0, c: 0, d: [0xc0, 0, 0, 0, 0, 0, 0, 0x46] };
-const TARGET: Guid = Guid { a: 0x122, b: 0, c: 0, d: [0xc0, 0, 0, 0, 0, 0, 0, 0x46] };
+const UNKNOWN: Guid = Guid {
+    a: 0,
+    b: 0,
+    c: 0,
+    d: [0xc0, 0, 0, 0, 0, 0, 0, 0x46],
+};
+const TARGET: Guid = Guid {
+    a: 0x122,
+    b: 0,
+    c: 0,
+    d: [0xc0, 0, 0, 0, 0, 0, 0, 0x46],
+};
 
 #[repr(C)]
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
-struct Point { x: i32, y: i32 }
+struct Point {
+    x: i32,
+    y: i32,
+}
 #[repr(C)]
 struct Format {
     format: u16,
@@ -55,7 +68,9 @@ struct DataVTable {
     get_data: unsafe extern "system" fn(*mut Data, *const Format, *mut Medium) -> i32,
 }
 #[repr(C)]
-struct Data { vtable: *const DataVTable }
+struct Data {
+    vtable: *const DataVTable,
+}
 
 #[link(name = "ole32")]
 unsafe extern "system" {
@@ -73,20 +88,34 @@ unsafe extern "system" {
     fn GetWindowLongPtrW(hwnd: Handle, index: i32) -> isize;
 }
 #[link(name = "kernel32")]
-unsafe extern "system" { fn GetDriveTypeW(root: *const u16) -> u32; }
+unsafe extern "system" {
+    fn GetDriveTypeW(root: *const u16) -> u32;
+}
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
-struct Area { left: i32, top: i32, right: i32, bottom: i32 }
+struct Area {
+    left: i32,
+    top: i32,
+    right: i32,
+    bottom: i32,
+}
 impl Area {
     fn contains(self, point: Point) -> bool {
         (self.left..self.right).contains(&point.x) && (self.top..self.bottom).contains(&point.y)
     }
     fn center(self) -> Point {
-        Point { x: self.left + (self.right - self.left) / 2, y: self.top + (self.bottom - self.top) / 2 }
+        Point {
+            x: self.left + (self.right - self.left) / 2,
+            y: self.top + (self.bottom - self.top) / 2,
+        }
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Zone { Full, Compact, Document }
+enum Zone {
+    Full,
+    Compact,
+    Document,
+}
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 struct Policy {
     hwnd: Handle,
@@ -96,13 +125,21 @@ struct Policy {
     document: bool,
 }
 impl Policy {
-    fn active(self) -> bool { self.full || self.compact.is_some() }
+    fn active(self) -> bool {
+        self.full || self.compact.is_some()
+    }
     fn zone(self, point: Point) -> Option<Zone> {
-        if !self.all.contains(point) { None }
-        else if self.full { Some(Zone::Full) }
-        else if self.compact.is_some_and(|a| a.contains(point)) { Some(Zone::Compact) }
-        else if self.document { Some(Zone::Document) }
-        else { None }
+        if !self.all.contains(point) {
+            None
+        } else if self.full {
+            Some(Zone::Full)
+        } else if self.compact.is_some_and(|a| a.contains(point)) {
+            Some(Zone::Compact)
+        } else if self.document {
+            Some(Zone::Document)
+        } else {
+            None
+        }
     }
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -138,12 +175,22 @@ struct Session {
 }
 impl Session {
     fn accepts(&self, zone: Zone) -> bool {
-        match zone { Zone::Full | Zone::Compact => self.library_ok, Zone::Document => self.document_ok }
+        match zone {
+            Zone::Full | Zone::Compact => self.library_ok,
+            Zone::Document => self.document_ok,
+        }
     }
 }
-struct Pending { zone: Zone, paths: Vec<PathBuf>, epoch: u64 }
+struct Pending {
+    zone: Zone,
+    paths: Vec<PathBuf>,
+    epoch: u64,
+}
 #[derive(Clone, Copy)]
-struct Registration { hwnd: Handle, object: *mut Target }
+struct Registration {
+    hwnd: Handle,
+    object: *mut Target,
+}
 
 thread_local! {
     static POLICY: Cell<Policy> = const { Cell::new(Policy { hwnd:0, all: Area{left:0,top:0,right:0,bottom:0}, full:false,compact:None,document:false }) };
@@ -159,12 +206,16 @@ thread_local! {
 }
 static LIVE: AtomicUsize = AtomicUsize::new(0);
 
-pub(crate) fn cue() -> Cue { CUE.get() }
+pub(crate) fn cue() -> Cue {
+    CUE.get()
+}
 fn post(hwnd: Handle) -> bool {
     hwnd != 0 && unsafe { PostMessageW(hwnd, WAKE, 0, 0) != 0 }
 }
 fn set_cue(hwnd: Handle, next: Cue) {
-    if CUE.replace(next) != next { let _ = post(hwnd); }
+    if CUE.replace(next) != next {
+        let _ = post(hwnd);
+    }
 }
 fn reset_session(hwnd: Handle) -> bool {
     SERIAL.set(SERIAL.get().wrapping_add(1));
@@ -172,48 +223,76 @@ fn reset_session(hwnd: Handle) -> bool {
     set_cue(hwnd, Cue::Idle);
     had_session
 }
-pub(super) fn cancel(hwnd: Handle) -> bool { reset_session(hwnd) }
+pub(super) fn cancel(hwnd: Handle) -> bool {
+    reset_session(hwnd)
+}
 /// A stray legacy notification cannot duplicate an active OLE gesture.
 pub(super) fn owns_gesture(hwnd: Handle) -> bool {
-    REG.get().is_some_and(|r| r.hwnd == hwnd) && (SESSION.with(|s| s.borrow().is_some()) || PENDING.with(|p| p.borrow().is_some()))
+    REG.get().is_some_and(|r| r.hwnd == hwnd)
+        && (SESSION.with(|s| s.borrow().is_some()) || PENDING.with(|p| p.borrow().is_some()))
 }
 
 /// Calculate geometry from the same layout as paint/hit testing. No COM or file
 /// operation occurs here. A changed context invalidates every earlier intent.
 fn calculate(hwnd: Handle, app: &App) -> Policy {
-    if !OLE.get() || FAILED.get() { return Policy::default(); }
+    if !OLE.get() || FAILED.get() {
+        return Policy::default();
+    }
     let full = app.music.as_ref().is_some_and(|p| p.can_hover_drop());
     let compact = if music::quick::can_hover_drop(app) {
         let layout = app_layout(hwnd, app);
         (layout.quick_count(app) != 0).then(|| layout.compact_drop_bounds())
-    } else { None };
-    if !full && compact.is_none() { return Policy::default(); }
+    } else {
+        None
+    };
+    if !full && compact.is_none() {
+        return Policy::default();
+    }
     let mut client = Rect::default();
     let mut origin = [0i32; 2];
     // SAFETY: both buffers are local; owner checks the current client rectangle.
     if unsafe { GetClientRect(hwnd, &mut client) == 0 || ClientToScreen(hwnd, &mut origin) == 0 }
-        || client.r <= client.l || client.b <= client.t {
+        || client.r <= client.l
+        || client.b <= client.t
+    {
         return Policy::default();
     }
     let xy = |x: i32, y: i32, right: i32, bottom: i32| Area {
-        left: origin[0].saturating_add(x), top: origin[1].saturating_add(y),
-        right: origin[0].saturating_add(right), bottom: origin[1].saturating_add(bottom),
+        left: origin[0].saturating_add(x),
+        top: origin[1].saturating_add(y),
+        right: origin[0].saturating_add(right),
+        bottom: origin[1].saturating_add(bottom),
     };
-    let compact = compact.map(|[x,y,r,b]| xy(x,y,r,b));
-    Policy { hwnd, all: xy(client.l, client.t, client.r, client.b), full, compact,
-        document: compact.is_some() && document::can_open_drop(app) }
+    let compact = compact.map(|[x, y, r, b]| xy(x, y, r, b));
+    Policy {
+        hwnd,
+        all: xy(client.l, client.t, client.r, client.b),
+        full,
+        compact,
+        document: compact.is_some() && document::can_open_drop(app),
+    }
 }
 fn set_policy(value: Policy) {
     let previous = POLICY.replace(value);
     if previous != value {
         EPOCH.set(EPOCH.get().wrapping_add(1));
-        let hwnd = if previous.hwnd != 0 { previous.hwnd } else { value.hwnd };
+        let hwnd = if previous.hwnd != 0 {
+            previous.hwnd
+        } else {
+            value.hwnd
+        };
         reset_session(hwnd);
-        PENDING.with(|slot| { slot.borrow_mut().take(); });
-        if previous.active() != value.active() { let _ = post(hwnd); }
+        PENDING.with(|slot| {
+            slot.borrow_mut().take();
+        });
+        if previous.active() != value.active() {
+            let _ = post(hwnd);
+        }
     }
 }
-pub(super) fn observe(hwnd: Handle, app: &App) { set_policy(calculate(hwnd, app)); }
+pub(super) fn observe(hwnd: Handle, app: &App) {
+    set_policy(calculate(hwnd, app));
+}
 
 /// Only profile-neutral, local path metadata may be queried for directories;
 /// an extension match requires no filesystem access. The worker still checks
@@ -221,24 +300,52 @@ pub(super) fn observe(hwnd: Handle, app: &App) { set_policy(calculate(hwnd, app)
 fn local_directory(path: &Path) -> bool {
     let name = path.to_string_lossy();
     let drive = name.strip_prefix(r"\\?\").unwrap_or(&name);
-    let Some(root) = drive.get(..3) else { return false; };
-    if !matches!(unsafe { GetDriveTypeW(wide(root).as_ptr()) }, 2 | 3 | 5 | 6) { return false; }
+    let Some(root) = drive.get(..3) else {
+        return false;
+    };
+    if !matches!(unsafe { GetDriveTypeW(wide(root).as_ptr()) }, 2 | 3 | 5 | 6) {
+        return false;
+    }
     std::fs::symlink_metadata(path).is_ok_and(|m| m.is_dir())
 }
 fn classify(paths: Option<Vec<PathBuf>>, epoch: u64) -> Session {
-    let library_ok = paths.as_ref().is_some_and(|p| !p.is_empty()
-        && p.iter().all(|path| music::supported_file(path) || local_directory(path)));
-    let document_ok = paths.as_ref().is_some_and(|p| p.len() == 1 && music::supported_file(&p[0]));
-    Session { paths, library_ok, document_ok, epoch }
+    let library_ok = paths.as_ref().is_some_and(|p| {
+        !p.is_empty()
+            && p.iter()
+                .all(|path| music::supported_file(path) || local_directory(path))
+    });
+    let document_ok = paths
+        .as_ref()
+        .is_some_and(|p| p.len() == 1 && music::supported_file(&p[0]));
+    Session {
+        paths,
+        library_ok,
+        document_ok,
+        epoch,
+    }
 }
 fn read_names(data: *mut Data) -> Option<Vec<PathBuf>> {
-    if data.is_null() { return None; }
-    let fmt = Format { format: CF_HDROP, device: std::ptr::null_mut(), aspect: 1, index: -1, tymed: TYMED_HGLOBAL };
-    let mut medium = Medium { tymed: 0, handle: 0, release: std::ptr::null_mut() };
+    if data.is_null() {
+        return None;
+    }
+    let fmt = Format {
+        format: CF_HDROP,
+        device: std::ptr::null_mut(),
+        aspect: 1,
+        index: -1,
+        tymed: TYMED_HGLOBAL,
+    };
+    let mut medium = Medium {
+        tymed: 0,
+        handle: 0,
+        release: std::ptr::null_mut(),
+    };
     // SAFETY: IDataObject is provided by OLE for this callback. It owns the
     // returned medium; no IDataObject pointer escapes this synchronous call.
     let hr = unsafe { ((*(*data).vtable).get_data)(data, &fmt, &mut medium) };
-    if hr < 0 { return None; }
+    if hr < 0 {
+        return None;
+    }
     struct Owned(Medium);
     impl Drop for Owned {
         fn drop(&mut self) {
@@ -247,20 +354,27 @@ fn read_names(data: *mut Data) -> Option<Vec<PathBuf>> {
         }
     }
     let medium = Owned(medium);
-    if medium.0.tymed != TYMED_HGLOBAL { return None; }
+    if medium.0.tymed != TYMED_HGLOBAL {
+        return None;
+    }
     // Borrowed parser must not call DragFinish on this source-owned medium.
     document::inspect_drop(medium.0.handle).ok()
 }
 
 fn feedback(point: Point, allowed: u32) -> u32 {
     let policy = POLICY.get();
-    if policy.hwnd == 0 || unsafe { IsWindowEnabled(policy.hwnd) == 0 || IsWindowVisible(policy.hwnd) == 0 } {
+    if policy.hwnd == 0
+        || unsafe { IsWindowEnabled(policy.hwnd) == 0 || IsWindowVisible(policy.hwnd) == 0 }
+    {
         reset_session(policy.hwnd);
         return 0;
     }
     let zone = policy.zone(point);
-    let Some(accepted) = SESSION.with(|slot| slot.borrow().as_ref().map(|s|
-        s.epoch == EPOCH.get() && allowed & COPY != 0 && zone.is_some_and(|z| s.accepts(z)))) else {
+    let Some(accepted) = SESSION.with(|slot| {
+        slot.borrow().as_ref().map(|s| {
+            s.epoch == EPOCH.get() && allowed & COPY != 0 && zone.is_some_and(|z| s.accepts(z))
+        })
+    }) else {
         set_cue(policy.hwnd, Cue::Idle);
         return 0;
     };
@@ -286,15 +400,35 @@ struct VTable {
     drop_data: unsafe extern "system" fn(*mut Target, *mut Data, u32, Point, *mut u32) -> i32,
 }
 #[repr(C)]
-struct Target { vtable: *const VTable, refs: AtomicU32 }
-static VTABLE: VTable = VTable { query, add_ref, release, enter, over, leave, drop_data };
+struct Target {
+    vtable: *const VTable,
+    refs: AtomicU32,
+}
+static VTABLE: VTable = VTable {
+    query,
+    add_ref,
+    release,
+    enter,
+    over,
+    leave,
+    drop_data,
+};
 unsafe extern "system" fn query(this: *mut Target, iid: *const Guid, out: *mut *mut c_void) -> i32 {
-    if out.is_null() || iid.is_null() { return E_POINTER; }
-    unsafe { *out = std::ptr::null_mut(); }
+    if out.is_null() || iid.is_null() {
+        return E_POINTER;
+    }
+    unsafe {
+        *out = std::ptr::null_mut();
+    }
     if unsafe { *iid == UNKNOWN || *iid == TARGET } {
-        unsafe { add_ref(this); *out = this.cast(); }
+        unsafe {
+            add_ref(this);
+            *out = this.cast();
+        }
         S_OK
-    } else { E_NOINTERFACE }
+    } else {
+        E_NOINTERFACE
+    }
 }
 unsafe extern "system" fn add_ref(this: *mut Target) -> u32 {
     // SAFETY: COM calls IUnknown only with a live interface pointer.
@@ -306,17 +440,29 @@ unsafe extern "system" fn release(this: *mut Target) -> u32 {
         fence(Ordering::Acquire);
         LIVE.fetch_sub(1, Ordering::Relaxed);
         // SAFETY: COM reference count reached zero exactly once.
-        unsafe { drop(Box::from_raw(this)); }
+        unsafe {
+            drop(Box::from_raw(this));
+        }
     }
     remaining
 }
-unsafe extern "system" fn enter(_: *mut Target, data: *mut Data, _: u32, point: Point, effect: *mut u32) -> i32 {
-    if effect.is_null() { return E_POINTER; }
+unsafe extern "system" fn enter(
+    _: *mut Target,
+    data: *mut Data,
+    _: u32,
+    point: Point,
+    effect: *mut u32,
+) -> i32 {
+    if effect.is_null() {
+        return E_POINTER;
+    }
     let allowed = unsafe { *effect };
     let p = POLICY.get();
     reset_session(p.hwnd);
     if p.hwnd == 0 || unsafe { IsWindowEnabled(p.hwnd) == 0 || IsWindowVisible(p.hwnd) == 0 } {
-        unsafe { *effect = 0; }
+        unsafe {
+            *effect = 0;
+        }
         return S_OK;
     }
     let epoch = EPOCH.get();
@@ -325,46 +471,84 @@ unsafe extern "system" fn enter(_: *mut Target, data: *mut Data, _: u32, point: 
     // A delayed source may pump messages. Never resurrect a cancelled or
     // obsolete gesture after the window context changed under GetData.
     if serial == SERIAL.get() && epoch == EPOCH.get() {
-        SESSION.with(|slot| { slot.replace(Some(session)); });
-        unsafe { *effect = feedback(point, allowed); }
-    } else { unsafe { *effect = 0; } }
+        SESSION.with(|slot| {
+            slot.replace(Some(session));
+        });
+        unsafe {
+            *effect = feedback(point, allowed);
+        }
+    } else {
+        unsafe {
+            *effect = 0;
+        }
+    }
     S_OK
 }
 unsafe extern "system" fn over(_: *mut Target, _: u32, point: Point, effect: *mut u32) -> i32 {
-    if effect.is_null() { return E_POINTER; }
-    unsafe { *effect = feedback(point, *effect); }
+    if effect.is_null() {
+        return E_POINTER;
+    }
+    unsafe {
+        *effect = feedback(point, *effect);
+    }
     S_OK
 }
 unsafe extern "system" fn leave(_: *mut Target) -> i32 {
     reset_session(POLICY.get().hwnd);
     S_OK
 }
-unsafe extern "system" fn drop_data(_: *mut Target, data: *mut Data, _: u32, point: Point, effect: *mut u32) -> i32 {
-    if effect.is_null() { return E_POINTER; }
+unsafe extern "system" fn drop_data(
+    _: *mut Target,
+    data: *mut Data,
+    _: u32,
+    point: Point,
+    effect: *mut u32,
+) -> i32 {
+    if effect.is_null() {
+        return E_POINTER;
+    }
     let allowed = unsafe { *effect };
-    unsafe { *effect = 0; }
+    unsafe {
+        *effect = 0;
+    }
     let policy = POLICY.get();
     let epoch = EPOCH.get();
     let session = SESSION.with(|slot| slot.borrow_mut().take());
     reset_session(policy.hwnd);
     let serial = SERIAL.get();
-    let (Some(session), Some(zone)) = (session, policy.zone(point)) else { return S_OK; };
-    if epoch != session.epoch || allowed & COPY == 0 || !session.accepts(zone)
+    let (Some(session), Some(zone)) = (session, policy.zone(point)) else {
+        return S_OK;
+    };
+    if epoch != session.epoch
+        || allowed & COPY == 0
+        || !session.accepts(zone)
         || unsafe { IsWindowEnabled(policy.hwnd) == 0 || IsWindowVisible(policy.hwnd) == 0 }
-    { return S_OK; }
-    let Some(paths) = read_names(data) else { return S_OK; };
-    if serial != SERIAL.get() || epoch != EPOCH.get() || session.paths.as_ref() != Some(&paths) { return S_OK; }
+    {
+        return S_OK;
+    }
+    let Some(paths) = read_names(data) else {
+        return S_OK;
+    };
+    if serial != SERIAL.get() || epoch != EPOCH.get() || session.paths.as_ref() != Some(&paths) {
+        return S_OK;
+    }
     let admitted = PENDING.with(|slot| {
         let mut slot = slot.borrow_mut();
-        if slot.is_some() { return false; }
+        if slot.is_some() {
+            return false;
+        }
         *slot = Some(Pending { zone, paths, epoch });
         true
     });
     if admitted && post(policy.hwnd) {
         // COPY is acceptance for processing, never a claim of committed data.
-        unsafe { *effect = COPY; }
+        unsafe {
+            *effect = COPY;
+        }
     } else if admitted {
-        PENDING.with(|slot| { slot.borrow_mut().take(); });
+        PENDING.with(|slot| {
+            slot.borrow_mut().take();
+        });
     }
     S_OK
 }
@@ -372,12 +556,17 @@ unsafe extern "system" fn drop_data(_: *mut Target, data: *mut Data, _: u32, poi
 pub(super) fn dispatch(hwnd: Handle, app: &mut App) {
     let pending = PENDING.with(|slot| slot.borrow_mut().take());
     if let Some(p) = pending
-        && p.epoch == EPOCH.get() && calculate(hwnd, app) == POLICY.get()
+        && p.epoch == EPOCH.get()
+        && calculate(hwnd, app) == POLICY.get()
     {
         match p.zone {
             Zone::Full => music::drop_paths(hwnd, app, p.paths),
             Zone::Compact => music::quick::drop_paths(hwnd, app, p.paths),
-            Zone::Document => if let Some(path) = p.paths.into_iter().next() { document::drop_selected(hwnd, app, path); },
+            Zone::Document => {
+                if let Some(path) = p.paths.into_iter().next() {
+                    document::drop_selected(hwnd, app, path);
+                }
+            }
         }
     }
     invalidate(hwnd);
@@ -385,18 +574,29 @@ pub(super) fn dispatch(hwnd: Handle, app: &mut App) {
 
 fn create_target() -> *mut Target {
     LIVE.fetch_add(1, Ordering::Relaxed);
-    Box::into_raw(Box::new(Target { vtable: &VTABLE, refs: AtomicU32::new(1) }))
+    Box::into_raw(Box::new(Target {
+        vtable: &VTABLE,
+        refs: AtomicU32::new(1),
+    }))
 }
 fn revoke() {
-    let Some(reg) = REG.get() else { return; };
-    if BUSY.replace(true) { return; }
+    let Some(reg) = REG.get() else {
+        return;
+    };
+    if BUSY.replace(true) {
+        return;
+    }
     let hr = unsafe { RevokeDragDrop(reg.hwnd) };
     BUSY.set(false);
     if hr >= 0 || hr == NOT_REGISTERED {
         REG.set(None);
         // Restore the legacy shell path only after OLE released its reference.
-        if unsafe { IsWindow(reg.hwnd) != 0 } { document::accept_legacy(reg.hwnd, true); }
-        unsafe { release(reg.object); }
+        if unsafe { IsWindow(reg.hwnd) != 0 } {
+            document::accept_legacy(reg.hwnd, true);
+        }
+        unsafe {
+            release(reg.object);
+        }
     } else {
         // Refuse additional registration; keep our own reference until OLE
         // uninitializes. Never force-close a handle or free an OLE-owned ref.
@@ -406,13 +606,19 @@ fn revoke() {
 /// Run only at the outer UI message-loop boundary, not inside an App or UIA
 /// callback. Registration owns one ref and the system owns its own AddRef.
 pub(super) fn sync_registration() {
-    if !OLE.get() || BUSY.get() || FAILED.get() { return; }
+    if !OLE.get() || BUSY.get() || FAILED.get() {
+        return;
+    }
     let p = POLICY.get();
     // A nested message loop may have received WAKE while App was borrowed.
     // The outer owner retries the one pending delivery, never a COM callback.
-    if PENDING.with(|slot| slot.borrow().is_some()) { let _ = post(p.hwnd); }
+    if PENDING.with(|slot| slot.borrow().is_some()) {
+        let _ = post(p.hwnd);
+    }
     if let Some(reg) = REG.get() {
-        if !p.active() || reg.hwnd != p.hwnd { revoke(); }
+        if !p.active() || reg.hwnd != p.hwnd {
+            revoke();
+        }
         return;
     }
     if p.active() && !FAILED.get() {
@@ -421,12 +627,21 @@ pub(super) fn sync_registration() {
         let hr = unsafe { RegisterDragDrop(p.hwnd, object) };
         BUSY.set(false);
         if hr >= 0 {
-            REG.set(Some(Registration { hwnd:p.hwnd, object }));
+            REG.set(Some(Registration {
+                hwnd: p.hwnd,
+                object,
+            }));
             // Exactly one path for Explorer drops while the target is live.
-            if unsafe { IsWindow(p.hwnd) != 0 } { document::accept_legacy(p.hwnd, false); }
-            if POLICY.get() != p || unsafe { IsWindow(p.hwnd) == 0 } { revoke(); }
+            if unsafe { IsWindow(p.hwnd) != 0 } {
+                document::accept_legacy(p.hwnd, false);
+            }
+            if POLICY.get() != p || unsafe { IsWindow(p.hwnd) == 0 } {
+                revoke();
+            }
         } else {
-            unsafe { release(object); }
+            unsafe {
+                release(object);
+            }
             FAILED.set(true);
         }
     }
@@ -436,19 +651,25 @@ pub(super) fn deactivate() {
     revoke();
 }
 pub(super) fn owner_destroyed(hwnd: Handle) {
-    if POLICY.get().hwnd == hwnd { set_policy(Policy::default()); }
+    if POLICY.get().hwnd == hwnd {
+        set_policy(Policy::default());
+    }
     // Ordinary destruction comes from DefWindowProc outside App. If an
     // unusual nested callback destroys the window while App is borrowed,
     // defer COM revoke to the outer owner instead of re-entering App/UIA.
     let outside_app = APP.with(|slot| slot.try_borrow().is_ok());
-    if outside_app && REG.get().is_some_and(|r| r.hwnd == hwnd) { revoke(); }
+    if outside_app && REG.get().is_some_and(|r| r.hwnd == hwnd) {
+        revoke();
+    }
 }
 pub(super) struct Apartment;
 impl Apartment {
     pub(super) fn enter() -> Option<Self> {
         // CoInitializeEx (the browser) is not a substitute for OleInitialize.
         let hr = unsafe { OleInitialize(std::ptr::null_mut()) };
-        if hr < 0 { return None; }
+        if hr < 0 {
+            return None;
+        }
         OLE.set(true);
         Some(Self)
     }
@@ -459,8 +680,14 @@ impl Drop for Apartment {
         revoke();
         OLE.set(false);
         // No pending App borrow/callback here: the outer message loop ended.
-        unsafe { OleUninitialize(); }
-        if let Some(reg) = REG.replace(None) { unsafe { release(reg.object); } }
+        unsafe {
+            OleUninitialize();
+        }
+        if let Some(reg) = REG.replace(None) {
+            unsafe {
+                release(reg.object);
+            }
+        }
     }
 }
 
@@ -468,43 +695,103 @@ impl Drop for Apartment {
 // using a synthetic IDataObject with freshly allocated CF_HDROP media. It is
 // not Explorer, a screen-coordinate drag source, or a forced system setting.
 #[repr(C)]
-struct FixtureData { vtable: *const DataVTable, id: usize }
-unsafe extern "system" fn fixture_get(data: *mut Data, fmt: *const Format, medium: *mut Medium) -> i32 {
-    if fmt.is_null() || medium.is_null() || unsafe { (*fmt).format != CF_HDROP } { return E_FAIL; }
+struct FixtureData {
+    vtable: *const DataVTable,
+    id: usize,
+}
+unsafe extern "system" fn fixture_get(
+    data: *mut Data,
+    fmt: *const Format,
+    medium: *mut Medium,
+) -> i32 {
+    if fmt.is_null() || medium.is_null() || unsafe { (*fmt).format != CF_HDROP } {
+        return E_FAIL;
+    }
     let id = unsafe { (*data.cast::<FixtureData>()).id };
-    let Some(handle) = document::local_drop(id) else { return E_FAIL; };
-    unsafe { *medium = Medium { tymed: TYMED_HGLOBAL, handle, release: std::ptr::null_mut() }; }
+    let Some(handle) = document::local_drop(id) else {
+        return E_FAIL;
+    };
+    unsafe {
+        *medium = Medium {
+            tymed: TYMED_HGLOBAL,
+            handle,
+            release: std::ptr::null_mut(),
+        };
+    }
     S_OK
 }
-static FIXTURE_VTABLE: DataVTable = DataVTable { query:0,add_ref:0,release:0,get_data:fixture_get };
+static FIXTURE_VTABLE: DataVTable = DataVTable {
+    query: 0,
+    add_ref: 0,
+    release: 0,
+    get_data: fixture_get,
+};
 pub(super) fn ci(hwnd: Handle, command: usize, zone: isize) -> isize {
-    if command == 6 { return cue() as isize; }
-    if command == 7 { return LIVE.load(Ordering::Relaxed) as isize; }
-    if command == 8 { return isize::from(REG.get().is_some()); }
-    if command == 9 { return isize::from(unsafe { GetWindowLongPtrW(hwnd, -20) } & 0x10 != 0); }
-    let Some(reg) = REG.get().filter(|r| r.hwnd == hwnd) else { return -1; };
+    if command == 6 {
+        return cue() as isize;
+    }
+    if command == 7 {
+        return LIVE.load(Ordering::Relaxed) as isize;
+    }
+    if command == 8 {
+        return isize::from(REG.get().is_some());
+    }
+    if command == 9 {
+        return isize::from(unsafe { GetWindowLongPtrW(hwnd, -20) } & 0x10 != 0);
+    }
+    let Some(reg) = REG.get().filter(|r| r.hwnd == hwnd) else {
+        return -1;
+    };
     let p = POLICY.get();
     let point = match zone {
         1 if p.full => p.all.center(),
-        2 => match p.compact { Some(area) => area.center(), None => return -1 },
-        3 => Point { x:p.all.left+4, y:p.all.top+4 },
-        4 => Point { x:p.all.left-10, y:p.all.top-10 },
+        2 => match p.compact {
+            Some(area) => area.center(),
+            None => return -1,
+        },
+        3 => Point {
+            x: p.all.left + 4,
+            y: p.all.top + 4,
+        },
+        4 => Point {
+            x: p.all.left - 10,
+            y: p.all.top - 10,
+        },
         _ => return -1,
     };
     let mut effect = COPY;
-    let mut data = FixtureData { vtable:&FIXTURE_VTABLE, id: if command == 2 {9} else if zone == 2 {10} else {1} };
+    let mut data = FixtureData {
+        vtable: &FIXTURE_VTABLE,
+        id: if command == 2 {
+            9
+        } else if command == 10 {
+            6
+        } else if zone == 2 {
+            10
+        } else {
+            1
+        },
+    };
     let raw = (&raw mut data).cast::<Data>();
     // Own a reference for the full callback even if a reentrant close revokes.
-    unsafe { add_ref(reg.object); }
+    unsafe {
+        add_ref(reg.object);
+    }
     let result = unsafe {
+        let vtable = &*(*reg.object).vtable;
         match command {
-            1 | 2 => enter(reg.object, raw, 0, point, &mut effect),
-            3 => { effect = 0; leave(reg.object) },
-            4 => drop_data(reg.object, raw, 0, point, &mut effect),
-            5 => over(reg.object, 0, point, &mut effect),
+            1 | 2 | 10 => (vtable.enter)(reg.object, raw, 0, point, &mut effect),
+            3 => {
+                effect = 0;
+                (vtable.leave)(reg.object)
+            }
+            4 => (vtable.drop_data)(reg.object, raw, 0, point, &mut effect),
+            5 => (vtable.over)(reg.object, 0, point, &mut effect),
             _ => E_FAIL,
         }
     };
-    unsafe { release(reg.object); }
+    unsafe {
+        release(reg.object);
+    }
     if result < 0 { -1 } else { effect as isize }
 }
