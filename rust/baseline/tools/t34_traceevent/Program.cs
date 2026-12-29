@@ -17,7 +17,7 @@ static class Program
    // Only known binaries may leave the private trace. No private path, function, address or name.
    return basename switch {
       "ntdll.dll" or "kernelbase.dll" or "kernel32.dll" or "ntoskrnl.exe" or "ntkrnlmp.exe"
-      or "t34-etw-control.exe" or "pianino_studio.exe" or "uiautomationcore.dll"
+      or "t34-etw-control.exe" or "t34-etw-duplicate.exe" or "pianino_studio.exe" or "uiautomationcore.dll"
       or "combase.dll" or "ole32.dll" or "oleaut32.dll" or "rpcrt4.dll"
       or "user32.dll" or "win32u.dll" or "win32kbase.sys" or "win32kfull.sys"
       or "ucrtbase.dll" or "vcruntime140.dll" => basename,
@@ -119,9 +119,82 @@ static class Program
    // Diagnostic completeness is bounded to explicit accounted new handles, not gate acceptance.
    return 0;
  }
+
+ record Op(char Kind,int Caller,int Tid,int Source,int SourceHandle,int Target,int TargetHandle,bool CloseSource,long Start,long End);
+ record Raw(bool Create,int Pid,int Tid,int Handle,ulong Object,int Type,long Time,string[] Modules);
+ record Dup(int Pid,int Tid,int Source,int SourceHandle,int Target,int TargetHandle,ulong Object,int Type,long Time,string[] Modules);
+ static int DuplicateControl(string etl,string folder)
+ {
+   var operations=new List<Op>();
+   foreach(var name in new[]{"parent.txt","child.txt"}){
+      foreach(var line in File.ReadAllLines(Path.Combine(folder,name))){
+         var v=line.Split(' ');char k=v[0][0];
+         int I(int i)=>int.Parse(v[i]);long L(int i)=>long.Parse(v[i]);
+         if(k=='D')operations.Add(new(k,I(1),I(2),I(3),I(4),I(5),I(6),I(7)==1,L(8),L(9)));
+         else {Need(k=='C'||k=='X',"fixture op");operations.Add(new(k,I(1),I(2),I(1),I(3),I(1),I(3),false,L(4),L(5)));}
+      }
+   }
+   operations=operations.OrderBy(x=>x.Start).ToList();
+   Need(operations.Count(x=>x.Kind=='C')==6&&operations.Count(x=>x.Kind=='D')==6&&operations.Count(x=>x.Kind=='X')==9&&operations.Count(x=>x.CloseSource)==3,"fixture operation geometry");
+   var pids=operations.Select(x=>x.Caller).Distinct().ToHashSet();
+   Need(pids.Count==2,"fixture owned processes");
+   using var log=new TraceLog(TraceLog.CreateFromEventTraceLogFile(etl,etl+".etlx",new TraceLogOptions{ConversionLog=TextWriter.Null}));
+   Console.WriteLine("DUP_TRACE_LOST "+log.EventsLost);
+   Need(log.EventsLost==0,"trace lost events");
+   using var source=log.Events.GetSource();
+   var rows=new List<Raw>();var dups=new List<Dup>();
+   #pragma warning disable CS0618
+   void Observe(ObjectHandleTraceData e,bool create){
+      if(pids.Contains(e.ProcessID))rows.Add(new(create,e.ProcessID,e.ThreadID,e.Handle,e.Object,e.ObjectType,e.TimeStampQPC,Modules(e)));
+   }
+   source.Kernel.ObjectCreateHandle+=e=>Observe(e,true);
+   source.Kernel.ObjectCloseHandle+=e=>Observe(e,false);
+   source.Kernel.ObjectDuplicateHandle+=e=>{
+      if(pids.Contains(e.SourceProcessID)||pids.Contains(e.TargetProcessID)||pids.Contains(e.ProcessID))
+       dups.Add(new(e.ProcessID,e.ThreadID,e.SourceProcessID,e.SourceHandle,e.TargetProcessID,e.TargetHandle,e.Object,e.ObjectType,e.TimeStampQPC,Modules(e)));
+   };
+   #pragma warning restore CS0618
+   source.Process();Need(source.EventsLost==0,"read lost events");
+   var live=new Dictionary<(int,int),(ulong Object,int Type)>();
+   int create=0,close=0,dup=0,implicitClose=0,dupStack=0,auxCreate=0,auxCreateStack=0;
+   var patterns=new SortedDictionary<string,int>();
+   bool Native(string[] m)=>m.Contains("t34-etw-duplicate.exe")&&(m.Contains("ntdll.dll")||m.Contains("kernelbase.dll"));
+   bool Inside(long t,Op e)=>t>=e.Start&&t<=e.End;
+   foreach(var o in operations){
+      var src=(o.Source,o.SourceHandle);var dst=(o.Target,o.TargetHandle);
+      if(o.Kind!='D'){
+         var match=rows.Where(r=>r.Create==(o.Kind=='C')&&r.Pid==o.Caller&&r.Tid==o.Tid&&r.Handle==o.SourceHandle&&Inside(r.Time,o)).ToArray();
+         if(match.Length!=1){Console.WriteLine(JsonSerializer.Serialize(new{kind=o.Kind,hits=match.Length,create,close,dup}));throw new InvalidDataException("explicit event identity");}
+         var r=match[0];Need(r.Object!=0&&Native(r.Modules),"explicit stack+object");
+         if(o.Kind=='C'){Need(live.TryAdd(src,(r.Object,r.Type)),"create live exists");create++;}
+         else{Need(live.Remove(src,out var old)&&old.Object==r.Object&&old.Type==r.Type,"explicit close generation");close++;}
+         continue;
+      }
+      Need(src!=dst&&live.TryGetValue(src,out var oldSource),"source is live distinct generation");
+      var dm=dups.Where(d=>d.Source==o.Source&&d.SourceHandle==o.SourceHandle&&d.Target==o.Target&&d.TargetHandle==o.TargetHandle&&Inside(d.Time,o)).ToArray();
+      if(dm.Length!=1){Console.WriteLine(JsonSerializer.Serialize(new{stage="duplicate",hits=dm.Length,inwindow=dups.Count(d=>Inside(d.Time,o)),create,close,dup,same=o.Source==o.Target,callerIsSource=o.Caller==o.Source,closeSource=o.CloseSource}));throw new InvalidDataException("typed source/destination identity");}
+      var d=dm[0];
+      Need(d.Pid==o.Caller&&d.Tid==o.Tid&&d.Object==oldSource.Object&&d.Type==oldSource.Type,"duplicate emitter/object/type");
+      var targetCreates=rows.Where(r=>r.Create&&r.Handle==o.TargetHandle&&r.Object==d.Object&&r.Type==d.Type&&Inside(r.Time,o)&&r.Tid==o.Tid).ToArray();
+      var sourceCloses=rows.Where(r=>!r.Create&&r.Handle==o.SourceHandle&&r.Object==d.Object&&r.Type==d.Type&&Inside(r.Time,o)&&r.Tid==o.Tid).ToArray();
+      if(Native(d.Modules))dupStack++;
+      Need(targetCreates.Length<=1,"duplicate ambiguous auxiliary create");
+      if(targetCreates.Length==1){auxCreate++;if(Native(targetCreates[0].Modules))auxCreateStack++;}
+      Need(sourceCloses.Length==(o.CloseSource?1:0),"implicit source-close event geometry");
+      if(o.CloseSource){Need(live.Remove(src),"implicit closure missing source");implicitClose++;}
+      Need(live.TryAdd(dst,(d.Object,d.Type)),"duplicate live target exists");
+      string role(int p)=>p==o.Caller?"caller":p==o.Source?"source":p==o.Target?"target":"other";
+      var key=$"same={o.Source==o.Target};callerSource={o.Caller==o.Source};closeSource={o.CloseSource};dupStack={Native(d.Modules)};auxCreate={targetCreates.Length};auxPid={(targetCreates.Length==1?role(targetCreates[0].Pid):"none")};auxStack={(targetCreates.Length==1&&Native(targetCreates[0].Modules))};implicitClose={sourceCloses.Length};closePid={(sourceCloses.Length==1?role(sourceCloses[0].Pid):"none")}";
+      patterns[key]=patterns.GetValueOrDefault(key)+1;dup++;
+   }
+   Console.WriteLine(JsonSerializer.Serialize(new{stage="duplicate_calibration",create,close,dup,implicitClose,dupStack,auxCreate,auxCreateStack,live=live.Count,patterns,lost=log.EventsLost}));
+   Need(live.Count==0&&create==6&&close==9&&dup==6&&implicitClose==3,"complete generation calibration");
+   return 0;
+ }
  static int Main(string[] args)
  {
   try {
+   if(args.Length==3&&args[0]=="duplicate") return DuplicateControl(args[1],args[2]);
    if(args.Length==3&&args[0]=="app") return App(args[1],args[2]);
    Need(args.Length==2,"arguments");
    var lines=File.ReadAllLines(args[1]);
