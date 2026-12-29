@@ -282,7 +282,12 @@ impl Canvas<'_> {
             if let Some(accent) = p.import_accent(s.id, now) {
                 // This edge is strictly decorative: never move hit targets or focus.
                 let base = if selected { 0x28274b } else { SURFACE };
-                self.round_as(Role::Accent, (39, y + 7, 4, 23), 2, mix(base, CYAN, accent, 100));
+                self.round_as(
+                    Role::Accent,
+                    (39, y + 7, 4, 23),
+                    2,
+                    mix(base, CYAN, accent, 100),
+                );
             }
             self.cover_tile(p, s.id, i, y, selected);
             self.round(49, y + 10, 18, 18, 5, if selected { CYAN } else { BORDER });
