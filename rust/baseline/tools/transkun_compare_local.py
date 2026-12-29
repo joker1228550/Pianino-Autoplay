@@ -96,7 +96,7 @@ def evaluate(manifest, base, wheel_pin):
         require(case["split"] in ("development","final"),"Unknown split")
         require("clean-piano" in case["classes"],"Not solo piano")
         require(not set(case["classes"]) & {"mixed-orchestra","drums","vocal-accompaniment"},"Mixed source")
-        require(case["velocity_truth"] in ("annotated","not-annotated"),"Missing velocity convention")
+        require(case["velocity_truth"] in ("annotation","not-annotated"),"Missing velocity convention")
         audio=local_file(base,case["file"])
         with audio.open("rb") as f:
             raw=f.read(64*1024*1024+1)
