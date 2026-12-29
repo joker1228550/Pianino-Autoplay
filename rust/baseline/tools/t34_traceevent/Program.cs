@@ -5,7 +5,7 @@ using System.Text.Json;
 using System.Globalization;
 
 record Expected(bool Create, int Handle, long Start, long End);
-record Seen(bool Create, int Handle, ulong Object, int Type, long Time, string[] Modules);
+record Seen(bool Create, int Handle, ulong Object, int Type, long Time, string[] Modules, string Origin="direct");
 static class Program
 {
  static void Need(bool condition, string message) { if(!condition) throw new InvalidDataException(message); }
@@ -51,7 +51,7 @@ static class Program
    Console.WriteLine("APP_EVENTS_LOST "+log.EventsLost);
    Need(log.EventsLost==0,"trace lost events");
    using var source=log.Events.GetSource();
-   var events=new List<Seen>();var duplicateEvents=new List<(long Time,int Handle,int Source,int Target)>();
+   var events=new List<Seen>();var duplicateEvents=new List<(long Time,int SourceHandle,int TargetHandle,int Source,int Target,int Caller,bool Recorded)>();
    #pragma warning disable CS0618
    void Record(ObjectHandleTraceData e,bool opens){
       if(e.ProcessID==pid)events.Add(new Seen(opens,e.Handle,e.Object,e.ObjectType,e.TimeStampQPC,opens?Modules(e):Array.Empty<string>()));
@@ -59,8 +59,15 @@ static class Program
    source.Kernel.ObjectCreateHandle+=e=>Record(e,true);
    source.Kernel.ObjectCloseHandle+=e=>Record(e,false);
    source.Kernel.ObjectDuplicateHandle+=e=>{
-      if(e.TargetProcessID==pid||e.SourceProcessID==pid)
-           duplicateEvents.Add((e.TimeStampQPC,e.TargetHandle,e.SourceProcessID,e.TargetProcessID));
+      if(e.TargetProcessID!=pid&&e.SourceProcessID!=pid)return;
+      // Native independent control confirmed no separate HandleCreate for
+      // duplicate targets; the typed event installs the target generation.
+      // Third-party caller is not calibrated, so keep explicit ambiguity.
+      bool install=e.TargetProcessID==pid&&(e.ProcessID==e.SourceProcessID||e.ProcessID==e.TargetProcessID)
+                   &&e.Object!=0&&e.TargetHandle>0&&e.ObjectType>0;
+      duplicateEvents.Add((e.TimeStampQPC,e.SourceHandle,e.TargetHandle,e.SourceProcessID,e.TargetProcessID,e.ProcessID,install));
+      if(install)events.Add(new Seen(true,e.TargetHandle,e.Object,e.ObjectType,e.TimeStampQPC,
+                              Modules(e),e.ProcessID==pid?"duplicate-local-emitter":"duplicate-remote-emitter"));
    };
    #pragma warning restore CS0618
    source.Process();
@@ -75,6 +82,7 @@ static class Program
       var histogram=new SortedDictionary<string,int>();
       var modules=new SortedDictionary<string,int>();
       var unresolvedReasons=new SortedDictionary<string,int>();
+      var origins=new SortedDictionary<string,int>();
       void Refusal(string why){unresolved++;unresolvedReasons[why]=unresolvedReasons.GetValueOrDefault(why)+1;}
       foreach(var h in end.Handles.Keys){
          if(!byHandle.TryGetValue(h,out var all)) {
@@ -93,7 +101,11 @@ static class Program
          if(lastEnd==null||!lastEnd.Create||!newGeneration){Refusal("no_current_create_after_initial");continue;}
          if(lastEnd.Object==0||lastEnd.Type!=end.Handles[h]){Refusal("object_type_mismatch");continue;}
          if(all.Any(e=>e.Time>=end.Start&&e.Time<=end.End)||all.Any(e=>e.Time>=initial.Start&&e.Time<=initial.End)){Refusal("snapshot_race");continue;}
-         if(duplicateEvents.Any(e=>e.Handle==h&&e.Time>=lastEnd.Time&&e.Time<=end.End)){Refusal("duplicate_path_unverified");continue;}
+         if(duplicateEvents.Any(e=>e.Target==pid&&e.TargetHandle==h&&!e.Recorded&&e.Time>=lastEnd.Time&&e.Time<=end.End)){Refusal("duplicate_install_unverified");continue;}
+         // CLOSE_SOURCE has no flag in the ETW payload; our native fixture
+         // validated caller-source closes only. A remote caller using this
+         // source slot might have closed it; do not infer its lifecycle.
+         if(duplicateEvents.Any(e=>e.Source==pid&&e.SourceHandle==h&&e.Caller!=pid&&e.Time>=lastEnd.Time&&e.Time<=end.End)){Refusal("remote_source_close_ambiguous");continue;}
          var sameTime=all.Count(e=>e.Time==lastEnd.Time);
          if(sameTime!=1){Refusal("duplicate_timestamp");continue;}
          var prior=all.Where(e=>e.Time<lastEnd.Time).LastOrDefault();
@@ -107,15 +119,16 @@ static class Program
          if(bad){Refusal("prior_lifetime_mismatch");continue;}
          if(lastEnd.Modules.Length==0||lastEnd.Modules.All(x=>x.StartsWith("["))){Refusal("no_module_stack");continue;}
          attributed++;
-         string key="type="+end.Handles[h]+"; "+string.Join(">",lastEnd.Modules);
+         origins[lastEnd.Origin]=origins.GetValueOrDefault(lastEnd.Origin)+1;
+         string key="type="+end.Handles[h]+"; origin="+lastEnd.Origin+"; "+string.Join(">",lastEnd.Modules);
          histogram[key]=histogram.GetValueOrDefault(key)+1;
          foreach(var m in lastEnd.Modules.Distinct())modules[m]=modules.GetValueOrDefault(m)+1;
       }
       Need(attributed+unresolved==newlyNumbered.Length,"attribution conservation");
-      comparisons.Add(new{end.Phase,end.Index,initialCount=initial.Handles.Count,finalCount=end.Handles.Count,newNumbers=newlyNumbered.Length,removed,replaced,attributed,unresolved,unresolvedReasons,modules,stackSignatures=histogram});
+      comparisons.Add(new{end.Phase,end.Index,initialCount=initial.Handles.Count,finalCount=end.Handles.Count,newNumbers=newlyNumbered.Length,removed,replaced,attributed,unresolved,unresolvedReasons,origins,modules,stackSignatures=histogram});
    }
    Console.WriteLine(JsonSerializer.Serialize(new{stage="app",initialCycle=6,comparisons,
-      creates=events.Count(e=>e.Create),closes=events.Count(e=>!e.Create),duplicatePathEvents=duplicateEvents.Count,lost=log.EventsLost,production_acceptance=false}));
+      directCreates=events.Count(e=>e.Create&&e.Origin=="direct"),duplicateTargetInstalls=events.Count(e=>e.Create&&e.Origin!="direct"),closes=events.Count(e=>!e.Create),duplicatePathEvents=duplicateEvents.Count,lost=log.EventsLost,production_acceptance=false}));
    // Diagnostic completeness is bounded to explicit accounted new handles, not gate acceptance.
    return 0;
  }
