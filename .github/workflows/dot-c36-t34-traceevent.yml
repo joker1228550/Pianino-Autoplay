@@ -1,0 +1,73 @@
+name: C36 T34 Microsoft TraceEvent synthetic calibration
+on:
+  push:
+    branches: [verification/dot-c36-t34-traceevent-20261230]
+    paths:
+      - '.github/workflows/dot-c36-t34-traceevent.yml'
+      - 'rust/baseline/tools/t34_traceevent/**'
+permissions:
+  contents: read
+jobs:
+  calibration:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+      NUGET_PACKAGES: ${{ runner.temp }}/t34-traceevent-packages
+      _NT_SYMBOL_PATH: ''
+      _NT_ALT_SYMBOL_PATH: ''
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile exact Microsoft TraceEvent version and native known-handle control before recording
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $p='rust/baseline/tools/t34_traceevent/TraceEventProbe.csproj'
+          dotnet restore $p --source https://api.nuget.org/v3/index.json
+          if($LASTEXITCODE -ne 0){throw 'Pinned TraceEvent restore failed'}
+          $lock=Get-Content 'rust/baseline/tools/t34_traceevent/packages.lock.json' -Raw | ConvertFrom-Json -AsHashtable
+          $pin=$lock.dependencies['net8.0']['Microsoft.Diagnostics.Tracing.TraceEvent']
+          if($pin.resolved -ne '4.0.2' -or -not $pin.contentHash){throw 'TraceEvent version mismatch'}
+          Write-Host "TRACE_EVENT_PIN version=$($pin.resolved) NuGetContentHash=$($pin.contentHash)"
+          Write-Host "LOCK_SHA256=$((Get-FileHash 'rust/baseline/tools/t34_traceevent/packages.lock.json').Hash)"
+          foreach($key in $lock.dependencies['net8.0'].Keys){$v=$lock.dependencies['net8.0'][$key]; Write-Host "DEPENDENCY $key $($v.resolved) $($v.contentHash)"}
+          dotnet build $p -c Release --no-restore
+          if($LASTEXITCODE -ne 0){throw 'TraceEvent calibration build failed'}
+      - name: Build standalone native control only
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VSDIR=%%i
+          if not defined VSDIR exit /b 2
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 3
+          cl /nologo /EHsc /std:c++17 rust\baseline\tools\t34_traceevent\control.cpp /Fo:"%RUNNER_TEMP%\t34-etw-control.obj" /Fe:"%RUNNER_TEMP%\t34-etw-control.exe"
+          if errorlevel 1 exit /b 4
+      - name: Capture and resolve exact handle generations using official TraceLog
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $env:RUNNER_TEMP 'traceevent-private'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          $etl=Join-Path $dir 'control.etl'
+          $identity=Join-Path $dir 'identity.txt'
+          $started=$false
+          try {
+            $null=& wpr.exe -start Handle -filemode 2>&1
+            if($LASTEXITCODE -ne 0){throw 'Official WPR Handle start failed'}
+            $started=$true
+            & "$env:RUNNER_TEMP/t34-etw-control.exe" $identity
+            if($LASTEXITCODE -ne 0){throw 'Known handle lifecycle failed'}
+            $null=& wpr.exe -stop $etl 2>&1
+            if($LASTEXITCODE -ne 0){throw 'Official WPR Handle stop failed'}
+            $started=$false
+            $out=Join-Path $PWD 'rust/baseline/tools/t34_traceevent/bin/Release/net8.0/TraceEventProbe.dll'
+            # No symbol-server resolution; aggregate module names only.
+            dotnet $out $etl $identity
+            if($LASTEXITCODE -ne 0){throw 'ETW per-event exact stack calibration failed'}
+          } finally {
+            if($started){$null=& wpr.exe -cancel 2>&1}
+            Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+          }
