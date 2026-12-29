@@ -1,0 +1,69 @@
+name: C35 full CC0 P09 mono packet observation
+on:
+  push:
+    branches: [verification/dot-c35-p09-full-cc0-mono-20261230]
+    paths:
+      - '.github/workflows/dot-c35-p09-full-cc0-mono.yml'
+      - 'rust/baseline/tools/dot_c35_p09_mono_packet_observer.cpp'
+      - 'rust/crates/neon/tests/dot_c35_p09_full_cc0_mono.rs'
+permissions:
+  contents: read
+jobs:
+  mono:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - run: git config --global core.longpaths true
+      - uses: actions/checkout@v4
+      - name: Verify source base and original product files
+        shell: pwsh
+        run: |
+          $base='c93ead567b7360d22d45aea4da3d1199ad59de94'
+          git fetch --depth=1 origin $base
+          $paths=@('rust/crates/output/src/wasapi/media.rs','rust/crates/output/src/wasapi/media/native.rs','rust/crates/neon/src/acapella/audio/analysis.rs','rust/crates/neon/src/acapella/audio/stream.rs')
+          foreach($p in $paths) {
+            $a=git rev-parse ("${base}:" + $p)
+            $b=git rev-parse ("HEAD:" + $p)
+            if($a -ne $b){throw "Product source differs: $p"}
+          }
+          Write-Host 'Exact C35 mono decoder and P09 scan source retained'
+      - name: Acquire one individually pinned author CC0 MP3
+        shell: pwsh
+        run: |
+          $p=Join-Path $env:RUNNER_TEMP 'rock_standard_10001.mp3'
+          Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/carf-coder/keynata-commons/v1.0.0/release/tracks/rock_standard_10001/rock_standard_10001.mp3' -OutFile $p
+          if((Get-Item $p).Length -ne 2806765){throw 'Wrong source size'}
+          if((Get-FileHash $p -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'ee72aba0c12284fd6b93c2c947ad4e012540330abcaf24375ea07ee2ca89052c'){throw 'Wrong source hash'}
+          "PIANINO_CC0_MP3=$p" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Observe exact SDK mono packet geometry (no PCM copy)
+        shell: pwsh
+        run: |
+          $vs=& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if(!$vs){throw 'MSVC installation missing'}
+          Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          $exe=Join-Path $env:RUNNER_TEMP 'p09-mono-observer.exe'
+          & cl.exe /nologo /std:c++17 /EHsc /O2 ('/Fe:'+$exe) rust/baseline/tools/dot_c35_p09_mono_packet_observer.cpp /link mfplat.lib mfreadwrite.lib mfuuid.lib ole32.lib
+          if($LASTEXITCODE -ne 0){throw 'SDK observer compile failed'}
+          $json=& $exe $env:PIANINO_CC0_MP3
+          if($LASTEXITCODE -ne 0){throw 'SDK observer failed'}
+          Write-Host "P09_MONO_OBSERVER $json"
+          $o=$json|ConvertFrom-Json
+          if(!$o.eos -or $o.channels -ne 1 -or $o.bits -ne 16 -or $o.rate -ne 44100 -or $o.frames -le 4410000){throw 'Incomplete observer'}
+          "PIANINO_NATIVE_MONO_FRAMES=$($o.frames)"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "PIANINO_NATIVE_MONO_OVERSIZED=$($o.oversized_packets)"|Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Unmodified product mono full scan and bounded readback
+        shell: pwsh
+        working-directory: rust
+        run: |
+          cargo test --locked -p pianino-neon --test dot_c35_p09_full_cc0_mono -- --exact dot_c35_p09_full_cc0_mono --nocapture
+          if($LASTEXITCODE -ne 0){throw 'P09 observation did not match SDK evidence'}
+      - name: Confirm source unchanged and remove temporary source
+        if: always()
+        shell: pwsh
+        run: |
+          if($env:PIANINO_CC0_MP3 -and (Test-Path $env:PIANINO_CC0_MP3)) {
+            if((Get-FileHash $env:PIANINO_CC0_MP3 -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'ee72aba0c12284fd6b93c2c947ad4e012540330abcaf24375ea07ee2ca89052c'){throw 'Source changed'}
+            Remove-Item -LiteralPath $env:PIANINO_CC0_MP3
+          }
+          Write-Host 'No source or decoded PCM artifact uploaded'
