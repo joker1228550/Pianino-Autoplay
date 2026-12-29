@@ -170,7 +170,7 @@ static class Program
          else{Need(live.Remove(src,out var old)&&old.Object==r.Object&&old.Type==r.Type,"explicit close generation");close++;}
          continue;
       }
-      Need(src!=dst,"distinct source and destination");
+      Need(src!=dst||o.CloseSource,"same numeric slot only allowed for explicit source-close");
       Need(live.TryGetValue(src,out var oldSource),"source is live generation");
       var dm=dups.Where(d=>d.Source==o.Source&&d.SourceHandle==o.SourceHandle&&d.Target==o.Target&&d.TargetHandle==o.TargetHandle&&Inside(d.Time,o)).ToArray();
       if(dm.Length!=1){Console.WriteLine(JsonSerializer.Serialize(new{stage="duplicate",hits=dm.Length,inwindow=dups.Count(d=>Inside(d.Time,o)),create,close,dup,same=o.Source==o.Target,callerIsSource=o.Caller==o.Source,closeSource=o.CloseSource}));throw new InvalidDataException("typed source/destination identity");}
@@ -182,10 +182,14 @@ static class Program
       Need(targetCreates.Length<=1,"duplicate ambiguous auxiliary create");
       if(targetCreates.Length==1){auxCreate++;if(Native(targetCreates[0].Modules))auxCreateStack++;}
       Need(sourceCloses.Length==(o.CloseSource?1:0),"implicit source-close event geometry");
-      if(o.CloseSource){Need(live.Remove(src),"implicit closure missing source");implicitClose++;}
+      if(o.CloseSource){
+         Need(live.Remove(src),"implicit closure missing source");
+         if(src==dst)Need(sourceCloses[0].Time<=d.Time,"same-slot generation ordering");
+         implicitClose++;
+      }
       Need(live.TryAdd(dst,(d.Object,d.Type)),"duplicate live target exists");
       string role(int p)=>p==o.Caller?"caller":p==o.Source?"source":p==o.Target?"target":"other";
-      var key=$"same={o.Source==o.Target};callerSource={o.Caller==o.Source};closeSource={o.CloseSource};dupStack={Native(d.Modules)};auxCreate={targetCreates.Length};auxPid={(targetCreates.Length==1?role(targetCreates[0].Pid):"none")};auxStack={(targetCreates.Length==1&&Native(targetCreates[0].Modules))};implicitClose={sourceCloses.Length};closePid={(sourceCloses.Length==1?role(sourceCloses[0].Pid):"none")}";
+      var key=$"same={o.Source==o.Target};sameSlot={src==dst};callerSource={o.Caller==o.Source};closeSource={o.CloseSource};dupStack={Native(d.Modules)};auxCreate={targetCreates.Length};auxPid={(targetCreates.Length==1?role(targetCreates[0].Pid):"none")};auxStack={(targetCreates.Length==1&&Native(targetCreates[0].Modules))};implicitClose={sourceCloses.Length};closePid={(sourceCloses.Length==1?role(sourceCloses[0].Pid):"none")}";
       patterns[key]=patterns.GetValueOrDefault(key)+1;dup++;
    }
    Console.WriteLine(JsonSerializer.Serialize(new{stage="duplicate_calibration",create,close,dup,implicitClose,dupStack,auxCreate,auxCreateStack,live=live.Count,patterns,lost=log.EventsLost}));
