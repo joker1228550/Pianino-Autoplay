@@ -12,37 +12,35 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
     steps:
-      - name: Windows long paths
-        if: runner.os == 'Windows'
-        run: git config --global core.longpaths true
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          sparse-checkout: |
-            rust/crates
-            rust/vendor
-            rust/baseline/tools
-            rust/.cargo
-      - uses: actions/setup-python@v5
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
       - name: Rust toolchain
         run: rustup toolchain install 1.88.0 --profile minimal --component rustfmt
-      - name: Rust format and ordinary build boundary
+      - name: Rust format
         working-directory: rust
-        run: |
-          cargo +1.88.0 fmt --all --check
-          cargo +1.88.0 check --locked -p pianino-recognition --bin pianino-recognize
+        run: cargo +1.88.0 fmt --all --check
+      - name: Ordinary build boundary
+        working-directory: rust
+        run: cargo +1.88.0 check --frozen -p pianino-recognition --bin pianino-recognize
       - name: Scoped native owner and FIFO proof
         working-directory: rust
-        run: cargo +1.88.0 test --locked -p pianino-recognition --features frontend-research instrument_scope::tests
+        run: cargo +1.88.0 test --frozen --release -p pianino-recognition --features frontend-research --lib dettato::instrument_scope::tests
       - name: Independent strict readback controls
         working-directory: rust/baseline/tools
         run: python -m unittest -v test_dettato_instrument_scope test_dettato_local_owner_readback
       - name: Research-only CLI
         if: runner.os == 'Linux'
         working-directory: rust
-        run: cargo +1.88.0 build --locked --release -p pianino-recognition --bin pianino-recognize --features frontend-research
+        run: cargo +1.88.0 build --frozen --release -p pianino-recognition --bin pianino-recognize --features frontend-research
       - name: Bind Linux CLI exact source and readers
         if: runner.os == 'Linux'
         shell: bash
@@ -62,7 +60,7 @@ jobs:
                          tree=cmd("git", "rev-parse", "HEAD^{tree}"),
                          rustc=cmd("rustc", "+1.88.0", "--version"),
                          cargo=cmd("cargo", "+1.88.0", "--version"),
-                         build="cargo +1.88.0 build --locked --release -p pianino-recognition --bin pianino-recognize --features frontend-research",
+                         build="cargo +1.88.0 build --frozen --release -p pianino-recognition --bin pianino-recognize --features frontend-research",
                          rustflags=os.getenv("RUSTFLAGS", ""),
                          encoded_rustflags=os.getenv("CARGO_ENCODED_RUSTFLAGS", ""),
                          binary_sha256=digest(root/"pianino-recognize"),
@@ -73,7 +71,7 @@ jobs:
           print(json.dumps(receipt, sort_keys=True))
           (root/"receipt.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: runner.os == 'Linux'
         with:
           name: pianino-c35-local-owner-archive-cli-${{ github.run_id }}-${{ github.run_attempt }}
