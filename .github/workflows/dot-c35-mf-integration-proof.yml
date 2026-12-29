@@ -1,0 +1,107 @@
+name: Pianino C35 bounded PCM clean integration proof
+on:
+  push:
+    branches: [verification/dot-c35-mf-integration-proof-v2-20261229]
+permissions:
+  contents: read
+env:
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.longpaths
+  GIT_CONFIG_VALUE_0: 'true'
+  CARGO_TERM_COLOR: never
+  RUST_BACKTRACE: short
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f11607583c504b60900c88b688b095c2128658ac
+          persist-credentials: false
+      - name: Exact candidate formatter
+        working-directory: rust
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "f11607583c504b60900c88b688b095c2128658ac"
+          rustup toolchain install 1.88.0 --profile minimal --component rustfmt
+          cargo +1.88.0 fmt --all --check
+  workspace:
+    needs: format
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      PIANINO_P09_CONTROLS_PROOF_DIR: ${{ github.workspace }}/rust/evidence/p09-controls
+      PIANINO_NOTIFICATIONS_PROOF_DIR: ${{ github.workspace }}/rust/evidence/notifications
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f11607583c504b60900c88b688b095c2128658ac
+          persist-credentials: false
+      - name: Bind candidate and frozen offline Rust dependency graph
+        run: |
+          test "$(git rev-parse HEAD)" = "f11607583c504b60900c88b688b095c2128658ac"
+          rustup toolchain install 1.88.0 --profile minimal --component clippy
+          rustc +1.88.0 -Vv
+          cargo +1.88.0 -V
+          cargo +1.88.0 tree --workspace --frozen
+      - name: Full workspace debug tests (unit, integration, doc)
+        run: |
+          mkdir -p evidence
+          PIANINO_MATRIX_REPORT="$GITHUB_WORKSPACE/rust/evidence/matrix-debug.csv" cargo +1.88.0 test --workspace --frozen
+      - name: Full workspace release build and tests
+        run: |
+          cargo +1.88.0 build --workspace --release --frozen
+          PIANINO_MATRIX_REPORT="$GITHUB_WORKSPACE/rust/evidence/matrix-release.csv" cargo +1.88.0 test --workspace --release --frozen
+      - name: Lint all workspace targets
+        if: always()
+        run: cargo +1.88.0 clippy --workspace --all-targets --frozen -- -D warnings
+  native:
+    needs: format
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Stage separate diagnostic then detach exact clean candidate
+        shell: pwsh
+        run: |
+          Copy-Item 'rust/baseline/tools/dot_c35_mf_integration_native.py' "$env:RUNNER_TEMP/dot_c35_mf_integration_native.py"
+          git checkout --detach f11607583c504b60900c88b688b095c2128658ac
+          if ($LASTEXITCODE -ne 0 -or (git rev-parse HEAD) -ne 'f11607583c504b60900c88b688b095c2128658ac') { throw 'Exact source checkout failed' }
+      - name: Build exact native profile and local native media/source regression
+        working-directory: rust
+        shell: bash
+        run: |
+          rustup toolchain install 1.88.0 --profile minimal
+          cargo +1.88.0 test --frozen -p pianino-output --lib wasapi::media
+          cargo +1.88.0 test --frozen -p pianino-neon --lib recognition_source
+          cargo +1.88.0 test --frozen -p pianino-neon --bin pianino-profile recognition_link
+          cargo +1.88.0 test --frozen -p pianino-neon --test p09_fixture -- --nocapture
+          cargo +1.88.0 build --frozen --release -p pianino-neon --bin pianino-profile
+      - name: Full CC0 native link exact repeat without diagnostic code
+        shell: pwsh
+        run: |
+          python -B "$env:RUNNER_TEMP/dot_c35_mf_integration_native.py" "rust/target/release/pianino-profile.exe" "$env:RUNNER_TEMP/whole-cc0-integration.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Whole source integration diagnostic failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pianino-mf-clean-integration-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/whole-cc0-integration.json
+          if-no-files-found: warn
+          retention-days: 14
