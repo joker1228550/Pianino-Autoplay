@@ -1,0 +1,69 @@
+name: Pianino C35 exact native PCM lifecycle proof
+on:
+  push:
+    branches: [verification/dot-c35-mf-lifecycle-proof-20261229]
+permissions:
+  contents: read
+env:
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.longpaths
+  GIT_CONFIG_VALUE_0: 'true'
+  CARGO_TERM_COLOR: never
+  RUST_BACKTRACE: short
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  format-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 89df769243d461f2d7b1928cc728b744a6946131
+          persist-credentials: false
+      - name: Exact candidate formatter and Linux offline workspace check
+        working-directory: rust
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "89df769243d461f2d7b1928cc728b744a6946131"
+          rustup toolchain install 1.88.0 --profile minimal --component rustfmt
+          cargo +1.88.0 fmt --all --check
+          cargo +1.88.0 check --workspace --frozen
+          cargo +1.88.0 test --frozen -p pianino-output
+  native:
+    needs: format-linux
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Stage separate harness and detach exact lifecycle candidate
+        shell: pwsh
+        run: |
+          Copy-Item 'rust/baseline/tools/dot_c35_mf_lifecycle_native.py' "$env:RUNNER_TEMP/dot_c35_mf_lifecycle_native.py"
+          git checkout --detach 89df769243d461f2d7b1928cc728b744a6946131
+          if ($LASTEXITCODE -ne 0 -or (git rev-parse HEAD) -ne '89df769243d461f2d7b1928cc728b744a6946131') { throw 'Exact source checkout failed' }
+      - name: Native output regression and exact native test executable
+        working-directory: rust
+        shell: bash
+        run: |
+          rustup toolchain install 1.88.0 --profile minimal
+          cargo +1.88.0 test --frozen -p pianino-output --lib wasapi::media
+          cargo +1.88.0 test --frozen -p pianino-output --lib --no-run --message-format=json > "$RUNNER_TEMP/output-tests.json"
+          cargo +1.88.0 build --frozen --release -p pianino-neon --bin pianino-profile
+      - name: Full native CC0 exact PCM repeat and actual partial-drop/reopen
+        shell: pwsh
+        run: |
+          python -B "$env:RUNNER_TEMP/dot_c35_mf_lifecycle_native.py" "rust/target/release/pianino-profile.exe" "$env:RUNNER_TEMP/whole-cc0-lifecycle.json" "$env:RUNNER_TEMP/output-tests.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Native lifecycle regression failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pianino-mf-lifecycle-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/whole-cc0-lifecycle.json
+          if-no-files-found: warn
+          retention-days: 14
