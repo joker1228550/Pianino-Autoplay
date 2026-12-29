@@ -2,11 +2,12 @@ name: Pianino Dettato dual output focused Windows proof
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207]
+    branches: [implementation/neon-studio-20261207, implementation/autonomous-cycle-20261229-c36]
     paths:
       - .github/workflows/pianino-recognition-output-focused.yml
       - rust/baseline/tools/recognition_output_*.py
       - rust/baseline/tools/recognition_window.py
+      - rust/baseline/tools/recognition_manual_guidance_window.py
       - rust/baseline/tools/draft_transfer_inputs.py
       - rust/baseline/tools/accessibility_client.*
       - rust/baseline/tools/accessibility_window.py
@@ -70,6 +71,18 @@ jobs:
           python -B rust/baseline/tools/draft_transfer_inputs.py $recognitionRoot $recognitionBinary rust/fixtures/neon-etude.mid $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Recognition exact input binding failed' }
           Copy-Item -LiteralPath "$recognitionRoot/piano.bin" -Destination "$recognitionRoot/proof/bin/piano.bin"
+      - name: Verify accessible engine guidance and native button geometry
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $recognitionRoot = Join-Path $env:RUNNER_TEMP 'rec3187'
+          $recognitionBinary = (Resolve-Path 'rust/target/release').Path
+          $recognitionProof = "$recognitionRoot/proof"
+          New-Item -ItemType Directory -Force "$recognitionProof/logs" | Out-Null
+          python -B rust/baseline/tools/recognition_manual_guidance_window.py "$recognitionBinary/pianino-neon.exe" 1> "$recognitionProof/logs/guidance-ui.json"
+          $guidanceCode = $LASTEXITCODE
+          Get-Content -LiteralPath "$recognitionProof/logs/guidance-ui.json"
+          if ($guidanceCode -ne 0) { throw 'Recognition native guidance or button geometry failed' }
       - name: Produce bounded queues with the real Rust test writer without inference
         id: fixture
         shell: python
