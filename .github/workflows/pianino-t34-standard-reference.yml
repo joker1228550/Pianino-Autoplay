@@ -1,0 +1,83 @@
+name: Pianino T34 bounded standard Win32 UIA reference comparison
+on:
+  push:
+    branches: [verification/dot-c33-standard-uia-reference-20261229]
+    paths:
+      - '.github/workflows/pianino-t34-standard-reference.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-t34-standard-reference-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: 'lf'
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+      - name: Build isolated standard Windows fixture, parse client and driver
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $root=New-Item -ItemType Directory "$env:RUNNER_TEMP/t34-standard"
+          $parseErrors=$null; $tokens=$null
+          $null=[System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'rust/baseline/tools/t34_standard_reference_client.ps1'),[ref]$tokens,[ref]$parseErrors)
+          if ($parseErrors.Count -ne 0) { throw ($parseErrors | Out-String) }
+          python -B -m py_compile rust/baseline/tools/t34_standard_reference_window.py rust/baseline/tools/t34_standard_reference_receipt.py
+          if ($LASTEXITCODE -ne 0) { throw 'Python syntax failed' }
+          rustc --edition=2024 -Dwarnings -O rust/baseline/tools/t34_standard_reference.rs -o "$root/reference.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Reference fixture compilation failed' }
+      - name: Actual four independent native modal sessions, 200 cycles
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $root="$env:RUNNER_TEMP/t34-standard"
+          python -B rust/baseline/tools/t34_standard_reference_window.py "$root/reference.exe" "$root/proof" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Reference workload incomplete; preserve refusal' }
+          python -B rust/baseline/tools/t34_standard_reference_receipt.py "$root/proof" "$root/reference.exe" $env:GITHUB_SHA "$root/local-readback.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Reference readback refused' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34-standard-control-reference
+          path: ${{ runner.temp }}/t34-standard/
+          if-no-files-found: error
+          retention-days: 14
+  readback:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t34-standard-control-reference
+          path: artifact
+      - name: Independently read route transcripts, counters and exact binary identity
+        run: |
+          python -B rust/baseline/tools/t34_standard_reference_receipt.py artifact/proof artifact/reference.exe "$GITHUB_SHA" reference-readback.json
+          cmp artifact/local-readback.json reference-readback.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: t34-standard-control-reference-readback
+          path: reference-readback.json
+          retention-days: 14
