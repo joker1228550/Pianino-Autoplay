@@ -4,6 +4,7 @@ on:
     branches: [verification/dot-c33-standard-uia-reference-20261229]
     paths:
       - '.github/workflows/pianino-t34-standard-reference.yml'
+      - 'rust/baseline/tools/t34_standard_reference*'
   workflow_dispatch:
 permissions:
   contents: read
