@@ -74,6 +74,7 @@ pub struct NativeReader {
     channels: u16,
     codec: &'static str,
     pending: Vec<f32>,
+    large: Option<LargePacket>,
     cursor: usize,
     eos: bool,
     failed: bool,
@@ -200,6 +201,7 @@ impl NativeReader {
             channels,
             codec,
             pending: Vec::new(),
+            large: None,
             cursor: 0,
             eos: false,
             failed: false,
@@ -248,6 +250,24 @@ impl NativeReader {
         result
     }
 
+    fn refill_large(&mut self, stop: &AtomicBool) -> Result<(), String> {
+        self.pending.clear();
+        self.cursor = 0;
+        let stride = usize::from(self.channels) * 4;
+        let mut bytes = [0u8; MAX_BLOCK * 8];
+        let packet = self.large.as_mut().ok_or(BAD_PACKET)?;
+        let count = packet.read(&mut bytes[..MAX_BLOCK * stride], stop)?;
+        if count == 0 || count % stride != 0 {
+            return Err(BAD_PACKET.into());
+        }
+        let done = packet.done();
+        decode_float_bytes(&bytes[..count], &mut self.pending)?;
+        if done {
+            self.large = None;
+        }
+        cancelled(stop)
+    }
+
     fn next_packet(&mut self, stop: &AtomicBool) -> Result<(), String> {
         self.pending.clear();
         self.cursor = 0;
@@ -278,18 +298,14 @@ impl NativeReader {
             }
             self.eos = flags & EOS != 0;
             if let Some(sample) = sample {
-                with_packet(&sample, usize::from(self.channels) * 4, |bytes| {
-                    self.pending
-                        .try_reserve_exact(bytes.len() / 4)
-                        .map_err(|_| "Недостаточно памяти для PCM")?;
-                    for sample in bytes.chunks_exact(4) {
-                        let sample = f32::from_le_bytes(sample.try_into().unwrap());
-                        if !sample.is_finite() {
-                            return Err("Декодер вернул недопустимое значение PCM".into());
-                        }
-                        self.pending.push(sample);
-                    }
-                    Ok(())
+                let total = packet_total(&sample)?;
+                let stride = usize::from(self.channels) * 4;
+                if total > MAX_PACKET {
+                    self.large = Some(LargePacket::open(&sample, total, stride, stop)?);
+                    return self.refill_large(stop);
+                }
+                with_small_packet(&sample, total, stride, |bytes| {
+                    decode_float_bytes(bytes, &mut self.pending)
                 })?;
                 return Ok(());
             }
@@ -317,10 +333,14 @@ impl NativeReader {
             while written < dst.len() {
                 cancelled(stop)?;
                 if self.cursor == self.pending.len() {
-                    if self.eos {
-                        break;
+                    if self.large.is_some() {
+                        self.refill_large(stop)?;
+                    } else {
+                        if self.eos {
+                            break;
+                        }
+                        self.next_packet(stop)?;
                     }
-                    self.next_packet(stop)?;
                     if self.pending.is_empty() {
                         break;
                     }
@@ -337,15 +357,47 @@ impl NativeReader {
         if result.is_err() {
             self.failed = true;
             self.pending.clear();
+            self.large = None;
             dst.fill(0.);
         }
         result
     }
 }
 
+fn decode_float_bytes(bytes: &[u8], pending: &mut Vec<f32>) -> Result<(), String> {
+    pending
+        .try_reserve_exact(bytes.len() / 4)
+        .map_err(|_| "Недостаточно памяти для PCM")?;
+    for sample in bytes.chunks_exact(4) {
+        let sample = f32::from_le_bytes(sample.try_into().unwrap());
+        if !sample.is_finite() {
+            return Err("Декодер вернул недопустимое значение PCM".into());
+        }
+        pending.push(sample);
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn float_block_conversion_preserves_bits_and_rejects_nonfinite() {
+        let samples = [0.0f32, -0.0, 0.125, -0.75];
+        let bytes = samples
+            .iter()
+            .flat_map(|v| v.to_le_bytes())
+            .collect::<Vec<_>>();
+        let mut pending = Vec::new();
+        decode_float_bytes(&bytes, &mut pending).unwrap();
+        assert_eq!(
+            pending.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+            samples.map(f32::to_bits)
+        );
+        assert!(decode_float_bytes(&f32::NAN.to_le_bytes(), &mut pending).is_err());
+    }
+
     #[test]
     fn attributes_and_native_reader_keep_exact_sdk_slots() {
         assert_eq!(
