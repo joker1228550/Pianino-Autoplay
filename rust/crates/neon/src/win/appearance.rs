@@ -176,6 +176,9 @@ pub(super) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize)
                 .as_ref()
                 .is_some_and(|p| p.editor.dirty()),
         ),
+        37 => isize::from(app.appearance.reduced_motion),
+        38 => isize::from(system::motion_allowed()),
+        39 => isize::from(system::animations_enabled()),
         40 => isize::from(
             app.cache
                 .write_text_layout(&app_layout(hwnd, app))
