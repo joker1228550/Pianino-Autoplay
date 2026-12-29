@@ -42,6 +42,23 @@ jobs:
               print("FMT_END",path)
           PY
           exit "$before"
+  unit:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Focused existing import and drop-boundary tests
+        shell: pwsh
+        working-directory: rust
+        run: |
+          cargo test --locked -p pianino-neon --bin pianino-neon full_library -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p pianino-neon --bin pianino-neon library_drop_accepts -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p pianino-neon --bin pianino-neon cancelled_import_keeps_search -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked -p pianino-neon --bin pianino-neon import_feedback -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
   native:
     runs-on: windows-2022
     timeout-minutes: 25
@@ -52,18 +69,6 @@ jobs:
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'ole-hover-c34'
           python -B Release3187/native.py prepare-source-only --root $root
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Focused existing import and drop-boundary tests
-        shell: pwsh
-        working-directory: rust
-        run: |
-          cargo test --locked --release -p pianino-neon --bin pianino-neon full_library -- --nocapture
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo test --locked --release -p pianino-neon --bin pianino-neon library_drop_accepts -- --nocapture
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo test --locked --release -p pianino-neon --bin pianino-neon cancelled_import_keeps_search -- --nocapture
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo test --locked --release -p pianino-neon --bin pianino-neon import_feedback -- --nocapture
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build the exact native application and its companion
         shell: pwsh
