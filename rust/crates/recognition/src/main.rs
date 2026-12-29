@@ -406,6 +406,23 @@ fn dettato_task_mode(
             study.local_partition_rejected,
             study.song.notes.len()
         );
+        if let Some(lineage) = study.partition_lineage {
+            cancelled(stop)?;
+            if let Some(song) = lineage.song {
+                let midi = song.midi()?.map(|m| m.transcription);
+                let hex = diagnostic_midi_hex(midi.as_deref(), stop)?;
+                eprintln!(
+                    r#"{{"partition_lineage":"fixed-distinct-owner-v1","status":"candidate","reason":null,"notes":{},"changed_notes":{},"midi_hex":"{hex}"}}"#,
+                    song.notes.len(),
+                    lineage.changed_notes
+                );
+            } else {
+                let reason = lineage.reason.unwrap_or("missing-candidate");
+                eprintln!(
+                    r#"{{"partition_lineage":"fixed-distinct-owner-v1","status":"refused","reason":"{reason}","notes":0,"changed_notes":0,"midi_hex":""}}"#
+                );
+            }
+        }
         for variant in study.partition_replay {
             cancelled(stop)?;
             let midi = variant.song.midi()?.map(|m| m.transcription);

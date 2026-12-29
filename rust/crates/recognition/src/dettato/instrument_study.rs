@@ -159,14 +159,20 @@ impl FragmentObservation {
     }
 }
 
+mod lineage;
+pub use lineage::LineageResult;
+pub(super) use lineage::fixed_lineage;
+
 pub(super) struct ReplayContext {
     chunk: Chunk,
     variants: [Vec<Track>; REPLAY_MIN_NOTES.len()],
+    baseline: Option<Vec<Track>>,
 }
 
 pub(super) struct StudyCapture {
     pub contexts: Vec<ContextObservation>,
     pub replay: Option<Vec<ReplayContext>>,
+    pub lineage: bool,
 }
 
 impl StudyCapture {
@@ -174,6 +180,7 @@ impl StudyCapture {
         Self {
             contexts: Vec::new(),
             replay: replay.then(Vec::new),
+            lineage: false,
         }
     }
 
@@ -215,9 +222,21 @@ impl StudyCapture {
                         });
                     }
                 }
+                let original = if self.lineage
+                    && baseline.len() <= MAX_NOTES * 2
+                    && baseline
+                        .iter()
+                        .try_fold(0usize, |n, track| n.checked_add(track.notes.len()))
+                        .is_some_and(|n| n <= MAX_NOTES * 2)
+                {
+                    Some(baseline.iter().map(lineage::copy_track).collect())
+                } else {
+                    None
+                };
                 contexts.push(ReplayContext {
                     chunk: geometry(),
                     variants,
+                    baseline: original,
                 });
             }
             (None, None) => {}
@@ -265,6 +284,7 @@ pub(super) fn stitch_replays(
 
 pub struct Study {
     pub partition_replay: Vec<ReplayResult>,
+    pub partition_lineage: Option<LineageResult>,
     pub song: Stitched,
     pub linked_edges: usize,
     pub linked_components: usize,
@@ -594,6 +614,7 @@ pub(super) fn reconcile(
     let mut names = BTreeMap::<u8, Arc<str>>::new();
     let mut result = Study {
         partition_replay: Vec::new(),
+        partition_lineage: None,
         song: song.clone(),
         linked_edges,
         linked_components: 0,

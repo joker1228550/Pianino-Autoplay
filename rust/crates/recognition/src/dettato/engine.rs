@@ -282,7 +282,13 @@ impl Engine {
         if replay && std::env::var("PIANINO_DETTATO_PARTITION_PROBE").as_deref() == Ok("1") {
             return Err("Нельзя совмещать повторное декодирование и независимый probe".into());
         }
+        let lineage = std::env::var("PIANINO_DETTATO_PARTITION_LINEAGE").as_deref() == Ok("1");
+        if lineage && !replay {
+            return Err("Диагностика владельца требует повторного декодирования".into());
+        }
         let mut capture = instrument_study::StudyCapture::new(replay);
+        capture.lineage = lineage;
+        let mut trace = lineage.then(instrument_scope::StitchTrace::new);
         let result = self.run_ranges_inner(
             samples,
             rate,
@@ -295,7 +301,7 @@ impl Engine {
             None,
             Some(&mut capture),
             None,
-            None,
+            trace.as_mut(),
         )?;
         if capture.contexts.len() != result.segments.len() {
             return Err(INVALID.into());
@@ -308,6 +314,15 @@ impl Engine {
             stop,
         )?;
         if let Some(contexts) = capture.replay {
+            if let Some(trace) = &trace {
+                study.partition_lineage = Some(instrument_study::fixed_lineage(
+                    &result.song,
+                    &contexts,
+                    trace,
+                    rate as usize,
+                    stop,
+                )?);
+            }
             study.partition_replay =
                 instrument_study::stitch_replays(samples, rate as usize, contexts, stop)?;
         }
