@@ -216,9 +216,11 @@ struct Provider final : IRawElementProviderSimple,IRawElementProviderFragment,
             std::lock_guard<std::mutex> lock(stateLock);auto hr=allowedLocked();if(FAILED(hr))return hr;
             if(index!=0)return UIA_E_INVALIDOPERATION;if(next==value)return S_OK;
             if(changes.size()>=64)return E_FAIL;
-            changes.push_back({gen,value,next});value=next;++mutations;
+            changes.push_back({gen,value,next});
+            if(!PostMessageW(host,EventMsg,0,0)){changes.pop_back();return E_FAIL;}
+            value=next;++mutations;
         }
-        return PostMessageW(host,EventMsg,0,0)?S_OK:E_FAIL;
+        return S_OK;
     }
     IFACEMETHODIMP get_Value(BSTR* out)override{
         trace(14);if(!out)return E_POINTER;*out=nullptr;std::lock_guard<std::mutex> lock(stateLock);
@@ -284,24 +286,23 @@ static bool createRoot(){
 }
 static void releaseRoot(){
     Provider* p=nullptr;
-    {std::lock_guard<std::mutex> lock(stateLock);stopped=true;p=root;if(p)p->live.store(false);}
+    {std::lock_guard<std::mutex> lock(stateLock);stopped=true;p=root;root=nullptr;if(p)p->live.store(false);}
     releaseProvider(p);
-    {std::lock_guard<std::mutex> lock(stateLock);root=nullptr;}
 }
 enum class Job{Open,Close,Events,Shutdown};
 static std::mutex queueLock;static std::condition_variable queueCv;static std::deque<Job> queue;
-static std::atomic<bool> serviceFailed{false};
+static std::atomic<bool> serviceFailed{false},serviceDone{false};
 static void submit(Job j){
     {std::lock_guard<std::mutex> lock(queueLock);if(queue.size()>=128){serviceFailed=true;return;}queue.push_back(j);}
     queueCv.notify_one();
 }
 static void service(std::promise<IStream*> ready){
     serviceThread=GetCurrentThreadId();
-    if(FAILED(CoInitializeEx(nullptr,COINIT_MULTITHREADED))){ready.set_value(nullptr);return;}
+    if(FAILED(CoInitializeEx(nullptr,COINIT_MULTITHREADED))){ready.set_value(nullptr);serviceDone=true;return;}
     IStream* stream=nullptr;
     if(!createRoot()||FAILED(CoMarshalInterThreadInterfaceInStream(__uuidof(IRawElementProviderSimple),
             static_cast<IRawElementProviderSimple*>(root),&stream))){
-        serviceFailed=true;ready.set_value(nullptr);if(root)releaseRoot();CoUninitialize();return;
+        serviceFailed=true;ready.set_value(nullptr);if(root)releaseRoot();CoUninitialize();serviceDone=true;return;
     }
     ready.set_value(stream);
     for(;;){
@@ -311,7 +312,7 @@ static void service(std::promise<IStream*> ready){
         else if(j==Job::Events)flushEvents();
         else{closeGeneration();releaseRoot();break;}
     }
-    CoUninitialize();
+    CoUninitialize();serviceDone=true;
 }
 static void runJob(Job j){
     if(mtaMode){submit(j);return;}
@@ -418,7 +419,21 @@ int wmain(int argc,wchar_t**argv){
     // let the MTA owner disconnect its actual providers before CoUninitialize.
     if(uiRoot){uiRoot->Release();uiRoot=nullptr;}
     runJob(Job::Shutdown);
-    if(t.joinable())t.join();
+    if(t.joinable()){
+        // The owner STA remains pumpable for COM callbacks during the MTA
+        // retirement. Never join a worker performing outbound COM while
+        // starving the STA. A bounded proof timeout is not a resource pass.
+        auto deadline=GetTickCount64()+10000;
+        while(!serviceDone.load()&&GetTickCount64()<deadline){
+            MSG pending{};
+            while(PeekMessageW(&pending,nullptr,0,0,PM_REMOVE)){
+                if(pending.message!=WM_QUIT){TranslateMessage(&pending);DispatchMessageW(&pending);}
+            }
+            Sleep(5);
+        }
+        if(!serviceDone.load())return 13; // abnormal proof exit; no handle-force cleanup
+        t.join();
+    }
     if(IsWindow(host))DestroyWindow(host);
     CoUninitialize();
     std::printf("final %d %d %d %d %d %d %d %d %d %lu %lu\n",created.load(),dropped.load(),disconnected.load(),disconnectFailed.load(),
