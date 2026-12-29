@@ -50,6 +50,14 @@ pub fn read() -> Observation {
     }
 }
 
+/// Read-only accessibility preference. Unknown means no decorative animation.
+pub fn animations_enabled() -> bool {
+    let mut enabled: i32 = 0;
+    // SAFETY: SPI_GETCLIENTAREAANIMATION writes a Win32 BOOL.
+    (unsafe { SystemParametersInfoW(0x1042, 0, (&raw mut enabled).cast(), 0) != 0 })
+        && enabled != 0
+}
+
 pub fn observe() -> Palette {
     let observation = read();
     Palette::observed(observation.high_contrast, observation.colors)
