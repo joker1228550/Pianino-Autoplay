@@ -49,6 +49,7 @@ static class Program
    var seen=new List<Seen>();
    var options=new TraceLogOptions{ConversionLog=TextWriter.Null};
    using var log=new TraceLog(TraceLog.CreateFromEventTraceLogFile(args[0],args[0]+".etlx",options));
+   Console.WriteLine("TRACE_EVENT_LOST "+log.EventsLost);
    Need(log.EventsLost==0,"trace lost events");
    using var source=log.Events.GetSource();
    int rawCreates=0, rawCloses=0;
