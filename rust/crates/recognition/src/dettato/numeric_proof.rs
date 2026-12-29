@@ -1,7 +1,8 @@
 //! Test-only independent numeric controls. Never alters the decoder or
 //! its math policy. Use exact generated PCM and fixed inputs on both OS.
 use super::super::{checkpoint, frontend, resample, spectral::Fft};
-use super::{N, estimate};
+use super::{N, Plan, Tuning, estimate};
+use crate::dettato::tuning_math::{Math, Native, Portable};
 use pianino_midi::project_file::sha256;
 use std::{collections::BTreeMap, f64::consts::TAU, hint::black_box, sync::atomic::AtomicBool};
 
@@ -41,11 +42,16 @@ fn ordered_power(mut base: f32, mut n: u32) -> f32 {
 // Replay the exact tuning operations on the bounded generated fixture.
 // Check the result against the real estimator on this OS before emitting
 // any intermediate hashes. This lab does not supply values to inference.
-fn tuning_stages(pcm: &[f32], stop: &AtomicBool, rows: &mut BTreeMap<&str, String>) {
-    let fft = Fft::new(N).unwrap();
+fn tuning_stages<M: Math>(
+    pcm: &[f32],
+    stop: &AtomicBool,
+    rows: &mut BTreeMap<&str, String>,
+    actual: Tuning,
+) {
+    let fft = Fft::new_with::<M>(N).unwrap();
     let mut work = fft.scratch();
-    let first = 1200. * (65f64 / 440.).log2();
-    let last = 1200. * (1000f64 / 440.).log2();
+    let first = 1200. * M::log2(65f64 / 440.);
+    let last = 1200. * M::log2(1000f64 / 440.);
     let grid: Vec<_> = (0..((last - first) / 5.).ceil() as usize)
         .map(|i| first + 5. * i as f64)
         .collect();
@@ -53,13 +59,13 @@ fn tuning_stages(pcm: &[f32], stop: &AtomicBool, rows: &mut BTreeMap<&str, Strin
     let taps: Vec<_> = grid
         .iter()
         .map(|&c| {
-            let f = 440. * 2f64.powf(c / 1200.);
+            let f = 440. * M::pow2(c / 1200.);
             (1..=6)
                 .filter_map(|h| {
                     let bin = f * h as f64 * N as f64 / super::RATE as f64;
                     (bin < (fft.bins() - 2) as f64).then(|| {
                         let i = bin.floor() as usize;
-                        (i, (bin - i as f64) as f32, 0.85f32.powi(h - 1))
+                        (i, (bin - i as f64) as f32, M::harmonic_weight(h - 1))
                     })
                 })
                 .collect::<Vec<_>>()
@@ -94,7 +100,7 @@ fn tuning_stages(pcm: &[f32], stop: &AtomicBool, rows: &mut BTreeMap<&str, Strin
         fft.transform(pcm, start as isize, true, &mut work, stop)
             .unwrap();
         for (dst, &(r, i)) in spectrum.iter_mut().zip(&work) {
-            *dst = (r.hypot(i) as f32).sqrt();
+            *dst = (M::hypot(r, i) as f32).sqrt();
         }
         spectra.extend_from_slice(&spectrum);
         for (dst, row) in salience.iter_mut().zip(&taps) {
@@ -113,7 +119,7 @@ fn tuning_stages(pcm: &[f32], stop: &AtomicBool, rows: &mut BTreeMap<&str, Strin
             if b > a && b >= c && b > 0.5 * max {
                 let d = (0.5 * (a - c) / (a - 2. * b + c - 1e-12)).clamp(-1., 1.);
                 let cents = (grid[i + 1] + 5. * f64::from(d) + 50.).rem_euclid(100.) - 50.;
-                let (s, c) = (TAU * cents / 100.).sin_cos();
+                let (s, c) = M::sin_cos(TAU * cents / 100.);
                 peaks.extend([start as f64, (i + 1) as f64]);
                 peak_values.extend([f64::from(b), f64::from(d), cents]);
                 vectors.extend([s, c]);
@@ -124,14 +130,13 @@ fn tuning_stages(pcm: &[f32], stop: &AtomicBool, rows: &mut BTreeMap<&str, Strin
         }
     }
     assert!(weight > 0., "generated fixture must have tuning peaks");
-    let cents = (imag.atan2(real) * 100. / TAU + 50.).rem_euclid(100.) - 50.;
-    let replay = super::result(cents, (real.hypot(imag) / weight).min(1.));
-    let actual = estimate(pcm, stop).unwrap();
+    let cents = (M::atan2(imag, real) * 100. / TAU + 50.).rem_euclid(100.) - 50.;
+    let replay = super::result_with::<M>(cents, (M::hypot(real, imag) / weight).min(1.));
     let bits = |t: super::Tuning| [t.cents, t.strength, t.shift, t.ratio].map(f64::to_bits);
     assert_eq!(
         bits(replay),
         bits(actual),
-        "tuning lab must reproduce native estimator"
+        "tuning lab must reproduce selected estimator"
     );
     rows.insert("tuning_spectra", f32_hash(&spectra, stop));
     rows.insert("tuning_salience", f32_hash(&saliences, stop));
@@ -198,16 +203,35 @@ fn witness_f64(key: &str, values: &[f64]) {
 #[test]
 #[ignore = "cross-platform diagnostic; no original weights or inference"]
 fn numeric_cross_platform_components() {
+    match std::env::var("PIANINO_T18_CPU_NUMERIC_POLICY").as_deref() {
+        Ok("portable-existing") => numeric_policy::<Portable>(true),
+        Ok("native") | Err(_) => numeric_policy::<Native>(false),
+        Ok(other) => panic!("Unknown test-only math policy: {other}"),
+    }
+}
+
+fn numeric_policy<M: Math>(portable: bool) {
     let stop = AtomicBool::new(false);
     let pcm: Vec<_> = (0..32000)
         .map(|i| (((i % 257) * 197) % 28000 - 14000) as f32 / 32768.)
         .collect();
     let mut rows = BTreeMap::new();
     rows.insert("pcm_input", f32_hash(&pcm, &stop));
-    let tuned = estimate(&pcm, &stop).unwrap();
+    let tuned = if portable {
+        Plan::<M>::new(&stop)
+            .unwrap()
+            .estimate_validated(&pcm, &stop)
+            .unwrap()
+    } else {
+        estimate(&pcm, &stop).unwrap()
+    };
     let witness = cpu_witness_enabled();
     if witness {
         cpu_witness_profile();
+        println!(
+            "M1_T18_CPU_NUMERIC_POLICY {}",
+            if portable { "portable-existing" } else { "native" }
+        );
         witness_f64(
             "tuning_result",
             &[tuned.cents, tuned.strength, tuned.shift, tuned.ratio],
@@ -218,8 +242,8 @@ fn numeric_cross_platform_components() {
         f64_hash([tuned.cents, tuned.strength, tuned.shift, tuned.ratio]),
     );
 
-    tuning_stages(&pcm, &stop, &mut rows);
-    let fft = Fft::new(N).unwrap();
+    tuning_stages::<M>(&pcm, &stop, &mut rows, tuned);
+    let fft = Fft::new_with::<M>(N).unwrap();
     rows.insert(
         "fft_roots",
         f64_hash(fft.numeric_roots().iter().flat_map(|&(a, b)| [a, b])),
@@ -240,7 +264,7 @@ fn numeric_cross_platform_components() {
     );
     let magnitude: Vec<_> = work[..fft.bins()]
         .iter()
-        .map(|&(r, i)| (r.hypot(i) as f32).sqrt())
+        .map(|&(r, i)| (M::hypot(r, i) as f32).sqrt())
         .collect();
     rows.insert("fft_first_magnitude", f32_hash(&magnitude, &stop));
     if witness {
@@ -248,7 +272,12 @@ fn numeric_cross_platform_components() {
     }
     let fixed = resample::convert(&pcm, 16000., 15920., &stop).unwrap();
     rows.insert("fixed_ratio_pcm", f32_hash(&fixed, &stop));
-    for (key, values) in frontend::numeric_controls(&pcm, &stop).unwrap() {
+    let controls = if portable {
+        frontend::numeric_controls_portable(&pcm, &stop)
+    } else {
+        frontend::numeric_controls(&pcm, &stop)
+    };
+    for (key, values) in controls.unwrap() {
         assert!(rows.insert(key, f32_hash(&values, &stop)).is_none());
         if witness && matches!(key, "fixed_log_input" | "fixed_pcen" | "fixed_standardise") {
             witness_f32(key, &values);
@@ -261,22 +290,22 @@ fn numeric_cross_platform_components() {
     rows.insert(
         "math_sin_cos",
         f64_hash(samples.iter().flat_map(|&x| {
-            let (s, c) = (x * TAU / 8.).sin_cos();
+            let (s, c) = M::sin_cos(x * TAU / 8.);
             [s, c]
         })),
     );
-    rows.insert("math_log2", f64_hash(samples.iter().map(|&x| x.log2())));
+    rows.insert("math_log2", f64_hash(samples.iter().map(|&x| M::log2(x))));
     rows.insert(
         "math_powf64",
-        f64_hash(samples.iter().map(|&x| 2f64.powf(x - 4.))),
+        f64_hash(samples.iter().map(|&x| M::pow2(x - 4.))),
     );
     rows.insert(
         "math_atan2",
-        f64_hash(samples.iter().map(|&x| x.atan2(4. - x))),
+        f64_hash(samples.iter().map(|&x| M::atan2(x, 4. - x))),
     );
     rows.insert(
         "math_hypot",
-        f64_hash(samples.iter().map(|&x| x.hypot(4. - x))),
+        f64_hash(samples.iter().map(|&x| M::hypot(x, 4. - x))),
     );
     rows.insert(
         "math_hypot_ordered_candidate",
@@ -286,14 +315,49 @@ fn numeric_cross_platform_components() {
         })),
     );
     let values: Vec<_> = samples.iter().map(|&x| x as f32).collect();
-    let log: Vec<_> = values.iter().map(|&x| x.ln()).collect();
-    let exp: Vec<_> = values.iter().map(|&x| (x - 4.).exp()).collect();
-    let power: Vec<_> = values.iter().map(|&x| x.powf(0.98)).collect();
+    let log: Vec<_> = values
+        .iter()
+        .map(|&x| {
+            if portable {
+                frontend::numeric_portable_primitives(x)[0]
+            } else {
+                x.ln()
+            }
+        })
+        .collect();
+    let exp: Vec<_> = values
+        .iter()
+        .map(|&x| {
+            if portable {
+                frontend::numeric_portable_primitives(x)[1]
+            } else {
+                (x - 4.).exp()
+            }
+        })
+        .collect();
+    let power: Vec<_> = values
+        .iter()
+        .map(|&x| {
+            if portable {
+                frontend::numeric_portable_primitives(x)[2]
+            } else {
+                x.powf(0.98)
+            }
+        })
+        .collect();
     rows.insert("math_ln32", f32_hash(&log, &stop));
     rows.insert("math_exp32", f32_hash(&exp, &stop));
     rows.insert("math_powf32", f32_hash(&power, &stop));
 
-    let harmonic: Vec<_> = (0..6).map(|n| black_box(0.85f32).powi(n)).collect();
+    let harmonic: Vec<_> = (0..6)
+        .map(|n| {
+            if portable {
+                M::harmonic_weight(n)
+            } else {
+                black_box(0.85f32).powi(n)
+            }
+        })
+        .collect();
     let harmonic_ordered: Vec<_> = (0..6).map(|n| ordered_power(black_box(0.85), n)).collect();
     rows.insert("math_harmonic_powi", f32_hash(&harmonic, &stop));
     rows.insert(
@@ -323,29 +387,29 @@ fn numeric_cross_platform_components() {
             &samples
                 .iter()
                 .flat_map(|&x| {
-                    let (s, c) = (x * TAU / 8.).sin_cos();
+                    let (s, c) = M::sin_cos(x * TAU / 8.);
                     [s, c]
                 })
                 .collect::<Vec<_>>(),
         );
         witness_f64(
             "math_log2",
-            &samples.iter().map(|&x| x.log2()).collect::<Vec<_>>(),
+            &samples.iter().map(|&x| M::log2(x)).collect::<Vec<_>>(),
         );
         witness_f64(
             "math_powf64",
             &samples
                 .iter()
-                .map(|&x| 2f64.powf(x - 4.))
+                .map(|&x| M::pow2(x - 4.))
                 .collect::<Vec<_>>(),
         );
         witness_f64(
             "math_atan2",
-            &samples.iter().map(|&x| x.atan2(4. - x)).collect::<Vec<_>>(),
+            &samples.iter().map(|&x| M::atan2(x, 4. - x)).collect::<Vec<_>>(),
         );
         witness_f64(
             "math_hypot",
-            &samples.iter().map(|&x| x.hypot(4. - x)).collect::<Vec<_>>(),
+            &samples.iter().map(|&x| M::hypot(x, 4. - x)).collect::<Vec<_>>(),
         );
         witness_f64(
             "math_hypot_ordered_candidate",
