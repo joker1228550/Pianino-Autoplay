@@ -24,7 +24,6 @@ if (@($P09Only,$CoversOnly,$CatalogOnly,$CatalogMaterialOnly,$CatalogDownloadOnl
     throw 'Choose one isolated window probe.'
 }
 Add-Type -AssemblyName System.Drawing
-. "$PSScriptRoot/drop_transport.ps1"
 Add-Type -TypeDefinition @'
 using System;
 using System.Diagnostics;
@@ -1174,8 +1173,13 @@ try {
     Initialize-PianinoLoadingProof
     $evidence['notation']=[ordered]@{checks=[Collections.Generic.List[object]]::new()}
     if ($DropOnly) {
+        . "$PSScriptRoot/drop_transport.ps1"
         . "$PSScriptRoot/library_drop.ps1"
         Test-PianinoLibraryDrop -AlsoCompact
+        $evidence['drop_source_sha256']=[ordered]@{}
+        foreach ($name in 'check_window.ps1','drop_transport.ps1','library_drop.ps1') {
+            $evidence.drop_source_sha256[$name]=(Get-FileHash -LiteralPath (Join-Path $PSScriptRoot $name)).Hash.ToLowerInvariant()
+        }
         $evidence.schema='pianino.library-drop.window.v1'
         $evidence.closed_cleanly=$true
         $evidence.passed=$true
@@ -3804,6 +3808,7 @@ try {
     Write-Host "M1_CHANGES_PASS $($evidence.majestic.checks.Count-$priorChecks) preparation checks, repeat links and grouped sources"
     # M1.20 / T05. The same numeric child-owned fixture uses the active
     # native document target, or the strictly verified legacy fallback.
+    . "$PSScriptRoot/drop_transport.ps1"
     $dropDir = [IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Ноты и MIDI')).FullName
     [IO.File]::Copy((Join-Path $fixtureDir 't08-dense.mid'),(Join-Path $dropDir 'start.mid'))
     [IO.File]::Copy((Join-Path $fixtureDir 't08-majestic.mid'),(Join-Path $dropDir 'Этюд 🎵.mid'))
