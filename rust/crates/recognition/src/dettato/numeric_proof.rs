@@ -200,24 +200,38 @@ fn witness_f64(key: &str, values: &[f64]) {
     }
 }
 
+// Change only the identified pow2 expression while retaining every other
+// native tuning operation. This is an intervention, never a runtime policy.
+struct NumericPow2Only;
+impl Math for NumericPow2Only {
+    fn pow2(x: f64) -> f64 {
+        Portable::pow2(x)
+    }
+}
+
 #[test]
 #[ignore = "cross-platform diagnostic; no original weights or inference"]
 fn numeric_cross_platform_components() {
     match std::env::var("PIANINO_T18_CPU_NUMERIC_POLICY").as_deref() {
-        Ok("portable-existing") => numeric_policy::<Portable>(true),
-        Ok("native") | Err(_) => numeric_policy::<Native>(false),
+        Ok("portable-existing") => numeric_policy::<Portable>("portable-existing"),
+        Ok("tuning-pow2-only") => numeric_policy::<NumericPow2Only>("tuning-pow2-only"),
+        Ok("pcen-power-only") => numeric_policy::<Native>("pcen-power-only"),
+        Ok("native") | Err(_) => numeric_policy::<Native>("native"),
         Ok(other) => panic!("Unknown test-only math policy: {other}"),
     }
 }
 
-fn numeric_policy<M: Math>(portable: bool) {
+fn numeric_policy<M: Math>(policy: &str) {
+    let portable = policy == "portable-existing";
+    let power_only = policy == "pcen-power-only";
+    let tuning = portable || policy == "tuning-pow2-only";
     let stop = AtomicBool::new(false);
     let pcm: Vec<_> = (0..32000)
         .map(|i| (((i % 257) * 197) % 28000 - 14000) as f32 / 32768.)
         .collect();
     let mut rows = BTreeMap::new();
     rows.insert("pcm_input", f32_hash(&pcm, &stop));
-    let tuned = if portable {
+    let tuned = if tuning {
         Plan::<M>::new(&stop)
             .unwrap()
             .estimate_validated(&pcm, &stop)
@@ -228,10 +242,7 @@ fn numeric_policy<M: Math>(portable: bool) {
     let witness = cpu_witness_enabled();
     if witness {
         cpu_witness_profile();
-        println!(
-            "M1_T18_CPU_NUMERIC_POLICY {}",
-            if portable { "portable-existing" } else { "native" }
-        );
+        println!("M1_T18_CPU_NUMERIC_POLICY {policy}");
         witness_f64(
             "tuning_result",
             &[tuned.cents, tuned.strength, tuned.shift, tuned.ratio],
@@ -274,6 +285,8 @@ fn numeric_policy<M: Math>(portable: bool) {
     rows.insert("fixed_ratio_pcm", f32_hash(&fixed, &stop));
     let controls = if portable {
         frontend::numeric_controls_portable(&pcm, &stop)
+    } else if power_only {
+        frontend::numeric_controls_power_only(&pcm, &stop)
     } else {
         frontend::numeric_controls(&pcm, &stop)
     };
@@ -338,7 +351,7 @@ fn numeric_policy<M: Math>(portable: bool) {
     let power: Vec<_> = values
         .iter()
         .map(|&x| {
-            if portable {
+            if portable || power_only {
                 frontend::numeric_portable_primitives(x)[2]
             } else {
                 x.powf(0.98)
