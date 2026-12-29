@@ -1,0 +1,86 @@
+name: Pianino C33 retained owner return and dirty-close independent readback
+on:
+  push:
+    branches: [verification/dot-c33-owner-readback-20261229]
+    paths:
+      - '.github/workflows/pianino-c33-owner-readback.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  PN_SOURCE_COMMIT: '327b49a85aa8e09d37920a4cdc181760920308ca'
+  PYTHONDONTWRITEBYTECODE: '1'
+concurrency:
+  group: pianino-c33-owner-readback-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: return
+            run: '52414708392'
+            artifact: '18099003236'
+            size: '122757736'
+            digest: 'sha256:23f434c0b9d14381706416eefe3f8a1d12941ebcf7fb216ea7a5261a4224ec98'
+          - mode: dirty
+            run: '52414708501'
+            artifact: '18098279903'
+            size: '122835838'
+            digest: 'sha256:5132b148f78c4860adb59aea37c01989ef99c02f95a09a57334f5bdcc5558c6b'
+    env:
+      PN_OWNER_MODE: ${{ matrix.mode }}
+      PN_NATIVE_RUN: ${{ matrix.run }}
+      PN_NATIVE_ARTIFACT: ${{ matrix.artifact }}
+      PN_NATIVE_SIZE: ${{ matrix.size }}
+      PN_NATIVE_DIGEST: ${{ matrix.digest }}
+    steps:
+      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo,run_id=Number(process.env.PN_NATIVE_RUN),mode=process.env.PN_OWNER_MODE;
+            if(!['return','dirty'].includes(mode)) throw Error('Unknown retained proof');
+            const run=(await github.rest.actions.getWorkflowRun({owner,repo,run_id})).data;
+            if(run.head_sha!==process.env.PN_SOURCE_COMMIT||run.run_attempt!==1||run.path!=='.github/workflows/pianino-rust-owner-'+mode+'.yml') throw Error('Wrong original run');
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id,per_page:100});
+            if(jobs.filter(j=>j.name==='windows'&&j.conclusion==='success').length!==1) throw Error('Missing successful original native proof');
+            const name='pianino-rust-owner-'+mode+'-'+run_id+'-1';
+            const a=(await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{owner,repo,run_id,per_page:100})).filter(x=>x.name===name&&!x.expired);
+            if(a.length!==1||a[0].workflow_run?.head_sha!==process.env.PN_SOURCE_COMMIT||a[0].id!==Number(process.env.PN_NATIVE_ARTIFACT)||a[0].size_in_bytes!==Number(process.env.PN_NATIVE_SIZE)||a[0].digest!==process.env.PN_NATIVE_DIGEST) throw Error('Original native evidence identity differs');
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '${{ env.PN_SOURCE_COMMIT }}'
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            Release3187Package
+            Release3187Upgrade
+            Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180
+            rust/crates
+            rust/baseline/tools
+            rust/fixtures
+      - name: Download exact successful native evidence without executing a PE
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ matrix.run }}
+          name: pianino-rust-owner-${{ matrix.mode }}-${{ matrix.run }}-1
+          path: ${{ runner.temp }}/owner-proof
+      - name: Original independent reader and negative controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$PN_OWNER_MODE" in return|dirty) ;; *) exit 1;; esac
+          reader=".github/scripts/rust_owner_${PN_OWNER_MODE}_receipt.py"
+          python -B "$reader" --self-test
+          python -B "$reader" --proof "$RUNNER_TEMP/owner-proof/proof/rust-owner-${PN_OWNER_MODE}-native.json" --commit "$PN_SOURCE_COMMIT" --negative-controls | tee "$RUNNER_TEMP/readback.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c33-retained-owner-${{ matrix.mode }}-readback
+          path: ${{ runner.temp }}/readback.json
+          if-no-files-found: error
+          retention-days: 14
