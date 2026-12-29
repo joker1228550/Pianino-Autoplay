@@ -4,6 +4,7 @@ on:
     branches:
       - implementation/neon-studio-20261207
       - verification/c33-uia-native-trace-20261228
+      - verification/dot-c33-trace-capacity-20261229
     paths:
       - '.github/workflows/pianino-t34-uia-native-trace.yml'
       - 'rust/crates/neon/Cargo.toml'

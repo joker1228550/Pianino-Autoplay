@@ -21,7 +21,9 @@ use std::{
 use trace_queue::{Lease, Published, PushError, Queue};
 
 const RING_CAPACITY: usize = 8192;
-const SPAN_CAPACITY: usize = 131072;
+// Diagnostic-only preallocation: the actual 50-cycle proof emitted 244465 spans.
+// Give it bounded headroom while retaining refusal for a genuinely incomplete trace.
+const SPAN_CAPACITY: usize = 393216;
 const DRAIN_CAPACITY: usize = 16384;
 const DRAIN_BATCH: usize = 4096;
 const SCHEMA: &str = "pianino.t34-uia-native-trace.v1";

@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.t34-uia-native-trace.v1"
 CONTROLLER_SCHEMA = "pianino.c33.uia-trace-controller.v1"
 MAX_BYTES = 192 * 1024 * 1024
-RING, SPANS, DRAINS = 8192, 131072, 16384
+RING, SPANS, DRAINS = 8192, 393216, 16384
 SITES = {
     1: "return_raw_discovery", 2: "host_provider", 3: "disconnect_provider",
     4: "clear_window_map", 5: "raise_structure", 6: "raise_automation",
