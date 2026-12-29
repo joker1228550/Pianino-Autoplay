@@ -553,7 +553,11 @@ def verify_report(root, report, exe, bank, worker, commit, *, fixture_exe=None, 
         raw = checked(root, report.get("retained_product", {}))
         require(raw == Path(retained).read_bytes(), "retained original producer evidence differs")
         from recognition_output_retained_c35 import validate_binding
-        validate_binding(parse_json(raw), commit, exe, bank, worker, fixture_exe or Path(exe).with_name("recognition-fixture-tests.exe"))
+        binding = parse_json(raw)
+        validate_binding(binding, commit, exe, bank, worker, fixture_exe or Path(exe).with_name("recognition-fixture-tests.exe"))
+        require(report['focused_inputs']['sha256'] == binding['staged_focused_inputs_sha256']
+                and report['fixture_producer']['sha256'] == binding['original_fixture_producer_sha256'],
+                'retained producer and staged inputs exact binding')
     require(Path(worker).name == "pianino-profile.exe" and Path(worker).resolve() == Path(exe).with_name("pianino-profile.exe").resolve()
             and report.get("worker_sha256") == digest(Path(worker).read_bytes()), "recognition actual worker binding")
     inputs = parse_json(checked(root, report["focused_inputs"]))
@@ -718,6 +722,10 @@ def negative_controls(root, report, exe, bank, worker, commit, **kwargs):
                lambda v: v["mutations"][1].update(captured_outcome_sha256=v["mutations"][1]["replacement_outcome_sha256"]),
                lambda v: v["exit"].update(code=1), lambda v: v["closed"]["main"].update(alive=False),
                lambda v: v.update(captures=v["captures"][:-1]), lambda v: v["source_files"].pop()]
+    if kwargs.get('reader_commit') is not None:
+        changes.extend((lambda v: v.update(reader_commit='0'*40),
+                        lambda v: v['retained_product'].update(sha256='0'*64),
+                        lambda v: v.pop('retained_product')))
     for change in changes:
         bad = copy.deepcopy(report)
         change(bad)
