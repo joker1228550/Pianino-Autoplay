@@ -38,8 +38,8 @@ jobs:
           $csv=Join-Path $dir 'control.csv'
           $started=$false
           try {
-            $null=& $w.Source -start $profile -filemode 2>&1
-            if($LASTEXITCODE -ne 0){throw "WPR start failed rc=$LASTEXITCODE"}
+            $null=& $x -on PROC_THREAD+LOADER+OBJECT -stackwalk HandleCreate+HandleClose -buffersize 256 -minbuffers 64 -maxbuffers 256 -f (Join-Path $dir 'kernel.etl') 2>&1
+            if($LASTEXITCODE -ne 0){throw "xperf start failed rc=$LASTEXITCODE"}
             $started=$true
             $synthetic=@'
           $h=@()
@@ -50,8 +50,8 @@ jobs:
             $encoded=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($synthetic))
             $child=Start-Process powershell.exe -ArgumentList @('-NoProfile','-NonInteractive','-EncodedCommand',$encoded) -PassThru -Wait -WindowStyle Hidden
             if($child.ExitCode -ne 0){throw 'Synthetic control failed'}
-            $null=& $w.Source -stop $etl 2>&1
-            if($LASTEXITCODE -ne 0){throw "WPR stop failed rc=$LASTEXITCODE"}
+            $null=& $x -d $etl 2>&1
+            if($LASTEXITCODE -ne 0){throw "xperf stop failed rc=$LASTEXITCODE"}
             $started=$false
             Write-Host "WPR_TRACE_BYTES=$((Get-Item $etl).Length)"
             if(-not(Test-Path $x)){throw 'xperf absent after successful recording'}
@@ -60,7 +60,7 @@ jobs:
             $rows=0; $create=0; $close=0; $stack=0; $header=0
             foreach($line in [IO.File]::ReadLines($csv)){
               $rows++
-              if($rows -lt 300 -and $line -match '^\s*(HandleCreate|HandleClose|StackWalk|ImageLoad|ImageUnload|ProcessStart|ProcessEnd)[^,]*,' -and $line -match 'TimeStamp|Time Stamp') {
+              if($rows -lt 300 -and $line -match '^\s*(HandleCreate|HandleClose|Stack|Image|Process)[^,]*,' -and $line -match 'TimeStamp|Time Stamp') {
                 $fields=$line.Split(',') | ForEach-Object {if($_ -match '^\s*[a-zA-Z][a-zA-Z0-9 _()-]{0,50}\s*$'){ $_.Trim() }else{'[redacted]'}}
                 Write-Host ('SCHEMA fields=' + ($fields -join '|'))
               }
@@ -70,6 +70,6 @@ jobs:
             }
             Write-Host "XPERF_DUMP rows=$rows candidate_create=$create candidate_close=$close candidate_stack=$stack; no attribution claimed"
           } finally {
-            if($started){$null=& $w.Source -cancel 2>&1}
+            if($started){$null=& $x -stop 2>&1}
             Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
           }
