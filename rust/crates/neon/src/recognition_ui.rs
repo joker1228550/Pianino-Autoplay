@@ -27,6 +27,15 @@ impl Engine {
         }
     }
 
+    /// The bound queue is the only authority for the chosen engine. This
+    /// guidance describes intended use, not a recognition or quality verdict.
+    pub fn manual_guidance(self) -> &'static str {
+        match self {
+            Self::BasicPitch => "Basic Pitch: один инструмент; партии не разделяются.",
+            Self::Dettato => "Dettato (эксп.): несколько инструментов; партии приблизительны.",
+        }
+    }
+
     pub fn model_label(self) -> &'static str {
         match self {
             Self::BasicPitch => "Путь к закреплённой модели ONNX:",
@@ -40,6 +49,19 @@ impl Engine {
             Self::Dettato => 113,
         }
     }
+}
+
+pub const MANUAL_ENGINE_HELP: &str = "Движок выбирается вручную при создании очереди. Автовыбор и отдельный движок для сольного пианино ещё не допущены.\n\nBasic Pitch — один инструмент, быстрый ручной вариант; не разделяет партии. Это не гарантия точности.\n\nDettato (эксперимент) — несколько инструментов или вокал; разделение партий приблизительное. Сомнительную запись оцените самостоятельно.\n\nЧтобы сменить движок, подключите или создайте другую очередь в отдельной папке. Существующие задачи и результаты сохраняются.\n\nГотовый MIDI (.mid/.midi) откройте через «Моя музыка» без распознавания. Для аудио укажите локальный файл или разрешённую прямую HTTPS-ссылку на поддерживаемый медиафайл. Ссылка на страницу YouTube не является прямым аудиофайлом.\n\nВерсия модели меняется отдельно через «Модели…». Не прерывайте выполняемое распознавание.";
+
+pub const READY_MIDI_GUIDANCE: &str =
+    "Это готовый MIDI. Откройте его через «Моя музыка»; распознавание не требуется.";
+
+/// A local MIDI-looking source is never sent to the audio worker as a
+/// transcription request. This is an extension hint, not a file-type verdict.
+pub fn local_ready_midi(path: &std::path::Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("mid") || ext.eq_ignore_ascii_case("midi"))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1322,6 +1344,25 @@ pub fn parse(s: &str) -> Result<(Engine, Vec<Job>), &'static str> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn manual_engine_guidance_keeps_unadmitted_routes_explicit() {
+        assert!(Engine::BasicPitch.manual_guidance().contains("один инструмент"));
+        assert!(Engine::Dettato.manual_guidance().contains("приблизительны"));
+        for hint in ["вручную", "ещё не допущены", "не является прямым аудиофайлом", "Модели…", "Моя музыка"] {
+            assert!(MANUAL_ENGINE_HELP.contains(hint));
+        }
+    }
+
+    #[test]
+    fn ready_midi_is_not_an_audio_source() {
+        for name in ["original.mid", "track.MIDI", "name.with.dots.MiD"] {
+            assert!(local_ready_midi(std::path::Path::new(name)));
+        }
+        for name in ["original.wav", "original.mp3", "original.mid.wav", "mid", "original.mid.bak"] {
+            assert!(!local_ready_midi(std::path::Path::new(name)));
+        }
+    }
+
     use super::*;
 
     #[test]
