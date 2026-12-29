@@ -25,6 +25,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          fetch-depth: 32
       - name: New negative controls, old strict reader and search tests unchanged
         run: |
           python -B rust/baseline/tools/diagnostic_cycle_receipt_v2.py --selftest
