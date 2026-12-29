@@ -1,5 +1,5 @@
 //! Read-only Windows appearance observation. No system setting is changed.
-use super::{Palette, SystemColors};
+use super::{Palette, SystemColors, decorative_motion_allowed};
 use std::{cell::Cell, ffi::c_void, mem::size_of};
 
 #[repr(C)]
@@ -66,6 +66,8 @@ pub fn observe() -> Palette {
 thread_local! {
     // The owner thread observes once at first use; no SPI call per frame.
     static CURRENT: Cell<Palette> = Cell::new(observe());
+    static WINDOWS_MOTION: Cell<bool> = Cell::new(animations_enabled());
+    static APPLICATION_REDUCED: Cell<bool> = const { Cell::new(false) };
 }
 
 pub fn current() -> Palette {
@@ -76,7 +78,19 @@ pub fn current() -> Palette {
 /// invalidates its own cached surface when this returns true.
 pub fn refresh() -> bool {
     let value = observe();
-    CURRENT.replace(value) != value
+    let animations = animations_enabled();
+    let palette_changed = CURRENT.replace(value) != value;
+    let motion_changed = WINDOWS_MOTION.replace(animations) != animations;
+    palette_changed || motion_changed
+}
+
+/// GUI-owner-only explicit preference; no system or HUD settings are changed.
+pub fn set_application_reduced_motion(reduced: bool) {
+    APPLICATION_REDUCED.set(reduced);
+}
+
+pub fn motion_allowed() -> bool {
+    decorative_motion_allowed(APPLICATION_REDUCED.get(), WINDOWS_MOTION.get(), current().high_contrast())
 }
 
 /// The native proof's caller must first require an owned --ci window. This
