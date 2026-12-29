@@ -14,6 +14,8 @@ use std::{
 pub mod acoustic;
 pub mod assets;
 pub mod checkpoint;
+#[cfg(feature = "frontend-research")]
+pub mod combined_research;
 pub mod diagnostics;
 pub mod drum_features;
 pub mod drum_model;
