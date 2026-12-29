@@ -167,6 +167,9 @@ def run(exe,out,arm,ui):
                     old=metric(14)
                     ui.message(hwnd,0x10)
                     require(metric(14)==old+1 and ui.is_window(panel),"disabled owner WM_CLOSE escaped guard")
+                    modal_count=metric(12)
+                    ui.message(hwnd,CLOSE,i)
+                    require(metric(12)==modal_count+1 and metric(15)==close_count,"modal close request escaped owner guard")
                     reply=client.call(f"blocked_invoke_{i}","retained-invoke",key=key,allow_error=True)
                     ui_error(reply,"disabled")
                     require(metric(15)==close_count and metric(0)==i and metric(1)==1 and not ui.enabled(hwnd),
