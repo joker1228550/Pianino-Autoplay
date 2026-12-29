@@ -1,0 +1,99 @@
+name: Pianino C34 short original-weight combined math study
+on:
+  push:
+    branches: ['dot/t18-c34-combined-original-weight-20261229']
+    paths:
+      - 'rust/crates/recognition/src/**'
+      - 'rust/baseline/tools/dettato_combined_original_weight.py'
+      - 'rust/baseline/tools/test_dettato_combined_original_weight.py'
+      - '.github/workflows/pianino-t18-c34-combined-original-weight.yml'
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Repository formatting and deterministic receipt controls
+        working-directory: rust
+        run: |
+          cargo fmt --all --check
+          cd baseline/tools
+          python -B -m unittest -v test_dettato_combined_original_weight
+  native:
+    needs: format
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            label: linux
+          - os: windows-2022
+            label: windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Unmodified default build and feature-only policy check
+        run: |
+          cargo check --frozen -p pianino-recognition --lib
+          cargo test --release --frozen -p pianino-recognition --features frontend-research --lib frontend_research_policy_keeps_the_two_branches_independent
+          cargo build --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research
+      - name: Actual eight pinned weights and original 8-second active-tuning A/B
+        run: |
+          exe=target/release/pianino-frontend-research
+          if [ "${{ matrix.label }}" = windows ]; then exe="$exe.exe"; fi
+          python -B baseline/tools/dettato_combined_original_weight.py host --exe "$exe" --output "$RUNNER_TEMP/t18-combined-${{ matrix.label }}" --platform ${{ matrix.label }} --commit "$GITHUB_SHA"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t18-combined-original-weight-${{ matrix.label }}
+          path: ${{ runner.temp }}/t18-combined-${{ matrix.label }}
+          retention-days: 7
+  review:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t18-combined-original-weight-linux
+          path: ${{ runner.temp }}/t18-linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t18-combined-original-weight-windows
+          path: ${{ runner.temp }}/t18-windows
+      - name: Exact native/candidate and cross-OS context/MIDI comparison
+        run: |
+          python -B rust/baseline/tools/dettato_combined_original_weight.py review --linux "$RUNNER_TEMP/t18-linux" --windows "$RUNNER_TEMP/t18-windows" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/t18-combined-review.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t18-combined-original-weight-review
+          path: ${{ runner.temp }}/t18-combined-review.json
+          retention-days: 7
