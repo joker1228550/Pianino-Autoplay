@@ -365,6 +365,8 @@ impl Network {
             return Err(INVALID.into());
         }
         let features = timed("frontend", || self.front.compute(pcm, stop))?;
+        #[cfg(feature = "frontend-research")]
+        super::combined_research::features(true, pcm, &features, stop)?;
         let x = Grid::from_ctp(
             features.channels,
             features.frames,
