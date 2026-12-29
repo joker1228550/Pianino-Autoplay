@@ -99,8 +99,14 @@ def run(exe, root, mode, round_index, commit):
             require(post(main,0x8001,cycle,0),"fixture open refused")
             dialog=wait(proc,lambda:modal(proc.pid,main),"modal open")
             require(owner_pid(dialog)==proc.pid and ownerof(dialog,4)==main and not enabled(main),"not exact owned disabled-parent modal")
-            button=child(dialog,1)
-            require(button and owner_pid(button)==proc.pid and wc(button)=="Button" and enabled(button),"missing native OK")
+            def native_ok():
+                require(owner_pid(dialog)==proc.pid and ownerof(dialog,4)==main,"modal owner changed while initializing")
+                h=child(dialog,1)
+                if not h or not enabled(h):
+                    return None
+                require(owner_pid(h)==proc.pid and wc(h).casefold()=="button","wrong native OK control")
+                return h
+            button=wait(proc,native_ok,"standard OK control initialized")
             if client:
                 r=client.call(f"bind-{cycle}","bind-native-settings",hwnd=int(dialog),pid=proc.pid)
                 require(r["result"]==dict(pid=proc.pid,class_name="#32770",hwnd=int(dialog)),"wrong UIA bind")
