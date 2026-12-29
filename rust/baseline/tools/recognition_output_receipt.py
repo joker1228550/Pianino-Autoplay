@@ -89,6 +89,9 @@ def sources():
              "rust/baseline/tools/recognition_output_receipt.py",
              "rust/baseline/tools/recognition_window.py", "rust/baseline/tools/midi_output_receipt.py",
              ".github/workflows/pianino-recognition-output-focused.yml",
+             ".github/workflows/pianino-c35-recognition-output-role-focused.yml",
+             "rust/baseline/tools/recognition_output_c35_readback.py",
+             "rust/baseline/tools/recognition_manual_guidance_window.py",
              "Release3187/native.py", "Release3187Package/rust_contract.py",
              "rust/Cargo.toml", "rust/Cargo.lock", "rust/rust-toolchain.toml", "rust/.cargo/config.toml"]
     extra += [p.relative_to(ROOT).as_posix() for p in (ROOT / "rust/crates").rglob("Cargo.toml")]
