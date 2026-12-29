@@ -39,7 +39,7 @@ draw_text = native.api("DrawTextW", C.c_int, W.HDC, W.LPCWSTR, C.c_int,
 
 
 class Proof:
-    def __init__(self, exe, bank, fixture, output, commit, producer):
+    def __init__(self, exe, bank, fixture, output, commit, producer, reader_commit=None, retained=None):
         self.exe, self.bank, self.fixture = (Path(v).resolve(strict=True) for v in (exe, bank, fixture))
         self.parent = Path(output).resolve(strict=True)
         self.output = self.parent / SUBDIR
@@ -86,9 +86,16 @@ class Proof:
         (self.output / "focused-inputs.json").write_bytes(inputs_raw)
         self.evidence["focused_inputs"] = self.file_row(self.output / "focused-inputs.json")
         origin(self.output, self.evidence, self.exe, self.bank, commit)
+        self.reader_commit, self.retained = reader_commit, retained
+        if reader_commit is not None:
+            require(retained is not None, 'separate reader requires exact retained package')
+            self.evidence['reader_commit'] = reader_commit
+            path = self.output / 'retained-product.json'
+            path.write_bytes(Path(retained).read_bytes())
+            self.evidence['retained_product'] = self.file_row(path)
         names = sources()
         stream = subprocess.check_output(["git", "cat-file", "--batch"],
-            input="".join(f"{commit}:{name}\n" for name in names).encode(), cwd=ROOT)
+            input="".join(f"{reader_commit or commit}:{name}\n" for name in names).encode(), cwd=ROOT)
         cursor = 0
         for name in names:
             end = stream.index(b"\n", cursor)
@@ -375,7 +382,8 @@ class Proof:
             self.evidence["duration_ms"] = round((time.monotonic() - self.started) * 1000)
             self.evidence["passed"] = True
             result = verify_report(self.output, self.evidence, self.exe, self.bank, self.worker,
-                                   self.evidence["commit"], fixture_exe=self.fixture_exe)
+                                   self.evidence["commit"], fixture_exe=self.fixture_exe,
+                                   reader_commit=self.reader_commit, retained=self.retained)
             (self.output / "readback.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         except BaseException as error:
             self.evidence["passed"] = False
@@ -407,8 +415,11 @@ def main():
     for name in ("exe", "bank", "fixture", "output", "commit"):
         parser.add_argument(name)
     parser.add_argument("--fixture-proof", required=True)
+    parser.add_argument("--reader-commit")
+    parser.add_argument("--retained")
     args = parser.parse_args()
-    proof = Proof(args.exe, args.bank, args.fixture, args.output, args.commit, args.fixture_proof)
+    proof = Proof(args.exe, args.bank, args.fixture, args.output, args.commit, args.fixture_proof,
+                  args.reader_commit, args.retained)
     proof.run()
     print(json.dumps(dict(passed=True, evidence=str(proof.output), inference=False, ordinary_unsaved_guard=False)))
 
