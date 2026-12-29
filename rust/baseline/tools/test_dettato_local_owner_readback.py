@@ -62,9 +62,9 @@ class LocalOwnerReadbackTests(unittest.TestCase):
 def routed_smf(groups, seconds=17.):
     """Independent wire construction with one explicit route per supplied group."""
     end = round(seconds * 9600)
-    chunks = [b"\\0\\xff\\x51\\x03\\x07\\xa1\\x20" + vlq(end) + b"\\xff\\x2f\\0"]
+    chunks = [b"\0\xff\x51\x03\x07\xa1\x20" + vlq(end) + b"\xff\x2f\0"]
     for port, channel, program, notes in groups:
-        body = b"\\0\\xff\\x03\\x07fixture\\0\\xff\\x21\\x01" + bytes((port,))
+        body = b"\0\xff\x03\x07fixture\0\xff\x21\x01" + bytes((port,))
         if channel != 9:
             body += bytes((0, 0xc0 | channel, program))
         events = []
@@ -75,8 +75,8 @@ def routed_smf(groups, seconds=17.):
         for tick, status, pitch, velocity in sorted(events):
             body += vlq(tick - previous) + bytes((status, pitch, velocity))
             previous = tick
-        chunks.append(body + vlq(end - previous) + b"\\xff\\x2f\\0")
-    return (b"MThd\\0\\0\\0\\x06" + struct.pack(">HHH", 1, len(chunks), 4800)
+        chunks.append(body + vlq(end - previous) + b"\xff\x2f\0")
+    return (b"MThd\0\0\0\x06" + struct.pack(">HHH", 1, len(chunks), 4800)
             + b"".join(b"MTrk" + struct.pack(">I", len(c)) + c for c in chunks))
 
 
