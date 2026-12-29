@@ -1,0 +1,196 @@
+name: C36 exact retained T34 ETW attribution diagnostic
+on:
+  push:
+    branches: [verification/dot-c36-t34-traceevent-app-20261230]
+    paths:
+      - '.github/workflows/dot-c36-t34-traceevent-app.yml'
+      - 'rust/baseline/tools/t34_traceevent/**'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  calibration:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+      _NT_SYMBOL_PATH: ''
+      _NT_ALT_SYMBOL_PATH: ''
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 32
+      - name: Compile exact Microsoft TraceEvent version and native known-handle control before recording
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/t34-traceevent-packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $p='rust/baseline/tools/t34_traceevent/TraceEventProbe.csproj'
+          dotnet restore $p --source https://api.nuget.org/v3/index.json
+          if($LASTEXITCODE -ne 0){throw 'Pinned TraceEvent restore failed'}
+          $lock=Get-Content 'rust/baseline/tools/t34_traceevent/packages.lock.json' -Raw | ConvertFrom-Json -AsHashtable
+          $pin=$lock.dependencies['net8.0']['Microsoft.Diagnostics.Tracing.TraceEvent']
+          if($pin.resolved -ne '4.0.2' -or -not $pin.contentHash){throw 'TraceEvent version mismatch'}
+          Write-Host "TRACE_EVENT_PIN version=$($pin.resolved) NuGetContentHash=$($pin.contentHash)"
+          if((Get-FileHash 'rust/baseline/tools/t34_traceevent/packages.lock.json').Hash -ne '73812AFF323BA965A8FA4D858D9E69EA9204B3E45739EC5B23D03111619FCB68'){throw 'Dependency graph hash differs from verified official restore'}
+          Write-Host "LOCK_SHA256=$((Get-FileHash 'rust/baseline/tools/t34_traceevent/packages.lock.json').Hash)"
+          foreach($key in $lock.dependencies['net8.0'].Keys){$v=$lock.dependencies['net8.0'][$key]; Write-Host "DEPENDENCY $key $($v.resolved) $($v.contentHash)"}
+          dotnet build $p -c Release --no-restore
+          if($LASTEXITCODE -ne 0){throw 'TraceEvent calibration build failed'}
+      - name: Build standalone native control only
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VSDIR=%%i
+          if not defined VSDIR exit /b 2
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 3
+          cl /nologo /EHsc /std:c++17 rust\baseline\tools\t34_traceevent\control.cpp /Fo:"%RUNNER_TEMP%\t34-etw-control.obj" /Fe:"%RUNNER_TEMP%\t34-etw-control.exe"
+          if errorlevel 1 exit /b 4
+      - name: Capture and resolve exact handle generations using official TraceLog
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $env:RUNNER_TEMP 'traceevent-private'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          $etl=Join-Path $dir 'control.etl'
+          $identity=Join-Path $dir 'identity.txt'
+          $started=$false
+          try {
+            $profile=Join-Path $dir 'handle.wprp'
+            $null=& wpr.exe -exportprofile Handle $profile -filemode 2>&1
+            if($LASTEXITCODE -ne 0){throw 'Official profile export failed'}
+            [xml]$xml=Get-Content $profile -Raw
+            $collectors=@($xml.SelectNodes("//*[local-name()='SystemCollector' or local-name()='EventCollector']"))
+            if($collectors.Count -lt 1 -or $collectors.Count -gt 4){throw 'Unexpected profile collector count'}
+            foreach($c in $collectors){
+              $size=$c.SelectSingleNode("*[local-name()='BufferSize']")
+              $buffers=$c.SelectSingleNode("*[local-name()='Buffers']")
+              if(-not $size -or -not $buffers){throw 'Unexpected collector buffer config'}
+              Write-Host "PROFILE_BUFFERS previous_kb=$($size.Value) previous_count=$($buffers.Value)"
+              $size.SetAttribute('Value','1024')
+              $buffers.SetAttribute('Value','256')
+              $buffers.RemoveAttribute('PercentageOfTotalMemory')
+            }
+            $xml.Save($profile)
+            $null=& wpr.exe -start $profile -filemode -recordtempto $dir 2>&1
+            if($LASTEXITCODE -ne 0){throw 'Official WPR Handle start failed'}
+            $started=$true
+            & "$env:RUNNER_TEMP/t34-etw-control.exe" $identity
+            if($LASTEXITCODE -ne 0){throw 'Known handle lifecycle failed'}
+            $status=(& wpr.exe -status collectors 2>&1 | Out-String)
+            $status.Split([char]10) | Where-Object {$_ -match 'Events Lost|Buffer Size|Number of Buffers'} | ForEach-Object {Write-Host $_.Trim()}
+            $null=& wpr.exe -stop $etl 2>&1
+            if($LASTEXITCODE -ne 0){throw 'Official WPR Handle stop failed'}
+            $started=$false
+            $out=Join-Path $PWD 'rust/baseline/tools/t34_traceevent/bin/Release/net8.0/TraceEventProbe.dll'
+            # No symbol-server resolution; aggregate module names only.
+            dotnet $out $etl $identity
+            if($LASTEXITCODE -ne 0){throw 'ETW per-event exact stack calibration failed'}
+          } finally {
+            if($started){$null=& wpr.exe -cancel 2>&1}
+            Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+          }
+      - name: Check exact retained C36 M0 producer identity
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo,run_id=52623988743;
+            const run=await github.rest.actions.getWorkflowRun({owner,repo,run_id});
+            if(run.data.head_sha!=='89df769243d461f2d7b1928cc728b744a6946131'||run.data.conclusion!=='success') throw Error('Wrong M0 source');
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id,per_page:100});
+            if(jobs.filter(j=>j.name==='verify'&&j.conclusion==='success').length!==1) throw Error('M0 not proved');
+            const a=(await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{owner,repo,run_id,per_page:100})).filter(x=>x.id===18190468069&&!x.expired);
+            if(a.length!==1||a[0].workflow_run?.head_sha!=='89df769243d461f2d7b1928cc728b744a6946131'||a[0].size_in_bytes!==88464537||a[0].digest!=='sha256:b34ff4af475a1196eba8c72a5cf3cbb2ef423b866cc771582141e9114fd7f91f') throw Error('Wrong artifact');
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52623988743'
+          name: windows-piano-proof-52623988743-1
+          path: ${{ runner.temp }}/t34-c36-producer
+      - name: Exact retained Portable readback and private bounded run (no rebuilding)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $commit='89df769243d461f2d7b1928cc728b744a6946131'
+          git diff --exit-code $commit -- rust/crates rust/baseline/tools/diagnostic_close_cycles.py rust/baseline/tools/diagnostic_cycle_receipt.py rust/baseline/tools/diagnostic_export_window.py
+          if($LASTEXITCODE -ne 0){throw 'Original product or strict harness changed'}
+          $dir=Join-Path $env:RUNNER_TEMP 't34-app-private'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          $etl=Join-Path $dir 'app.etl'
+          $identity=Join-Path $dir 'identity.json'
+          $started=$false
+          try {
+            @'
+          import hashlib, json, os, pathlib, sys
+          sys.path.insert(0,'rust/baseline/tools')
+          from portable_zip_receipt import verify
+          from portable_stock import stage_portable
+          base=pathlib.Path(os.environ['RUNNER_TEMP'])
+          proof=base/'t34-c36-producer'
+          out=base/'t34-app-private'
+          commit='89df769243d461f2d7b1928cc728b744a6946131'
+          sha='ff339cf31c3224189124a94dd701a3f844d7bf88232fc494be1d680ef440002f'
+          def one(name):
+              a=[p for p in proof.rglob(name) if p.is_file()]
+              assert len(a)==1,name
+              return a[0]
+          archive=one('Pianino_Studio_3.18.7_Rust_Portable.zip')
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()==sha
+          native=[p for p in proof.rglob('check.json') if p.parent.name=='portable-zip']
+          assert len(native)==1
+          receipt=verify(native[0],archive,commit)
+          assert receipt['passed'] is True
+          stock=json.loads(one('portable-stock.json').read_text(encoding='utf-8'))
+          assert stock['commit']==commit and stock['portable_sha256']==sha
+          assert stock['checked_zip']==stock['checked_folder']==stock['checked_rust_folder']==128
+          assert stock['overwrite_refused'] and stock['tamper_refused']
+          bundle=out/'bundle'
+          stage_portable(archive,bundle,commit)
+          assert hashlib.sha256((bundle/'Pianino_Studio.exe').read_bytes()).hexdigest()==receipt['exe_sha256']
+          print(json.dumps(dict(retained_source=commit,portable_sha=sha,exact_pe_sha=receipt['exe_sha256'],native_proof=receipt['receipt_sha256'])))
+          (out/'run').mkdir()
+          '@ | python -B -
+            if($LASTEXITCODE -ne 0){throw 'Exact Portable receipt refused'}
+            $profile=Join-Path $dir 'handle.wprp'
+            $null=& wpr.exe -exportprofile Handle $profile -filemode 2>&1
+            if($LASTEXITCODE -ne 0){throw 'Official profile export failed'}
+            [xml]$xml=Get-Content $profile -Raw
+            $collectors=@($xml.SelectNodes("//*[local-name()='SystemCollector' or local-name()='EventCollector']"))
+            if($collectors.Count -ne 2){throw 'Capture profile differs from calibrated collectors'}
+            foreach($c in $collectors){
+              $size=$c.SelectSingleNode("*[local-name()='BufferSize']")
+              $buffers=$c.SelectSingleNode("*[local-name()='Buffers']")
+              if(-not $size -or -not $buffers){throw 'Unexpected collector buffer config'}
+              $size.SetAttribute('Value','1024')
+              $buffers.SetAttribute('Value','256')
+              $buffers.RemoveAttribute('PercentageOfTotalMemory')
+            }
+            $xml.Save($profile)
+            $null=& wpr.exe -start $profile -filemode -recordtempto $dir 2>&1
+            if($LASTEXITCODE -ne 0){throw 'Official WPR start failed'}
+            $started=$true
+            python -B rust/baseline/tools/t34_traceevent/app_cycles.py "$dir/bundle/Pianino_Studio.exe" "$dir/bundle/bank.bin" "$dir/run" $commit $identity
+            if($LASTEXITCODE -ne 0){throw 'Incomplete original native workload'}
+            $status=(& wpr.exe -status collectors 2>&1 | Out-String)
+            $status.Split([char]10) | Where-Object {$_ -match 'Events Lost|Buffer Size|Number of Buffers'} | ForEach-Object {Write-Host $_.Trim()}
+            $null=& wpr.exe -stop $etl 2>&1
+            if($LASTEXITCODE -ne 0){throw 'Official WPR stop failed'}
+            $started=$false
+            $out=Join-Path $PWD 'rust/baseline/tools/t34_traceevent/bin/Release/net8.0/TraceEventProbe.dll'
+            dotnet $out app $etl $identity
+            if($LASTEXITCODE -ne 0){throw 'Exact retained ETW attribution incomplete'}
+          } finally {
+            if($started){$null=& wpr.exe -cancel 2>&1}
+            Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item (Join-Path $env:RUNNER_TEMP 't34-c36-producer') -Recurse -Force -ErrorAction SilentlyContinue
+          }
