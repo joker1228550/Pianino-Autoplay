@@ -41,6 +41,8 @@ pub struct Pitched {
     grouper: grouper_model::Model,
     grouping: grouper::Config,
     decoding: grouper_decode::Config,
+    #[cfg(feature = "frontend-research")]
+    portable_tuning_research: bool,
 }
 
 fn report(stage: Stage, stop: &AtomicBool, callback: &mut impl FnMut(Stage)) -> Result<(), String> {
@@ -89,6 +91,11 @@ impl Pitched {
         if grouper {
             self.grouper.select_portable_research();
         }
+    }
+
+    #[cfg(feature = "frontend-research")]
+    pub(super) fn select_portable_tuning_research(&mut self) {
+        self.portable_tuning_research = true;
     }
 
     #[cfg(feature = "frontend-research")]
@@ -151,6 +158,8 @@ impl Pitched {
             grouper,
             grouping,
             decoding,
+            #[cfg(feature = "frontend-research")]
+            portable_tuning_research: false,
         })
     }
 
@@ -195,7 +204,16 @@ impl Pitched {
             instrument_scope::Budget,
         )>,
     ) -> Result<(super::tuning::Tuning, ResultFragment), String> {
+        #[cfg(feature = "frontend-research")]
+        let prepared = if self.portable_tuning_research {
+            super::resample::pitched_portable_research(pcm, source_rate, rate_cache, stop)?
+        } else {
+            super::resample::pitched_cached(pcm, source_rate, rate_cache, stop)?
+        };
+        #[cfg(not(feature = "frontend-research"))]
         let prepared = super::resample::pitched_cached(pcm, source_rate, rate_cache, stop)?;
+        #[cfg(feature = "frontend-research")]
+        super::combined_research::context_start(pcm, source_rate, &prepared, stop)?;
         let result = self.run_retuned_inner(
             &prepared.pcm,
             prepared.tuning.ratio,
