@@ -1,0 +1,92 @@
+name: C34 isolated native OLE file hover
+on:
+  push:
+    branches: ['verification/dot-c34-ole-hover-20261229']
+permissions:
+  contents: read
+env:
+  GIT_CONFIG_COUNT: 3
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  GIT_CONFIG_KEY_2: core.longpaths
+  GIT_CONFIG_VALUE_2: 'true'
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Exact Rust formatting materialization for changed files
+        shell: bash
+        run: |
+          cd rust
+          cargo fmt --all --check >/tmp/ole-fmt.txt 2>&1 && echo FMT_BEFORE_PASS || echo FMT_BEFORE_FAIL
+          cargo fmt --all
+          cargo fmt --all --check
+          cd ..
+          python3 - <<'PY'
+          import pathlib,subprocess,base64
+          requested=["rust/crates/neon/src/win.rs","rust/crates/neon/src/win/document.rs","rust/crates/neon/src/win/music.rs","rust/crates/neon/src/win/music/quick.rs","rust/crates/neon/src/win/drop_hover.rs","rust/crates/neon/src/canvas/quick_music.rs","rust/crates/neon/src/canvas/music.rs","rust/crates/neon/src/win/accessibility/scene.rs"]
+          changed=subprocess.check_output(["git","diff","--name-only"],text=True).splitlines()
+          print("FMT_ALL_CHANGED",len(changed))
+          for path in changed:
+              if path not in requested: print("FMT_OTHER",path)
+          for path in requested:
+              if path not in changed: continue
+              print("FMT_BEGIN",path)
+              raw=base64.b64encode(pathlib.Path(path).read_bytes()).decode("ascii")
+              for pos in range(0,len(raw),2048): print("FMT_CHUNK",raw[pos:pos+2048])
+              print("FMT_END",path)
+          PY
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Prepare source-only pinned native assets
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'ole-hover-c34'
+          python -B Release3187/native.py prepare-source-only --root $root
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Focused existing import and drop-boundary tests
+        shell: pwsh
+        working-directory: rust
+        run: |
+          cargo test --locked --release -p pianino-neon --bin pianino-neon full_library -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked --release -p pianino-neon --bin pianino-neon library_drop_accepts -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked --release -p pianino-neon --bin pianino-neon cancelled_import_keeps_search -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked --release -p pianino-neon --bin pianino-neon import_feedback -- --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build the exact native application and its companion
+        shell: pwsh
+        working-directory: rust
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Bind exact binaries and synthetic fixtures
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'ole-hover-c34'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Registered OLE native callback proof with full and compact window
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'ole-hover-c34'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/ole_hover_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/window" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain real window trace and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c34-ole-hover-window
+          path: ${{ runner.temp }}/ole-hover-c34/proof/window/text-scale
+          retention-days: 7
