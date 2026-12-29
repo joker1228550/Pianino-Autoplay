@@ -30,6 +30,10 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             rust
+            .github/scripts
+            Release3187Package
+            Release3187Upgrade
+            Release3180/Overlay
       - name: Build isolated standard Windows fixture, parse client and driver
         shell: pwsh
         run: |
