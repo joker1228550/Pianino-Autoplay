@@ -635,6 +635,24 @@ pub(super) fn numeric_controls_portable(
 }
 
 #[cfg(test)]
+struct NumericPowerOnly;
+
+#[cfg(test)]
+impl FrontendMath for NumericPowerOnly {
+    fn denominator(x: f32) -> f32 {
+        portable::portable_denominator(x)
+    }
+}
+
+#[cfg(test)]
+pub(super) fn numeric_controls_power_only(
+    pcm: &[f32],
+    stop: &AtomicBool,
+) -> Result<Vec<(&'static str, Vec<f32>)>, String> {
+    numeric_controls_with::<NumericPowerOnly>(pcm, stop)
+}
+
+#[cfg(test)]
 pub(super) fn numeric_portable_primitives(x: f32) -> [f32; 3] {
     [
         portable::portable_ln(x),
