@@ -426,6 +426,19 @@ impl Project {
     pub fn song(&self) -> &Song {
         &self.view.song
     }
+    /// Admission to the editor is independent of the sounding projection.
+    /// Excluded notes retain their stable IDs and applied lengths, so a saved
+    /// silent edit can be reopened, restored or changed again. A source with
+    /// no usable note boundaries remains empty until an explicit length repair.
+    /// This does not make the projection eligible for playback.
+    pub fn has_editable_notes(&self) -> bool {
+        !self.view.song.notes.is_empty()
+            || self
+                .view
+                .info
+                .iter()
+                .any(|info| info.edited.end_us > info.edited.start_us)
+    }
     pub fn ids(&self) -> &[NoteId] {
         &self.archive.ids
     }

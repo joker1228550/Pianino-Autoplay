@@ -1,0 +1,159 @@
+    Finished `test` profile [unoptimized] target(s) in 0.08s
+     Running unittests src/lib.rs (/tmp/pianino-c40-build/sound/debug/deps/pianino_preview-71b91a96dd0aa8f8)
+
+running 123 tests
+test bank::tests::midi_edges_select_nearest_sample_and_preserve_pitch ... ok
+test bank::tests::pitch_step_and_exclusive_loop_seam_use_original_recording ... ok
+test bank::tests::covers_two_complete_layers_and_validates_note_on ... ok
+test bank::tests::rejects_malformed_or_ambiguous_assets ... ok
+test budget::tests::an_equal_pitch_on_another_midi_route_cannot_steal_a_held_voice ... ok
+test compare::cue::tests::complete_tempo_maps_keep_the_same_quarter_and_fraction ... ok
+test compare::cue::tests::fractional_ticks_survive_subframe_tempo_changes ... ok
+test compare::cue::tests::incompatible_ppq_and_unrepresentable_frames_are_refused ... ok
+test expression::tests::bend_is_continuous_during_hold_and_release_and_rpn_is_channel_scoped ... ok
+test budget::tests::release_first_then_superseded_layer_and_never_a_unique_held_note ... ok
+test expression::tests::pedal_held_notes_consume_the_voice_budget_before_playback ... ok
+test expression::tests::volume_and_expression_are_multiplicative_and_local_to_port_and_channel ... ok
+test compare::cue::tests::repeated_switching_does_not_round_the_canonical_cue_again ... ok
+test budget::tests::whole_chord_is_considered_and_window_cannot_resurrect_an_ended_layer ... ok
+test instrument::tests::bank_selection::explicit_builtin_keeps_percussion_and_does_not_waive_invalid_note_validation ... ok
+test instrument::tests::bank_selection::builtin_comparison_audition_and_export_use_one_plan_and_can_be_revoked ... ok
+test expression::tests::pedal_threshold_retrigger_and_exact_unisons_follow_the_original_release_order ... ok
+test expression::tests::seek_and_slow_windows_rebuild_automation_at_the_exact_sample ... ok
+test instrument::tests::controllers::drum_only_document_has_real_audio_duration_and_empty_keyboard_projection_has_only_source_time ... ok
+test instrument::tests::controllers::an_unavailable_bank_allows_typed_document_edit_save_and_undo_without_substitution ... ok
+test instrument::tests::controllers::program_change_uses_exact_attack_order_and_independent_port_channel_routes ... ok
+test instrument::tests::bank_selection::explicit_builtin_renders_the_same_program_without_changing_source_or_midi_controls ... ok
+test instrument::tests::controllers::sostenuto_and_sustain_interlock_without_capturing_after_release ... ok
+test instrument::tests::controllers::sostenuto_captures_only_already_down_notes_and_respects_same_tick_lift_order ... ok
+test instrument::tests::controllers::soft_pedal_is_a_new_attack_response_and_reset_does_not_rewrite_held_voices ... ok
+test compare::tests::equal_window_levels_keep_native_tails_and_preserve_existing_previews ... ok
+test instrument::tests::controllers::unsupported_committed_banks_report_exact_route_only_when_a_note_uses_them ... ok
+test instrument::tests::drums_match_pinned_scalar_noise_filter_and_keep_source_seed_after_filtering ... ok
+test instrument::tests::controllers::retained_aftertouch_and_unimplemented_cc_do_not_change_local_pcm ... ok
+test instrument::tests::bank_selection::pending_and_silent_banks_do_not_require_substitution_and_selected_ranges_match ... ok
+test instrument::tests::fifteen_legacy_families_match_independent_pinned_formula_samples ... ok
+test instrument::tests::stereo::stereo_export_header_payload_and_publish_are_the_same_prepared_pcm ... ok
+test instrument::tests::stereo::centered_stereo_duplicates_existing_pcm_and_level_matching_includes_both_channels ... ok
+test instrument::tests::stereo::pan_endpoints_center_and_quadrants_share_one_stereo_seek_timeline ... ok
+test instrument::tests::mixed_synth_and_drums_seek_pause_and_replay_are_sample_exact ... ok
+test live::tests::held_note_duplicate_release_quick_tap_and_flush_are_audible_exactly_once ... ok
+test live::tests::manual_release_before_deadline_and_focus_reset_leave_no_held_keys ... ok
+test instrument::tests::window_keeps_eligible_drum_tails_and_slowing_does_not_stretch_the_noise_clock ... ok
+test practice::session::archive::tests::complete_review_refuses_changed_original_identity_even_with_same_folded_attacks ... ok
+test practice::session::archive::tests::interruption_keeps_only_resolved_music_and_cancellation_cannot_recreate_it ... ok
+test practice::session::archive::tests::mismatched_note_score_assignment_delta_and_duplicate_resolution_are_refused ... ok
+test practice::session::archive::tests::same_pitch_49_percent_window_refuses_regraded_perfect_and_good ... ok
+test practice::session::archive::tests::saved_plan_repeat_checks_the_representative_of_a_folded_unison ... ok
+test practice::session::archive::tests::saved_plan_repeat_is_a_fresh_fragment_with_exact_owners_and_no_old_score ... ok
+test practice::session::archive::tests::saved_plan_repeat_keeps_a_partial_first_window_inside_the_saved_fragment ... ok
+test practice::session::archive::tests::saved_plan_repeat_keeps_fractional_timing_and_rejects_nonfragment_staging ... ok
+test practice::session::archive::tests::saved_review_preserves_score_events_assignments_and_problem_order ... ok
+test practice::session::archive::tests::saved_plan_repeat_refuses_same_size_wrong_song_mapping_and_measure_windows ... ok
+test practice::session::fragment_feedback_tests::fragment_feedback_respects_quiet_mode_and_breaks_comparison_after_timing_change_or_stop ... ok
+test practice::session::fragment_feedback_tests::fragment_recognizes_the_actual_repeated_pair_and_verified_partial_chord ... ok
+test practice::session::fragment_feedback_tests::identical_fragment_reports_one_more_hit_and_the_same_hits_at_a_faster_speed ... ok
+test practice::session::game::pre_roll::tests::bad_phase_scope_range_and_clock_order_refuse_without_changing_the_take ... ok
+test practice::session::fragment_feedback_tests::new_hand_or_range_starts_a_fresh_fragment_series_even_with_the_same_hit_count ... ok
+test practice::session::game::pre_roll::tests::first_signed_advance_freezes_timing_without_retiming_notes_or_pending_choice ... ok
+test practice::session::game::pre_roll::tests::fractional_calibration_is_applied_once_to_the_signed_physical_clock ... ok
+test practice::session::game::pre_roll::tests::early_first_note_keeps_signed_position_and_existing_inclusive_grade_windows ... ok
+test practice::session::game::pre_roll::tests::negative_expiry_and_interrupted_miss_use_signed_reached_time ... ok
+test practice::session::game::pre_roll::tests::signed_archive_rejects_dual_zero_reversed_future_and_foreign_context_times ... ok
+test practice::session::game::pre_roll::tests::source_zero_irreversibly_closes_pre_roll_and_completed_review_retains_early_hit ... ok
+test live::tests::manual_waits_without_backing_or_song_time_limit_and_finishes_on_played_audio ... ok
+test instrument::tests::all_eight_piano_programs_preserve_existing_pcm_and_immutable_source ... ok
+test practice::session::game::tests::committed_clock_is_read_only_signed_and_retained_after_cancellation ... ok
+test practice::session::game::tests::fixed_c2_assignment_is_exported_without_replanning_or_scoring ... ok
+test practice::session::game::tests::folded_unisons_keep_the_longest_representative_and_original_mask ... ok
+test practice::session::game::tests::fractional_tempo_all_speeds_keep_exact_note_frames_and_full_rest_tail ... ok
+test practice::session::game::tests::measured_identity_and_fractional_offset_come_from_the_owned_session ... ok
+test practice::session::game::tests::prepared_context_binds_channel_controls_even_when_notes_and_owners_match ... ok
+test practice::session::game::tests::stale_song_started_take_other_modes_and_cancel_refuse_without_mutation ... ok
+test practice::session::game::tests::adaptive_game_misses_change_only_unshown_future_phrases_and_preserve_the_ceiling ... ok
+test practice::session::review_tests::t26_exact_density_boundary_survives_partial_frame_rounding ... ok
+test practice::session::review_tests::t26_fixed_clip_is_half_open_and_finishes_without_a_tail ... ok
+test practice::session::review_tests::bounded_review_refuses_incomplete_archive_but_preserves_score_and_latest_hit ... ok
+test practice::session::review_tests::t26_fixed_mask_preflight_checks_actual_capacity_and_unisons ... ok
+test practice::session::review_tests::t27_crossing_a_measure_line_and_unmetered_time_windows ... ok
+test practice::session::game::tests::adaptive_game_preflight_freezes_all_frame_exact_variants_without_scoring ... ok
+test practice::session::review_tests::t27_review ... ok
+test practice::session::review_tests::t27_ties_omit_silent_and_perfect_bars_and_preserve_score_order ... ok
+test practice::session::tests::feedback_opt_out_keeps_real_adaptive_transitions_and_accepts_the_same_offer ... ok
+test live::tests::speed_scales_both_edges_on_the_same_frame_clock ... ok
+test practice::session::tests::horizon_survives_shrinking_hud_and_a_long_pause ... ok
+test practice::session::tests::full_etude_and_early_late_frames_on_the_scaled_clock ... ok
+test practice::session::game::tests::adaptive_completion_frame_matches_the_exact_session_grace_at_every_speed ... ok
+test practice::session::tests::fixed_song_keeps_all_owners_after_misses_and_rejects_early_finish ... ok
+test practice::session::tests::pause_cancel_restart_unison_and_backing ... ok
+test practice::session::tests::short_piece_only_offers_after_two_strong_comparable_finishes ... ok
+test practice::session::tests::live_scenarios ... ok
+test practice::session::tests::level_offer_admission_retains_completed_take_and_comparable_series_on_refusal ... ok
+test practice::session::tests::t28_frames_stay_raw_and_each_signed_correction_is_applied_once ... ok
+test practice::session::tests::t28_identity_breaks_comparison_and_training_speed_does_not_scale_offset ... ok
+test practice::session::virtual_skill_tests::measured_accompaniment_never_creates_human_hits_or_plays_back_a_miss ... ok
+test practice::session::virtual_skill_tests::measured_chord_exercise_and_saved_review_keep_exact_profile_and_timing ... ok
+test practice::session::virtual_skill_tests::measured_exercise_refuses_faster_repeat_without_replacing_its_original_mask ... ok
+test practice::session::virtual_skill_tests::actual_measured_session_scores_only_played_human_attacks_across_adaptation ... ok
+test practice::session::virtual_skill_tests::personal_profile_and_comparable_series_survive_repeat_and_explicit_level_offer ... ok
+test practice::session::virtual_skill_tests::measured_late_fragment_uses_its_own_duration_without_moving_source_or_score_clock ... ok
+test practice::session::virtual_skill_tests::personalized_restart_retains_profile_and_rejected_admission_retains_the_take ... ok
+test practice::session::virtual_skill_tests::unmeasured_virtual_saved_plan_requires_explicit_keyboard_and_keeps_capacity_limits ... ok
+test practice::session::virtual_skill_tests::unmeasured_virtual_fixed_exercise_retains_keyboard_without_claiming_measured_profile ... ok
+test practice::tests::duplicated_melody_never_leaks_into_the_backing_track ... ok
+test queue_timing::tests::cancellation_checks_controls_notes_and_voice_budget_before_publication ... ok
+test practice::tests::all_five_levels_preserve_the_etude_and_separate_every_attack ... ok
+test queue_timing::tests::measured_queue_timing_150000_notes ... ignored, paired 150k-note timing component measurement
+test practice::session::review_tests::t26_original_etude_mask_is_playable_at_the_same_speed ... ok
+test queue_timing::tests::timing_refuses_missing_bank_subframe_overload_and_limits_like_renderer ... ok
+test tests::pause_resume_seek_stop_and_natural_finish_are_sample_exact ... ok
+test expression::tests::queue_scales_pedal_and_note_edges_once_and_cues_the_same_pcm_at_every_tempo ... ok
+test tests::rejects_invalid_and_overfull_charts_before_start ... ok
+test wav::tests::archive_readback_checks_exact_bytes_geometry_peak_and_receipt ... ok
+test wav::tests::archive_readback_refuses_corruption_before_hard_link_and_cleans_owned_partial ... ok
+test wav::tests::complete_tail_and_no_partial_publication_on_cancel_disk_full_clipping_or_collision ... ok
+test tests::live_peak_protection_is_linear_until_the_knee_and_preserves_sign ... ok
+test wav::tests::silent_comparison_keeps_the_audible_side_and_live_inputs_are_rejected ... ok
+test window::tests::invalid_ranges_fail_before_playback ... ok
+test tests::queue_tempos_are_separate_from_practice_and_keep_the_same_score_limits ... ok
+test window::tests::loop_keeps_original_indices_with_a_local_commit_horizon_and_mutes_live_at_end ... ok
+test wav::tests::matched_pairs_have_equal_rms_and_peak_headroom_before_quantization ... ok
+test practice::session::tests::studio_commit_matches_rebuilt_pcm_and_never_scores_the_backing ... ok
+test budget::tests::indexed_seek_preserves_long_holds_release_edges_and_retimed_ranges ... ok
+test queue_timing::tests::exact_queue_timing_for_every_speed_tone_family_and_percussion ... ok
+test window::tests::twenty_two_bar_takes_match_the_analytical_pcm_at_each_speed ... ok
+test practice::session::tests::local_bounds_and_rejected_reconfiguration_are_atomic ... ok
+test budget::tests::fade_is_continuous_with_exact_seeks_both_tones_and_retimed_windows ... ok
+test live::tests::changed_accompaniment_matches_an_independent_render_at_all_speeds ... ok
+
+test result: ok. 122 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 6.43s
+
+     Running unittests src/main.rs (/tmp/pianino-c40-build/sound/debug/deps/pianino_probe-ac956e9cbc545bb5)
+
+running 1 test
+test wave_header_mono_pcm16 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/legacy_sound.rs (/tmp/pianino-c40-build/sound/debug/deps/legacy_sound-e516e06b6e653267)
+
+running 3 tests
+test legacy_renders_are_byte_exact ... ignored, requires the verified stock bank in PIANINO_LOOP_BANK
+test native_stereo_export_keeps_both_expressive_pedal_tails ... ignored, requires the verified stock bank in PIANINO_LOOP_BANK
+test old_project_recovers_the_unedited_score_and_the_velocity_edit ... ok
+
+test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/manual_sound.rs (/tmp/pianino-c40-build/sound/debug/deps/manual_sound-97cdd4a971577902)
+
+running 1 test
+test all_keys_and_ten_minutes_without_backing_or_a_stuck_note ... ignored, requires the verified stock bank in PIANINO_LOOP_BANK
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pianino_preview
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

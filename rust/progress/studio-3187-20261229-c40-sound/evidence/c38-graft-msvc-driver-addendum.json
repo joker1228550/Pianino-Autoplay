@@ -1,0 +1,37 @@
+{
+  "schema": "pianino.c40.grafted-baseline-driver-addendum.v1",
+  "passed": true,
+  "original_candidate_commit": "85ccb46176e2b38f20a36672e633f64a5a395f7c",
+  "updated_candidate_commit": "1939f6d4023322ff6d484bca58352c35c719b6c9",
+  "baseline_commit": "a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5",
+  "compile_manifest": "c38-graft-msvc-all-targets.json",
+  "compile_manifest_sha256": "b3882753df268f2511d4cf2594c17f62754a7fe5fd884ea59da5cfff4a05c662",
+  "compile_log_sha256": "af2d4757e654a53dd6955b8a2d1378f2459d77efd64639ba3a9201eea5601768",
+  "native_windows_execution": false,
+  "recompiled_after_driver_update": false,
+  "adapter_ast_identical": true,
+  "adapter_components": [
+    "BASE",
+    "BASELINE",
+    "DRIVERS",
+    "MODULES",
+    "adapt_baseline",
+    "baseline_changes"
+  ],
+  "candidate_test_modules_identical": {
+    "rust/crates/neon/src/notes/integrity_tests.rs": "a23bc11a04b19a1cbf997b253d06527ab41b5037ae94793cad4196cf12b4650d",
+    "rust/crates/neon/src/win/sound/cue_tests.rs": "1c7248427f8209515ee66d9a4c3dcf6b207f4bd40b479b0a2e17b4917a2e5d8e",
+    "rust/crates/neon/src/win/recognition/lifetime_tests.rs": "8a6c5eec65637e1c8858bd1ed44d06e2ccc94348c723da0b53963ba0205fd2b7"
+  },
+  "applied_baseline_graft_matches_updated_driver": true,
+  "updated_driver_sha256": {
+    "rust/baseline/tools/product_integrity_proof.py": "9232425ed8c7ceb4b030c2389a3b4d16e3134776c0daff1ca64c7a5a332f7a59",
+    "rust/baseline/tools/completion_lifetime_proof.py": "503381c42e140553a4ae1dbf2f32d803c2c191516c7a5268334a1394a69ff2eb",
+    "rust/baseline/tools/autonomous_audio_lifetime.py": "bca6c42588809d5875490c516b5dcc0e2f120123a88e6511b6f11a80b68058e4"
+  },
+  "updated_inventory_equals_compiled_inventory": true,
+  "source_file_count": 1290,
+  "source_inventory_sha256": "a79b5d32c331645408ec5a13c723e4df2b741b1e84d39030bdc12f3d7e111e99",
+  "changed_product_inputs_between_driver_commits": [],
+  "source_unchanged_after_addendum": true
+}

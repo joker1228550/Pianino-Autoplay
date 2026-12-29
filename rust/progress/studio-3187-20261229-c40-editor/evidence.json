@@ -1,0 +1,155 @@
+{
+  "schema": "pianino-c40-editor-local-evidence-1",
+  "date": "2026-12-29",
+  "base_commit": "be5b256a13908690b4c3c847bd4682e428fd87eb",
+  "published_c38": "a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5",
+  "platform": "linux-x86_64",
+  "rust_version": "1.88.0",
+  "method": "same graftable numeric test module, original product replay then candidate; independent exact-Git CI replay pending integration",
+  "environment": {
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "2"
+  },
+  "paired_command": "cargo test --manifest-path rust/Cargo.toml -p pianino-neon --bin pianino-neon --locked --offline notes::integrity_tests -- --nocapture",
+  "graft": {
+    "test_file": "rust/crates/neon/src/notes/integrity_tests.rs",
+    "sha256": "6ab0a6a30b052bbeb258209c0987eaef4648b179d4e86a485cfcfc0e5810627f",
+    "module_registration": "#[cfg(test)]\n#[path = \"notes/integrity_tests.rs\"]\nmod integrity_tests;",
+    "uses_new_helper": false
+  },
+  "cases": [
+    {
+      "test": "notes::integrity_tests::excluded_projection_reopens_with_original_ids_and_reversible_note_edits",
+      "marker_prefix": "PN_EDITOR_REOPEN",
+      "baseline": "failed",
+      "candidate": "passed",
+      "baseline_panic_reason": "an excluded projection must retain access to its archived notes: \"В партии нет звучащих нот\"",
+      "baseline_panic_line": 40
+    },
+    {
+      "test": "notes::integrity_tests::pending_reinclusion_over_silent_applied_base_roundtrips_without_applying_it",
+      "marker_prefix": "PN_EDITOR_PENDING",
+      "baseline": "failed",
+      "candidate": "passed",
+      "baseline_panic_reason": "pending reinclusion must retain the silent applied source: \"В основе ожидающей правки нет звучащих нот\"",
+      "baseline_panic_line": 80
+    },
+    {
+      "test": "notes::integrity_tests::excluded_projection_reset_restores_every_original_without_extra_undo_steps",
+      "marker_prefix": "PN_EDITOR_RESET",
+      "baseline": "failed",
+      "candidate": "passed",
+      "baseline_panic_reason": "Return MIDI must be reachable after saving an excluded projection: \"В партии нет звучащих нот\"",
+      "baseline_panic_line": 102
+    },
+    {
+      "test": "notes::integrity_tests::genuinely_empty_external_sources_stay_rejected_but_repaired_notes_stay_readable",
+      "marker_prefix": "PN_EDITOR_CONTROL",
+      "baseline": "passed",
+      "candidate": "passed",
+      "baseline_panic_reason": null,
+      "baseline_panic_line": null
+    }
+  ],
+  "results": {
+    "before": {
+      "passed": 1,
+      "failed": 3,
+      "ignored": 0,
+      "exit_code": 101
+    },
+    "after": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "exit_code": 0
+    },
+    "midi": {
+      "passed": 180,
+      "failed": 0,
+      "ignored": 0,
+      "exit_code": 0
+    },
+    "notes": {
+      "passed": 123,
+      "failed": 0,
+      "ignored": 0,
+      "exit_code": 0
+    },
+    "fmt": {
+      "exit_code": 0
+    },
+    "clippy": {
+      "exit_code": 0,
+      "command": "cargo clippy --manifest-path rust/Cargo.toml -p pianino-midi -p pianino-neon --all-targets --locked --offline -- -D warnings"
+    }
+  },
+  "product_files": [
+    {
+      "path": "rust/crates/midi/src/editor.rs",
+      "published_sha256": "b930abd08f44ff51e053b7ddece23c78fc96bc3f61dbcd541d948b7fcdb95eaf",
+      "candidate_sha256": "fad7db1f79987d6ee18639fafc50b257b9496fdc2caa2eddaeba494e57a0ad4c"
+    },
+    {
+      "path": "rust/crates/midi/src/project_file/pending.rs",
+      "published_sha256": "30109f3f4b712238f578220faa19f2eca6336e99660a1faa9e1e92e096259077",
+      "candidate_sha256": "72dee241cf266ff96fe04037f1e69d517de5cd648709eee9b2c20b49fee15977"
+    },
+    {
+      "path": "rust/crates/neon/src/notes.rs",
+      "published_sha256": "fb3a613fd604e56709d89983ddef4c3a35766dc70dbda2caefe4c1ba0acd1306",
+      "candidate_sha256": "3c0941a699e3c7796e0babfc498661db34b8b8473141e2a3cc388bba72feadc8"
+    }
+  ],
+  "additional_test_files": [
+    {
+      "path": "rust/crates/midi/src/project_file/pending/tests.rs",
+      "sha256": "044049c9e28a2e3e02904eb247216898eb5f71a3b608a2ecb90f9edc3ec4d220"
+    },
+    {
+      "path": "rust/crates/midi/tests/editor.rs",
+      "sha256": "92e15bfa85d4e8da210a87099aa2bf89b25a23fddad55a60d2222aace8dc0af0"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "before.log",
+      "bytes": 15693,
+      "sha256": "9d771486ab4ed0c2daa63b4d96be86a7741b2e675d257275e7555177a0e17760"
+    },
+    {
+      "path": "after.log",
+      "bytes": 14392,
+      "sha256": "62753da645bad19e1e98ba4fcdee758e2ab342594f2967f52b4cf35453822007"
+    },
+    {
+      "path": "midi.log",
+      "bytes": 18596,
+      "sha256": "5466bb73c688bede3ae3c1483962670e29ae5c6347abf7e072206a18665b1972"
+    },
+    {
+      "path": "notes.log",
+      "bytes": 26278,
+      "sha256": "8439ef475a29ce254249ae754f98eb1bd6e1e11aad00ef842cfc1532529a9463"
+    },
+    {
+      "path": "clippy.log",
+      "bytes": 13935,
+      "sha256": "6824b6186d77eea74d902a6557626e9e5dba2ddbc872009e16dbc4a3779c7b1e"
+    },
+    {
+      "path": "fmt.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "boundaries": [
+    "No GUI Windows execution in this local evidence",
+    "No full T32 acceptance",
+    "No audible endpoint or protected corpus",
+    "Playback admission unchanged",
+    "No publication or root acceptance ledger mutation"
+  ]
+}

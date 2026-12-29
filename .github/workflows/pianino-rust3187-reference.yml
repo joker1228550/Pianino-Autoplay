@@ -2,7 +2,7 @@ name: Pianino Rust M0 source recovery and Windows render
 
 on:
   push:
-    branches: ['implementation/autonomous-cycle-20261229-c36', 'implementation/autonomous-cycle-20261229-c37', 'implementation/autonomous-cycle-20261229-c38', 'verification/dot-c35-native-drop-20261229', 'verification/dot-c33-combined-20261228', implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/playback-queue-recovery-*', 'verification/storage-review-*', 'verification/current-retirement-transfer-combined-*', 'implementation/autonomous-cycle-20261225-c3', 'implementation/autonomous-cycle-20261225-c4']
+    branches: ['implementation/autonomous-cycle-20261229-c36', 'implementation/autonomous-cycle-20261229-c37', 'implementation/autonomous-cycle-20261229-c38', 'implementation/autonomous-cycle-20261229-c40', 'verification/dot-c35-native-drop-20261229', 'verification/dot-c33-combined-20261228', implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/playback-queue-recovery-*', 'verification/storage-review-*', 'verification/current-retirement-transfer-combined-*', 'implementation/autonomous-cycle-20261225-c3', 'implementation/autonomous-cycle-20261225-c4']
     paths:
       - ".github/workflows/pianino-rust3187-reference.yml"
       # Exact composed candidates must include changes to their focused gates.
@@ -241,12 +241,13 @@ jobs:
         with:
           root: ${{ runner.temp }}/reference3187
       - name: Prepare only the exact stock archive supplied through the connected library
+        id: provided_stock
         shell: pwsh
         run: |
           python -B -m unittest discover -s rust/baseline/tools -p test_provided_stock_input.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Provided stock input refusal controls failed' }
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
-          python -B rust/baseline/tools/provided_stock_input.py --manifest rust/baseline/provided-stock.json --provenance rust/progress/studio-3187-20261229-autonomous-c38/evidence/provided-stock-library.json --output "$root/playlist.zip" --receipt "$root/proof/provided-stock-input.json"
+          python -B rust/baseline/tools/provided_stock_input.py --manifest rust/baseline/provided-stock.json --provenance rust/progress/studio-3187-20261229-autonomous-c38/evidence/provided-stock-library.json --output "$root/playlist.zip" --receipt "$root/provided-stock-input.json"
           if ($LASTEXITCODE -ne 0) { throw 'Exact provided stock archive unavailable; original corpus and Portable gates remain required' }
       - name: Verify the exact source map after public input recovery
         shell: pwsh
@@ -272,6 +273,9 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python baseline/tools/reference_render.py "$root/CandidateA" target/release/pianino-probe.exe "$root/proof"
           if ($LASTEXITCODE -ne 0) { throw "Reference render failed" }
+          # The renderer owns creation of its fresh proof directory. Retain
+          # the input receipt there only after the original render succeeded.
+          Copy-Item -LiteralPath "$root/provided-stock-input.json" -Destination "$root/proof/provided-stock-input.json"
       - name: Compare legacy tempo rounding with the original CLR methods
         id: legacy_timing_oracle
         shell: pwsh
@@ -923,6 +927,14 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/catalog-download-failure-*.bin
             ${{ runner.temp }}/reference3187/proof/window/p09-report.txt
             ${{ runner.temp }}/reference3187/proof/window/p09-shortcuts.bin
+      - name: Retain provided input identity independently of render success
+        if: always() && steps.provided_stock.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: provided-stock-input-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/reference3187/provided-stock-input.json
 
   current-pin:
     if: ${{ needs.verify.result == 'success' && (inputs.closure == true || contains(github.event.head_commit.message || '', '[tz-closure]')) }}

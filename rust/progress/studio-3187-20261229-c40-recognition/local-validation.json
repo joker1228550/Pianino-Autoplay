@@ -1,0 +1,51 @@
+{
+  "schema": "pianino.c40.recognition-local.v1",
+  "base_commit": "be5b256a13908690b4c3c847bd4682e428fd87eb",
+  "source_sha256": {
+    "rust/crates/neon/src/win/recognition.rs": "b15bd66804ad42cc94119738ed2143768655aed96fbd5cd1577c140050097060",
+    "rust/crates/neon/src/win/recognition/lifetime.rs": "f8a8919869d0d2cad3c998f5db1b9cfa198ce616b4768e525094fcbc7c335218",
+    "rust/crates/neon/src/win/recognition/lifetime_tests.rs": "8a6c5eec65637e1c8858bd1ed44d06e2ccc94348c723da0b53963ba0205fd2b7"
+  },
+  "source_unchanged": true,
+  "checks": [
+    {
+      "check": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "seconds": 6.27739580800062,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "log": "fmt.log"
+    },
+    {
+      "check": "msvc-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "-p",
+        "pianino-neon",
+        "--all-targets",
+        "--offline",
+        "--locked",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 38.672760708999704,
+      "log_sha256": "80b3727604fdcc8c1240da89f96bb731d8018b0a241ff46cb89a4520f37e79f4",
+      "log": "msvc-clippy.log"
+    }
+  ],
+  "passed": true,
+  "native_windows_executed": false,
+  "external_music_or_inference": false,
+  "strict_t34_accepted": false
+}

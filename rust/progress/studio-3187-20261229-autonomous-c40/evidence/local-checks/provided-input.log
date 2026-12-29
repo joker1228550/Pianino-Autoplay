@@ -1,0 +1,12 @@
+test_changed_authorization_receipt_is_refused_before_transport (test_provided_stock_input.ProvidedStockTests.test_changed_authorization_receipt_is_refused_before_transport) ... ok
+test_corrupt_received_bytes_never_publish_an_input_or_success_receipt (test_provided_stock_input.ProvidedStockTests.test_corrupt_received_bytes_never_publish_an_input_or_success_receipt) ... ok
+test_exact_explicit_input_uses_only_the_bound_transport (test_provided_stock_input.ProvidedStockTests.test_exact_explicit_input_uses_only_the_bound_transport) ... ok
+test_existing_input_and_receipt_are_preserved_without_transport (test_provided_stock_input.ProvidedStockTests.test_existing_input_and_receipt_are_preserved_without_transport) ... ok
+test_local_provided_copy_requires_exact_bytes_and_retains_source (test_provided_stock_input.ProvidedStockTests.test_local_provided_copy_requires_exact_bytes_and_retains_source) ... ok
+test_other_file_or_provenance_is_refused_before_transport (test_provided_stock_input.ProvidedStockTests.test_other_file_or_provenance_is_refused_before_transport) ... ok
+test_publication_race_keeps_the_other_input_and_refuses_success (test_provided_stock_input.ProvidedStockTests.test_publication_race_keeps_the_other_input_and_refuses_success) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.014s
+
+OK

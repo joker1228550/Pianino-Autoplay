@@ -1,0 +1,296 @@
+   Compiling pianino-midi v3.18.7 (/workspace/scratch/7738eaf936fd/editor-integrity/rust/crates/midi)
+    Finished `test` profile [unoptimized] target(s) in 6.06s
+     Running unittests src/lib.rs (/tmp/pianino-c40-build/editor/debug/deps/pianino_midi-a1b2d8a5dcd4cab7)
+
+running 64 tests
+test decode_tests::bounded_import_records_and_shared_maps ... ok
+test decode_tests::source_smf_validation_retains_unpaired_messages_without_accepting_a_playable_song ... ok
+test decode_tests::source_smf_validation_keeps_chunk_message_end_and_limit_refusals ... ok
+test legacy::fingerprint::tests::notation_keeps_chord_order_delays_aliases_and_tail ... ok
+test legacy::json::sustain::tests::changed_mapping_respects_every_authored_attack_on_the_resolved_key ... ok
+test legacy::json::sustain::tests::csharp_fingerprints_include_rounded_doubles_and_sorted_mapping_characters ... ok
+test legacy::fingerprint::tests::profile_threshold_process_basename_and_unrounded_timer ... ok
+test legacy::fingerprint::tests::timed_source_is_stable_sorted_scaled_rounded_and_unmapped ... ok
+test legacy::json::sustain::tests::marked_and_authored_simultaneous_attacks_are_distinct ... ok
+test legacy::json::sustain::tests::changed_tempo_only_keeps_previously_reviewed_positions ... ok
+test legacy::json::sustain::tests::malformed_marker_fails_before_replacing_the_document ... ok
+test legacy::json::tests::all_five_historical_shifted_keys_are_verified_by_pitch ... ok
+test legacy::json::tests::empty_lists_delegate_to_keyboard_text_and_never_rebuild_from_messages ... ok
+test legacy::json::sustain::tests::unmarked_replay_uses_fifo_cross_track_octaves_and_both_grouping_passes ... ok
+test legacy::json::tests::earlier_format_preserves_separate_source_without_active_midi ... ok
+test legacy::json::tests::equal_pitch_different_character_stays_a_chord ... ok
+test legacy::json::tests::bounds_apply_to_every_record_and_optional_field ... ok
+test legacy::json::sustain::tests::unmarked_file_needs_the_complete_independent_midi_projection ... ok
+test legacy::json::tests::imported_profile_validates_defaults_thresholds_and_evidence ... ok
+test legacy::json::tests::packed_messages_reject_corruption_invalid_order_and_message_fields ... ok
+test legacy::json::tests::reads_both_event_orders_and_precise_fractional_times ... ok
+test legacy::json::sustain::tests::stale_projection_or_inconsistent_boundary_invalidates_every_claim ... ok
+test legacy::json::tests::invalid_records_and_explicit_nulls_reject_the_entire_document ... ok
+test legacy::json::tests::schema_31_allows_absent_events_32_requires_array_even_when_empty ... ok
+test legacy::json::tests::stable_sort_and_canonical_chords_before_single_substitution_and_scaling ... ok
+test legacy::text::tests::advisory_count_and_multiline_notation ... ok
+test legacy::text::tests::distinct_legacy_characters_can_share_a_physical_key ... ok
+test legacy::text::tests::historical_replacement_order_single_lookup_and_chord_deduplication ... ok
+test legacy::text::tests::historical_headers_and_line_endings ... ok
+test legacy::text::tests::reject_broken_structure_including_delays_inside_chords ... ok
+test legacy::json::tests::workspace_checks_identifiers_positions_and_references_in_any_field_order ... ok
+test legacy::text::tests::raw_delay_precedes_alias_and_whitespace_with_full_last_hold ... ok
+test legacy::text::tests::reject_corrupt_sections_and_ambiguous_rules ... ok
+test legacy::text::tests::shifted_numbers_aliases_and_distinct_keys_at_the_same_pitch ... ok
+test legacy::timing::tests::explicit_nudge_keeps_decimal_and_binary64_paths_distinct ... ok
+test legacy::timing::tests::explicit_dialect_changes_semicolon_meaning_without_guessing ... ok
+test legacy::timing::tests::invalid_mutations_leave_rules_unchanged ... ok
+test legacy::timing::tests::hold_and_fast_are_preserved_even_with_overlapping_equal_pitches ... ok
+test legacy::json::tests::embedded_workspace_and_profile_survive_project_reload ... ok
+test legacy::timing::tests::legacy_errors_select_utf8_span_after_multibyte_keys_and_whitespace ... ok
+test legacy::timing::tests::pause_only_and_disabled_include_are_separate_explicit_commands ... ok
+test legacy::timing::tests::rule_codec_preserves_manual_only_change_and_rejects_noncanonical_images ... ok
+test legacy::timing::tests::json_reader_exposes_only_valid_notation_rules_with_saved_hold_and_aliases ... ok
+test legacy::timing::tests::zero_and_clamp_still_become_manual_without_changing_pcm_numbers ... ok
+test legacy::timing::tests::same_legacy_reader_exports_raw_notation_rules_and_pntr_performance ... ok
+test legacy::timing::tests::suggestions_obey_manual_exact_and_append_guards_and_deletion_releases_them ... ok
+test legacy::timing::tests::invalid_or_timed_sources_are_never_reinterpreted_as_plain_legacy_text ... ok
+test project_file::pending::tests::each_typed_operation_has_one_canonical_image_without_applying_it ... ok
+test deflate::tests::checked_crc_and_stored_inflate_never_publish_a_partial_result ... ok
+test project_file::streaming_digest_tests::cancelled_or_failed_stream_is_not_a_partial_digest ... ok
+test legacy::json::tests::fully_validate_extensions_unicode_and_every_truncation ... ok
+test take::tests::invalid_input_and_clock_regression_seal_only_the_accepted_prefix ... ok
+test project_file::pending::tests::stable_selection_and_mix_ids_are_checked_against_the_applied_layer ... ok
+test take::tests::long_gaps_are_lossless_and_foreign_or_damaged_files_are_rejected ... ok
+test take::tests::overlapping_keys_fifo_and_pedal_are_channel_local ... ok
+test project_file::pending::tests::rehashed_wrong_identity_flags_versions_lengths_and_trailing_data_are_refused ... ok
+test take::tests::t29_same_name_one_channel_pedal_disconnect_and_restore ... ok
+test project_file::pending::tests::old_01_through_08_remain_exact_and_only_applied_bases_can_be_nested ... ok
+test take::tests::maximum_note_and_input_limits_reserve_space_for_cleanup ... ok
+test project_file::streaming_digest_tests::stream_digest_matches_original_at_padding_and_buffer_boundaries ... ok
+test legacy::fingerprint::tests::fingerprint_rejects_invalid_documents_like_playback ... ok
+test legacy::text::tests::bounded_expansion_before_publishing_a_song ... ok
+test legacy::timing::tests::editor_byte_bound_is_distinct_from_valid_legacy_utf16_bound ... ok
+test project_file::streaming_digest_tests::archive_readback_incremental_digest_matches_original_at_every_boundary ... ok
+
+test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests/bookmarks.rs (/tmp/pianino-c40-build/editor/debug/deps/bookmarks-2893df529ff4b747)
+
+running 5 tests
+test invalid_or_identical_changes_preserve_the_revision_and_redo ... ok
+test bookmarks_share_the_undo_queue_but_never_rebuild_playback ... ok
+test all_sixteen_slots_round_trip_and_removing_them_restores_legacy_bytes ... ok
+test reject_invalid_masks_and_noncanonical_lengths_even_after_rehashing ... ok
+test independent_keyboard_and_stream_bookmarks_survive_active_layer_changes ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/edited_sustain.rs (/tmp/pianino-c40-build/editor/debug/deps/edited_sustain-531521c56771bae2)
+
+running 11 tests
+test ambiguous_duplicate_attack_cannot_claim_another_voice ... ok
+test only_the_edited_group_is_dropped ... ok
+test edited_manual_voice_retains_the_original_owned_group ... ok
+test restoring_the_old_velocity_cannot_reactivate_a_stale_map ... ok
+test preserve_unknown_plan_and_span_extensions_or_refuse_the_loss ... ok
+test moved_attack_on_same_key_prevents_joining_over_the_authored_attack ... ok
+test escaped_marker_names_and_utf16_remain_readable ... ok
+test deletion_and_reordering_update_the_verified_segment_indices ... ok
+test refuse_to_reseal_stale_mappings_boundaries_or_a_corrupted_projection ... ok
+test manual_3178_segments_keep_their_identity_with_escaped_keys_and_mappings ... ok
+test editing_a_segment_makes_its_entire_span_manual_even_for_an_explicit_equal_value ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/editor.rs (/tmp/pianino-c40-build/editor/debug/deps/editor-10a1fb3897d80c2f)
+
+running 11 tests
+test editor_admission_retains_excluded_notes_and_requires_usable_boundaries ... ok
+test meter_change_cuts_the_bar_and_source_coordinates_survive_moving_to_another_bar ... ok
+test overlapping_unisons_conflict_only_with_distinct_attacks_before_release ... ok
+test snap_earlier_on_grid_and_fraction_ties_or_leave_free ... ok
+test t25_follow_merged_attack_to_each_source_and_back ... ok
+test zero_length_original_is_traceable_and_repairable ... ok
+test t32_non_accumulating_snap_batch_undo_and_restore ... ok
+test running_status_cross_track_release_percussion_and_absent_meter ... ok
+test reject_invalid_batch_and_snapshot_without_changing_history ... ok
+test bounded_history_never_splits_a_batch ... ok
+test recalculate_and_undo_large_selections ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/import.rs (/tmp/pianino-c40-build/editor/debug/deps/import-9dc744641fccddba)
+
+running 16 tests
+test control_messages_and_length_delimited_data_keep_alignment ... ok
+test cross_track_fifo_provenance_survives_running_status_and_equal_ticks ... ok
+test four_bars_use_the_audio_clock_and_an_exclusive_right_edge ... ok
+test invalid_headers_sizes_and_every_truncated_prefix_are_rejected ... ok
+test fractional_ticks_use_the_correct_tempo_and_notation_unit ... ok
+test malformed_events_fail_inside_their_track ... ok
+test meter_changes_split_bars_tempo_changes_do_not ... ok
+test missing_releases_report_the_earliest_remaining_source_offset ... ok
+test unavailable_grid_preserves_playback_and_never_implies_four_four ... ok
+test overlapping_unisons_are_fifo_and_port_aware ... ok
+test same_tick_tempos_follow_file_order ... ok
+test fractional_segments_do_not_drift_even_at_an_exact_frame_boundary ... ok
+test tempo_changes_across_tracks_and_trailing_silence ... ok
+test excessive_maps_and_unrepresentable_grids_are_bounded ... ok
+test excessive_note_and_tempo_counts_fail_before_pairing ... ok
+test max_notes_fifo_then_repeated_keys_keep_exact_release_order ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/instrument_state.rs (/tmp/pianino-c40-build/editor/debug/deps/instrument_state-40e9da5e545c00d0)
+
+running 4 tests
+test programs_and_new_controllers_still_require_seven_bit_data ... ok
+test merged_endpoint_ordinals_keep_zero_notes_repeated_pitches_and_pressure_in_exact_order ... ok
+test programs_banks_pan_and_pedals_keep_both_sides_of_same_tick_attacks_and_releases ... ok
+test cross_track_routes_running_programs_and_edited_order_preserve_original_identity ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/legacy_export.rs (/tmp/pianino-c40-build/editor/debug/deps/legacy_export-624f2c2b41b3b27f)
+
+running 8 tests
+test reject_excluding_every_voice_and_out_of_range_end_times ... ok
+test moving_a_voice_preserves_its_extension_and_project_tick_length ... ok
+test refuse_unrepresentable_edits_without_silent_loss ... ok
+test never_publish_over_an_existing_file_or_stage ... ok
+test legacy_codec_pair ... ok
+test reject_legacy_reordering_and_notation_only_json ... ok
+test preserve_encoding_newlines_and_escaped_property_names ... ok
+test preserve_chords_mapped_pitch_and_fractional_time ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/legacy_stream.rs (/tmp/pianino-c40-build/editor/debug/deps/legacy_stream-cc1d5f3e1cd6732e)
+
+running 7 tests
+test long_silence_and_day_boundary_use_legal_four_byte_deltas ... ok
+test zero_duration_with_note_off_at_zero_and_largest_source_track ... ok
+test all_channel_messages_survive_equal_times_and_keyboard_edits ... ok
+test source_data_has_an_independent_clock_track_ids_and_channels ... ok
+test raw_document_duration_survives_unicode_and_trailing_silence ... ok
+test no_fallback_to_the_other_source_or_to_a_keyboard_score ... ok
+test publish_once_and_never_leave_partial_or_unpaired_files ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/legacy_timing_writing.rs (/tmp/pianino-c40-build/editor/debug/deps/legacy_timing_writing-99cddde86207293b)
+
+running 5 tests
+test old_draft_schemas_always_stay_studio_and_new_schema_requires_explicit_kind ... ok
+test source_and_last_good_remain_separate_from_incomplete_legacy_draft ... ok
+test legacy_envelope_checks_rule_version_limits_hash_flags_and_nested_source ... ok
+test metadata_only_manual_edit_changes_revision_and_recovery_keeps_rules ... ok
+test loose_legacy_draft_can_bind_only_to_its_first_pntr_performance ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mix_projection.rs (/tmp/pianino-c40-build/editor/debug/deps/mix_projection-fa4006d917c76549)
+
+running 7 tests
+test choose_after_both_pitch_layers_and_group_only_equal_edited_ticks ... ok
+test discarded_lower_voice_does_not_extend_playback_or_cut_a_held_note ... ok
+test exact_unisons_prefer_velocity_then_source_order_and_rebuild_links ... ok
+test invalid_tracks_slots_and_combined_pitch_leave_history_and_audio_unchanged ... ok
+test note_batch_under_a_mix_cannot_partially_overflow_or_leave_only_drums ... ok
+test workspace_requires_matching_voices_and_preserves_the_percussion_policy ... ok
+test reset_is_one_step_and_preserves_slots_and_the_archive ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mix_storage.rs (/tmp/pianino-c40-build/editor/debug/deps/mix_storage-728866fb93a9b008)
+
+running 5 tests
+test all_presets_and_hidden_manual_edits_survive_independently ... ok
+test unchanged_project_is_byte_identical_even_after_a_temporary_preset ... ok
+test invalid_tables_are_rejected_even_with_correct_hashes ... ok
+test refuse_forged_layer_links_lengths_and_recursive_envelopes ... ok
+test independent_archived_layers_round_trip_and_share_one_revision ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/notation.rs (/tmp/pianino-c40-build/editor/debug/deps/notation-fb45d324714df29d)
+
+running 6 tests
+test exact_holds_velocity_leading_and_trailing_silence_survive_nested_unisons ... ok
+test spaces_line_breaks_and_comments_never_advance_the_clock ... ok
+test projection_uses_current_edits_and_keeps_the_midi_archive_untouched ... ok
+test virtual_piano_alphabet_uses_the_existing_song_document_layout ... ok
+test malformed_drafts_report_utf8_byte_ranges_across_mixed_line_endings ... ok
+test long_text_preserves_a_rational_beat_and_locates_the_last_error ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+     Running tests/plain_notation.rs (/tmp/pianino-c40-build/editor/debug/deps/plain_notation-4b1f2368642e4415)
+
+running 4 tests
+test malformed_unicode_and_embedded_control_codes_are_never_replaced_or_trimmed ... ok
+test plain_scores_preserve_exact_input_in_all_unicode_forms ... ok
+test recognized_containers_stay_with_their_own_reader_even_if_damaged ... ok
+test size_limit_counts_decoded_utf8_bytes_and_excludes_the_bom ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/project_file.rs (/tmp/pianino-c40-build/editor/debug/deps/project_file-f25a9fbecc30e521)
+
+running 5 tests
+test existing_files_conflicts_and_unfinished_saves_are_preserved ... ok
+test concurrent_revisions_have_exactly_one_winner ... ok
+test t32_restart_and_original_restore ... ok
+test refuse_truncation_untrusted_lengths_unknown_edits_and_missing_links ... ok
+test sha256_standard_vectors_and_real_smf_padding ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/reference.rs (/tmp/pianino-c40-build/editor/debug/deps/reference-d0daa6845644d102)
+
+running 3 tests
+test basic_pitch_reference ... ok
+test dettato_reference ... ok
+test neon_etude_three_tracks_with_changing_tempo ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sheets.rs (/tmp/pianino-c40-build/editor/debug/deps/sheets-c6118e8092a8dd44)
+
+running 3 tests
+test malformed_inputs_are_not_partial_songs ... ok
+test bom_line_endings_and_data_are_distinct_from_projection ... ok
+test archives_are_self_contained_and_keep_raw_bytes_after_restarts ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/tracks.rs (/tmp/pianino-c40-build/editor/debug/deps/tracks-69b19f6c0d4e5977)
+
+running 7 tests
+test lead_prefers_piano_then_register_and_bass_requires_a_lower_minimum ... ok
+test chronological_programs_respect_ports_and_cross_track_releases ... ok
+test program_at_first_attack_and_mixed_percussion_match_the_workspace ... ok
+test pntr01_consumes_every_channel_slot_and_ignores_sysex_and_meta ... ok
+test invalid_provenance_blocks_track_selection_without_breaking_playback ... ok
+test plain_smf_zero_splits_multiple_attack_channels_only ... ok
+test the_archived_stream_is_distinct_from_the_keyboard_document ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/writing.rs (/tmp/pianino-c40-build/editor/debug/deps/writing-1e210d593752570d)
+
+running 9 tests
+test loose_draft_refuses_overwrite_bad_paths_stale_revisions_and_occupied_staging_file ... ok
+test new_composition_preserves_empty_text_mixed_endings_and_reverse_selection ... ok
+test loose_draft_validates_every_header_field_even_with_a_recomputed_digest ... ok
+test first_application_can_bind_a_text_performance_only_once ... ok
+test corrupted_fields_or_nested_drafts_fail_even_with_new_digests ... ok
+test refuse_invalid_children_cursors_and_overwrite_of_another_original ... ok
+test invalid_draft_retains_last_valid_notes_and_reversed_selection ... ok
+test layered_source_and_an_empty_draft_can_be_reopened_without_an_active_copy ... ok
+test loose_draft_limits_use_utf8_bytes_and_reject_mid_character_positions ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+   Doc-tests pianino_midi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

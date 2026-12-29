@@ -309,7 +309,7 @@ fn validate(base: &[u8], state: &State) -> Result<(), &'static str> {
     } else {
         extra[active - 1].as_ref().ok_or(INVALID)?
     };
-    if current.song().notes.is_empty() {
+    if !current.has_editable_notes() {
         return Err("В основе ожидающей правки нет звучащих нот");
     }
     let info = current

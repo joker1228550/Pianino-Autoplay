@@ -1,0 +1,13 @@
+test_assertion_words_outside_selected_panic_do_not_prove_baseline (test_product_integrity_proof.IntegrityReaderTests.test_assertion_words_outside_selected_panic_do_not_prove_baseline) ... ok
+test_candidate_panic_or_nonzero_exit_is_rejected (test_product_integrity_proof.IntegrityReaderTests.test_candidate_panic_or_nonzero_exit_is_rejected) ... ok
+test_exact_expected_results_validate_both_arms (test_product_integrity_proof.IntegrityReaderTests.test_exact_expected_results_validate_both_arms) ... ok
+test_missing_ignored_and_wrong_case_cannot_count_as_candidate (test_product_integrity_proof.IntegrityReaderTests.test_missing_ignored_and_wrong_case_cannot_count_as_candidate) ... ok
+test_missing_or_repeated_product_boundary_is_refused (test_product_integrity_proof.IntegrityReaderTests.test_missing_or_repeated_product_boundary_is_refused) ... ok
+test_unexpected_extra_panic_is_rejected (test_product_integrity_proof.IntegrityReaderTests.test_unexpected_extra_panic_is_rejected) ... ok
+test_unrelated_panic_compile_failure_and_native_crash_are_not_baseline (test_product_integrity_proof.IntegrityReaderTests.test_unrelated_panic_compile_failure_and_native_crash_are_not_baseline) ... ok
+test_windows_external_source_changes_are_bound (test_product_integrity_proof.IntegrityReaderTests.test_windows_external_source_changes_are_bound) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.023s
+
+OK

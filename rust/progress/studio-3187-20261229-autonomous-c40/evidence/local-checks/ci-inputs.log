@@ -1,0 +1,8 @@
+test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) ... ok
+test_reused_public_source_action_selects_source_only_and_checks_scope (__main__.CiSourceInputTests.test_reused_public_source_action_selects_source_only_and_checks_scope) ... ok
+test_stock_gate_has_separate_provenance_bound_input_and_keeps_its_original_checks (__main__.CiSourceInputTests.test_stock_gate_has_separate_provenance_bound_input_and_keeps_its_original_checks) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.013s
+
+OK

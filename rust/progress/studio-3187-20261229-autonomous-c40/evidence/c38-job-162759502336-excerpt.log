@@ -1,0 +1,13 @@
+2026-12-29T19:42:50.6672309Z    Compiling pianino-output v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\crates\output)
+2026-12-29T19:42:55.8551355Z    Compiling pianino-neon v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\crates\neon)
+2026-12-29T19:45:51.2039642Z     Finished `release` profile [optimized] target(s) in 3m 25s
+2026-12-29T19:45:51.6948449Z warning: `lewton` (lib) generated 7 warnings
+2026-12-29T19:45:51.6948918Z    Compiling pianino-neon v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\crates\neon)
+2026-12-29T19:47:41.1174658Z     Finished `release` profile [optimized] target(s) in 1m 49s
+2026-12-29T19:47:47.9522822Z 
+2026-12-29T19:47:47.9523150Z test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 744 filtered out; finished in 6.82s
+2026-12-29T19:47:47.9523848Z 
+2026-12-29T19:47:48.0838806Z warning: `lewton` (lib) generated 7 warnings
+2026-12-29T19:47:48.0839333Z    Compiling pianino-neon v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\crates\neon)
+2026-12-29T19:50:51.4458570Z ##[error]The action 'Check bounded production contract and copy authority' has timed out after 5 minutes.
+2026-12-29T19:50:51.5382495Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -1,0 +1,12 @@
+test_all_declared_boundaries_have_distinct_case_names_and_validate_both_arms (test_completion_lifetime_proof.CompletionReaderTests.test_all_declared_boundaries_have_distinct_case_names_and_validate_both_arms) ... ok
+test_boundary_is_observed_exactly_once (test_completion_lifetime_proof.CompletionReaderTests.test_boundary_is_observed_exactly_once) ... ok
+test_candidate_must_complete_once_without_panic (test_completion_lifetime_proof.CompletionReaderTests.test_candidate_must_complete_once_without_panic) ... ok
+test_compiler_error_abort_and_unrelated_assertion_do_not_reproduce_baseline (test_completion_lifetime_proof.CompletionReaderTests.test_compiler_error_abort_and_unrelated_assertion_do_not_reproduce_baseline) ... ok
+test_expected_panic_cannot_hide_an_unrelated_second_panic (test_completion_lifetime_proof.CompletionReaderTests.test_expected_panic_cannot_hide_an_unrelated_second_panic) ... ok
+test_expected_words_outside_the_actual_panic_are_not_evidence (test_completion_lifetime_proof.CompletionReaderTests.test_expected_words_outside_the_actual_panic_are_not_evidence) ... ok
+test_missing_zero_or_ignored_tests_are_not_proof (test_completion_lifetime_proof.CompletionReaderTests.test_missing_zero_or_ignored_tests_are_not_proof) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.007s
+
+OK

@@ -429,3 +429,36 @@ fn bounded_history_never_splits_a_batch() {
     assert_eq!(p.edit(a).offset, 258);
     assert_eq!(p.edit(b), p.edit(a));
 }
+
+#[test]
+fn editor_admission_retains_excluded_notes_and_requires_usable_boundaries() {
+    let empty = Project::new(&smf(&[&[]])).unwrap();
+    assert!(!empty.has_editable_notes());
+
+    let bytes = smf(&[&[0, 0x90, 60, 80, 0, 0x80, 60, 0]]);
+    let mut project = Project::new(&bytes).unwrap();
+    let id = project.ids()[0];
+    assert!(!project.has_editable_notes());
+    project.set(&[(id, excluded())]).unwrap();
+    assert!(!project.has_editable_notes());
+
+    // An explicit repair belongs to the edit layer, not to the archive.
+    project
+        .set(&[(
+            id,
+            Edit {
+                length: Some(120),
+                excluded: true,
+                ..Edit::default()
+            },
+        )])
+        .unwrap();
+    assert!(project.has_editable_notes());
+    assert!(project.song().notes.is_empty());
+    assert_eq!(project.original().notes[0].end_tick, 0);
+    assert_eq!(project.bytes(), bytes);
+    assert!(project.undo().unwrap());
+    assert!(!project.has_editable_notes());
+    assert!(project.redo().unwrap());
+    assert!(project.has_editable_notes());
+}

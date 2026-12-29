@@ -1,0 +1,12 @@
+2026-12-29T19:45:34.8533649Z $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+2026-12-29T19:45:34.8534123Z python baseline/tools/reference_render.py "$root/CandidateA" target/release/pianino-probe.exe "$root/proof"
+2026-12-29T19:45:34.8534770Z if ($LASTEXITCODE -ne 0) { throw "Reference render failed" }
+2026-12-29T19:45:36.2926198Z Traceback (most recent call last):
+2026-12-29T19:45:36.2926703Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\reference_render.py", line 84, in <module>
+2026-12-29T19:45:36.2927470Z     verify(args.source, args.executable.resolve(), args.output)
+2026-12-29T19:45:36.2928209Z   File "D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\reference_render.py", line 31, in verify
+2026-12-29T19:45:36.2929186Z     dest.mkdir(exist_ok=False)
+2026-12-29T19:45:36.2929620Z   File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\pathlib.py", line 1311, in mkdir
+2026-12-29T19:45:36.3438056Z     os.mkdir(self, mode)
+2026-12-29T19:45:36.3438584Z FileExistsError: [WinError 183] Cannot create a file when that file already exists: 'D:\\a\\_temp\\reference3187\\proof'
+2026-12-29T19:45:36.5304026Z Exception: D:\a\_temp\c1ebccbc-6b40-4d66-8f62-82c6315eb46d.ps1:4

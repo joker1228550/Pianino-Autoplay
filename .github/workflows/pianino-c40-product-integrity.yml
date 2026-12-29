@@ -1,0 +1,100 @@
+name: Pianino editor, sound cue and recognition lifetime
+
+on:
+  push:
+    branches: [implementation/autonomous-cycle-20261229-c40]
+    paths:
+      - .github/workflows/pianino-c40-product-integrity.yml
+      - rust/baseline/tools/product_integrity_proof.py
+      - rust/baseline/tools/test_product_integrity_proof.py
+      - rust/crates/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-c40-product-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    name: Product integrity ${{ matrix.arm }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [baseline, candidate]
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+      RUST_BACKTRACE: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: matrix.arm == 'baseline'
+        with:
+          ref: a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5
+          path: baseline
+          persist-credentials: false
+      - name: Verify exact old failures and repaired product behavior
+        working-directory: candidate
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_product_integrity_proof.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Product proof refusal controls failed' }
+          $root = (Resolve-Path '../${{ matrix.arm }}').Path
+          $out = Join-Path $env:RUNNER_TEMP 'c40-product/${{ matrix.arm }}'
+          python -B rust/baseline/tools/product_integrity_proof.py --mode '${{ matrix.arm }}' --root $root --output $out
+          if ($LASTEXITCODE -ne 0) { throw 'Exact product before/after expectations failed' }
+      - name: Retain source identities, executable and unedited observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-c40-product-${{ matrix.arm }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/c40-product/${{ matrix.arm }}/**
+
+  readback:
+    name: Independent product readback ${{ matrix.arm }}
+    needs: native
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [baseline, candidate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5
+          path: baseline
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-c40-product-${{ matrix.arm }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/c40-product/${{ matrix.arm }}
+      - name: Read original raw outcomes and exact source independently on Linux
+        working-directory: candidate
+        run: |
+          python3 -B -m unittest discover -s rust/baseline/tools -p test_product_integrity_proof.py -v
+          python3 -B rust/baseline/tools/product_integrity_proof.py --mode readback --root '${{ runner.temp }}/c40-product/${{ matrix.arm }}' --baseline ../baseline --commit '${{ github.sha }}'

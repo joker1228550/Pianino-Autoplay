@@ -1,0 +1,540 @@
+warning: `#[must_use]` has no effect when applied to a provided trait method
+ --> vendor/tinyvec/src/array/const_generic_impl.rs:8:3
+  |
+8 |   #[must_use]
+  |   ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_attributes)]` on by default
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/array/const_generic_impl.rs:14:3
+   |
+14 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:158:3
+    |
+158 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:166:3
+    |
+166 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:175:3
+    |
+175 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:183:3
+    |
+183 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1308:3
+     |
+1308 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1316:3
+     |
+1316 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1324:3
+     |
+1324 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1332:3
+     |
+1332 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1349:3
+     |
+1349 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1410:3
+     |
+1410 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1447:3
+     |
+1447 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1527:3
+     |
+1527 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1537:3
+     |
+1537 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1547:3
+     |
+1547 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1558:3
+     |
+1558 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1570:3
+     |
+1570 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1580:3
+     |
+1580 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1591:3
+     |
+1591 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1602:3
+     |
+1602 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:23:3
+   |
+23 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:32:3
+   |
+32 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:40:3
+   |
+40 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:52:3
+   |
+52 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:63:3
+   |
+63 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:755:3
+    |
+755 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:763:3
+    |
+763 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:771:3
+    |
+771 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:779:3
+    |
+779 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:798:3
+    |
+798 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:809:3
+    |
+809 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:821:3
+    |
+821 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:831:3
+    |
+831 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:842:3
+    |
+842 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:133:3
+    |
+133 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:162:3
+    |
+162 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:170:3
+    |
+170 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1225:3
+     |
+1225 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1233:3
+     |
+1233 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1241:3
+     |
+1241 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1249:3
+     |
+1249 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1284:3
+     |
+1284 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1303:3
+     |
+1303 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1319:3
+     |
+1319 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1327:3
+     |
+1327 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1414:3
+     |
+1414 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1427:3
+     |
+1427 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1437:3
+     |
+1437 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1448:3
+     |
+1448 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1460:3
+     |
+1460 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1470:3
+     |
+1470 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1481:3
+     |
+1481 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1492:3
+     |
+1492 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `tinyvec` (lib) generated 54 warnings
+warning: unexpected `cfg` condition name: `cargo_c`
+ --> vendor/lewton/src/lib.rs:9:17
+  |
+9 | #![cfg_attr(not(cargo_c), forbid(unsafe_code))]
+  |                 ^^^^^^^
+  |
+  = help: expected names are: `docsrs`, `feature`, and `test` and 31 more
+  = help: consider using a Cargo feature instead
+  = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+           [lints.rust]
+           unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+  = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+  = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+  = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:111:7
+    |
+111 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:114:7
+    |
+114 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: elided lifetime has a name
+   --> vendor/lewton/src/bitpacking.rs:364:31
+    |
+361 | impl <'a> BitpackCursor <'a> {
+    |       -- lifetime `'a` declared here
+...
+364 |     pub fn new(arr : &'a[u8]) -> BitpackCursor {
+    |                                  ^^^^^^^^^^^^^ this elided lifetime gets resolved as `'a`
+    |
+    = note: `#[warn(elided_named_lifetimes)]` on by default
+
+warning: field `codebook_entries` is never read
+   --> vendor/lewton/src/header.rs:363:6
+    |
+361 | pub(crate) struct Codebook {
+    |                   -------- field in this struct
+362 |     pub codebook_dimensions :u16,
+363 |     pub codebook_entries :u32,
+    |         ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+warning: field `mapping_submaps` is never read
+   --> vendor/lewton/src/header.rs:382:6
+    |
+381 | pub(crate) struct Mapping {
+    |                   ------- field in this struct
+382 |     pub mapping_submaps :u8,
+    |         ^^^^^^^^^^^^^^^
+
+warning: fields `floor0_rate` and `floor0_bark_map_size` are never read
+   --> vendor/lewton/src/header.rs:402:6
+    |
+400 | pub(crate) struct FloorTypeZero {
+    |                   ------------- fields in this struct
+401 |     pub floor0_order :u8,
+402 |     pub floor0_rate :u16,
+    |         ^^^^^^^^^^^
+403 |     pub floor0_bark_map_size :u16,
+    |         ^^^^^^^^^^^^^^^^^^^^
+
+warning: `lewton` (lib) generated 7 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.01s
+     Running unittests src/main.rs (/tmp/pianino-c40-build/editor/debug/deps/pianino_neon-0595f279a6b125ca)
+
+running 123 tests
+test notes::batch::tests::deltas_preserve_previous_edits_dynamics_and_distinct_releases ... ok
+test notes::batch::tests::three_state_controls_restore_mixed_values_and_keep_onsets ... ok
+test notes::batch::tests::a_bad_last_note_never_changes_the_valid_prefix_or_consumes_redo ... ok
+test notes::batch::tests::grid_restarts_from_the_opening_position_and_respects_both_kinds_of_tie ... ok
+test notes::gesture::tests::divergent_sibling_clones_with_equal_revision_are_not_the_same_snapshot ... ok
+test notes::gesture::tests::stale_project_reopened_archive_duplicates_and_invalid_selection_are_refused ... ok
+test notes::gesture::tests::grid_is_resolved_from_the_immutable_target_without_rounding_accumulation ... ok
+test notes::gesture::tests::one_selection_move_is_one_undo_and_redo_with_original_bytes_untouched ... ok
+test notes::integrity_tests::excluded_projection_reset_restores_every_original_without_extra_undo_steps ... ok
+test notes::gesture::tests::start_and_end_resize_keep_opposite_boundary_and_reject_zero_length ... ok
+test notes::integrity_tests::excluded_projection_reopens_with_original_ids_and_reversible_note_edits ... ok
+test notes::integrity_tests::genuinely_empty_external_sources_stay_rejected_but_repaired_notes_stay_readable ... ok
+test notes::integrity_tests::pending_reinclusion_over_silent_applied_base_roundtrips_without_applying_it ... ok
+test notes::loading::selection::tests::cancelled_requests_do_not_touch_a_missing_file_or_a_changed_library ... ok
+test notes::loading::selection::tests::saved_and_session_reject_drafts_while_direct_open_keeps_them_editable ... ok
+test notes::loading::selection::tests::saved_and_session_requests_refuse_changed_bytes_without_refreshing_the_index ... ok
+test notes::loading::selection::tests::displayed_choice_follows_its_verified_relocation_and_ignores_a_newer_session ... ok
+test notes::loading::selection::tests::saved_selection_requires_full_metadata_even_with_a_current_index_and_same_digest ... ok
+test notes::loading::selection::tests::saved_request_keeps_its_library_when_another_folder_has_the_same_numeric_id ... ok
+test notes::loading::selection::tests::independent_result_copies_save_reopen_and_preserve_previous_edits ... ok
+test notes::loading::selection::tests::midi_import_defaults_are_captured_once_and_saved_arrangement_is_not_rebased ... ok
+test notes::loading::selection::tests::session_retains_source_frame_bounds_including_overflow ... ok
+test notes::loading::selection::tests::stale_index_is_refused_before_read_and_again_before_publication ... ok
+test notes::loading::selection::tests::publication_verifies_the_captured_index_without_reopening_the_source_file ... ok
+test notes::loading::selection::tests::verified_recovery_refuses_even_a_dangling_output_link ... ok
+test notes::loading::selection::tests::recognition_library_and_session_keep_their_exact_notes_despite_import_defaults ... ok
+test notes::loading::selection::tests::verified_recovery_cancellation_before_and_after_decode_never_publishes ... ok
+test notes::loading::tests::cancelled_read_never_opens_even_a_missing_path ... ok
+test notes::loading::selection::tests::zero_manual_and_automatic_import_do_not_create_an_undo_step ... ok
+test notes::loading::selection::tests::verified_recovery_refuses_changed_digest_loose_text_and_occupied_output_without_writes ... ok
+test notes::loading::selection::tests::verified_result_refuses_a_changed_file_and_keeps_the_exact_loaded_image ... ok
+test notes::opening_a_damaged_midi_explains_the_cause_in_russian ... ok
+test notes::loading::selection::tests::legacy_and_text_open_even_with_bad_import_profile_but_raw_midi_refuses_it ... ok
+test notes::loading::tests::direct_reader_keeps_content_detection_and_library_keeps_path_checks ... ok
+test notes::loading::tests::blocked_decoder_does_not_block_poll_and_cancel_discards_a_late_success ... ok
+test notes::pad::history::tests::compound_unicode_replacement_restores_view_search_and_accessible_text ... ok
+test notes::loading::tests::dropping_pending_task_cancels_without_waiting_for_worker ... ok
+test notes::loading::tests::reader_preserves_the_captured_bytes_digest_and_note_identities ... ok
+test notes::loading::selection::tests::verified_recovery_keeps_raw_last_good_rules_and_manual_pauses_until_explicit_publication ... ok
+test notes::pad::syntax::tests::legacy_coloring_uses_raw_pause_keys_and_never_turns_semicolons_into_comments ... ok
+test notes::loading::selection::tests::verified_recovery_keeps_owned_bytes_and_ignores_midi_import_defaults ... ok
+test notes::loading::selection::tests::recognized_project_explicit_library_save_close_and_continue_keeps_edits_and_prior_pin ... ok
+test notes::pad::tests::hard_breaks_tabs_and_wide_glyphs_survive_wrapping_and_resize ... ok
+test notes::pad::tests::delete_move_and_undo_use_complete_extended_graphemes ... ok
+test notes::pad::history::tests::rule_delta_does_not_copy_text_or_unchanged_pause_entries ... ok
+test notes::pad::tests::partial_cluster_match_cannot_hide_the_next_whole_flag ... ok
+test notes::pad::tests::platform_offsets_are_global_and_selection_expands_to_safe_boundaries ... ok
+test notes::pad::tests::five_page_selection_roundtrips_clipboard_text_and_visible_row ... ok
+test notes::pad::history::tests::compound_append_retains_only_changed_suffix_and_rule_delta_in_one_history_entry ... ok
+test notes::pad::tests::query_backspace_and_display_share_whole_clusters ... ok
+test notes::pad::tests::splice_history_survives_joining_neighbouring_clusters_and_branching ... ok
+test notes::pad::tests::view_scroll_does_not_steal_selection_or_snap_back_during_paint ... ok
+test notes::pad::tests::visual_end_home_page_and_vertical_goal_are_consistent ... ok
+test notes::pad::tests::word_navigation_respects_whitespace_cyrillic_and_punctuation ... ok
+test notes::pad::syntax::tests::preserve_chords_comments_and_crlf_even_when_a_checkpoint_splits_a_sequence ... ok
+test notes::pad::syntax::tests::edits_and_history_discard_only_the_changed_suffix ... ok
+test notes::pending::tests::batch_recovery_keeps_original_rows_anchor_and_cursor_after_projection_changes ... ok
+test notes::pending::tests::noncontiguous_group_keeps_stable_selection_and_relative_parameters ... ok
+test notes::pending::tests::invalid_intermediate_operations_survive_and_apply_still_refuses_without_mutation ... ok
+test notes::pending::tests::note_snapshot_preserves_savepoint_source_history_and_cancel_apply_semantics ... ok
+test notes::pending::tests::note_recovery_keeps_original_cursor_after_applied_reordering_or_exclusion ... ok
+test notes::pending::tests::saves_preserve_pending_bytes_then_cancel_can_save_the_base_with_same_origin ... ok
+test notes::pending::tests::a_source_only_layer_choice_is_protected_until_cancel_or_one_apply ... ok
+test notes::pending::tests::strict_preview_and_publication_refuse_corrupt_or_mixed_state_before_any_write ... ok
+test notes::pad::tests::long_search_crosses_visual_pages_without_inserting_newlines ... ok
+test notes::roll_edit::tests::dirty_entry_and_changed_owner_or_pending_are_refused_without_overwrite ... ok
+test notes::roll_edit::tests::prior_reordering_or_exclusion_keeps_original_cursor_and_selected_ids ... ok
+test notes::roll_edit::tests::release_is_pending_recovery_roundtrips_and_apply_is_one_undo ... ok
+test notes::roll_edit::tests::repeated_release_uses_immutable_origin_and_cancel_restores_source_view ... ok
+test notes::selection::learning::tests::an_already_open_source_view_is_not_overwritten_on_return ... ok
+test notes::selection::learning::tests::empty_or_pending_selection_does_not_hide_the_source ... ok
+test notes::selection::learning::tests::learning_return_restores_marks_cursor_scroll_and_action_without_editing ... ok
+test notes::pending::tests::pending_cross_layer_mix_is_not_materialized_until_one_apply_and_undo ... ok
+test notes::selection::learning::tests::same_bytes_reopened_as_another_document_cannot_receive_the_old_selection ... ok
+test notes::selection::mark_tests::channel_split_and_noncontiguous_marks_follow_original_attacks ... ok
+test notes::selection::tests::empty_track_and_all_selection_are_explicit_and_transient ... ok
+test notes::selection::tests::reverse_range_with_holes_and_cancel_reopens_without_stale_ids ... ok
+test notes::tests::cancelling_or_undoing_a_draft_has_no_pending_changes ... ok
+test notes::tests::empty_home_has_no_notes_and_is_not_an_external_document ... ok
+test notes::tests::scrolling_does_not_edit_notes_or_move_cursor_and_navigation_follows_again ... ok
+test notes::tests::selection_viewport_preserves_group_recovery_and_history ... ok
+test notes::tests::shared_audition_cursor_accounts_for_a_pending_earlier_onset ... ok
+test notes::selection::mark_tests::mark_only_in_an_inactive_stream_is_persisted_and_does_not_bleed_into_keyboard ... ok
+test notes::tracks::tests::failed_preview_cancel_and_overwrite_are_local ... ok
+test notes::tracks::tests::rack_viewport_is_not_a_mixer_edit_or_recovery_field ... ok
+test notes::tracks::tests::source_change_and_edit_move_through_the_same_history ... ok
+test notes::tracks::tests::book_reopens_exact_source_preserving_each_layer_with_no_external_file ... ok
+test notes::tracks::tests::workspace_import_is_explicit_repeatable_and_one_history_step ... ok
+test notes::writing::catalog_transfer::tests::append_preserves_rules_when_active_music_exists_even_if_raw_draft_is_empty ... ok
+test notes::tracks::tests::workspace_range_is_precise_and_switching_cues_clears_the_end ... ok
+test notes::writing::catalog_transfer::tests::changed_material_source_or_editor_identity_cannot_receive_a_valid_candidate ... ok
+test notes::writing::catalog_transfer::tests::cancel_invalid_size_or_invalid_combined_text_preserve_draft_and_last_good ... ok
+test notes::writing::catalog_transfer::tests::executable_defaults_without_timing_metadata_never_recreate_or_change_rules ... ok
+test notes::writing::catalog_transfer::tests::only_legacy_editor_accepts_capture_and_its_toolbar_has_a_round_trip_catalog_stop ... ok
+test notes::writing::catalog_transfer::tests::manual_and_automatic_recommendations_form_one_chronological_text_rules_undo ... ok
+test notes::writing::catalog_transfer::tests::replace_can_repair_a_broken_draft_and_one_undo_restores_its_exact_raw_text ... ok
+test notes::writing::catalog_transfer::tests::rules_only_change_and_undo_invalidate_captured_transfer_even_at_identical_values ... ok
+test notes::writing::composition::tests::cancellation_preserves_the_original_script_position_and_history ... ok
+test notes::writing::composition::tests::direct_creation_and_initial_save_are_byte_identical ... ok
+test notes::writing::composition::tests::incomplete_score_survives_restart_conflict_and_promotion ... ok
+test notes::writing::catalog_transfer::tests::transfer_save_restart_and_recovery_preserve_last_good_until_explicit_text_apply ... ok
+test notes::pad::tests::search_wraps_both_ways_and_updates_after_edits_on_100k_hits ... ok
+test notes::writing::composition::tests::plain_reader_only_takes_text_and_keeps_a_failed_save_as_in_place ... ok
+test notes::writing::recovery::tests::independent_draft_ignores_previous_music_and_promotes_only_the_new_copy ... ok
+test notes::writing::recovery::tests::never_publish_raw_inputs_corruption_or_replace_an_existing_file ... ok
+test notes::pending::tests::tracks_recovery_keeps_original_note_cursor_after_projection_changes ... ok
+test notes::writing::recovery::tests::plain_midi_and_history_stay_intact_while_modal_edits_are_separate ... ok
+test notes::writing::tests::typed_long_note_survives_a_project_restart_and_majestic_repreparation ... ok
+test notes::writing::tests::unicode_char_messages_keep_one_scalar_and_do_not_pair_across_a_regular_key ... ok
+test notes::writing::timing::tests::explicit_dialect_keeps_source_semantics_and_rejects_timed_or_existing_studio_draft ... ok
+test notes::pending::tests::text_performance_base_keeps_original_layers_and_never_reopens_the_text_editor ... ok
+test notes::writing::timing::tests::legacy_rules_are_preserved_when_a_loose_draft_promotes_to_a_new_score ... ok
+test notes::writing::timing::tests::manual_only_change_is_dirty_and_stale_candidates_cannot_rebind_after_undo_or_reopen ... ok
+test notes::writing::timing::tests::text_and_timing_share_one_chronological_history_and_view_changes_are_not_edits ... ok
+test notes::writing::timing::tests::timing_and_undo_preserve_a_scrolled_view_without_revealing_the_caret ... ok
+test notes::writing::timing::tests::save_reopen_and_recovery_keep_rules_broken_draft_last_good_and_exact_original ... ok
+test notes::pad::tests::local_search_matches_complete_scan_at_every_edge_of_unicode_and_chords ... ok
+test notes::pad::tests::crossing_the_query_size_limit_and_cutting_a_long_hit_rebuilds_search ... ok
+test notes::writing::tests::error_across_pages_resume_edit_and_return_to_the_exact_active_layer ... ok
+test notes::writing::tests::save_as_recovers_both_layers_after_conflict_and_never_reuses_the_old_path ... ok
+test notes::writing::recovery::tests::raw_draft_active_edits_and_source_layers_survive_recovery_to_a_new_file ... ok
+test notes::pad::tests::random_splices_match_full_unicode_layout_and_search ... ok
+test notes::pad::tests::byte_limit_is_atomic_and_allows_replacing_large_selection ... ok
+
+test result: ok. 123 passed; 0 failed; 0 ignored; 0 measured; 890 filtered out; finished in 0.67s
+

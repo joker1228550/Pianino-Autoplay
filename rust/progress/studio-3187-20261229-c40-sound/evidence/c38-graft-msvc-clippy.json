@@ -1,0 +1,56 @@
+{
+  "schema": "pianino.c40.grafted-baseline-msvc-compile.v1",
+  "passed": false,
+  "source_commit": "a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5",
+  "candidate_commit": "85ccb46176e2b38f20a36672e633f64a5a395f7c",
+  "candidate_head_after": "85ccb46176e2b38f20a36672e633f64a5a395f7c",
+  "driver_sha256": {
+    "rust/baseline/tools/product_integrity_proof.py": "d0b616cd6ca4d81e49f274c2687f1811763dd97ad8f3ffd53c92e29be7381c2f",
+    "rust/baseline/tools/completion_lifetime_proof.py": "503381c42e140553a4ae1dbf2f32d803c2c191516c7a5268334a1394a69ff2eb",
+    "rust/baseline/tools/autonomous_audio_lifetime.py": "bca6c42588809d5875490c516b5dcc0e2f120123a88e6511b6f11a80b68058e4"
+  },
+  "drivers_unchanged": true,
+  "test_only_adapter_sha256": {
+    "rust/crates/neon/src/notes.rs": "7dc5c60f52f1728616299a9176d153fb7118b8968818c311436e32d36f4ebe04",
+    "rust/crates/neon/src/notes/integrity_tests.rs": "a23bc11a04b19a1cbf997b253d06527ab41b5037ae94793cad4196cf12b4650d",
+    "rust/crates/neon/src/win/sound.rs": "6f747bd28de299486a4fe1bc5f53e0918f5d2061ea698fa4b0053cfc33e2a440",
+    "rust/crates/neon/src/win/sound/cue_tests.rs": "1c7248427f8209515ee66d9a4c3dcf6b207f4bd40b479b0a2e17b4917a2e5d8e",
+    "rust/crates/neon/src/win/recognition.rs": "90fb90368389ccbab9cb255050589f5e308f9166be7816ba4b959b4938206312",
+    "rust/crates/neon/src/win/recognition/lifetime_tests.rs": "3a4f0731478fc2806151945d64559a013e0b3212b3e18ebf49592d608d62fc2e"
+  },
+  "source_file_count": 1257,
+  "original_inventory_sha256": "261559aef70649c50af2e0d37a2173468ab43b0d4e6f5486f77dd1fd28697c9e",
+  "adapted_inventory_sha256": "845e21e871089fa7151bf1100b2bfe169bc10faa514fc82def567697b499a3dd",
+  "source_unchanged": true,
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)\nbinary: rustc\ncommit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc\ncommit-date: 2025-06-23\nhost: x86_64-unknown-linux-gnu\nrelease: 1.88.0\nLLVM version: 20.1.5\n",
+  "command": [
+    "cargo",
+    "clippy",
+    "--frozen",
+    "--target",
+    "x86_64-pc-windows-msvc",
+    "-p",
+    "pianino-neon",
+    "--all-targets",
+    "--",
+    "-D",
+    "warnings"
+  ],
+  "environment": {
+    "CARGO_TARGET_DIR": "/tmp/pianino-c40-build/baseline",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "2",
+    "CARGO_NET_OFFLINE": "true"
+  },
+  "exit_code": 101,
+  "seconds": 7.043,
+  "raw_log": "c38-graft-msvc-clippy.log",
+  "raw_log_sha256": "50bf7fe09b2d44e8536c22ef0b2816f2e82455c2ce67e03cc940905b3ac02648",
+  "native_windows_execution": false,
+  "windows_link": false,
+  "physical_audio": false,
+  "physical_input": false,
+  "full_acceptance": false
+}

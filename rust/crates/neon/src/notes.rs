@@ -4,6 +4,9 @@
 mod batch;
 #[path = "notes/gesture.rs"]
 pub mod gesture;
+#[cfg(test)]
+#[path = "notes/integrity_tests.rs"]
+mod integrity_tests;
 #[cfg(any(windows, test))]
 #[path = "notes/loading.rs"]
 pub(crate) mod loading;
@@ -195,7 +198,7 @@ impl Book {
         let [events, source] = extra;
         let mut layers = tracks::Layers::new([Some(root), events, source], active);
         let project = layers.pool[active].take().ok_or("Нет активной партии")?;
-        if project.song().notes.is_empty() && !home {
+        if !home && !project.has_editable_notes() {
             return Err("В партии нет звучащих нот".into());
         }
         let mut book = Self {

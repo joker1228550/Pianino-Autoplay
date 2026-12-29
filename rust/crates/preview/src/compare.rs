@@ -5,6 +5,9 @@ use crate::{BankSelection, Preview, Tone, bank::Bank, wav};
 use pianino_midi::Song;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+mod cue;
+pub use cue::MusicalCue;
+
 /// Both arrays are ordered classic, expressive. Frame counts include the
 /// actual release of each performance, before any blind-test padding.
 #[derive(Clone, Copy, Debug)]

@@ -2439,6 +2439,7 @@ pub fn launch() -> Result<(), String> {
             // UIA events/disconnection may call COM. Emit only after all
             // message callbacks and mutable APP borrows have unwound.
             modal_owner::drain();
+            recognition::drain();
             catalog::transfer::drain();
             practice_history::drain();
             keyboard_timing_settings::drain();

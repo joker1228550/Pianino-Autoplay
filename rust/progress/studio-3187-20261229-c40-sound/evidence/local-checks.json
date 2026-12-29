@@ -1,0 +1,84 @@
+{
+  "schema": "pianino.c40.sound.local.v1",
+  "base": "be5b256a13908690b4c3c847bd4682e428fd87eb",
+  "toolchain": "1.88.0",
+  "source_sha256": {
+    "rust/crates/neon/src/win/sound.rs": "2e89d24c25111b954dec2af92dab24be46184d06eb408b6dfec30c6eebe39290",
+    "rust/crates/neon/src/win/sound/cue_tests.rs": "1c7248427f8209515ee66d9a4c3dcf6b207f4bd40b479b0a2e17b4917a2e5d8e",
+    "rust/crates/preview/src/compare.rs": "bbb9046bc38fdfb749d439563844658a81be9f123ae4294332c8344c77576115",
+    "rust/crates/preview/src/compare/cue.rs": "71b237aae32ac4a7aa9e52a9543541b69af42b92eb6b6ba95faf71e58427cc56"
+  },
+  "sources_unchanged": true,
+  "results": [
+    {
+      "name": "preview-tests",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "-p",
+        "pianino-preview"
+      ],
+      "returncode": 0,
+      "seconds": 6.708,
+      "log": "preview-tests.log"
+    },
+    {
+      "name": "reviewed-tempo-fixture",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "-p",
+        "pianino-assist",
+        "--test",
+        "arrangements",
+        "a_and_b_share_ticks_through_pedal_tempo_change_and_consent_to_slow_down",
+        "--",
+        "--exact"
+      ],
+      "returncode": 0,
+      "seconds": 0.652,
+      "log": "reviewed-tempo-fixture.log"
+    },
+    {
+      "name": "preview-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--frozen",
+        "-p",
+        "pianino-preview",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "returncode": 0,
+      "seconds": 6.042,
+      "log": "preview-clippy.log"
+    }
+  ],
+  "windows_native_execution": "pending parent before/after workflow",
+  "baseline_expected_assertion": "PN_SOUND_SOURCE_SWITCH_LOST_MUSICAL_CUE",
+  "windows_msvc_clippy": {
+    "command": [
+      "cargo",
+      "clippy",
+      "--frozen",
+      "--target",
+      "x86_64-pc-windows-msvc",
+      "-p",
+      "pianino-neon",
+      "--bin",
+      "pianino-neon",
+      "--tests",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "returncode": 0,
+    "duration_reported": "1m 13s",
+    "source": "completed tool execution 84651, no native execution claimed"
+  }
+}

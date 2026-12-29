@@ -7,7 +7,7 @@ use pianino_output::latency::BufferProfile;
 use pianino_output::midi_output::{plan::Plan as MidiPlan, winmm};
 use pianino_preview::{
     BankSelection, RATE, Tone,
-    compare::{self, Levels},
+    compare::{self, Levels, MusicalCue},
     scaled_frame, wav,
 };
 use std::{
@@ -96,6 +96,7 @@ pub struct Panel {
     game: Option<Arc<pianino_assist::majestic::Review>>,
     pub(super) base: PathBuf,
     path: PathBuf,
+    cue: Option<MusicalCue>,
     swapped: bool,
     edited: bool,
     levels: Option<Levels>,
@@ -139,6 +140,7 @@ impl Panel {
             game: None,
             base,
             path: PathBuf::new(),
+            cue: None,
             swapped: false,
             edited: true,
             levels: None,
@@ -155,14 +157,17 @@ impl Panel {
         }
     }
     fn song<'a>(&'a self, project: &'a Project) -> std::borrow::Cow<'a, Song> {
-        let song = if self.edited {
+        self.source_song(project, self.edited)
+    }
+    fn source_song<'a>(&'a self, project: &'a Project, edited: bool) -> std::borrow::Cow<'a, Song> {
+        let song = if edited {
             self.game
                 .as_ref()
                 .map_or_else(|| project.song(), |v| &v.song)
         } else {
             project.original()
         };
-        if self.edited && self.game.is_some() {
+        if edited && self.game.is_some() {
             game::piano(song)
         } else {
             std::borrow::Cow::Borrowed(song)
@@ -194,6 +199,7 @@ impl Panel {
         self.phase = Phase::Ready;
         self.anchor = anchor;
         self.frame = anchor;
+        self.cue = None;
         self.status.clear();
     }
     fn advance(&mut self) {
@@ -278,7 +284,16 @@ impl Panel {
         }
     }
     fn choose(&mut self, project: &Project, bank: &Arc<Bank>) -> Result<(), String> {
+        let song = self.song(project).into_owned();
+        let cue = match self.cue {
+            Some(cue) => cue,
+            None => MusicalCue::capture(&song, self.anchor)?,
+        };
+        let anchor = cue.frame(&song)?;
         self.stop();
+        self.cue = Some(cue);
+        self.anchor = anchor;
+        self.frame = anchor;
         self.source = if self.edited {
             "Для игры"
         } else {
@@ -288,7 +303,6 @@ impl Panel {
         self.levels = None;
         self.midi_notes = 0;
         self.duration = 0;
-        let song = self.song(project).into_owned();
         self.bank_issue = pianino_preview::bank_issue(&song);
         let midi = self.midi_output.clone();
         if midi.is_none()
@@ -317,6 +331,20 @@ impl Panel {
         })?;
         self.matching = true;
         Ok(())
+    }
+    fn switch_source(&mut self, project: &Project, bank: &Arc<Bank>) -> Result<(), String> {
+        // Capture before changing the source. Keeping only output frames
+        // selects a different passage when the reviewed game tempo differs.
+        let cue = match self.cue {
+            Some(cue) => cue,
+            None => MusicalCue::capture(&self.song(project), self.anchor)?,
+        };
+        let anchor = cue.frame(&self.source_song(project, !self.edited))?;
+        self.cue = Some(cue);
+        self.anchor = anchor;
+        self.edited = !self.edited;
+        self.bank_selection = BankSelection::Requested;
+        self.choose(project, bank)
     }
     fn start(
         &mut self,
@@ -649,6 +677,7 @@ fn close(hwnd: Handle, app: &mut App) {
     s.stop();
     s.levels = None;
     s.picker = None;
+    s.cue = None;
     s.legacy_preview = None;
     s.open = false;
     s.game = None;
@@ -1033,9 +1062,7 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
             s.listen(&app.book.project, &app.bank, app.ci)?;
         }
         0x53 => {
-            s.edited = !s.edited;
-            s.bank_selection = BankSelection::Requested;
-            s.choose(&app.book.project, &app.bank)?;
+            s.switch_source(&app.book.project, &app.bank)?;
         }
         BUILTIN_BANK => {
             s.bank_selection = if s.bank_selection == BankSelection::Requested {
@@ -1047,15 +1074,18 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
         }
         0x48 => s.flip(RandomState::new().hash_one(s.anchor) & 1 != 0),
         0x25 | 0x27 | 0x24 | 0x23 => {
-            s.stop();
             let step = u64::from(RATE) * 5;
             let last = s.last_anchor();
-            s.anchor = match key {
+            let anchor = match key {
                 0x25 => s.anchor.saturating_sub(step),
                 0x27 => (s.anchor + step).min(last),
                 0x24 => 0,
                 _ => last.saturating_sub(step),
             };
+            let cue = MusicalCue::capture(&s.song(&app.book.project), anchor)?;
+            s.stop();
+            s.cue = Some(cue);
+            s.anchor = anchor;
             s.frame = s.anchor;
         }
         0x26 | 0x28 => {
@@ -1134,6 +1164,9 @@ pub(super) fn keyboard(hwnd: Handle, app: &mut App, key: usize) {
     };
     command(hwnd, app, key);
 }
+
+#[cfg(test)]
+mod cue_tests;
 
 #[cfg(test)]
 mod tests {

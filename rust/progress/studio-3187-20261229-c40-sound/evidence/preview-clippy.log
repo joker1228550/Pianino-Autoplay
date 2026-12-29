@@ -1,0 +1,4 @@
+    Checking pianino-midi v3.18.7 (/workspace/scratch/7738eaf936fd/sound-lifecycle/rust/crates/midi)
+    Checking pianino-assist v3.18.7 (/workspace/scratch/7738eaf936fd/sound-lifecycle/rust/crates/assist)
+    Checking pianino-preview v3.18.7 (/workspace/scratch/7738eaf936fd/sound-lifecycle/rust/crates/preview)
+    Finished `dev` profile [unoptimized] target(s) in 5.98s

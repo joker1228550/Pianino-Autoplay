@@ -2,6 +2,9 @@
 //! transition. The GUI only starts the adjacent Rust worker, never a shell.
 use super::*;
 pub(super) mod command;
+mod lifetime;
+#[cfg(test)]
+mod lifetime_tests;
 mod options;
 mod theme;
 use crate::recognition_ui::{
@@ -66,6 +69,7 @@ unsafe extern "system" {
     fn GetDlgItem(hwnd: Handle, id: i32) -> Handle;
     fn EnableWindow(hwnd: Handle, enable: i32) -> i32;
     fn IsWindowEnabled(hwnd: Handle) -> i32;
+    fn IsWindow(hwnd: Handle) -> i32;
     fn GetWindowLongW(hwnd: Handle, index: i32) -> i32;
     #[cfg(test)]
     fn GetWindow(hwnd: Handle, command: u32) -> Handle;
@@ -210,7 +214,6 @@ thread_local! {
     static PREVIEW_DPI: Cell<Option<u32>> = const { Cell::new(None) };
     static REGISTERED: Cell<bool> = const { Cell::new(false) };
     static HANDOFF: RefCell<Option<Transfer>> = const { RefCell::new(None) };
-    static FOCUS_PAUSE: Cell<bool> = const { Cell::new(false) };
 }
 
 pub(super) fn companion() -> Result<PathBuf> {
@@ -225,7 +228,8 @@ pub(super) fn companion() -> Result<PathBuf> {
 
 pub(super) fn open(hwnd: Handle, app: &mut App) {
     let result = (|| {
-        if let Some(window) = PANEL.with(|slot| slot.borrow().as_ref().map(|p| p.hwnd)) {
+        drain();
+        if let Some(window) = lifetime::open_window() {
             unsafe {
                 ShowWindow(window, 9); // Restore a minimized queue before focus.
                 SetForegroundWindow(window);
@@ -487,6 +491,9 @@ fn item(hwnd: Handle, id: usize) -> Handle {
 }
 
 fn put(hwnd: Handle, id: usize, value: &str) {
+    if lifetime::retired(hwnd) {
+        return;
+    }
     let child = item(hwnd, id);
     let value = wide(value);
     // Avoid re-painting the same native text four times per second.
@@ -558,6 +565,9 @@ fn selected(hwnd: Handle) -> Option<usize> {
 }
 
 fn enabled(hwnd: Handle, id: usize, value: bool) {
+    if lifetime::retired(hwnd) {
+        return;
+    }
     let child = item(hwnd, id);
     // SAFETY: the child is owned by this UI thread.
     unsafe {
@@ -570,6 +580,9 @@ fn enabled(hwnd: Handle, id: usize, value: bool) {
 // Read-only edit controls preserve keyboard focus, copy, and legible text
 // while the root/source is locked by an active command.
 fn readonly(hwnd: Handle, id: usize, value: bool) {
+    if lifetime::retired(hwnd) {
+        return;
+    }
     let child = item(hwnd, id);
     // SAFETY: EM_SETREADONLY carries a Boolean and no pointer.
     unsafe {
@@ -626,7 +639,9 @@ impl Panel {
     }
 
     fn accepts_transfer(&self, owner: Handle, transfer: &Transfer) -> bool {
-        transfer.owner == owner
+        !lifetime::retired(self.hwnd)
+            && !lifetime::closing()
+            && transfer.owner == owner
             && self.owner == owner
             && self.hwnd == transfer.window
             && self.root.as_ref() == Some(&transfer.root)
@@ -674,6 +689,9 @@ impl Panel {
     }
 
     fn update(&self, hwnd: Handle) {
+        if lifetime::retired(hwnd) {
+            return;
+        }
         let handoff = self.handoff_pending();
         let idle = self.pending.is_none() && !handoff;
         let stopped = self.worker.is_none();
@@ -1069,6 +1087,9 @@ impl Panel {
     }
 
     fn dispatch(&mut self, hwnd: Handle, id: usize) -> Result<()> {
+        if lifetime::retired(hwnd) || lifetime::closing() {
+            return Err("Окно распознавания закрывается.".into());
+        }
         if PREVIEW_DPI.get().is_some() {
             return Err("Стенд масштаба: операции с файлами отключены.".into());
         }
@@ -1478,10 +1499,9 @@ impl Panel {
     }
 
     fn tick(&mut self, hwnd: Handle) {
-        if FOCUS_PAUSE.replace(false)
-            && let Some(listening) = &mut self.listening
-        {
-            listening.player.pause_for_focus();
+        lifetime::apply_audio(self);
+        if lifetime::retired(hwnd) {
+            return;
         }
         if self.pending.as_ref().is_some_and(|p| p.work.is_finished()) {
             let pending = self.pending.take().expect("finished");
@@ -1535,7 +1555,9 @@ impl Panel {
                     let result = (|| {
                         let (downloaded, geometry) =
                             protocol::DownloadedSource::parse_with_info(&text, extension)?;
-                        if self.root.as_ref() != Some(&root)
+                        if lifetime::retired(hwnd)
+                            || lifetime::closing()
+                            || self.root.as_ref() != Some(&root)
                             || path(hwnd, ROOT).ok().as_ref() != Some(&root)
                             || field_text(hwnd, WAV)?.to_str() != Some(url.as_str())
                             || selected_range(hwnd)? != selection
@@ -2061,6 +2083,9 @@ fn resize_client(hwnd: Handle, os_dpi: u32) -> u32 {
 }
 
 fn layout(hwnd: Handle, dpi: u32) {
+    let Some(_layout) = lifetime::LayoutGuard::enter(hwnd) else {
+        return;
+    };
     // Segoe UI follows the monitor's DPI rather than retaining a tiny stock
     // font after a DPI transition. All child controls share one owned HFONT.
     let font = unsafe {
@@ -2082,10 +2107,16 @@ fn layout(hwnd: Handle, dpi: u32) {
         )
     };
     for c in controls() {
+        if lifetime::retired(hwnd) {
+            break;
+        }
         let [x, y, w, h] = c.rect.map(|v| scale(v, dpi));
         // SAFETY: only children of the current owner-thread window.
         unsafe {
             MoveWindow(item(hwnd, c.id), x, y, w, h, 1);
+            if lifetime::retired(hwnd) {
+                break;
+            }
             SendMessageW(
                 item(hwnd, c.id),
                 0x30,
@@ -2094,15 +2125,26 @@ fn layout(hwnd: Handle, dpi: u32) {
             );
         }
     }
-    PANEL.with(|slot| {
-        if let Some(p) = slot.borrow_mut().as_mut() {
+    let installed = PANEL.with(|slot| {
+        if !lifetime::retired(hwnd)
+            && let Ok(mut slot) = slot.try_borrow_mut()
+            && let Some(p) = slot.as_mut().filter(|p| p.hwnd == hwnd)
+        {
             let previous = std::mem::replace(&mut p.font, font);
             if previous != 0 {
                 // SAFETY: every child has been switched to the new font.
                 unsafe { DeleteObject(previous) };
             }
+            true
+        } else {
+            false
         }
     });
+    if !installed && font != 0 {
+        // All synchronous WM_SETFONT callbacks have returned. A destroyed
+        // window never takes ownership of the replacement layout font.
+        unsafe { DeleteObject(font) };
+    }
 }
 
 extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
@@ -2159,11 +2201,16 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                 );
             let edit = code == 0x300
                 && matches!(id, ROOT | MODEL | WAV | OUTPUT | RANGE_START | RANGE_END);
-            if button || edit || id == LIST && code == 1 {
+            if button && id == STOP_LISTEN {
+                lifetime::stop_window(hwnd);
+                return 0;
+            }
+            if (button || edit || id == LIST && code == 1) && !lifetime::closing() {
                 PANEL.with(|slot| {
                     if let Ok(mut slot) = slot.try_borrow_mut()
                         && let Some(p) = slot.as_mut()
                     {
+                        lifetime::apply_audio(p);
                         if edit && id == MODEL {
                             let current = path(hwnd, MODEL).ok();
                             p.model_history = p.model_history.for_path(current.as_deref());
@@ -2188,81 +2235,24 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             return 0;
         }
         0x1c if wp == 0 => {
-            FOCUS_PAUSE.set(true);
-            PANEL.with(|slot| {
-                if let Ok(mut slot) = slot.try_borrow_mut() {
-                    if let Some(listening) = slot.as_mut().and_then(|p| p.listening.as_mut()) {
-                        listening.player.pause_for_focus();
-                    }
-                    FOCUS_PAUSE.set(false);
-                }
-            });
+            lifetime::pause_for_focus(hwnd);
         }
-        0x2e0 => {
+        0x2e0 if lp != 0 => {
             // SAFETY: WM_DPICHANGED provides a live RECT for this dispatch.
             let r = unsafe { &*(lp as *const Rect) };
-            unsafe { SetWindowPos(hwnd, 0, r.l, r.t, r.r - r.l, r.b - r.t, 0x14) };
-            let dpi = resize_client(hwnd, (wp & 0xffff) as u32);
-            layout(hwnd, dpi);
+            lifetime::request_layout(hwnd, (wp & 0xffff) as u32, [r.l, r.t, r.r, r.b]);
             return 0;
         }
         0x10 => {
-            if PANEL.with(|slot| slot.try_borrow().is_err()) {
-                return 0;
-            }
-            if !model_manager::close_guard() {
-                notice(hwnd, "Дождитесь завершения операции с моделями.");
-                return 0;
-            }
-            PANEL.with(|slot| {
-                if let Some(cancel) = slot
-                    .borrow()
-                    .as_ref()
-                    .and_then(|p| p.pending.as_ref())
-                    .and_then(|p| p.cancel.as_ref())
-                {
-                    cancel.request();
-                }
-            });
-            let busy = PANEL.with(|slot| {
-                slot.borrow()
-                    .as_ref()
-                    .is_some_and(|p| p.worker.is_some() || p.pending.is_some())
-            });
-            if busy {
-                notice(
-                    hwnd,
-                    "Дождитесь команды или отмените распознавание перед закрытием.",
-                );
-            } else {
-                // SAFETY: WM_CLOSE belongs to this top-level window.
-                model_manager::close_all();
-                options::close();
-                unsafe { DestroyWindow(hwnd) };
-            }
+            lifetime::request_close(hwnd, false);
             return 0;
         }
         0x2 => {
-            let standalone =
-                PANEL.with(|slot| slot.borrow().as_ref().is_some_and(|p| p.owner == 0));
-            // Hosted windows never quit the Studio message pump.
-            unsafe {
-                KillTimer(hwnd, 1);
-                if standalone {
-                    PostQuitMessage(0);
-                }
-            }
+            unsafe { KillTimer(hwnd, 1) };
             return 0;
         }
         0x82 => {
-            options::close();
-            HANDOFF.with(|pending| pending.take());
-            let panel = PANEL.with(|slot| slot.take());
-            if let Some(panel) = panel {
-                if panel.font != 0 {
-                    unsafe { DeleteObject(panel.font) };
-                }
-            }
+            lifetime::destroyed(hwnd);
         }
         AUDITION_METRIC => {
             return PANEL.with(|slot| {
@@ -2297,6 +2287,7 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
     let mut message = Msg::default();
     unsafe {
         loop {
+            drain();
             match GetMessageW(&mut message, 0, 0, 0) {
                 -1 => return Err("Ошибка сообщений окна распознавания.".into()),
                 0 => break,
@@ -2308,10 +2299,18 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
             }
         }
     }
+    drain();
     Ok(())
 }
 
 fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle> {
+    drain();
+    if !lifetime::can_open()
+        || !PANEL.with(|slot| slot.try_borrow().is_ok_and(|slot| slot.is_none()))
+    {
+        return Err("Дождитесь закрытия предыдущего окна распознавания.".into());
+    }
+    let _opening = lifetime::OpeningGuard::enter();
     let values = if let [ci, flag, dpi] = values
         && ci == "--ci"
         && flag == "--layout-dpi"
@@ -2406,6 +2405,7 @@ fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle>
             PANEL.with(|slot| slot.take());
             return Err("Не удалось создать окно распознавания.".into());
         }
+        lifetime::adopt(hwnd, owner);
         PANEL.with(|slot| {
             if let Some(panel) = slot.borrow_mut().as_mut() {
                 panel.hwnd = hwnd;
@@ -2464,14 +2464,17 @@ fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle>
 }
 
 pub(super) fn translate(message: &mut Msg) -> bool {
+    drain();
     if options::translate(message) {
         return true;
     }
-    let hwnd = PANEL.with(|slot| slot.borrow().as_ref().map_or(0, |p| p.hwnd));
+    let hwnd = lifetime::open_window().unwrap_or(0);
     // Dialog navigation belongs only to this window and its real children.
-    hwnd != 0
+    let handled = hwnd != 0
         && unsafe { GetAncestor(message.hwnd, 2) } == hwnd
-        && unsafe { IsDialogMessageW(hwnd, message) } != 0
+        && unsafe { IsDialogMessageW(hwnd, message) } != 0;
+    drain();
+    handled
 }
 
 pub(super) fn busy(owner: Handle) -> bool {
@@ -2493,17 +2496,22 @@ pub(super) fn busy(owner: Handle) -> bool {
 }
 
 pub(super) fn close_guard(owner: Handle) -> bool {
-    let busy = PANEL.with(|slot| {
-        slot.borrow()
-            .as_ref()
-            .filter(|p| p.owner == owner && (p.pending.is_some() || p.worker.is_some()))
-            .map(|p| {
-                if let Some(cancel) = p.pending.as_ref().and_then(|p| p.cancel.as_ref()) {
-                    cancel.request();
-                }
-                p.hwnd
-            })
-    });
+    let Ok(busy) = PANEL.with(|slot| {
+        let panel = slot.try_borrow().map_err(|_| ())?;
+        Ok::<_, ()>(
+            panel
+                .as_ref()
+                .filter(|p| p.owner == owner && (p.pending.is_some() || p.worker.is_some()))
+                .map(|p| {
+                    if let Some(cancel) = p.pending.as_ref().and_then(|p| p.cancel.as_ref()) {
+                        cancel.request();
+                    }
+                    p.hwnd
+                }),
+        )
+    }) else {
+        return false;
+    };
     if let Some(hwnd) = busy {
         notice(
             hwnd,
@@ -2517,37 +2525,19 @@ pub(super) fn close_guard(owner: Handle) -> bool {
 }
 
 pub(super) fn close_all() {
-    options::close();
-    HANDOFF.with(|pending| pending.take());
-    let hwnd = PANEL.with(|slot| slot.borrow().as_ref().map_or(0, |p| p.hwnd));
-    if hwnd != 0 {
-        unsafe { DestroyWindow(hwnd) };
-    }
+    lifetime::close_all();
 }
 
 pub(super) fn stop_audition(owner: Handle) {
-    PANEL.with(|slot| {
-        if let Ok(mut slot) = slot.try_borrow_mut()
-            && let Some(panel) = slot.as_mut().filter(|p| p.owner == owner)
-        {
-            panel.audition_epoch = panel.audition_epoch.wrapping_add(1);
-            if let Some(listening) = &mut panel.listening {
-                listening.player.action(2);
-            }
-            panel.update(panel.hwnd);
-        }
-    });
+    lifetime::stop_audition(owner);
 }
 
 pub(super) fn pause_audition(owner: Handle) {
-    PANEL.with(|slot| {
-        if let Ok(mut slot) = slot.try_borrow_mut()
-            && let Some(panel) = slot.as_mut().filter(|p| p.owner == owner)
-            && let Some(listening) = &mut panel.listening
-        {
-            listening.player.pause_for_focus();
-        }
-    });
+    lifetime::pause_audition(owner);
+}
+
+pub(super) fn drain() {
+    lifetime::drain();
 }
 
 fn audition_admission(app: &App, owner: Handle) -> Result<()> {
@@ -2596,6 +2586,15 @@ fn listen_verified(app: &App, transfer: &Transfer) -> Result<Player> {
 }
 
 pub(super) fn receive(owner: Handle, app: &mut App) {
+    drain();
+    if !PANEL.with(|slot| slot.try_borrow_mut().is_ok())
+        || !HANDOFF.with(|slot| slot.try_borrow_mut().is_ok())
+    {
+        // An accepted result still belongs to this window. A nested native
+        // callback cannot consume it before the Panel owner can inspect it.
+        lifetime::retry_handoff();
+        return;
+    }
     let Some(transfer) = HANDOFF.with(|pending| pending.take()) else {
         return;
     };
@@ -2604,7 +2603,16 @@ pub(super) fn receive(owner: Handle, app: &mut App) {
             .as_ref()
             .is_some_and(|panel| panel.accepts_transfer(owner, &transfer))
     });
-    if !current {
+    // The native path/selection reads above can run callbacks which request
+    // Stop or Close. Apply them before a prepared audition can become audible.
+    drain();
+    let current_epoch = PANEL.with(|slot| {
+        slot.borrow().as_ref().is_some_and(|panel| {
+            panel.hwnd == transfer.window
+                && (!transfer.audition || panel.audition_epoch == transfer.epoch)
+        })
+    });
+    if !current || !current_epoch || lifetime::closing() {
         return;
     }
     if transfer.audition {

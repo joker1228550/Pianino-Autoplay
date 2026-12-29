@@ -1,0 +1,9 @@
+   Compiling pianino-assist v3.18.7 (/workspace/scratch/7738eaf936fd/sound-lifecycle/rust/crates/assist)
+    Finished `test` profile [unoptimized] target(s) in 0.64s
+     Running tests/arrangements.rs (/tmp/pianino-c40-build/sound/debug/deps/arrangements-4bc9efe86fcdb90b)
+
+running 1 test
+test a_and_b_share_ticks_through_pedal_tempo_change_and_consent_to_slow_down ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+

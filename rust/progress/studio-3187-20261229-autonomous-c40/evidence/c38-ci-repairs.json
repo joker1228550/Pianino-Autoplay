@@ -1,0 +1,91 @@
+{
+  "schema": "pianino.c40.previous-ci-repair.v1",
+  "source_commit": "a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5",
+  "workflow_results": [
+    {
+      "id": 52598940821,
+      "name": "Pianino Rust M0 source recovery and Windows render",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52598940821"
+    },
+    {
+      "id": 52598940841,
+      "name": "Pianino state preservation and native window lifetime",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52598940841"
+    },
+    {
+      "id": 52598940850,
+      "name": "Pianino Dettato dual output focused Windows proof",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52598940850"
+    },
+    {
+      "id": 52598940820,
+      "name": "Pianino current bundle focused",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52598940820"
+    },
+    {
+      "id": 52598941319,
+      "name": "Pianino signed models focused",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52598941319"
+    },
+    {
+      "id": 52598940800,
+      "name": "Pianino 3.18.7 Rust development checks",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52598940800"
+    }
+  ],
+  "repairs": [
+    {
+      "run_id": 52598940821,
+      "job_id": 162759502536,
+      "failure": "Reference rendering refused the already-created proof destination (WinError 183).",
+      "cause": "provided_stock_input receipt was placed inside proof before reference_render.py requested a fresh output directory.",
+      "change": "Stage receipt outside proof, copy it only after successful render, and independently retain it as a separate artifact.",
+      "preserved": [
+        "fresh output refusal",
+        "128 authorized stock files and hashes",
+        "Portable preservation gates"
+      ],
+      "excerpt_file": "c38-job-162759502536-excerpt.log"
+    },
+    {
+      "run_id": 52598940841,
+      "job_id": 162759502542,
+      "failure": "Case 15 failed before its modal-close boundary because HeldHistory.finish expected Some(Ok(Update::Saved)).",
+      "cause": "Journal::poll intentionally consumes successful Saved and returns (false, None).",
+      "change": "Correct the fixture expectation to the real public contract; keep exact disk records and modal refusal assertions.",
+      "preserved": [
+        "production Journal implementation",
+        "on-disk persistence checks",
+        "original modal-refusal regression"
+      ],
+      "excerpt_file": "c38-job-162759502542-excerpt.log"
+    },
+    {
+      "run_id": 52598940820,
+      "job_id": 162759502336,
+      "failure": "The 5-minute bounded production contract step expired while compiling the second release test executable.",
+      "cause": "Compilation shared the runtime acceptance budget.",
+      "change": "Compile both release test executables in a separate bounded 8-minute step, then execute the unchanged runtime gates.",
+      "preserved": [
+        "5-minute runtime step",
+        "native 4-minute contracts",
+        "30-minute job limit"
+      ],
+      "excerpt_file": "c38-job-162759502336-excerpt.log"
+    }
+  ],
+  "candidate_execution": "pending",
+  "full_acceptance": false
+}

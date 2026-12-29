@@ -197,10 +197,10 @@ impl HeldHistory {
             );
             std::thread::park_timeout(Duration::from_millis(1));
         }
-        assert!(matches!(
-            self.journal.poll(),
-            (false, Some(Ok(attempts::Update::Saved)))
-        ));
+        // Successful appends deliberately produce no visible status in
+        // Journal::poll(). Completion is observed here; assert_publications
+        // independently checks the actual summary and review on disk.
+        assert!(matches!(self.journal.poll(), (false, None)));
         assert!(!attempts::work::write_failure_pending());
     }
 }

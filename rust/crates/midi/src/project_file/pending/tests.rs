@@ -149,7 +149,10 @@ fn stable_selection_and_mix_ids_are_checked_against_the_applied_layer() {
         .collect();
     silent.set(&excluded).unwrap();
     let silent_base = encode_layers(&silent, [None, None], 0, "Этюд.mid").unwrap();
-    assert!(encode(&silent_base, &state).is_err());
+    let retained = encode(&silent_base, &state).unwrap();
+    let reopened = open(&retained).unwrap().unwrap();
+    assert_eq!(reopened.base, silent_base);
+    assert_eq!(reopened.state, state);
     for selected in [
         vec![],
         vec![state.cursor, state.cursor],
