@@ -167,7 +167,7 @@ impl Layout {
             add(0x22, 40, "−".into());
             add(0x21, 40, "+".into());
             if t.session.offer().is_some() && t.hints && app.state == Phase::Finished {
-                add(0x4e, 162, "Принять темп".into());
+                add(0x4e, 162, "Принять уровень".into());
             }
         }
         items

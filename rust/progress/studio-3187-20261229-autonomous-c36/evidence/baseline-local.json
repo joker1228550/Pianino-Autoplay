@@ -1,0 +1,15 @@
+{
+  "schema": "pianino.c36.baseline-local.v1",
+  "product_source": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+  "rust": "1.88.0",
+  "platform": "x86_64-unknown-linux-gnu",
+  "command": "cargo test --workspace --frozen -j 2",
+  "exit_code": 0,
+  "passed": 3173,
+  "failed": 0,
+  "ignored": 83,
+  "result_groups": 51,
+  "stdout_sha256": "9d339491f534e25419da23d7d81763d9e375480d181979a881e36454145e2435",
+  "scope": "baseline product source before C36 Rust changes",
+  "full_acceptance": false
+}

@@ -1050,28 +1050,14 @@ fn refresh_view(hwnd: Handle, app: &mut App, input_changed: bool) {
     }
 }
 
-enum Setup {
-    Play,
-    SwitchMode,
-    Speed(u8),
-    Accept,
-}
+use training::setup::Transition as Setup;
 
 fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
     calibrate::snapshot(app);
     let Some(t) = &mut app.practice else {
         return true;
     };
-    let result = match setup {
-        Setup::SwitchMode if t.session.fixed_song() => t.adaptive(app.keyboard, t.session.speed()),
-        Setup::SwitchMode => t.fixed(app.keyboard, t.session.speed()),
-        Setup::Play if t.session.fixed_song() => t.fixed(app.keyboard, t.session.speed()),
-        Setup::Speed(speed) if t.session.fixed_song() => t.fixed(app.keyboard, speed),
-        Setup::Play => t.adaptive(app.keyboard, t.session.speed()),
-        Setup::Speed(speed) => t.adaptive(app.keyboard, speed),
-        Setup::Accept => t.accept_offer(app.keyboard),
-    }
-    .and_then(|()| t.apply(&mut app.chart, &mut app.player));
+    let result = t.prepare_full(app.keyboard, setup, &mut app.chart, &mut app.player);
     match result {
         Ok(duration) => {
             app.duration = duration;

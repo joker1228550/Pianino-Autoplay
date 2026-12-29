@@ -143,6 +143,54 @@ fn feedback_opt_out_keeps_real_adaptive_transitions_and_accepts_the_same_offer()
 }
 
 #[test]
+fn level_offer_admission_retains_completed_take_and_comparable_series_on_refusal() {
+    let song = phrases(6);
+    let mut session = Session::new(&song, "easy", 100).unwrap();
+    play(&mut session, &[8; 6]);
+    let before = session
+        .review_snapshot(&song, ReviewOutcome::Completed)
+        .unwrap();
+    let offered = session.offer().unwrap();
+    let offered_total = session.offer_total();
+    let previous = session.series.previous.as_ref().unwrap();
+    let previous_owners = previous.owners.clone();
+    let previous_levels = previous.levels.clone();
+    let previous_sections = previous.sections.clone();
+    assert_eq!(
+        session.accept_offer_with(|assigned| {
+            assert_ne!(assigned, before.plan.assigned());
+            Err("playback refused")
+        }),
+        Err("playback refused")
+    );
+    assert_eq!(
+        session
+            .review_snapshot(&song, ReviewOutcome::Completed)
+            .unwrap(),
+        before
+    );
+    assert_eq!(session.offer(), Some(offered));
+    assert_eq!(session.offer_total(), offered_total);
+    let previous = session.series.previous.as_ref().unwrap();
+    assert_eq!(previous.owners, previous_owners);
+    assert_eq!(previous.levels, previous_levels);
+    assert_eq!(previous.sections, previous_sections);
+    session
+        .accept_offer_with(|assigned| {
+            assert_eq!(
+                assigned.iter().filter(|&&human| human).count(),
+                offered_total.unwrap()
+            );
+            Ok(())
+        })
+        .unwrap();
+    assert_eq!(session.ceiling(), offered);
+    assert!(session.series.previous.is_none());
+    assert!(session.events().is_empty());
+    assert_eq!(session.applied_timing(), None);
+}
+
+#[test]
 fn live_scenarios() {
     let mut data = String::from(
         "scenario,phrase,speed_percent,ceiling,level,simulated_key_down_pitch_at_frame,human_note_ids,piano_note_ids,hits,expected,strength,review_frame,assignment,offer,feedback\n",

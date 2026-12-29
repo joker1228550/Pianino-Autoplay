@@ -1,0 +1,17 @@
+running 1 test
+
+thread 'training::setup::transition_tests::refused_full_take_restart_keeps_the_completed_score_events_and_review' panicked at crates/neon/src/training/setup/transition_tests.rs:54:5:
+assertion `left == right` failed
+  left: []
+ right: [ReviewEvent { id: 1, attack_id: Some(1), expected_frame: Some(22050), actual_frame: None, actual_before_source: None, expected_pitch: Some(60), actual_pitch: None, error_ms: None, grade: Miss }, ReviewEvent { id: 2, attack_id: Some(2), expected_frame: Some(48510), actual_frame: None, actual_before_source: None, expected_pitch: Some(60), actual_pitch: None, error_ms: None, grade: Miss }, ReviewEvent { id: 3, attack_id: Some(3), expected_frame: Some(74970), actual_frame: None, actual_before_source: None, expected_pitch: Some(60), actual_pitch: None, error_ms: None, grade: Miss }, ReviewEvent { id: 4, attack_id: Some(4), expected_frame: Some(101430), actual_frame: None, actual_before_source: None, expected_pitch: Some(60), actual_pitch: None, error_ms: None, grade: Miss }, ReviewEvent { id: 5, attack_id: Some(5), expected_frame: Some(127890), actual_frame: None, actual_before_source: None, expected_pitch: Some(60), actual_pitch: None, error_ms: None, grade: Miss }, ReviewEvent { id: 6, attack_id: Some(6), expected_frame: Some(154350), actual_frame: None, actual_before_source: None, expected_pitch: Some(60), actual_pitch: None, error_ms: None, grade: Miss }, ReviewEvent { id: 7, attack_id: Some(7), expected_frame: Some(180810), actual_frame: None, actual_before_source: None, expected_pitch: Some(60), actual_pitch: None, error_ms: None, grade: Miss }, ReviewEvent { id: 8, attack_id: Some(8), expected_frame: Some(207270), actual_frame: None, actual_before_source: None, expected_pitch: Some(60), actual_pitch: None, error_ms: None, grade: Miss }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test training::setup::transition_tests::refused_full_take_restart_keeps_the_completed_score_events_and_review ... FAILED
+
+failures:
+
+failures:
+    training::setup::transition_tests::refused_full_take_restart_keeps_the_completed_score_events_and_review
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 980 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p pianino-neon --bin pianino-neon`

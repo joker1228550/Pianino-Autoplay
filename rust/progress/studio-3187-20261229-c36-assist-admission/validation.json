@@ -1,0 +1,53 @@
+{
+  "schema": "pianino.c36.assist-admission.v1",
+  "date": "2026-12-29",
+  "timezone": "Europe/Moscow",
+  "base_commit": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+  "production_sources_sha256": {
+    "rust/crates/neon/src/training.rs": "46462a5ec364ab03f08fc3eab272d91b149805181f4536d33a9929e9b6aee479",
+    "rust/crates/neon/src/training/setup.rs": "71d41a14930eaf06faa24167d59156d5ddc1444b7b6bed1178b97a66ac7945ee",
+    "rust/crates/neon/src/training/setup/transition_tests.rs": "f5af7fedfdd96859e5fd3f8cf47d84610db5d3402f1e4017b8f0c103b5803e93",
+    "rust/crates/neon/src/win.rs": "fbdc3a18587185822c8fb10d19f9381c2f292806f176aff3f4f098dbf73b366f",
+    "rust/crates/neon/src/canvas/shortcuts.rs": "415c5516098543d07aed6e4e42b7893da40658a6acf8ffa0c8445687323427a6",
+    "rust/crates/preview/src/practice/session.rs": "2ac870632c017d7153c37a596735e4951436c7997527f3e6ce841e6986af06e1",
+    "rust/crates/preview/src/practice/session/tests.rs": "c95d338b2c4bd136c0161a965d70f2d46b69da922ba04502872a5681438ba100"
+  },
+  "before_reproduction": {
+    "production_source": "unchanged_base",
+    "result": "failed_as_expected",
+    "expected_retained_events": 8,
+    "actual_retained_events": 0,
+    "output_refusal": "actual Player::configure after Player::action(0) -> Opening",
+    "log": "before-reproduction.log"
+  },
+  "local": {
+    "platform": "Linux",
+    "rust": "1.88.0",
+    "format_check": true,
+    "clippy": {
+      "command": "cargo clippy -p pianino-neon --bin pianino-neon --tests --frozen -j2 -- -D warnings",
+      "passed": true
+    },
+    "suites": [
+      {
+        "command": "cargo test -p pianino-neon --bin pianino-neon --frozen -j2 training::",
+        "passed": 91,
+        "failed": 0,
+        "ignored": 0,
+        "log": "training.log"
+      },
+      {
+        "command": "cargo test -p pianino-preview --lib --frozen -j2",
+        "passed": 118,
+        "failed": 0,
+        "ignored": 1,
+        "log": "preview.log"
+      }
+    ],
+    "new_targeted_tests": 5,
+    "full_setup_refusal_retry_combinations": 24
+  },
+  "windows_native_execution": "pending_integrated_coordinator_workflow",
+  "physical_audio_input_hwnd_race_reproduction": false,
+  "release_acceptance": false
+}

@@ -1,0 +1,2 @@
+# Preserve retained native receipts byte-for-byte for their SHA-256 evidence.
+*.json -text

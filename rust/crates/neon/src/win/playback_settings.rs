@@ -91,7 +91,7 @@ struct Panel {
 impl Drop for Panel {
     fn drop(&mut self) {
         if self.font != 0 {
-            // SAFETY: WM_NCDESTROY runs after every child has released its font.
+            // SAFETY: outer reap follows WM_NCDESTROY and every layout/control callback.
             unsafe { DeleteObject(self.font) };
         }
     }
@@ -99,6 +99,9 @@ impl Drop for Panel {
 thread_local! {
     static PANEL: RefCell<Option<Panel>> = const { RefCell::new(None) };
     static REGISTERED: Cell<bool> = const { Cell::new(false) };
+    // Native identity survives an in-flight Panel borrow until the outer drain.
+    static WINDOW: Cell<Handle> = const { Cell::new(0) };
+    static RETIRED: Cell<Handle> = const { Cell::new(0) };
 }
 
 fn path(ci: bool) -> Option<PathBuf> {
@@ -117,13 +120,24 @@ pub(super) fn defaults(ci: bool) -> Result<Settings, &'static str> {
         None => Err("Папка параметров прослушивания недоступна."),
     }
 }
+fn current(hwnd: Handle) -> bool {
+    WINDOW.get() == hwnd && RETIRED.get() != hwnd && unsafe { IsWindow(hwnd) != 0 }
+}
 fn child(hwnd: Handle, id: usize) -> Handle {
+    if !current(hwnd) {
+        return 0;
+    }
     // SAFETY: stable IDs owned by this top-level window.
     unsafe { GetDlgItem(hwnd, id as i32) }
 }
-fn put(hwnd: Handle, id: usize, value: &str) {
+fn put(hwnd: Handle, id: usize, value: &str) -> bool {
+    let target = child(hwnd, id);
+    if target == 0 {
+        return false;
+    }
     // SAFETY: SetWindowTextW copies the temporary UTF-16 buffer synchronously.
-    unsafe { SetWindowTextW(child(hwnd, id), wide(value).as_ptr()) };
+    unsafe { SetWindowTextW(target, wide(value).as_ptr()) };
+    current(hwnd)
 }
 fn check(hwnd: Handle, id: usize, value: bool) {
     unsafe { SendMessageW(child(hwnd, id), 0xf1, usize::from(value), 0) };
@@ -136,7 +150,9 @@ impl Panel {
         let hwnd = self.hwnd;
         let mut import = false;
         if let Ok(editor) = &self.editor {
-            put(hwnd, CURRENT, editor.current.settings.loop_label());
+            if !put(hwnd, CURRENT, editor.current.settings.loop_label()) {
+                return;
+            }
             check(hwnd, LOOP, editor.draft.loop_enabled);
             if let Some(legacy) = &editor.legacy {
                 put(hwnd, LEGACY, legacy.loop_label());
@@ -176,8 +192,9 @@ impl Panel {
             unsafe { EnableWindow(child(hwnd, id), i32::from(self.editor.is_ok())) };
         }
         unsafe { EnableWindow(child(hwnd, IMPORT), i32::from(import)) };
-        put(hwnd, STATUS, &self.notice);
-        invalidate(hwnd);
+        if put(hwnd, STATUS, &self.notice) {
+            invalidate(hwnd);
+        }
     }
     fn command(&mut self, id: usize) -> bool {
         if matches!(id, CANCEL | 2) {
@@ -349,6 +366,9 @@ fn layout(hwnd: Handle, owner: Handle) {
         let y = (origin.t + (origin.b - origin.t - height) / 2).max(info.work.t);
         SetWindowPos(hwnd, 0, x, y, width, height, 0x14);
     }
+    if !current(hwnd) {
+        return;
+    }
     let font = unsafe {
         CreateFontW(
             -scaled(14, dpi),
@@ -367,25 +387,16 @@ fn layout(hwnd: Handle, owner: Handle) {
             wide("Segoe UI").as_ptr(),
         )
     };
-    let swapped = PANEL.with(|slot| {
-        slot.try_borrow_mut().ok().and_then(|mut slot| {
-            let panel = slot.as_mut().filter(|panel| panel.hwnd == hwnd)?;
-            panel.dpi = dpi;
-            Some(std::mem::replace(&mut panel.font, font))
-        })
-    });
-    let Some(old) = swapped else {
-        if font != 0 {
-            unsafe { DeleteObject(font) };
-        }
-        return;
-    };
-    // Ownership was installed before assigning the font to child windows.
-    // Keep the previous font alive until all child references are replaced.
     for control in controls() {
+        if !current(hwnd) {
+            break;
+        }
         let [x, y, w, h] = control.rect.map(|value| scaled(value, dpi));
         unsafe {
             MoveWindow(child(hwnd, control.id), x, y, w, h, 1);
+            if !current(hwnd) {
+                break;
+            }
             SendMessageW(
                 child(hwnd, control.id),
                 0x30,
@@ -394,8 +405,21 @@ fn layout(hwnd: Handle, owner: Handle) {
             );
         }
     }
-    if old != 0 {
-        unsafe { DeleteObject(old) };
+    let old = PANEL.with(|slot| {
+        slot.try_borrow_mut().ok().and_then(|mut slot| {
+            let panel = slot
+                .as_mut()
+                .filter(|panel| panel.hwnd == hwnd && panel.owner == owner && current(hwnd))?;
+            panel.dpi = dpi;
+            Some(std::mem::replace(&mut panel.font, font))
+        })
+    });
+    // WM_SETFONT can synchronously destroy the page. Its old font remains
+    // owned until that callback and this layout return; the new allocation
+    // is adopted only by the same live page (including a deferred Close).
+    let release = old.unwrap_or(font);
+    if release != 0 {
+        unsafe { DeleteObject(release) };
     }
 }
 
@@ -429,19 +453,9 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
         }
         0x82 => {
-            // Normal destruction was queued on the outer pump. Creation
-            // failure and shutdown do not hold the command's Panel borrow.
-            let panel = PANEL.with(|slot| {
-                let Ok(mut slot) = slot.try_borrow_mut() else {
-                    return None;
-                };
-                if slot.as_ref().is_some_and(|p| p.hwnd == hwnd) {
-                    slot.take()
-                } else {
-                    None
-                }
-            });
-            drop(panel);
+            if WINDOW.get() == hwnd {
+                RETIRED.set(hwnd);
+            }
             modal_owner::detached(hwnd);
             unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
         }
@@ -473,9 +487,12 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
 }
 
 pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
-    if let Some(hwnd) = PANEL.with(|slot| slot.borrow().as_ref().map(|panel| panel.hwnd)) {
-        unsafe { SetForegroundWindow(hwnd) };
-        return Ok(());
+    if WINDOW.get() != 0 {
+        if current(WINDOW.get()) {
+            unsafe { SetForegroundWindow(WINDOW.get()) };
+            return Ok(());
+        }
+        return Err("Дождитесь закрытия предыдущего окна настроек.".into());
     }
     // The caller guards busy playback. Owning modal input keeps a new Start
     // from racing a settings edit; no playback state is changed by this panel.
@@ -538,6 +555,8 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
     if hwnd == 0 {
         return Err("Не удалось открыть панель повтора прослушивания.".into());
     }
+    WINDOW.set(hwnd);
+    RETIRED.set(0);
     PANEL.with(|slot| {
         slot.replace(Some(Panel {
             hwnd,
@@ -569,7 +588,7 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
             )
         };
         if made == 0 {
-            unsafe { DestroyWindow(hwnd) };
+            close_all();
             return Err("Не удалось создать элементы повтора прослушивания.".into());
         }
     }
@@ -581,7 +600,7 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
         }
     });
     if !modal_owner::claim(owner, hwnd) {
-        unsafe { DestroyWindow(hwnd) };
+        close_all();
         return Err("Сначала закройте другое окно настроек.".into());
     }
     let focus = PANEL.with(|slot| {
@@ -620,18 +639,54 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
     }
     unsafe { IsDialogMessageW(hwnd, message) != 0 }
 }
-pub(super) fn reap(hwnd: Handle) {
-    PANEL.with(|slot| {
-        let mut slot = slot.borrow_mut();
-        if slot.as_ref().is_some_and(|p| p.hwnd == hwnd) {
-            slot.take();
+/// Keep the owner disabled while a native callback owns Panel or its fonts.
+pub(super) fn reap(hwnd: Handle) -> bool {
+    if WINDOW.get() != hwnd {
+        return true;
+    }
+    if RETIRED.get() != hwnd || modal_owner::layout_active() {
+        return false;
+    }
+    let removed = PANEL.with(|slot| {
+        let mut slot = slot.try_borrow_mut().map_err(|_| ())?;
+        if slot.as_ref().is_some_and(|panel| panel.hwnd != hwnd) {
+            return Err(());
         }
+        Ok(slot.take())
     });
+    let Ok(panel) = removed else { return false };
+    drop(panel);
+    WINDOW.set(0);
+    RETIRED.set(0);
+    true
 }
 
 pub(super) fn close_all() {
-    let hwnd = PANEL.with(|slot| slot.borrow().as_ref().map(|panel| panel.hwnd));
-    if let Some(hwnd) = hwnd {
-        unsafe { DestroyWindow(hwnd) };
+    let hwnd = WINDOW.get();
+    if hwnd == 0 {
+        return;
     }
+    if modal_owner::owns(hwnd) {
+        modal_owner::request(hwnd);
+        modal_owner::drain();
+    } else {
+        // Creation failure or Studio destruction can precede modal ownership.
+        // Only our retained live identity authorizes DestroyWindow.
+        if current(hwnd) {
+            unsafe { DestroyWindow(hwnd) };
+        }
+        if RETIRED.get() == hwnd {
+            reap(hwnd);
+        }
+    }
+}
+
+#[cfg(test)]
+fn lifetime_open(owner: Handle) -> Result<(), String> {
+    open(owner, true)
+}
+
+#[cfg(test)]
+mod lifetime_tests {
+    include!("settings_lifetime_tests.rs");
 }

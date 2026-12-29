@@ -111,7 +111,7 @@ struct Panel {
 impl Drop for Panel {
     fn drop(&mut self) {
         if self.font != 0 {
-            // WM_NCDESTROY follows destruction of the child controls.
+            // Outer reap follows native destruction and every borrowed layout callback.
             unsafe { DeleteObject(self.font) };
         }
     }
@@ -119,6 +119,8 @@ impl Drop for Panel {
 thread_local! {
     static PANEL: RefCell<Option<Panel>> = const { RefCell::new(None) };
     static REGISTERED: Cell<bool> = const { Cell::new(false) };
+    static WINDOW: Cell<Handle> = const { Cell::new(0) };
+    static RETIRED: Cell<Handle> = const { Cell::new(0) };
 }
 
 fn path(ci: bool) -> Option<PathBuf> {
@@ -130,11 +132,31 @@ fn path(ci: bool) -> Option<PathBuf> {
         sc::location().map(|path| path.with_file_name(model::NAME))
     }
 }
+fn current(hwnd: Handle) -> bool {
+    WINDOW.get() == hwnd && RETIRED.get() != hwnd && unsafe { IsWindow(hwnd) != 0 }
+}
 fn child(hwnd: Handle, id: usize) -> Handle {
+    if !current(hwnd) {
+        return 0;
+    }
+    // SAFETY: stable IDs owned by this top-level window.
     unsafe { GetDlgItem(hwnd, id as i32) }
 }
-fn put(hwnd: Handle, id: usize, value: &str) {
-    unsafe { SetWindowTextW(child(hwnd, id), wide(value).as_ptr()) };
+fn put(hwnd: Handle, id: usize, value: &str) -> bool {
+    let target = child(hwnd, id);
+    if target == 0 {
+        return false;
+    }
+    unsafe { SetWindowTextW(target, wide(value).as_ptr()) };
+    current(hwnd)
+}
+fn send_child(hwnd: Handle, id: usize, message: u32, wp: usize, lp: isize) -> bool {
+    let target = child(hwnd, id);
+    if target == 0 {
+        return false;
+    }
+    unsafe { SendMessageW(target, message, wp, lp) };
+    current(hwnd)
 }
 fn text(hwnd: Handle, id: usize) -> String {
     let mut value = [0u16; 64];
@@ -196,9 +218,12 @@ impl Panel {
     }
     fn update(&self) {
         let hwnd = self.hwnd;
-        put(hwnd, NORMAL, &self.rules.normal_ms.to_string());
-        put(hwnd, FAST, &self.rules.fast_ms.to_string());
-        put(
+        if !put(hwnd, NORMAL, &self.rules.normal_ms.to_string())
+            || !put(hwnd, FAST, &self.rules.fast_ms.to_string())
+        {
+            return;
+        }
+        if !put(
             hwnd,
             CURRENT,
             &format!(
@@ -206,13 +231,14 @@ impl Panel {
                 self.rules.hold_ms,
                 self.rules.mappings.len()
             ),
-        );
-        let list = child(hwnd, PAUSES);
+        ) {
+            return;
+        }
         // The bounded legacy table can contain many symbols. Rebuild its
-        // native rows without repainting after each insertion.
-        unsafe {
-            SendMessageW(list, 0xb, 0, 0);
-            SendMessageW(list, 0x184, 0, 0);
+        // native rows without repainting after each insertion. Each message
+        // can destroy the page: never retain a child HWND across callbacks.
+        if !send_child(hwnd, PAUSES, 0xb, 0, 0) || !send_child(hwnd, PAUSES, 0x184, 0, 0) {
+            return;
         }
         for (index, pause) in self.rules.delays.iter().enumerate() {
             let label = format!(
@@ -225,24 +251,28 @@ impl Panel {
                     "из документа"
                 }
             );
-            unsafe {
-                SendMessageW(
-                    child(hwnd, PAUSES),
-                    0x180,
-                    0,
-                    wide(&label).as_ptr() as isize,
-                );
-                if self.selected == Some(pause.character) {
-                    SendMessageW(child(hwnd, PAUSES), 0x186, index, 0);
-                }
+            if !send_child(hwnd, PAUSES, 0x180, 0, wide(&label).as_ptr() as isize) {
+                return;
+            }
+            if self.selected == Some(pause.character) && !send_child(hwnd, PAUSES, 0x186, index, 0)
+            {
+                return;
             }
         }
-        unsafe { SendMessageW(list, 0xb, 1, 0) };
+        if !send_child(hwnd, PAUSES, 0xb, 1, 0) {
+            return;
+        }
+        let list = child(hwnd, PAUSES);
+        if list == 0 {
+            return;
+        }
+        // A null HWND means all windows to InvalidateRect, not a no-op.
         invalidate(list);
         self.pause_fields();
         self.update_preference();
-        put(hwnd, STATUS, &self.notice);
-        invalidate(hwnd);
+        if put(hwnd, STATUS, &self.notice) {
+            invalidate(hwnd);
+        }
     }
     fn update_preference(&self) {
         let hwnd = self.hwnd;
@@ -456,14 +486,16 @@ impl Panel {
         if let Err(error) = result {
             self.notice = error;
             // Preserve invalid/unfinished fields so the user can correct them.
-            put(self.hwnd, STATUS, &self.notice);
-            invalidate(self.hwnd);
+            if put(self.hwnd, STATUS, &self.notice) {
+                invalidate(self.hwnd);
+            }
         } else if matches!(id, LOOP | IMPORT | RESET) {
             // Toggling a preference must not rewrite unfinished numeric or
             // pause fields. Only an explicit table/nudge/apply action reads them.
             self.update_preference();
-            put(self.hwnd, STATUS, &self.notice);
-            invalidate(self.hwnd);
+            if put(self.hwnd, STATUS, &self.notice) {
+                invalidate(self.hwnd);
+            }
         } else {
             self.update();
         }
@@ -685,6 +717,9 @@ fn layout(hwnd: Handle, owner: Handle) {
         let y = (origin.t + (origin.b - origin.t - height) / 2).max(info.work.t);
         SetWindowPos(hwnd, 0, x, y, width, height, 0x14);
     }
+    if !current(hwnd) {
+        return;
+    }
     let font = unsafe {
         CreateFontW(
             -scaled(14, dpi),
@@ -703,25 +738,16 @@ fn layout(hwnd: Handle, owner: Handle) {
             wide("Segoe UI").as_ptr(),
         )
     };
-    let swapped = PANEL.with(|slot| {
-        slot.try_borrow_mut().ok().and_then(|mut slot| {
-            let panel = slot.as_mut().filter(|panel| panel.hwnd == hwnd)?;
-            panel.dpi = dpi;
-            Some(std::mem::replace(&mut panel.font, font))
-        })
-    });
-    let Some(old) = swapped else {
-        if font != 0 {
-            unsafe { DeleteObject(font) };
-        }
-        return;
-    };
-    // Ownership was installed before assigning the font to child windows.
-    // Keep the previous font alive until all child references are replaced.
     for control in controls() {
+        if !current(hwnd) {
+            break;
+        }
         let [x, y, w, h] = control.rect.map(|value| scaled(value, dpi));
         unsafe {
             MoveWindow(child(hwnd, control.id), x, y, w, h, 1);
+            if !current(hwnd) {
+                break;
+            }
             SendMessageW(
                 child(hwnd, control.id),
                 0x30,
@@ -730,8 +756,21 @@ fn layout(hwnd: Handle, owner: Handle) {
             );
         }
     }
-    if old != 0 {
-        unsafe { DeleteObject(old) };
+    let old = PANEL.with(|slot| {
+        slot.try_borrow_mut().ok().and_then(|mut slot| {
+            let panel = slot
+                .as_mut()
+                .filter(|panel| panel.hwnd == hwnd && panel.owner == owner && current(hwnd))?;
+            panel.dpi = dpi;
+            Some(std::mem::replace(&mut panel.font, font))
+        })
+    });
+    // WM_SETFONT can synchronously destroy the page. Its old font remains
+    // owned until that callback and this layout return; the new allocation
+    // is adopted only by the same live page (including a deferred Close).
+    let release = old.unwrap_or(font);
+    if release != 0 {
+        unsafe { DeleteObject(release) };
     }
 }
 
@@ -776,19 +815,9 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
         }
         0x82 => {
-            // Normal destruction was queued on the outer pump. Creation
-            // failure and shutdown do not hold the command's Panel borrow.
-            let panel = PANEL.with(|slot| {
-                let Ok(mut slot) = slot.try_borrow_mut() else {
-                    return None;
-                };
-                if slot.as_ref().is_some_and(|p| p.hwnd == hwnd) {
-                    slot.take()
-                } else {
-                    None
-                }
-            });
-            drop(panel);
+            if WINDOW.get() == hwnd {
+                RETIRED.set(hwnd);
+            }
             modal_owner::detached(hwnd);
             unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
         }
@@ -820,9 +849,12 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
 }
 
 pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
-    if let Some(hwnd) = PANEL.with(|slot| slot.borrow().as_ref().map(|panel| panel.hwnd)) {
-        unsafe { SetForegroundWindow(hwnd) };
-        return Ok(());
+    if WINDOW.get() != 0 {
+        if current(WINDOW.get()) {
+            unsafe { SetForegroundWindow(WINDOW.get()) };
+            return Ok(());
+        }
+        return Err("Дождитесь закрытия предыдущего окна настроек.".into());
     }
     if !source::available(app)
         || app.audition.is_some()
@@ -841,7 +873,16 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
         .ok_or("Откройте старый текст с паузами в разделе нот.")?
         .clone();
     let expected = editor.semantic_revision();
-    let preference = path(app.ci)
+    open_panel(owner, app.ci, rules, expected)
+}
+
+fn open_panel(
+    owner: Handle,
+    ci: bool,
+    rules: Rules,
+    expected: EditorRevision,
+) -> Result<(), String> {
+    let preference = path(ci)
         .ok_or("Папка параметров пауз недоступна.")
         .and_then(|path| Preference::new(Store::new(path)))
         .map_err(str::to_owned);
@@ -895,11 +936,13 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
         return Err("Не удалось открыть панель пауз.".into());
     }
     let selected = rules.delays.first().map(|pause| pause.character);
+    WINDOW.set(hwnd);
+    RETIRED.set(0);
     PANEL.with(|slot| {
         slot.replace(Some(Panel {
             hwnd,
             owner,
-            ci: app.ci,
+            ci,
             rules,
             expected,
             preference,
@@ -929,7 +972,7 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
             )
         };
         if made == 0 {
-            unsafe { DestroyWindow(hwnd) };
+            close_all();
             return Err("Не удалось создать элементы панели пауз.".into());
         }
     }
@@ -944,7 +987,7 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
         }
     });
     if !modal_owner::claim(owner, hwnd) {
-        unsafe { DestroyWindow(hwnd) };
+        close_all();
         return Err("Сначала закройте другое окно настроек.".into());
     }
     let focus = PANEL.with(|slot| {
@@ -1002,19 +1045,45 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
     }
     unsafe { IsDialogMessageW(hwnd, message) != 0 }
 }
-pub(super) fn reap(hwnd: Handle) {
-    PANEL.with(|slot| {
-        let mut slot = slot.borrow_mut();
-        if slot.as_ref().is_some_and(|p| p.hwnd == hwnd) {
-            slot.take();
+/// Keep the owner disabled while a native callback owns Panel or its fonts.
+pub(super) fn reap(hwnd: Handle) -> bool {
+    if WINDOW.get() != hwnd {
+        return true;
+    }
+    if RETIRED.get() != hwnd || modal_owner::layout_active() {
+        return false;
+    }
+    let removed = PANEL.with(|slot| {
+        let mut slot = slot.try_borrow_mut().map_err(|_| ())?;
+        if slot.as_ref().is_some_and(|panel| panel.hwnd != hwnd) {
+            return Err(());
         }
+        Ok(slot.take())
     });
+    let Ok(panel) = removed else { return false };
+    drop(panel);
+    WINDOW.set(0);
+    RETIRED.set(0);
+    true
 }
 
 pub(super) fn close_all() {
-    let hwnd = PANEL.with(|slot| slot.borrow().as_ref().map(|panel| panel.hwnd));
-    if let Some(hwnd) = hwnd {
-        unsafe { DestroyWindow(hwnd) };
+    let hwnd = WINDOW.get();
+    if hwnd == 0 {
+        return;
+    }
+    if modal_owner::owns(hwnd) {
+        modal_owner::request(hwnd);
+        modal_owner::drain();
+    } else {
+        // Creation failure or Studio destruction can precede modal ownership.
+        // Only our retained live identity authorizes DestroyWindow.
+        if current(hwnd) {
+            unsafe { DestroyWindow(hwnd) };
+        }
+        if RETIRED.get() == hwnd {
+            reap(hwnd);
+        }
     }
 }
 
@@ -1105,4 +1174,29 @@ mod tests {
             1
         );
     }
+}
+
+#[cfg(test)]
+fn lifetime_open(owner: Handle) -> Result<(), String> {
+    let mut book = crate::notes::Book::read(
+        Path::new("lifetime.autoplay"),
+        br#"Version: 3.2
+{"Format":"3.2","Notes":"q","NormalDelayMs":55,"FastDelayMs":15,
+"SingleKeyHoldMs":43,"ChordInternalDelayMs":0,"MaxNotesPerBurst":5,
+"BurstGapMs":15,"TimedNotes":[],"MidiEvents":[],"DurationMs":0,
+"TimingReferenceNormalMs":55,"Delays":[],"Mappings":[]}"#,
+    )?;
+    book.open_legacy_text()?;
+    let editor = book.text.as_ref().ok_or(STALE)?;
+    open_panel(
+        owner,
+        true,
+        editor.legacy_rules().ok_or(STALE)?.clone(),
+        editor.semantic_revision(),
+    )
+}
+
+#[cfg(test)]
+mod lifetime_tests {
+    include!("settings_lifetime_tests.rs");
 }

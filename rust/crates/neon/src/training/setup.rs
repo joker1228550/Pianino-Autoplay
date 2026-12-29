@@ -7,6 +7,17 @@ use pianino_preview::practice::{Level, Session};
 
 pub(crate) mod game;
 pub(crate) mod preferences;
+#[cfg(test)]
+mod transition_tests;
+
+/// An explicit whole-song setup request. Preparing it never starts output.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Transition {
+    Play,
+    SwitchMode,
+    Speed(u8),
+    Accept,
+}
 
 /// Shared immutable fixed Virtual Piano allocation. Local and game owners
 /// use exactly this plan; neither rebuilds it after explicit acceptance.
@@ -347,7 +358,11 @@ mod tests {
         assert_eq!(detail.snapshot.plan.offset_ms, -12.3456789);
         let saved = detail.encode().unwrap();
         let events = training.session.events().to_vec();
-        assert!(training.accept_offer(keys::Mapping::Virtual).is_err());
+        assert!(
+            training
+                .accept_offer_with(keys::Mapping::Virtual, |_, _| Ok(()))
+                .is_err()
+        );
         assert_eq!(training.session.events(), events);
         training.adaptive(keys::Mapping::Virtual, 100).unwrap();
         assert_eq!(training.session.virtual_skill_identity(), None);

@@ -25,6 +25,15 @@ use std::{
 const INTERVAL: Duration = Duration::from_millis(5);
 const PAUSED_INTERVAL: Duration = Duration::from_millis(100);
 
+mod completion;
+
+pub(super) struct Completion {
+    pub(super) cleaned: bool,
+    pub(super) result: Result<(), String>,
+    pub(super) cue: u64,
+    pub(super) selected: bool,
+}
+
 fn guarded(operation: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
     catch_unwind(AssertUnwindSafe(operation))
         .unwrap_or_else(|_| Err("Авария рабочего потока аудио P09.".into()))
@@ -162,7 +171,10 @@ impl Progress {
 }
 
 struct Control {
+    // Audition also sets this decoder cancellation flag during normal
+    // cleanup. It must not be mistaken for an explicit UI Stop.
     stop: Arc<AtomicBool>,
+    stop_requested: AtomicBool,
     paused: AtomicBool,
     command: AtomicU64,
     progress: Mutex<Progress>,
@@ -290,6 +302,7 @@ impl Job {
     ) -> Result<Self, String> {
         let control = Arc::new(Control {
             stop: Arc::new(AtomicBool::new(false)),
+            stop_requested: AtomicBool::new(false),
             paused: AtomicBool::new(false),
             command: AtomicU64::new(0),
             progress: Mutex::new(Progress {
@@ -335,7 +348,7 @@ impl Job {
     }
 
     pub(super) fn stopping(&self) -> bool {
-        self.control.stop.load(Ordering::Acquire)
+        self.control.stop_requested.load(Ordering::Acquire)
     }
 
     pub(super) fn paused(&self) -> bool {
@@ -389,6 +402,7 @@ impl Job {
             .progress
             .lock()
             .unwrap_or_else(|e| e.into_inner());
+        self.control.stop_requested.store(true, Ordering::Release);
         self.control.stop.store(true, Ordering::Release);
         self.control.changed.notify_one();
     }
@@ -397,17 +411,100 @@ impl Job {
         self.thread.as_ref().is_some_and(JoinHandle::is_finished)
     }
 
-    pub(super) fn finish_with_cleanup(mut self) -> (bool, Result<(), String>) {
+    pub(super) fn finish_with_cleanup(mut self) -> Completion {
         if !self.finished() {
             self.stop();
-            return (false, Err("Предпрослушивание ещё завершает работу.".into()));
+            return Completion {
+                cleaned: false,
+                result: Err("Предпрослушивание ещё завершает работу.".into()),
+                cue: 0,
+                selected: false,
+            };
         }
         let joined = self.thread.take().expect("finished preview").join();
-        final_join(
+        let (cleaned, result) = final_join(
             self.control.cleanup_confirmed.load(Ordering::Acquire),
             joined,
-        )
+        );
+        // The worker may have passed its final EOF mailbox check before
+        // the UI accepted another seek. Join first, then consume that last
+        // request under the same lock as seek/Stop. Consuming this Job
+        // closes the mailbox; only a local cue survives, never audio work.
+        let mut progress = self
+            .control
+            .progress
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let pending = progress.pending.take();
+        progress.in_flight = None;
+        let cue = completion::cue_after_join(
+            progress.status,
+            pending,
+            cleaned,
+            result.is_ok(),
+            self.stopping(),
+        );
+        drop(progress);
+        Completion {
+            cleaned,
+            result,
+            cue: cue.frame,
+            selected: cue.selected,
+        }
     }
+}
+
+#[cfg(test)]
+pub(super) fn terminal_stub(
+    duration: u64,
+    cleaned: bool,
+    result: Result<(), String>,
+) -> (
+    Job,
+    std::sync::mpsc::Receiver<()>,
+    std::sync::mpsc::SyncSender<()>,
+) {
+    use std::sync::mpsc::sync_channel;
+
+    let control = Arc::new(Control {
+        stop: Arc::new(AtomicBool::new(false)),
+        stop_requested: AtomicBool::new(false),
+        paused: AtomicBool::new(false),
+        command: AtomicU64::new(0),
+        progress: Mutex::new(Progress::default()),
+        scan: ScanProgress::default(),
+        changed: Condvar::new(),
+        cleanup_confirmed: AtomicBool::new(false),
+    });
+    let worker = Arc::clone(&control);
+    let (arrived, ready) = sync_channel(1);
+    let (release, resume) = sync_channel(1);
+    // This test worker stops exactly beyond the final EOF mailbox check.
+    // It opens no endpoint and acquires no session-wide live-input lease.
+    let thread = thread::spawn(move || {
+        worker.publish(Status {
+            state: State::Finished,
+            position: duration,
+            duration,
+            queued: 0,
+        });
+        assert!(!worker.has_seek());
+        arrived.send(()).unwrap();
+        resume.recv_timeout(Duration::from_secs(5)).unwrap();
+        // Match Audition::stop even on a natural EOF, not just user Stop.
+        worker.stop.store(true, Ordering::Release);
+        worker.cleanup_confirmed.store(cleaned, Ordering::Release);
+        result
+    });
+    (
+        Job {
+            control,
+            thread: Some(thread),
+            test_signal: false,
+        },
+        ready,
+        release,
+    )
 }
 
 impl Drop for Job {
@@ -546,6 +643,43 @@ fn run_test(route: &Route, c: &Control) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cleanup_cancel_prevents_reopening_after_terminal_pause_and_seek() {
+        let (job, ready, release) = terminal_stub(1000, true, Ok(()));
+        ready.recv_timeout(Duration::from_secs(5)).unwrap();
+        release.send(()).unwrap();
+        let started = std::time::Instant::now();
+        while !job.finished() {
+            assert!(started.elapsed() < Duration::from_secs(5));
+            thread::sleep(Duration::from_millis(1));
+        }
+        assert!(job.control.stop.load(Ordering::Acquire));
+        assert!(!job.stopping());
+        assert!(!job.paused());
+        assert!(job.control.play_ticket().is_none());
+        assert!(
+            !job.control
+                .play_ready(job.control.command.load(Ordering::Acquire))
+        );
+        job.toggle_pause();
+        job.seek_to(300);
+        job.seek_by(75);
+        assert!(job.paused());
+        assert_eq!(job.position(), Some((375, 1000)));
+        job.toggle_pause();
+        assert!(!job.paused());
+        assert!(job.control.play_ticket().is_none());
+        assert!(
+            !job.control
+                .play_ready(job.control.command.load(Ordering::Acquire))
+        );
+        let completed = job.finish_with_cleanup();
+        assert!(completed.cleaned);
+        assert!(completed.result.is_ok());
+        assert!(completed.selected);
+        assert_eq!(completed.cue, 375);
+    }
 
     #[test]
     fn preview_join_and_durable_marker_must_both_confirm_cleanup() {
@@ -733,6 +867,7 @@ mod tests {
                 let result = thread::spawn(move || {
                     let c = Control {
                         stop: Arc::new(AtomicBool::new(false)),
+                        stop_requested: AtomicBool::new(false),
                         paused: AtomicBool::new(true),
                         command: AtomicU64::new(0),
                         progress: Mutex::new(Progress::default()),

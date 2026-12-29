@@ -117,6 +117,10 @@ impl Drop for LayoutGuard {
     }
 }
 
+pub(super) fn layout_active() -> bool {
+    LAYOUT.get()
+}
+
 fn change<T>(f: impl FnOnce(&mut State) -> T) -> T {
     CURRENT.with(|cell| {
         let mut state = State(cell.get());
@@ -168,7 +172,7 @@ pub(super) fn owner_destroyed(owner: Handle) {
 }
 
 pub(super) fn drain() {
-    if DRAINING.replace(true) {
+    if LAYOUT.get() || DRAINING.replace(true) {
         return;
     }
     if let Some(modal) = change(State::begin) {
@@ -183,8 +187,11 @@ pub(super) fn drain() {
     if let Some(modal) = CURRENT.get().filter(|m| m.phase == Phase::Destroyed) {
         // A forced external destruction may have arrived during a panel
         // borrow. Reap the retired record before allowing another open.
-        super::legacy_timing::reap(modal.panel);
-        super::playback_settings::reap(modal.panel);
+        if !super::legacy_timing::reap(modal.panel) || !super::playback_settings::reap(modal.panel)
+        {
+            DRAINING.set(false);
+            return;
+        }
         super::assist_settings::reap(modal.panel);
         super::practice_history::reap(modal.panel);
         if !super::updates::reap(modal.panel) {

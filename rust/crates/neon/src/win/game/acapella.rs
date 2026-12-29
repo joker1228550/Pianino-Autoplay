@@ -399,10 +399,28 @@ impl Panel {
         mapping: keys::Mapping,
         ordinary_shortcuts: [u16; 3],
     ) -> Result<Self, &'static str> {
-        let song = link.map(|(id, digest)| SongIdentity { id, digest });
         let root = music::directory(ci)
             .ok_or("Папка музыки недоступна.")?
             .join("P09");
+        Ok(Self::from_root(
+            root,
+            link,
+            title,
+            review,
+            mapping,
+            ordinary_shortcuts,
+        ))
+    }
+
+    fn from_root(
+        root: PathBuf,
+        link: Option<(crate::library::Id, [u8; 32])>,
+        title: String,
+        review: Arc<pianino_assist::majestic::Review>,
+        mapping: keys::Mapping,
+        ordinary_shortcuts: [u16; 3],
+    ) -> Self {
+        let song = link.map(|(id, digest)| SongIdentity { id, digest });
         let profiles = Profiles::new(&root);
         let bindings = Bindings::new(&root);
         let records = SavedVocal::load(&root, song);
@@ -412,7 +430,7 @@ impl Panel {
         let needs_relink = saved_binding.as_ref().is_some_and(Binding::needs_relink);
         let recovery_state = recovery::status(&root);
         let saved_receipt = receipt::load_summary(&root).is_ok();
-        Ok(Self {
+        Self {
             ui_owner: PANEL_OWNER.fetch_add(1, Ordering::Relaxed),
             title,
             profile: saved_profile.clone().unwrap_or_default(),
@@ -467,7 +485,7 @@ impl Panel {
             recovery_state,
             catalog: Catalog::default(),
             track_cursor: 0,
-        })
+        }
     }
 
     // Read-only owned-window CI observations. The caller exposes these
@@ -1452,8 +1470,15 @@ impl Panel {
                 self.scan_display = None;
                 let job = self.preview.take().expect("finished preview");
                 let test = job.is_test();
-                let complete = status.is_some_and(|s| s.state == pianino_output::State::Finished);
-                let (cleaned, result) = job.finish_with_cleanup();
+                let complete =
+                    !stopping && status.is_some_and(|s| s.state == pianino_output::State::Finished);
+                let preview::Completion {
+                    cleaned,
+                    result,
+                    cue,
+                    selected,
+                } = job.finish_with_cleanup();
+                let succeeded = result.is_ok();
                 self.recovery_state = recovery::status(&self.diagnostic_root);
                 if !cleaned {
                     self.uncertain_cleanup = true;
@@ -1463,6 +1488,10 @@ impl Panel {
                     );
                 } else {
                     match result {
+                        Ok(()) if selected => self.notice(
+                            "Позиция предпрослушивания сохранена. Запустите прослушивание отдельно.",
+                            false,
+                        ),
                         Ok(()) => self.notice(
                             match (test, complete) {
                                 (true, true) => "Тестовый PCM отправлен. Проверьте вход виртуального микрофона вручную.",
@@ -1475,14 +1504,11 @@ impl Panel {
                         Err(error) => self.notice(error, true),
                     }
                 }
-                if test {
+                if test || selected || stopping || !cleaned || !succeeded {
                     self.preview_status = None;
-                } else {
-                    self.preview_cue = if complete {
-                        status.map_or(0, |s| s.duration)
-                    } else {
-                        0
-                    };
+                }
+                if !test {
+                    self.preview_cue = cue;
                 }
                 return true;
             }
@@ -2295,6 +2321,9 @@ impl Panel {
         false
     }
 }
+
+#[cfg(test)]
+mod preview_terminal_tests;
 
 #[cfg(test)]
 mod control_tests {

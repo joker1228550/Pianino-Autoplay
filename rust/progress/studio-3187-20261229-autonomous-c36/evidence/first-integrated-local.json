@@ -1,0 +1,14 @@
+{
+  "schema": "pianino.c36.local-test-observation.v1",
+  "local_commit": "3dbdc12822e8fbd16f99c4b9c3f3e9db54884de5",
+  "source_state": "after three product blocks, before final review guards",
+  "platform": "linux-x86_64",
+  "rust": "1.88.0",
+  "command": "cargo test --workspace --frozen -j 2",
+  "groups": 52,
+  "passed": 3183,
+  "failed": 0,
+  "ignored": 83,
+  "log_sha256": "4461304fac499ce82d354352b01404cbad584e51216eaaf9b0e871d9b57c4f42",
+  "native_windows_execution": false
+}

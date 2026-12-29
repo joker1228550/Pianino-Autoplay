@@ -313,11 +313,43 @@ impl Training {
             return Err("Сначала вернитесь к сохранённому разбору");
         }
         player.configure(self.session.speed(), self.session.assigned().to_vec())?;
+        Ok(self.apply_admitted(chart))
+    }
+
+    fn apply_admitted(&mut self, chart: &mut Chart) -> u64 {
         self.restored = false;
         self.desk = None;
         self.review_candidate = None;
         self.reviews.close();
-        Ok(self.reset_chart(chart, 0..self.length))
+        self.reset_chart(chart, 0..self.length)
+    }
+
+    /// Publish the next whole-song take only after the actual Player accepts
+    /// its complete mask and speed. A stale UI idle observation cannot erase
+    /// the old score, review or level offer when output refuses the change.
+    pub(crate) fn prepare_full(
+        &mut self,
+        layout: keys::Mapping,
+        transition: setup::Transition,
+        chart: &mut Chart,
+        player: &mut Player,
+    ) -> Result<u64, &'static str> {
+        if self.is_saved_clip_active() {
+            return Err("Сначала вернитесь к сохранённому разбору");
+        }
+        let speed = self.session.speed();
+        let fixed = self.session.fixed_song();
+        let admit = |speed, assigned: &[bool]| player.configure(speed, assigned.to_vec());
+        match transition {
+            setup::Transition::SwitchMode if fixed => self.adaptive_with(layout, speed, admit),
+            setup::Transition::SwitchMode => self.fixed_with(layout, speed, admit),
+            setup::Transition::Play if fixed => self.fixed_with(layout, speed, admit),
+            setup::Transition::Speed(speed) if fixed => self.fixed_with(layout, speed, admit),
+            setup::Transition::Play => self.adaptive_with(layout, speed, admit),
+            setup::Transition::Speed(speed) => self.adaptive_with(layout, speed, admit),
+            setup::Transition::Accept => self.accept_offer_with(layout, admit),
+        }?;
+        Ok(self.apply_admitted(chart))
     }
     fn reset_chart(&mut self, chart: &mut Chart, range: std::ops::Range<u64>) -> u64 {
         let speed = self.session.speed();
@@ -734,6 +766,15 @@ impl Training {
     /// A newly selected profile belongs to the next explicitly started take.
     /// Prepare its complete plan before replacing any retained score or review.
     pub fn adaptive(&mut self, layout: keys::Mapping, speed: u8) -> Result<(), &'static str> {
+        self.adaptive_with(layout, speed, |_, _| Ok(()))
+    }
+
+    fn adaptive_with(
+        &mut self,
+        layout: keys::Mapping,
+        speed: u8,
+        admit: impl FnOnce(u8, &[bool]) -> Result<(), &'static str>,
+    ) -> Result<(), &'static str> {
         if self.is_saved_clip_active() {
             return Err("Сначала вернитесь к сохранённому разбору");
         }
@@ -742,18 +783,25 @@ impl Training {
             && self.session.virtual_skill_identity()
                 == self.skill.as_ref().map(|skill| skill.identity_bytes())
         {
-            return self.session.restart(speed);
+            return self
+                .session
+                .restart_with(speed, |assigned| admit(speed, assigned));
         }
         let name = setup::Choice::current(self).name();
         let mut session =
             setup::adaptive_session(&self.song, name, speed, layout, self.skill.as_ref())?;
         session.set_hints(self.hints);
+        admit(session.speed(), session.assigned())?;
         self.session = session;
         self.layout = layout;
         Ok(())
     }
 
-    pub fn accept_offer(&mut self, layout: keys::Mapping) -> Result<(), &'static str> {
+    fn accept_offer_with(
+        &mut self,
+        layout: keys::Mapping,
+        admit: impl FnOnce(u8, &[bool]) -> Result<(), &'static str>,
+    ) -> Result<(), &'static str> {
         setup::compatible_skill(layout, self.skill.as_ref())?;
         if self.layout != layout
             || self.session.virtual_skill_identity()
@@ -761,10 +809,21 @@ impl Training {
         {
             return Err("Профиль изменился. Начните новую попытку перед повышением уровня");
         }
-        self.session.accept_offer()
+        let speed = self.session.speed();
+        self.session
+            .accept_offer_with(|assigned| admit(speed, assigned))
     }
 
     pub fn fixed(&mut self, layout: keys::Mapping, speed: u8) -> Result<(), &'static str> {
+        self.fixed_with(layout, speed, |_, _| Ok(()))
+    }
+
+    fn fixed_with(
+        &mut self,
+        layout: keys::Mapping,
+        speed: u8,
+        admit: impl FnOnce(u8, &[bool]) -> Result<(), &'static str>,
+    ) -> Result<(), &'static str> {
         if self.is_saved_clip_active() {
             return Err("Сначала вернитесь к сохранённому разбору");
         }
@@ -790,6 +849,7 @@ impl Training {
             session
         };
         session.set_hints(self.hints);
+        admit(session.speed(), session.assigned())?;
         self.session = session;
         self.layout = layout;
         Ok(())

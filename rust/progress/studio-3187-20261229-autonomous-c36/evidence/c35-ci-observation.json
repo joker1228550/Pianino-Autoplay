@@ -1,0 +1,277 @@
+{
+  "schema": "pianino.c36.baseline-ci-observation.v1",
+  "source_commit": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+  "inherited_acceptance": false,
+  "workflow_runs": [
+    {
+      "id": 52525542029,
+      "name": "Pianino saved MIDI take selection and retained source",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525542029",
+      "updated_at": "2026-12-29T13:12:12Z"
+    },
+    {
+      "id": 52525541837,
+      "name": "Pianino 3.18.7 Rust development checks",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525541837",
+      "updated_at": "2026-12-29T13:19:39Z"
+    },
+    {
+      "id": 52525541796,
+      "name": "Pianino Rust ordinary pending Grant page abandonment",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525541796",
+      "updated_at": "2026-12-29T13:00:11Z"
+    },
+    {
+      "id": 52525542025,
+      "name": "Pianino Rust ordinary dirty close and update return",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525542025",
+      "updated_at": "2026-12-29T13:00:56Z"
+    },
+    {
+      "id": 52525541913,
+      "name": "Pianino Rust prepared owner return and rollback",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525541913",
+      "updated_at": "2026-12-29T13:01:50Z"
+    },
+    {
+      "id": 52525541829,
+      "name": "Pianino audio profiles and calibration Windows checks",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525541829",
+      "updated_at": "2026-12-29T13:04:26Z"
+    },
+    {
+      "id": 52525542004,
+      "name": "Pianino draft archives and independent profile focused Windows proof",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525542004",
+      "updated_at": "2026-12-29T13:04:23Z"
+    },
+    {
+      "id": 52525542173,
+      "name": "Pianino K01 direct search routes and atomic refusal",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525542173",
+      "updated_at": "2026-12-29T13:04:38Z"
+    },
+    {
+      "id": 52525541946,
+      "name": "Pianino Studio settings and text focused Windows diagnosis",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525541946",
+      "updated_at": "2026-12-29T13:04:48Z"
+    },
+    {
+      "id": 52525542164,
+      "name": "Pianino current UIA generation, indexed navigation and stale command refusal",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525542164",
+      "updated_at": "2026-12-29T13:03:34Z"
+    },
+    {
+      "id": 52525541927,
+      "name": "Pianino R2 modes and learning native navigation",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525541927",
+      "updated_at": "2026-12-29T13:03:35Z"
+    },
+    {
+      "id": 52525542072,
+      "name": "Pianino Dettato dual output focused Windows proof",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525542072",
+      "updated_at": "2026-12-29T13:03:48Z"
+    },
+    {
+      "id": 52525541823,
+      "name": "Pianino direct Learning entry and nested source return",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525541823",
+      "updated_at": "2026-12-29T13:04:05Z"
+    },
+    {
+      "id": 52525542055,
+      "name": "Pianino saved performance review focused Windows proof",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525542055",
+      "updated_at": "2026-12-29T13:09:23Z"
+    },
+    {
+      "id": 52525542083,
+      "name": "Pianino compact library search and deferred switching",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525542083",
+      "updated_at": "2026-12-29T13:05:32Z"
+    },
+    {
+      "id": 52525541799,
+      "name": "Pianino T21 T33 T34 T43 interaction and buffered PCM",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525541799",
+      "updated_at": "2026-12-29T13:05:32Z"
+    },
+    {
+      "id": 52525541987,
+      "name": "Pianino Help native callback and font lifetime",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525541987",
+      "updated_at": "2026-12-29T13:05:55Z"
+    },
+    {
+      "id": 52525542056,
+      "name": "Pianino Rust single-package owner transport",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525542056",
+      "updated_at": "2026-12-29T13:06:21Z"
+    },
+    {
+      "id": 52525542104,
+      "name": "Pianino editor appearance and MIDI output Windows proof",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525542104",
+      "updated_at": "2026-12-29T13:08:00Z"
+    },
+    {
+      "id": 52525541789,
+      "name": "Pianino signed models focused",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525541789",
+      "updated_at": "2026-12-29T13:08:13Z"
+    },
+    {
+      "id": 52525541932,
+      "name": "Pianino piano roll focused Windows proof",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525541932",
+      "updated_at": "2026-12-29T13:08:21Z"
+    },
+    {
+      "id": 52525542043,
+      "name": "Pianino Versions focused Windows diagnosis",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525542043",
+      "updated_at": "2026-12-29T13:08:32Z"
+    },
+    {
+      "id": 52525541843,
+      "name": "Pianino migration diagnostics focused",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525541843",
+      "updated_at": "2026-12-29T13:06:30Z"
+    },
+    {
+      "id": 52525542106,
+      "name": "Pianino ordinary fixed and adaptive Game Assist lifecycle",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525542106",
+      "updated_at": "2026-12-29T13:06:39Z"
+    },
+    {
+      "id": 52525542112,
+      "name": "Pianino native built-in Help",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525542112",
+      "updated_at": "2026-12-29T13:06:39Z"
+    },
+    {
+      "id": 52525541763,
+      "name": "Pianino Updates native callback and font lifetime",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525541763",
+      "updated_at": "2026-12-29T13:07:11Z"
+    },
+    {
+      "id": 52525541861,
+      "name": "Pianino native browser disk cache cleanup",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525541861",
+      "updated_at": "2026-12-29T13:06:33Z"
+    },
+    {
+      "id": 52525542000,
+      "name": "Pianino direct audio link intake",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525542000",
+      "updated_at": "2026-12-29T13:06:30Z"
+    },
+    {
+      "id": 52525541848,
+      "name": "Pianino update policy settings focused Windows proof",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525541848",
+      "updated_at": "2026-12-29T13:08:22Z"
+    },
+    {
+      "id": 52525542066,
+      "name": "Pianino Rust M0 source recovery and Windows render",
+      "sha": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52525542066",
+      "updated_at": "2026-12-29T13:36:10Z"
+    }
+  ]
+}
