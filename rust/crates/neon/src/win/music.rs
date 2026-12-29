@@ -188,9 +188,16 @@ impl Panel {
         }
     }
     pub(super) fn can_hover_drop(&self) -> bool {
-        self.legacy.is_none() && self.art.editor.is_none() && self.resume.is_none()
-            && self.writer.is_none() && self.audit.is_none() && self.transfer.is_none()
-            && !self.deck.open && !self.busy() && self.name.is_none() && self.card.is_none()
+        self.legacy.is_none()
+            && self.art.editor.is_none()
+            && self.resume.is_none()
+            && self.writer.is_none()
+            && self.audit.is_none()
+            && self.transfer.is_none()
+            && !self.deck.open
+            && !self.busy()
+            && self.name.is_none()
+            && self.card.is_none()
             && self.picker.is_none()
     }
     pub fn busy(&self) -> bool {
