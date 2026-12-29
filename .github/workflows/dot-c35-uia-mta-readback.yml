@@ -1,0 +1,82 @@
+name: Read retained STA/MTA prototype refusal only
+on:
+  push:
+    branches: [verification/dot-c35-uia-mta-parity-20261229]
+    paths:
+      - '.github/workflows/dot-c35-uia-mta-readback.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo,run_id=52596566317;
+            const a=(await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{owner,repo,run_id,per_page:100})).filter(x=>x.id===18176392150);
+            if(a.length!==1||a[0].workflow_run?.head_sha!=='3e129d166d19824e5e4541545b9e7758ea2005e1'||a[0].size_in_bytes!==215874||a[0].digest!=='sha256:152244fb04bc3a7a3e002382db51c6ad26edad363d74c02c3291661369e46372')throw Error('Artifact mismatch');
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52596566317'
+          name: standalone-uia-apartment-contrast-52596566317
+          path: artifact
+      - name: Independently identify actual stage and preserve refusal
+        run: |
+          python - <<'PY'
+          import json,statistics,hashlib,pathlib
+          p=pathlib.Path('artifact')
+          root=p/'apartment-proof'
+          exe=p/'uia_apartment_contrast.exe'
+          def digest(x): return hashlib.sha256(x).hexdigest()
+          arms=[]
+          for name in ('sta','mta'):
+              d=root/name
+              e=json.loads((d/'result.json').read_text())
+              assert e['mode']==name and e['exe_sha256']==digest(exe.read_bytes())
+              rows=e['cycles']
+              if rows:
+                  assert [json.loads(line) for line in (d/'cycles.jsonl').read_bytes().splitlines()]==rows
+              cmds=[]
+              for i,client in enumerate(e['clients'],1):
+                  raw=(d/f'client-{i}'/'accessibility-client-transcript.jsonl').read_bytes()
+                  assert len(raw)==client['transcript']['bytes'] and digest(raw)==client['transcript']['sha256']
+                  lines=raw.splitlines(keepends=True)
+                  assert len(lines)==len(client['commands'])+1 and json.loads(lines[0])['ready']
+                  for cmd,line in zip(client['commands'],lines[1:]):
+                      assert digest(line)==cmd['response_sha256'] and len(line)==cmd['response_bytes']
+                      cmds.append((cmd['label'],cmd['request'],json.loads(line)))
+              closed=[x for x in cmds if x[0].startswith('close_') and x[2]['ok']]
+              assert len(closed)==len(rows)
+              report=dict(mode=name,pid=e['pid'],owner_thread=e['owner_thread'],service_thread=e['service_thread'],
+                          cycles=len(rows),commands=len(cmds),parity_passed=e.get('parity_passed',False),
+                          last_command=cmds[-1] if cmds else None)
+              if name=='sta':
+                  assert e['parity_passed'] and e['exit']==0 and len(rows)==100 and e['final_native'][:4]==[3301,3301,3301,0]
+                  assert sum(r['modal_refused'] for r in rows)==10 and sum(r['stale_refused'] for r in rows)==10
+                  assert sum(r['actual_value_event'] for r in rows)==2 and all(r['actual_focus'] for r in rows)
+                  for i,r in enumerate(rows,1):
+                      assert r['index']==i and r['created']==1+33*i and r['dropped']==r['disconnected']==33*i
+                      assert r['registry']==r['transition']==r['disconnect_failed']==0
+                  windows=[{k:statistics.median(r[k] for r in rows[i:i+10]) for k in ('handles','gdi','user_objects','private_bytes')} for i in range(50,100,10)]
+                  assert windows==e['resources']['windows']
+                  report.update(resources=e['resources'],final_native=e['final_native'],trace=e['callback_trace'])
+              else:
+                  assert not rows and cmds[-1][0]=='bind_1' and not cmds[-1][2]['ok']
+                  assert 'no Pianino UI Automation provider' in cmds[-1][2]['message']
+                  assert not e.get('parity_passed')
+              arms.append(report)
+          result=dict(diagnostic_only=True,prototype_pass=False,actual_arms=arms,
+                      no_rerun=True,product_acceptance=False)
+          pathlib.Path('readback.json').write_text(json.dumps(result,indent=2))
+          print(json.dumps(result,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: standalone-mta-refusal-readback-${{ github.run_id }}
+          path: readback.json
+          retention-days: 14
