@@ -166,6 +166,20 @@ pub fn estimate(pcm: &[f32], cancel: &AtomicBool) -> Result<Tuning, String> {
     native_plan(cancel)?.estimate_validated(pcm, cancel)
 }
 
+/// Consumed-engine research only. No production estimator or cache changes.
+#[cfg(feature = "frontend-research")]
+pub(super) fn estimate_portable_research(
+    pcm: &[f32],
+    cancel: &AtomicBool,
+) -> Result<Tuning, String> {
+    use super::tuning_math::Portable;
+    validate_pcm(pcm, 1, cancel)?;
+    if pcm.len() < N {
+        return Ok(result_with::<Portable>(0., 0.));
+    }
+    Plan::<Portable>::new(cancel)?.estimate_validated(pcm, cancel)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
