@@ -1,96 +1,138 @@
-name: T34 handle-stack capability probe (diagnostic only)
+name: Exact retained C35 handle creation stacks (diagnostic only)
 on:
   push:
     branches: [verification/dot-c35-t34-handle-trace-20261229]
-    paths: ['.github/workflows/dot-c35-t34-handle-trace.yml']
+    paths:
+      - '.github/workflows/dot-c35-t34-handle-trace.yml'
+      - 'rust/baseline/tools/t34_handle_stack_trace.py'
+  workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: dot-c35-t34-handle-trace
+  group: dot-c35-t34-trace-${{ github.ref }}
   cancel-in-progress: false
+env:
+  PN_SOURCE_COMMIT: 'c93ead567b7360d22d45aea4da3d1199ad59de94'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
 jobs:
-  trace-capability:
-    runs-on: windows-2022
-    timeout-minutes: 10
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - name: Probe built-in Windows tracing tools without collecting system-wide events
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 32
+      - name: New negative controls, old strict reader and search tests unchanged
+        run: |
+          python -B rust/baseline/tools/diagnostic_cycle_receipt_v2.py --selftest
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_cycle_receipt.py -v
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_search.py -v
+          test "$(git hash-object rust/baseline/tools/uia_fragment_contrast.cpp)" = 7d1a615ae66cefe19a8fd5509471bf41638655b0
+          test "$(git hash-object rust/baseline/tools/uia_fragment_contrast.py)" = afd449a5db0733ad8472bc0af276b3f739cf4ad8
+          git diff --exit-code "$PN_SOURCE_COMMIT" -- rust/crates rust/baseline/tools/diagnostic_close_cycles.py rust/baseline/tools/diagnostic_cycle_receipt.py
+  native:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 32
+      - name: Validate original exact M0 producer before reading retained bytes
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo,run_id=52519242596;
+            const run=await github.rest.actions.getWorkflowRun({owner,repo,run_id});
+            if(run.data.head_sha!==process.env.PN_SOURCE_COMMIT || run.data.conclusion!=='success') throw Error('Retained M0 source/status differs');
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id,per_page:100});
+            if(jobs.filter(j=>j.name==='verify'&&j.conclusion==='success').length!==1) throw Error('Missing actual successful M0');
+            const name='windows-piano-proof-52519242596-1';
+            const a=(await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{owner,repo,run_id,per_page:100})).filter(x=>x.name===name&&!x.expired);
+            if(a.length!==1||a[0].workflow_run?.head_sha!==process.env.PN_SOURCE_COMMIT||a[0].id!==18144958535||a[0].size_in_bytes!==88434528||a[0].digest!=='sha256:bb87fcf1608973a2ace65d7ed11bd38a1f51dfe41f8efd20612ac5aebb070f51') throw Error('Wrong producer artifact');
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52519242596'
+          name: windows-piano-proof-52519242596-1
+          path: ${{ runner.temp }}/t34v2-producer
+      - name: Verify exact stock/native receipts, stage exact Portable and bind PE
         shell: pwsh
         run: |
-          $out=Join-Path $env:RUNNER_TEMP 'trace-capability'
-          New-Item -ItemType Directory -Path $out
-          $wpr=Get-Command wpr.exe -ErrorAction SilentlyContinue
-          if ($wpr) { & $wpr.Source -profiles 2>&1 | Out-File "$out/wpr-profiles.txt" }
-          $kits=Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10'
-          $cdb=Join-Path $kits 'Debuggers\x64\cdb.exe'
-          $wpa=Join-Path $kits 'Windows Performance Toolkit\wpaexporter.exe'
-          [ordered]@{cdb=(Test-Path $cdb);wpr=[bool]$wpr;wpaexporter=(Test-Path $wpa)} | ConvertTo-Json | Set-Content "$out/tools.json"
-          Write-Host "Tracing tools:"
-          Get-Content "$out/tools.json"
-          if (-not (Test-Path $cdb)) { throw 'CDB unavailable; no process tracing attempted' }
-          $env:CDB_EXE=$cdb
+          git cat-file -e "$env:PN_SOURCE_COMMIT^{commit}"
+          if ($LASTEXITCODE -ne 0) { throw 'Exact source ancestry missing' }
+          git diff --exit-code $env:PN_SOURCE_COMMIT -- rust/crates rust/baseline/tools/diagnostic_close_cycles.py rust/baseline/tools/diagnostic_cycle_receipt.py
+          if ($LASTEXITCODE -ne 0) { throw 'Product or old reader changed' }
           @'
-          import ctypes, json, os, pathlib, re, subprocess, sys
-          from pathlib import Path
-          out=Path(os.environ['RUNNER_TEMP'])/'trace-capability'
-          child_code="""import ctypes,sys
-          from ctypes import wintypes as W
-          k=ctypes.WinDLL('kernel32',use_last_error=True)
-          k.CreateEventW.argtypes=[ctypes.c_void_p,W.BOOL,W.BOOL,W.LPCWSTR]
-          k.CreateEventW.restype=W.HANDLE
-          k.CloseHandle.argtypes=[W.HANDLE]
-          k.CloseHandle.restype=W.BOOL
-          h=None
-          print('ready',flush=True)
-          for command in sys.stdin:
-              if command.strip()=='create':
-                  h=k.CreateEventW(None,False,False,None)
-                  assert h
-                  print(hex(h),flush=True)
-              elif command.strip()=='close':
-                  assert h and k.CloseHandle(h)
-                  h=None
-                  print('closed',flush=True)
-              elif command.strip()=='stop':
-                  break
-          """
-          proc=subprocess.Popen([sys.executable,'-u','-c',child_code],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
-          def cmd(s):
-              proc.stdin.write(s+'\n');proc.stdin.flush()
-              return proc.stdout.readline().strip()
-          def debug(label,s):
-              result=subprocess.run([os.environ['CDB_EXE'],'-p',str(proc.pid),'-c',s+'; .echo PN_TRACE_DONE; qd'],
-                                    stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60,text=True,errors='replace')
-              (out/(label+'.txt')).write_text(result.stdout,encoding='utf-8')
-              assert result.returncode==0 and 'PN_TRACE_DONE' in result.stdout and proc.poll() is None,(label,result.returncode)
-              return result.stdout
-          try:
-              assert proc.stdout.readline().strip()=='ready'
-              debug('enable','!htrace -enable; !htrace -snapshot')
-              handle=int(cmd('create'),16)
-              live=debug('live','!htrace -diff; !htrace '+hex(handle)+'; !handle '+hex(handle)+' 3')
-              assert cmd('close')=='closed'
-              closed=debug('closed','!htrace -diff; !htrace '+hex(handle)+'; !handle '+hex(handle)+' 3')
-              # A real target-specific observed OPEN and CLOSE record is the capability bar;
-              # never claim snapshot continuity based on debugger exit code alone.
-              def action(text,kind):
-                  return bool(re.search(r'(?im)^\s*Handle\s+(?:0x)?0*'+format(handle,'x')+r'\s*-\s*'+kind+r'\s*:',text))
-              evidence=dict(diagnostic_only=True,product_acceptance=False,pid=proc.pid,handle=hex(handle),
-                            open_trace=action(live,'OPEN'),close_trace=action(closed,'CLOSE'))
-              (out/'probe.json').write_text(json.dumps(evidence,indent=2))
-              print(json.dumps(evidence))
-              assert evidence['open_trace'] and evidence['close_trace'],'No proven persisted target handle stack'
-              debug('disable','!htrace -disable')
-          finally:
-              if proc.poll() is None:
-                  proc.stdin.write('stop\n');proc.stdin.flush()
-                  try: proc.wait(timeout=10)
-                  except subprocess.TimeoutExpired: proc.kill();proc.wait()
+          import hashlib,json,os,pathlib,shutil,sys
+          sys.path.insert(0,'rust/baseline/tools')
+          from portable_zip_receipt import verify
+          from portable_stock import stage_portable
+          from diagnostic_cycle_receipt_v2 import *
+          base=pathlib.Path(os.environ['RUNNER_TEMP'])
+          proof=base/'t34v2-producer'; out=base/'t34v2-proof'; out.mkdir()
+          def one(pattern):
+              p=[p for p in proof.rglob(pattern) if p.is_file()]
+              assert len(p)==1,pattern
+              return p[0]
+          archive=one('Pianino_Studio_3.18.7_Rust_Portable.zip')
+          stock=json.loads(one('portable-stock.json').read_text(encoding='utf-8'))
+          native=[p for p in proof.rglob('check.json') if p.parent.name=='portable-zip']
+          assert len(native)==1
+          receipt=verify(native[0],archive,COMMIT)
+          assert receipt['passed'] is True and receipt['portable']['portable_sha256']==PORTABLE_SHA
+          assert stock['commit']==COMMIT and stock['portable_sha256']==PORTABLE_SHA
+          assert stock['checked_zip']==stock['checked_folder']==stock['checked_rust_folder']==128
+          assert stock['overwrite_refused'] is True and stock['tamper_refused'] is True
+          shutil.copyfile(archive,out/'portable.zip')
+          bundle=base/'t34v2-bundle'
+          stage_portable(archive,bundle,COMMIT)
+          shutil.copyfile(bundle/'Pianino_Studio.exe',out/'Pianino_Studio.exe')
+          b=dict(source_commit=COMMIT,producer_run=PRODUCER,producer_artifact=ARTIFACT,outer_size=OUTER_SIZE,
+                 outer_sha256=OUTER_SHA,portable_sha256=PORTABLE_SHA,pe_sha256=PE_SHA,
+                 native_receipt=receipt['receipt_sha256'],control_source=CONTROL_SOURCE,
+                 control_blobs=CONTROL_BLOBS,production_acceptance=False)
+          (out/'binding.json').write_text(json.dumps(b,indent=2))
+          verify_binding(out)
+          (out/'short').mkdir();(out/'steady').mkdir()
           '@ | python -B -
-          if ($LASTEXITCODE -ne 0) { throw 'Target-specific handle trace capability not proven' }
+          if ($LASTEXITCODE -ne 0) { throw 'Exact Portable pin or native proof refused' }
+      - name: Compile exact standalone control source (no product build)
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VSDIR=%%i
+          if not defined VSDIR exit /b 2
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 3
+          cl /nologo /EHsc /std:c++17 /DUNICODE /D_UNICODE rust\baseline\tools\uia_fragment_contrast.cpp /Fe:"%RUNNER_TEMP%\t34v2-proof\uia_fragment_contrast.exe" /Fo:"%RUNNER_TEMP%\uia_fragment_contrast.obj" /link user32.lib ole32.lib oleaut32.lib uuid.lib uiautomationcore.lib
+          if errorlevel 1 exit /b 4
+      - name: Compare target creation stacks after identical fixed warmup, no acceptance changes
+        shell: pwsh
+        run: |
+          $out=Join-Path $env:RUNNER_TEMP 't34v2-proof'
+          $bundle=Join-Path $env:RUNNER_TEMP 't34v2-bundle'
+          $env:CDB_EXE=Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\Debuggers\x64\cdb.exe'
+          if (-not (Test-Path $env:CDB_EXE)) { throw 'CDB unavailable on actual diagnostic runner' }
+          python -B rust/baseline/tools/t34_handle_stack_trace.py "$bundle/Pianino_Studio.exe" "$bundle/bank.bin" "$out/uia_fragment_contrast.exe" "$out/creation-stacks" $env:PN_SOURCE_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic workload or capture incomplete; no acceptance claim' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: trace-capability-${{ github.run_id }}
-          path: ${{ runner.temp }}/trace-capability/
+          name: t34-creation-stacks-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/t34v2-proof/creation-stacks/
+            ${{ runner.temp }}/t34v2-proof/binding.json
           if-no-files-found: error
           retention-days: 14
