@@ -1,0 +1,80 @@
+name: Pianino C33 retained complete native trace lifecycle readback
+on:
+  push:
+    branches: [verification/dot-c33-retained-trace-readback-20261229]
+    paths:
+      - '.github/workflows/pianino-c33-retained-trace-readback.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pianino-c33-retained-trace-readback-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PN_SOURCE_COMMIT: 'bba48a122d96e0f4c8f3e7e352610df65692083b'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  diagnostic-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo,run_id=52417735812;
+            const run=(await github.rest.actions.getWorkflowRun({owner,repo,run_id})).data;
+            if(run.head_sha!==process.env.PN_SOURCE_COMMIT||run.run_attempt!==1||run.path!=='.github/workflows/pianino-t34-uia-native-trace.yml'||run.conclusion!=='failure') throw Error('Wrong original diagnostic run');
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id,per_page:100});
+            if(jobs.filter(j=>j.name==='controls'&&j.conclusion==='success').length!==1||
+               jobs.filter(j=>j.name==='native'&&j.conclusion==='failure').length!==1) throw Error('Original diagnostic scope differs');
+            const a=(await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{owner,repo,run_id,per_page:100})).filter(x=>x.name==='t34-uia-native-trace-52417735812-1'&&!x.expired);
+            if(a.length!==1||a[0].workflow_run?.head_sha!==process.env.PN_SOURCE_COMMIT||a[0].id!==18101506835||a[0].size_in_bytes!==53318987||a[0].digest!=='sha256:643e715bc55392e48c5486088c97836ac3e8ca21d03fcfe31a800c1f2a7a3358') throw Error('Original trace artifact differs');
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: reader-tool
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.PN_SOURCE_COMMIT }}
+          path: retained-source
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            rust
+            Release3187Package
+            Release3187Upgrade
+            Release3180/Overlay
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52417735812'
+          name: t34-uia-native-trace-52417735812-1
+          path: ${{ runner.temp }}/original
+      - name: Original build and qualification controls, then full retained trace
+        shell: bash
+        run: |
+          set -euo pipefail
+          original="$RUNNER_TEMP/original"
+          reader=retained-source/rust/baseline/tools/diagnostic_uia_trace_receipt.py
+          python -B "$reader" build "$original" "$PN_SOURCE_COMMIT" > "$RUNNER_TEMP/build-readback.json"
+          python -B "$reader" qualification "$original/qualification" "$PN_SOURCE_COMMIT" > "$RUNNER_TEMP/qualification-readback.json"
+          python -B "$reader" disabled "$original/feature-off" "$PN_SOURCE_COMMIT" "$original/default/pianino-neon.exe" feature-off > "$RUNNER_TEMP/feature-off-readback.json"
+          python -B "$reader" disabled "$original/env-off" "$PN_SOURCE_COMMIT" "$original/source/proof/bin/pianino-neon.exe" env-off > "$RUNNER_TEMP/env-off-readback.json"
+          python -B reader-tool/.github/scripts/c33_trace_retained_readback.py --source retained-source \
+            --folder "$original/source/proof/window/diagnostic-export" --commit "$PN_SOURCE_COMMIT" \
+            --exe "$original/source/proof/bin/pianino-neon.exe" > "$RUNNER_TEMP/trace-readback.json"
+          python -B - <<'PY'
+          import json,os,pathlib
+          d=json.loads((pathlib.Path(os.environ["RUNNER_TEMP"])/"trace-readback.json").read_bytes())
+          print(json.dumps({k:d[k] for k in ("spans","drains","site_counts","resource_change_spans","timed_nonquit_actions","independently_transcript_verified_direct_quits","direct_quit_bounds","retained_lifecycle_negative_controls","root_cause_proven","strict_t34_accepted")},sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: c33-trace-retained-lifecycle-readback
+          path: ${{ runner.temp }}/*-readback.json
+          retention-days: 14
+          if-no-files-found: error
