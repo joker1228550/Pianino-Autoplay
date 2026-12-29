@@ -70,14 +70,7 @@ impl Canvas<'_> {
             WHITE,
             0,
         );
-        self.label(
-            (w - 270, 302, 204),
-            "Сохраняется сразу",
-            12,
-            600,
-            MUTED,
-            1,
-        );
+        self.label((w - 270, 302, 204), "Сохраняется сразу", 12, 600, MUTED, 1);
         for (action, r) in self.layout.appearance_areas() {
             let selected = matches!(action,Action::Scale(s) if s == panel.editor.draft.text_scale)
                 || action == Action::Motion && panel.motion_reduced();
@@ -107,7 +100,11 @@ impl Canvas<'_> {
                     Role::ButtonText
                 },
                 (r.x + 8, r.center_y(), r.width - 16),
-                if action == Action::Motion { panel.motion_label() } else { action.label() },
+                if action == Action::Motion {
+                    panel.motion_label()
+                } else {
+                    action.label()
+                },
                 (if action == Action::Motion { 14 } else { 17 }, 700),
                 if selected { BG } else { WHITE },
                 1,
