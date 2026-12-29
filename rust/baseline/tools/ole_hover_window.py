@@ -78,7 +78,7 @@ class Proof(TextProof):
         self.evidence["observations"].append(dict(stage=stage,zone=zone,count=expected,cue=self.hover(6),live=self.hover(7)))
 
     def registered(self,stage):
-        self.wait(lambda:self.hover(8)==1 and self.hover(7)==1,stage+" one live registered target",10)
+        self.wait(lambda:self.hover(8)==1 and self.hover(7)==1 and self.hover(9)==0,stage+" one live registered target",10)
 
     def cue_node(self,stage,zone,accepted,expected,original_focus,before):
         expected_cue=(1 if accepted else 2) if zone==1 else (3 if accepted else 4)
@@ -148,7 +148,7 @@ class Proof(TextProof):
         self.exercise(1,0)
         self.call("full_back","invoke",id="library.back")
         self.snapshot("home_again",lambda n:"home.music" in n)
-        self.wait(lambda:self.hover(8)==0 and self.hover(7)==0,"released target on close")
+        self.wait(lambda:self.hover(8)==0 and self.hover(7)==0 and self.hover(9)==1,"released target on close")
         # Explicitly count our own COM target ownership during repeated open/close.
         # This is not the unrelated strict T34 whole-process resource acceptance.
         for i in range(12):
