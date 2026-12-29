@@ -141,6 +141,60 @@ fn tuning_stages(pcm: &[f32], stop: &AtomicBool, rows: &mut BTreeMap<&str, Strin
     rows.insert("tuning_accumulator", f64_hash([real, imag, weight]));
 }
 
+// Opt-in test-only bit witnesses. Existing V2 fingerprints and ordinary
+// test output stay unchanged. Complete bounded arrays are independently
+// rehashed by the cohort reader before their ULP differences are reported.
+const CPU_WITNESS_LIMIT: usize = 16_384;
+
+fn cpu_witness_enabled() -> bool {
+    std::env::var("PIANINO_T18_CPU_NUMERIC_WITNESS").as_deref() == Ok("1")
+}
+
+fn cpu_witness_profile() {
+    #[cfg(target_arch = "x86_64")]
+    let runtime_avx2 = std::arch::is_x86_feature_detected!("avx2");
+    #[cfg(not(target_arch = "x86_64"))]
+    let runtime_avx2 = false;
+    println!(
+        "M1_T18_CPU_NUMERIC_PROFILE arch={} avx={} avx2={} fma={} runtime_avx2={}",
+        std::env::consts::ARCH,
+        cfg!(target_feature = "avx"),
+        cfg!(target_feature = "avx2"),
+        cfg!(target_feature = "fma"),
+        runtime_avx2
+    );
+}
+
+fn witness_f32(key: &str, values: &[f32]) {
+    assert!(!values.is_empty() && values.len() <= CPU_WITNESS_LIMIT);
+    for (index, chunk) in values.chunks(128).enumerate() {
+        let encoded: String = chunk
+            .iter()
+            .map(|value| format!("{:08x}", value.to_bits()))
+            .collect();
+        println!(
+            "M1_T18_CPU_NUMERIC_BITS {key} f32 {} {} {encoded}",
+            values.len(),
+            index * 128
+        );
+    }
+}
+
+fn witness_f64(key: &str, values: &[f64]) {
+    assert!(!values.is_empty() && values.len() <= CPU_WITNESS_LIMIT);
+    for (index, chunk) in values.chunks(128).enumerate() {
+        let encoded: String = chunk
+            .iter()
+            .map(|value| format!("{:016x}", value.to_bits()))
+            .collect();
+        println!(
+            "M1_T18_CPU_NUMERIC_BITS {key} f64 {} {} {encoded}",
+            values.len(),
+            index * 128
+        );
+    }
+}
+
 #[test]
 #[ignore = "cross-platform diagnostic; no original weights or inference"]
 fn numeric_cross_platform_components() {
@@ -151,6 +205,14 @@ fn numeric_cross_platform_components() {
     let mut rows = BTreeMap::new();
     rows.insert("pcm_input", f32_hash(&pcm, &stop));
     let tuned = estimate(&pcm, &stop).unwrap();
+    let witness = cpu_witness_enabled();
+    if witness {
+        cpu_witness_profile();
+        witness_f64(
+            "tuning_result",
+            &[tuned.cents, tuned.strength, tuned.shift, tuned.ratio],
+        );
+    }
     rows.insert(
         "tuning_result",
         f64_hash([tuned.cents, tuned.strength, tuned.shift, tuned.ratio]),
@@ -181,10 +243,16 @@ fn numeric_cross_platform_components() {
         .map(|&(r, i)| (r.hypot(i) as f32).sqrt())
         .collect();
     rows.insert("fft_first_magnitude", f32_hash(&magnitude, &stop));
+    if witness {
+        witness_f32("fft_first_magnitude", &magnitude);
+    }
     let fixed = resample::convert(&pcm, 16000., 15920., &stop).unwrap();
     rows.insert("fixed_ratio_pcm", f32_hash(&fixed, &stop));
     for (key, values) in frontend::numeric_controls(&pcm, &stop).unwrap() {
         assert!(rows.insert(key, f32_hash(&values, &stop)).is_none());
+        if witness && matches!(key, "fixed_log_input" | "fixed_pcen" | "fixed_standardise") {
+            witness_f32(key, &values);
+        }
     }
 
     // Standalone math operations receive identical rational operands,
@@ -236,6 +304,37 @@ fn numeric_cross_platform_components() {
         "math_pcen_tail",
         f64_hash([0.025 * black_box(0.975f64).powi(200)]),
     );
+
+
+    if witness {
+        for (key, values) in [
+            ("math_ln32", log.as_slice()),
+            ("math_exp32", exp.as_slice()),
+            ("math_powf32", power.as_slice()),
+            ("math_harmonic_powi", harmonic.as_slice()),
+            ("math_harmonic_ordered_candidate", harmonic_ordered.as_slice()),
+        ] {
+            witness_f32(key, values);
+        }
+        witness_f64(
+            "math_hypot",
+            &samples.iter().map(|&x| x.hypot(4. - x)).collect::<Vec<_>>(),
+        );
+        witness_f64(
+            "math_hypot_ordered_candidate",
+            &samples
+                .iter()
+                .map(|&x| {
+                    let y = 4. - x;
+                    (x * x + y * y).sqrt()
+                })
+                .collect::<Vec<_>>(),
+        );
+        witness_f64(
+            "math_pcen_tail",
+            &[0.025 * black_box(0.975f64).powi(200)],
+        );
+    }
 
     // No tolerances masquerading as exactness: actual and alternative
     // fingerprints are both kept. The reviewer checks each independently.
