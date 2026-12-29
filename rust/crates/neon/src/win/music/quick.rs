@@ -582,8 +582,11 @@ fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
 }
 
 pub(in crate::win) fn can_hover_drop(app: &App) -> bool {
-    visible(app) && !app.quick_music.more
-        && app.quick_music.enabled(Command::Import, app.loading.active())
+    visible(app)
+        && !app.quick_music.more
+        && app
+            .quick_music
+            .enabled(Command::Import, app.loading.active())
         && app.retired_music_scan.is_none()
 }
 pub(in crate::win) fn drop_paths(hwnd: Handle, app: &mut App, paths: Vec<PathBuf>) {
