@@ -2605,7 +2605,7 @@
   "implemented_blocks_in_this_cycle": [
     {
       "id": "catalog-close-visible-write-refusal",
-      "state": "implemented_pending_combined_native",
+      "state": "native_product_and_uia_pass_visible_action_clipped",
       "requirements": [
         "T16",
         "T34"
@@ -2619,7 +2619,7 @@
     },
     {
       "id": "studio-scrub-native-open-cancel",
-      "state": "implemented_pending_combined_native",
+      "state": "native_before_after_and_independent_artifact_readback_pass",
       "requirements": [
         "T13",
         "T14"
@@ -2632,26 +2632,38 @@
     }
   ],
   "integrated_runs": {
-    "state": "ready_to_publish_exact_candidate",
+    "state": "native_regressions_and_scoped_catalog_pass_visual_action_clipped_full_rust_and_m0_separate",
     "product_integrity": {
-      "state": "pending",
+      "state": "native_windows_pass_independent_artifact_readback_pass",
       "workflow": ".github/workflows/pianino-c40-product-integrity.yml",
       "baseline": "a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5",
       "paired_cases": 15,
       "expected_baseline_failures": 13,
       "expected_baseline_controls_passed": 2,
       "expected_candidate_passed": 15,
-      "observed_baseline_failures": null,
-      "observed_candidate_passed": null,
+      "observed_baseline_failures": 13,
+      "observed_candidate_passed": 15,
       "test_only_graft_files": 10,
       "source_and_executable_identity_required": true,
       "independent_linux_readback_required": true,
-      "compile_error_timeout_or_unrelated_panic_is_not_expected_failure": true
+      "compile_error_timeout_or_unrelated_panic_is_not_expected_failure": true,
+      "run_id": 52611096836,
+      "candidate": "19bc4db0c6edaaa18da5d5f5d10d625f9483605a",
+      "observed_baseline_controls_passed": 2,
+      "jobs_passed": 4,
+      "jobs_total": 4,
+      "evidence": "rust/progress/studio-3187-20261229-c40-sound/evidence/c42-product-native-52611096836.json"
     },
     "catalog_close": {
-      "state": "pending",
-      "workflow": ".github/workflows/pianino-catalog-close-focused.yml",
-      "independent_linux_readback_required": true,
+      "state": "native_scoped_and_independent_readback_success_visual_action_clipped",
+      "run_id": 52611097209,
+      "commit": "19bc4db0c6edaaa18da5d5f5d10d625f9483605a",
+      "jobs_passed": 2,
+      "jobs_total": 2,
+      "checks": 107,
+      "frames": 10,
+      "clean_exits": 3,
+      "evidence": "rust/progress/studio-3187-20261229-c42-catalog-readback/evidence/summary.json",
       "scope": "catalog_only",
       "full_acceptance": false
     },
@@ -2659,10 +2671,25 @@
       "state": "pending"
     },
     "completion_native": {
-      "state": "pending"
+      "state": "success",
+      "run_id": 52611096869,
+      "commit": "19bc4db0c6edaaa18da5d5f5d10d625f9483605a",
+      "jobs_passed": 5,
+      "jobs_total": 5,
+      "paired_scenarios": {
+        "completion": 17,
+        "settings": 6,
+        "catalog_transfer": 3
+      },
+      "evidence": "rust/progress/studio-3187-20261229-c42-ci-readback/evidence/state-52611096869.json"
     },
     "recognition_output": {
-      "state": "pending"
+      "state": "workflow_success_raw_followup_pending",
+      "run_id": 52611096745,
+      "commit": "19bc4db0c6edaaa18da5d5f5d10d625f9483605a",
+      "jobs_passed": 2,
+      "jobs_total": 2,
+      "full_acceptance": false
     },
     "m0_portable": {
       "state": "pending",
@@ -2676,10 +2703,18 @@
       "predecessor_jobs_passed": 2,
       "current_fixture_checked_by": "M0 final Portable gates; pending",
       "full_candidate_acceptance": false
+    },
+    "signed_models": {
+      "state": "workflow_success_raw_followup_pending",
+      "run_id": 52611096774,
+      "commit": "19bc4db0c6edaaa18da5d5f5d10d625f9483605a",
+      "jobs_passed": 2,
+      "jobs_total": 2,
+      "full_acceptance": false
     }
   },
   "remaining_work": [
-    "Run and independently read exact C42 15-case native before/after, catalog close UIA proof, Windows/Linux Rust, completion and M0/Portable gates; preserve every original failure.",
+    "C42 native product15, state17+6+3 and CatalogOnly passed. Two actual warning frames clip the repeated-close instruction; repair and visually verify in C43. Full Rust/M0 outcomes remain separate.",
     "T34 strict resource gate remains FAIL with unchanged thresholds. Existing C39 ownership investigation is reviewed separately and is not accepted from these focused repairs.",
     "Continuous 21000-second software acceptance on the final exact candidate remains required; historical c93ead5/4200-cycle success is not C42 acceptance.",
     "T18 quality acceptance uses authorized provided recordings and annotations; no external protected musical corpus downloads.",
@@ -2730,5 +2765,15 @@
     "acceptance_statuses_promoted": false,
     "historical_evidence": "Prior ledgers and their source-bound reports remain in the repository; no recursive historical copies are needed."
   },
-  "candidate_product_commit": "5b6e59d779f40e28b5a30e817e9f234866da10a9"
+  "candidate_product_commit": "5b6e59d779f40e28b5a30e817e9f234866da10a9",
+  "published_commit": "19bc4db0c6edaaa18da5d5f5d10d625f9483605a",
+  "published_tree": "6e664bcfc9b2db0c42ac25c783b43b7a3c141b54",
+  "additional_open_findings": [
+    {
+      "id": "catalog-close-action-clipped",
+      "state": "confirmed_actual_two_window_frames",
+      "evidence": "rust/progress/studio-3187-20261229-c42-catalog-readback/evidence/summary.json",
+      "repair_cycle": "autonomous-c43"
+    }
+  ]
 }

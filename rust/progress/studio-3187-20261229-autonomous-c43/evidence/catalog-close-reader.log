@@ -1,0 +1,13 @@
+test_both_exact_read_only_warning_contracts_pass (__main__.CloseWarningReaderTests.test_both_exact_read_only_warning_contracts_pass) ... ok
+test_early_exit_foreign_owner_and_changed_document_cannot_pass (__main__.CloseWarningReaderTests.test_early_exit_foreign_owner_and_changed_document_cannot_pass) ... ok
+test_missing_repeated_posted_or_failed_close_dispatch_is_rejected (__main__.CloseWarningReaderTests.test_missing_repeated_posted_or_failed_close_dispatch_is_rejected) ... ok
+test_missing_wrong_hidden_or_empty_warning_is_not_a_close_refusal (__main__.CloseWarningReaderTests.test_missing_wrong_hidden_or_empty_warning_is_not_a_close_refusal) ... ok
+test_pair_requires_two_bound_receipts_and_second_clean_explicit_closes (__main__.CloseWarningReaderTests.test_pair_requires_two_bound_receipts_and_second_clean_explicit_closes) ... ok
+test_source_executable_or_failed_producer_cannot_be_rebound (__main__.CloseWarningReaderTests.test_source_executable_or_failed_producer_cannot_be_rebound) ... ok
+test_uia_errors_actions_or_unbound_reply_bytes_are_rejected (__main__.CloseWarningReaderTests.test_uia_errors_actions_or_unbound_reply_bytes_are_rejected) ... ok
+test_uia_root_cannot_be_another_window_of_the_same_process (__main__.CloseWarningReaderTests.test_uia_root_cannot_be_another_window_of_the_same_process) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.159s
+
+OK

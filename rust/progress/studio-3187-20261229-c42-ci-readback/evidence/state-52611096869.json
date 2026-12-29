@@ -1,0 +1,580 @@
+{
+  "schema": "pianino.c42.state-ci-log-review.v1",
+  "source_commit": "19bc4db0c6edaaa18da5d5f5d10d625f9483605a",
+  "workflow": {
+    "id": 52611096869,
+    "head_sha": "19bc4db0c6edaaa18da5d5f5d10d625f9483605a",
+    "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52611096869",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1
+  },
+  "jobs": [
+    {
+      "id": 162801237913,
+      "name": "Native catalog transfer candidate",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52611096869/job/162801237913",
+      "log": "state-job-162801237913.log",
+      "decoded_log_bytes": 24622,
+      "decoded_log_sha256": "90a732d7c4c19202c9ce8ade39cb4a9a8a823d6656bbc48a1a2095ae3d58ddb7",
+      "exact_case_rows": [
+        {
+          "name": "win::catalog::transfer::lifetime_tests::native_transfer_destroy_during_command_retains_borrowed_panel",
+          "exit_code": 0,
+          "seconds": 0.39100000000001955,
+          "expected_original_failure": false,
+          "passed": true,
+          "stdout_sha256": "3271d6db898fbdd84c174a6e5365770f0fe7e64c2bfdab36a6b96f572bbff813",
+          "stderr_sha256": "49f783bea81ebcdcbe3be7e692571fd093f6ae6792979b2ff2a8dd9ec63e95d5"
+        },
+        {
+          "name": "win::catalog::transfer::lifetime_tests::native_transfer_destroy_during_timer_retains_completed_result",
+          "exit_code": 0,
+          "seconds": 0.06200000000001182,
+          "expected_original_failure": false,
+          "passed": true,
+          "stdout_sha256": "8b9ffd3b61ab4e4f583a156012f297dfacb56fdb3872b7506e77aba430f1ec2a",
+          "stderr_sha256": "9326a17a10cdeb658ddff06130b8908bdc22cb4d985fdb82ddc92a0216ee1d2d"
+        },
+        {
+          "name": "win::catalog::transfer::lifetime_tests::native_transfer_destroy_during_layout_retains_both_fonts",
+          "exit_code": 0,
+          "seconds": 0.18799999999998818,
+          "expected_original_failure": false,
+          "passed": true,
+          "stdout_sha256": "1f4a8852ce3bd90ca06aaa7b3b71150721c55cf97f3a50d0e3e65c0bf6dcce64",
+          "stderr_sha256": "83a7253055c517a3bd8228522a11c6d0813f96bb21cbab907f4dc56775827e65"
+        }
+      ]
+    },
+    {
+      "id": 162801238191,
+      "name": "Native catalog transfer baseline",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52611096869/job/162801238191",
+      "log": "state-job-162801238191.log",
+      "decoded_log_bytes": 38925,
+      "decoded_log_sha256": "6b522ae2fb43773d100154b1c316eb177b9b242f131af5e9ad42779673844d84",
+      "exact_case_rows": [
+        {
+          "name": "win::catalog::transfer::lifetime_tests::native_transfer_destroy_during_command_retains_borrowed_panel",
+          "exit_code": 3221226505,
+          "seconds": 1.0779999999999745,
+          "expected_original_failure": true,
+          "passed": true,
+          "stdout_sha256": "3fb1a2d16f9e8650503f33b684f392936c5fd22ec2d737c4a8a7e884bdb821e5",
+          "stderr_sha256": "083d15295cceb7008ed515fc1371d4b7aeeb3ab9633cb87f4db6dac18655af1e"
+        },
+        {
+          "name": "win::catalog::transfer::lifetime_tests::native_transfer_destroy_during_timer_retains_completed_result",
+          "exit_code": 3221226505,
+          "seconds": 0.07899999999995089,
+          "expected_original_failure": true,
+          "passed": true,
+          "stdout_sha256": "db39210146ba76f80cc05757120daddb6e16a0b3fbb8df44de1c03a404fa4b66",
+          "stderr_sha256": "5f5f3f17798e0f35d0e2f33b790bb56b2c7dccb3c7869df0051417ab0e299cac"
+        },
+        {
+          "name": "win::catalog::transfer::lifetime_tests::native_transfer_destroy_during_layout_retains_both_fonts",
+          "exit_code": 101,
+          "seconds": 0.10900000000003729,
+          "expected_original_failure": true,
+          "passed": true,
+          "stdout_sha256": "06871d7409f7f24aa8b2fd4cdc659544369432647aa8dac167339b1ede28e035",
+          "stderr_sha256": "8fa25ebe46db02142fb52c29609ebb153d08f6fd1c106537566bd7163526c09d"
+        }
+      ]
+    },
+    {
+      "id": 162801238211,
+      "name": "Native settings candidate",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52611096869/job/162801238211",
+      "log": "state-job-162801238211.log",
+      "decoded_log_bytes": 50179,
+      "decoded_log_sha256": "0ca050667dfde3812d15fd59962b12ea836c8a18403437cf764c81fdb383c052",
+      "exact_case_rows": [
+        {
+          "name": "win::playback_settings::lifetime_tests::native_settings_destroy_during_update_keeps_owner_until_reap",
+          "exit_code": 0,
+          "seconds": 0.35999999999989996,
+          "expected_original_failure": false,
+          "passed": true,
+          "stdout_sha256": "3919afa5190070338f486d9ea42247ff9311f603c1f007de6a342881336712b9",
+          "stderr_sha256": "dd30706d7814c60b8d608fe830706c7133595cbe77a8baab1ca57a563d661fb0"
+        },
+        {
+          "name": "win::playback_settings::lifetime_tests::native_settings_destroy_during_layout_retains_callback_fonts",
+          "exit_code": 0,
+          "seconds": 0.07800000000008822,
+          "expected_original_failure": false,
+          "passed": true,
+          "stdout_sha256": "05372c80270e3b71c03c23169e6c84f8e720f66fa12d14a5b55a589e58efaece",
+          "stderr_sha256": "4f9b8b24420fbb315c0dd00ca9acbe7139866b7582d0cefe1f5fe87248a63d7d"
+        },
+        {
+          "name": "win::playback_settings::lifetime_tests::native_settings_close_during_layout_waits_for_outer_drain",
+          "exit_code": 0,
+          "seconds": 0.07799999999997453,
+          "expected_original_failure": false,
+          "passed": true,
+          "stdout_sha256": "61ca784b3d10fe436dd4850830346f10d478a7b35ad4481712e30a1c802c11a2",
+          "stderr_sha256": "17f8a9d295b2e085d2ca05e553934f9585bf6c085de65c61999c32bdb3e36ea8"
+        },
+        {
+          "name": "win::legacy_timing::lifetime_tests::native_settings_destroy_during_update_keeps_owner_until_reap",
+          "exit_code": 0,
+          "seconds": 0.10900000000003729,
+          "expected_original_failure": false,
+          "passed": true,
+          "stdout_sha256": "f2dab6764a36506b167607e89ee0d8fee581c1affd4b8314e4e4a7b9e32a9c79",
+          "stderr_sha256": "dd30706d7814c60b8d608fe830706c7133595cbe77a8baab1ca57a563d661fb0"
+        },
+        {
+          "name": "win::legacy_timing::lifetime_tests::native_settings_destroy_during_layout_retains_callback_fonts",
+          "exit_code": 0,
+          "seconds": 0.09399999999993724,
+          "expected_original_failure": false,
+          "passed": true,
+          "stdout_sha256": "94f30207a4df7eb4974d6aedceee0dfcf963885a74dd764354dfccf2cb95b5f1",
+          "stderr_sha256": "4f9b8b24420fbb315c0dd00ca9acbe7139866b7582d0cefe1f5fe87248a63d7d"
+        },
+        {
+          "name": "win::legacy_timing::lifetime_tests::native_settings_close_during_layout_waits_for_outer_drain",
+          "exit_code": 0,
+          "seconds": 0.06299999999998818,
+          "expected_original_failure": false,
+          "passed": true,
+          "stdout_sha256": "552298c66df73cff3b2ffa3332eacc53269cc83dea9dc07ac90435e67a4b6168",
+          "stderr_sha256": "17f8a9d295b2e085d2ca05e553934f9585bf6c085de65c61999c32bdb3e36ea8"
+        },
+        {
+          "name": "win::assist_settings::lifetime_tests::native_modal_destroy_during_update_keeps_owner_until_reap",
+          "label": "01-native_modal_destroy_during_update_keeps_owner_until_reap",
+          "exit_code": 0,
+          "seconds": 0.28100000000006276,
+          "expected_original_failure": false,
+          "stdout_sha256": "a400a92833609bc313ff61adee629a55a06bb390ee0cd784772351867289a7c0",
+          "stderr_sha256": "9cb494e105941b5b37634677b800741a01ed016a89ebad56462c0a4be248608a",
+          "passed": true
+        },
+        {
+          "name": "win::assist_settings::lifetime_tests::native_modal_destroy_during_layout_keeps_callback_fonts",
+          "label": "02-native_modal_destroy_during_layout_keeps_callback_fonts",
+          "exit_code": 0,
+          "seconds": 0.07799999999997453,
+          "expected_original_failure": false,
+          "stdout_sha256": "2a4bd519baf99892091ad03f1c63610c6ed29ff1ce2437335a5da8eaa801c381",
+          "stderr_sha256": "ac3ac3458d61a495ff6e3f62ff3c6a01bea8fbd7ab821ba994da3848ee5787a1",
+          "passed": true
+        },
+        {
+          "name": "win::practice_history::lifetime_tests::native_modal_destroy_during_update_keeps_owner_until_reap",
+          "label": "03-native_modal_destroy_during_update_keeps_owner_until_reap",
+          "exit_code": 0,
+          "seconds": 0.15600000000006276,
+          "expected_original_failure": false,
+          "stdout_sha256": "69962c0a752d716ede763870b3c5609667e1717f48bc3235a43c82717d97bc70",
+          "stderr_sha256": "9cb494e105941b5b37634677b800741a01ed016a89ebad56462c0a4be248608a",
+          "passed": true
+        },
+        {
+          "name": "win::practice_history::lifetime_tests::native_modal_destroy_during_layout_keeps_callback_fonts",
+          "label": "04-native_modal_destroy_during_layout_keeps_callback_fonts",
+          "exit_code": 0,
+          "seconds": 0.07899999999995089,
+          "expected_original_failure": false,
+          "stdout_sha256": "ce7cdbc3ae268f6fee88a27b983211619395ba5a5368a29b618d3eb22bc5bd79",
+          "stderr_sha256": "ac3ac3458d61a495ff6e3f62ff3c6a01bea8fbd7ab821ba994da3848ee5787a1",
+          "passed": true
+        },
+        {
+          "name": "win::assist_settings::lifetime_tests::native_modal_accepted_start_survives_borrowed_owner",
+          "label": "05-native_modal_accepted_start_survives_borrowed_owner",
+          "exit_code": 0,
+          "seconds": 0.07799999999997453,
+          "expected_original_failure": false,
+          "stdout_sha256": "bec88092afefa859af9b04fd37d4f314c63356a03c3e989bbc3361262f3870bc",
+          "stderr_sha256": "6e2469c6eddcaefa92003b5cbd1843c18888ce4c1f019aaeef3f9d280464b0a8",
+          "passed": true
+        },
+        {
+          "name": "win::practice_history::lifetime_tests::native_modal_history_navigation_survives_borrowed_owner",
+          "label": "06-native_modal_history_navigation_survives_borrowed_owner",
+          "exit_code": 0,
+          "seconds": 0.07799999999997453,
+          "expected_original_failure": false,
+          "stdout_sha256": "d3ecffe815d1ab97c745c666eaa387e0a02dfef8d14889068fcd7c7cdf242b98",
+          "stderr_sha256": "ea5e371da2933f6b938a37ce88c105917aeb7755c36e426f44f0900de2291dbf",
+          "passed": true
+        },
+        {
+          "name": "win::assist_settings::lifetime_tests::native_modal_close_all_revokes_start_while_panel_borrowed",
+          "label": "07-native_modal_close_all_revokes_start_while_panel_borrowed",
+          "exit_code": 0,
+          "seconds": 0.10900000000003729,
+          "expected_original_failure": false,
+          "stdout_sha256": "ca75b6ee1c11c0566ca582bae2816afc8da4e234e88813ad0b5706a49cec7a45",
+          "stderr_sha256": "237d88fe5d4efb2c4c0caa2e129c556147ace41d95e6ac26004e833642e82cdf",
+          "passed": true
+        },
+        {
+          "name": "win::practice_history::lifetime_tests::native_modal_close_all_revokes_navigation_while_panel_borrowed",
+          "label": "08-native_modal_close_all_revokes_navigation_while_panel_borrowed",
+          "exit_code": 0,
+          "seconds": 0.11000000000001364,
+          "expected_original_failure": false,
+          "stdout_sha256": "41e74e5beb5111d1904a7c2aea1cd80a61d160cb998a26a1dc086b6399465b33",
+          "stderr_sha256": "f8a40e4718f06b364794dcaa3a7352d7cf032fa657dcf312f0c9f796e2cfab25",
+          "passed": true
+        },
+        {
+          "name": "win::assist_settings::lifetime_tests::native_modal_window_close_and_cancel_survive_borrowed_panel",
+          "label": "09-native_modal_window_close_and_cancel_survive_borrowed_panel",
+          "exit_code": 0,
+          "seconds": 0.18700000000001182,
+          "expected_original_failure": false,
+          "stdout_sha256": "9e6c0d94d8ddbc1502fe2696627434a1bbf2dbc4f13e4489fc817637f488a2e3",
+          "stderr_sha256": "82ed733c0f178bb71c48b638680b72189040abf65c154dd28f195126a7aec6a1",
+          "passed": true
+        },
+        {
+          "name": "win::practice_history::lifetime_tests::native_modal_window_close_and_cancel_survive_borrowed_panel",
+          "label": "10-native_modal_window_close_and_cancel_survive_borrowed_panel",
+          "exit_code": 0,
+          "seconds": 0.18799999999998818,
+          "expected_original_failure": false,
+          "stdout_sha256": "a98f7e294fa12379506d803c7016d6768906213817a2652dbc4802adf98ce21d",
+          "stderr_sha256": "c5fd90c982cf717bcfdab89659ffe3f245fb2bf6fa04c19f0cebba2b45066434",
+          "passed": true
+        },
+        {
+          "name": "win::training_close_tests::native_active_close_retains_hwnd_until_its_first_summary_is_published",
+          "label": "11-native_active_close_retains_hwnd_until_its_first_summary_is_published",
+          "exit_code": 0,
+          "seconds": 0.13999999999998636,
+          "expected_original_failure": false,
+          "stdout_sha256": "00dee4ecffcf5a87015b5df4a30d848adff6a3b87eb6457e2fd69f41baa46bc1",
+          "stderr_sha256": "5257e45bb289fcbf6c991dbaba23f9292ac5349281775068f4122166b60a3d1d",
+          "passed": true
+        },
+        {
+          "name": "win::training_close_tests::native_active_close_writer_failure_keeps_hwnd_and_revokes_delayed_exit",
+          "label": "12-native_active_close_writer_failure_keeps_hwnd_and_revokes_delayed_exit",
+          "exit_code": 0,
+          "seconds": 0.031000000000062755,
+          "expected_original_failure": false,
+          "stdout_sha256": "eb49d5016f7a8a269eabec4e3836b78fd5ed03cc43f614f9da8e620eddfed802",
+          "stderr_sha256": "3dfd28d93e51e029a8c7342e6f855bb092e4105eee0d725eccc87bdf8e7dbf05",
+          "passed": true
+        },
+        {
+          "name": "win::training_close_tests::native_close_preserves_unpolled_adaptive_finished",
+          "label": "13-native_close_preserves_unpolled_adaptive_finished",
+          "exit_code": 0,
+          "seconds": 0.04699999999991178,
+          "expected_original_failure": false,
+          "stdout_sha256": "8d39ac2543fcf96aff46def5b2f84dec7728bbf0f756d6665420def596c18545",
+          "stderr_sha256": "bf7d1ee6109f2c49513a8bdbc02f27ca9b2bb3465441fa73e437cf91a7d1d9be",
+          "passed": true
+        },
+        {
+          "name": "win::training_close_tests::native_close_preserves_unpolled_fixed_finished",
+          "label": "14-native_close_preserves_unpolled_fixed_finished",
+          "exit_code": 0,
+          "seconds": 0.047000000000025466,
+          "expected_original_failure": false,
+          "stdout_sha256": "3e432c3c5ea461f406381b29ca670d2ee1633edb737703eafd3dedf1bf7b5287",
+          "stderr_sha256": "0be94d0438c7401c3c5eeb95decb04fc22b87b8ee84e4a5a22b41554d693eef3",
+          "passed": true
+        },
+        {
+          "name": "win::persistence_close_guard_tests::native_modal_refusal_revokes_remaining_publisher_close",
+          "label": "15-native_modal_refusal_revokes_remaining_publisher_close",
+          "exit_code": 0,
+          "seconds": 0.23500000000001364,
+          "expected_original_failure": false,
+          "stdout_sha256": "12d5e06fbe9df30cb6b7e95793aef6811f2005143959e7d88d50170fe85cff5b",
+          "stderr_sha256": "a43f7423e8e4c00fec83ee145dc23ead17666e3dd437c6b1aafcf85a8bdd377f",
+          "passed": true
+        },
+        {
+          "name": "catalog_download::tests::shutdown::accepted_catalog_commands_survive_orderly_shutdown_without_starting_acquisition",
+          "label": "16-accepted_catalog_commands_survive_orderly_shutdown_without_starting_acquisition",
+          "exit_code": 0,
+          "seconds": 0.15599999999994907,
+          "expected_original_failure": false,
+          "stdout_sha256": "adf73b9fcce3cc67cc2bcdb786d6bf2898cb8ef7a12731fe3af4a84303ff152e",
+          "stderr_sha256": "6d2c9742682f0ece7611e3c65e1c44aa65b4716a894fd248ca0e7dfeeb160b90",
+          "passed": true
+        },
+        {
+          "name": "catalog_download::tests::shutdown::accepted_catalog_cancel_survives_orderly_shutdown_without_starting_acquisition",
+          "label": "17-accepted_catalog_cancel_survives_orderly_shutdown_without_starting_acquisition",
+          "exit_code": 0,
+          "seconds": 0.047000000000025466,
+          "expected_original_failure": false,
+          "stdout_sha256": "03131494988ba6d63885044ff2f23bbf037a2813c7f98c72add70d1c2f1fa94f",
+          "stderr_sha256": "04750d53237f87066b2dd3194d8383f25d9d0d700394101baba00e3e84c540d6",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": 162801238275,
+      "name": "Native settings baseline",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52611096869/job/162801238275",
+      "log": "state-job-162801238275.log",
+      "decoded_log_bytes": 40402,
+      "decoded_log_sha256": "42449dd01aab7dc76b8e280f93b77d32dc80be41bda8069ee3a3d1f0766d3414",
+      "exact_case_rows": [
+        {
+          "name": "win::playback_settings::lifetime_tests::native_settings_destroy_during_update_keeps_owner_until_reap",
+          "exit_code": 3221226505,
+          "seconds": 0.75,
+          "expected_original_failure": true,
+          "passed": true,
+          "stdout_sha256": "4a61a49d62ad22252f24d577657185331c2310255e5936d28adf8cddbe12f8cd",
+          "stderr_sha256": "26542cde659f49fc6b236a79075ac2cac499726e2fe6c8fbccb15dea3461e5c3"
+        },
+        {
+          "name": "win::playback_settings::lifetime_tests::native_settings_destroy_during_layout_retains_callback_fonts",
+          "exit_code": 101,
+          "seconds": 0.09300000000007458,
+          "expected_original_failure": true,
+          "passed": true,
+          "stdout_sha256": "348d8b4748a65b625b55dfb06dfc516c45bfad641731808cf9d1af04c7a3a944",
+          "stderr_sha256": "50a16d7110dbdb0ac03d01de6576b5a3a5814fd01ec5ee643e66629b6ca9869a"
+        },
+        {
+          "name": "win::playback_settings::lifetime_tests::native_settings_close_during_layout_waits_for_outer_drain",
+          "exit_code": 101,
+          "seconds": 0.07899999999995089,
+          "expected_original_failure": true,
+          "passed": true,
+          "stdout_sha256": "7f16dd8a76b1d37140d6c45166af7c45572179c10e57e5377d2d34d913cadef3",
+          "stderr_sha256": "b680b44b7063e82bee422127c8424dbff72a1997f11ee1514834a2228070b011"
+        },
+        {
+          "name": "win::legacy_timing::lifetime_tests::native_settings_destroy_during_update_keeps_owner_until_reap",
+          "exit_code": 3221226505,
+          "seconds": 0.1089999999999236,
+          "expected_original_failure": true,
+          "passed": true,
+          "stdout_sha256": "644622f4bf481f79833981d106aaa22595cf87f0dce72d4606cb02602804be74",
+          "stderr_sha256": "6a5ef259e05d8f5aeec0b435cf95ee9ef353efe3059099ae5258fc8ce64e0d1e"
+        },
+        {
+          "name": "win::legacy_timing::lifetime_tests::native_settings_destroy_during_layout_retains_callback_fonts",
+          "exit_code": 101,
+          "seconds": 0.09400000000005093,
+          "expected_original_failure": true,
+          "passed": true,
+          "stdout_sha256": "e482e5c0c6ffaad5d23f676c966f79823aedde2746dd5f10180296c209d9d4ca",
+          "stderr_sha256": "71024c7d4b9fed2655be2311ea7fed19017f60d83a5a3cc6e6b42e73a112ced3"
+        },
+        {
+          "name": "win::legacy_timing::lifetime_tests::native_settings_close_during_layout_waits_for_outer_drain",
+          "exit_code": 101,
+          "seconds": 0.07799999999997453,
+          "expected_original_failure": true,
+          "passed": true,
+          "stdout_sha256": "c6d22c7412a61aab3958c0d03fe022f81b8f5b89dd00da810647ab8435278d9a",
+          "stderr_sha256": "44944c79d84dffb5ccaa9f267a08569dd3a41e697f36d9a36d326e924283e7b7"
+        }
+      ]
+    },
+    {
+      "id": 162801238362,
+      "name": "Original accepted-command and active-close failures",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52611096869/job/162801238362",
+      "log": "state-job-162801238362.log",
+      "decoded_log_bytes": 45436,
+      "decoded_log_sha256": "915c826bbcedb66368c5401b93cde23d02477fa2f8e4671224794048c6704ea8",
+      "exact_case_rows": [
+        {
+          "name": "win::assist_settings::lifetime_tests::native_modal_destroy_during_update_keeps_owner_until_reap",
+          "label": "01-native_modal_destroy_during_update_keeps_owner_until_reap",
+          "exit_code": 101,
+          "seconds": 0.35899999999998045,
+          "expected_original_failure": true,
+          "stdout_sha256": "ef169fad48b278833582c46f7bf52b2a9981a504405a2cf258b97208f7eff147",
+          "stderr_sha256": "469655d29354f8dd72601762dc2e5e94cdd79b6b738cb51c6bd8a02592eaa71a",
+          "passed": true
+        },
+        {
+          "name": "win::assist_settings::lifetime_tests::native_modal_destroy_during_layout_keeps_callback_fonts",
+          "label": "02-native_modal_destroy_during_layout_keeps_callback_fonts",
+          "exit_code": 101,
+          "seconds": 0.06299999999998818,
+          "expected_original_failure": true,
+          "stdout_sha256": "dd1082d248327526e22db1f154e87099ddbf97a21124969e5875e8eb92caa479",
+          "stderr_sha256": "1637d9669192b4199ce606ecc64f77a125557bc19c451470f9b3eee2d2873d4c",
+          "passed": true
+        },
+        {
+          "name": "win::practice_history::lifetime_tests::native_modal_destroy_during_update_keeps_owner_until_reap",
+          "label": "03-native_modal_destroy_during_update_keeps_owner_until_reap",
+          "exit_code": 101,
+          "seconds": 0.07800000000003138,
+          "expected_original_failure": true,
+          "stdout_sha256": "e0e4cecae24352c7ff8218531e72f1a8548e6eb34298bc71b9ebce222a663d81",
+          "stderr_sha256": "0119a0d51bc4b8334a0745995dbd2bcd03c83bb71eefe4ba95a508999a69d814",
+          "passed": true
+        },
+        {
+          "name": "win::practice_history::lifetime_tests::native_modal_destroy_during_layout_keeps_callback_fonts",
+          "label": "04-native_modal_destroy_during_layout_keeps_callback_fonts",
+          "exit_code": 101,
+          "seconds": 0.04699999999996862,
+          "expected_original_failure": true,
+          "stdout_sha256": "dbbb3705d6077ce7ddf1c5d104e7acd57d20e49b4a92d4a5565ec05eabe532b7",
+          "stderr_sha256": "0c1435179e6da9c4dd7065270f34f4c00be9414cfa54c248b17400fc73ec2cae",
+          "passed": true
+        },
+        {
+          "name": "win::assist_settings::lifetime_tests::native_modal_accepted_start_survives_borrowed_owner",
+          "label": "05-native_modal_accepted_start_survives_borrowed_owner",
+          "exit_code": 101,
+          "seconds": 0.06200000000001182,
+          "expected_original_failure": true,
+          "stdout_sha256": "023bef81cc09d464f4a8ccbb09e03f9001cba9f4710516b8eaef829a5e7b6d6d",
+          "stderr_sha256": "f4efb7bbe7517c312c4f0f7c1a7d883bf40c99626629b1b19071463336289a05",
+          "passed": true
+        },
+        {
+          "name": "win::practice_history::lifetime_tests::native_modal_history_navigation_survives_borrowed_owner",
+          "label": "06-native_modal_history_navigation_survives_borrowed_owner",
+          "exit_code": 101,
+          "seconds": 0.047000000000025466,
+          "expected_original_failure": true,
+          "stdout_sha256": "0da2458ccdf598344f3afc6c63e02dfc76f6603e418c6e25265c923f31bbf58f",
+          "stderr_sha256": "034c56579a4b8dc0470319733e505a5c30a1e1b0eb09902829c784fa25f0521d",
+          "passed": true
+        },
+        {
+          "name": "win::assist_settings::lifetime_tests::native_modal_close_all_revokes_start_while_panel_borrowed",
+          "label": "07-native_modal_close_all_revokes_start_while_panel_borrowed",
+          "exit_code": 101,
+          "seconds": 0.06299999999998818,
+          "expected_original_failure": true,
+          "stdout_sha256": "fbcf4561b8b7c393055178b4e3dc45c398ac6acd8ee410630c3f59332140ff2d",
+          "stderr_sha256": "9ff2b210d5c1ae590d5968801116e37ab8198b6622364340b72d94967d1ee6db",
+          "passed": true
+        },
+        {
+          "name": "win::practice_history::lifetime_tests::native_modal_close_all_revokes_navigation_while_panel_borrowed",
+          "label": "08-native_modal_close_all_revokes_navigation_while_panel_borrowed",
+          "exit_code": 101,
+          "seconds": 0.04699999999996862,
+          "expected_original_failure": true,
+          "stdout_sha256": "c39272c7a5c1bc72adbb2126fe22de39498deafcfe81ae0872623faa83b4a7cc",
+          "stderr_sha256": "7673b07e84e334f016892651517dd9e5779025cc419c2b087e26d675b349db75",
+          "passed": true
+        },
+        {
+          "name": "win::assist_settings::lifetime_tests::native_modal_window_close_and_cancel_survive_borrowed_panel",
+          "label": "09-native_modal_window_close_and_cancel_survive_borrowed_panel",
+          "exit_code": 101,
+          "seconds": 0.07800000000003138,
+          "expected_original_failure": true,
+          "stdout_sha256": "41095600726a94d182bd9ebe3154416c51f3eb0852cb32a56b10fd2d188c5eb7",
+          "stderr_sha256": "9bf6dd0cce9c0fb67624943207e6a8b81cd7ce910710deae7aa32f041eb370db",
+          "passed": true
+        },
+        {
+          "name": "win::practice_history::lifetime_tests::native_modal_window_close_and_cancel_survive_borrowed_panel",
+          "label": "10-native_modal_window_close_and_cancel_survive_borrowed_panel",
+          "exit_code": 101,
+          "seconds": 0.06200000000001182,
+          "expected_original_failure": true,
+          "stdout_sha256": "7d48f7507525f44789997709e01d82df0eba9fd32068c8ec352c3f1eeeb9eb41",
+          "stderr_sha256": "b62898e3dbe088b01d12d6434493137aacc10e79cf48342407090c3207c6511d",
+          "passed": true
+        },
+        {
+          "name": "win::training_close_tests::native_active_close_retains_hwnd_until_its_first_summary_is_published",
+          "label": "11-native_active_close_retains_hwnd_until_its_first_summary_is_published",
+          "exit_code": 101,
+          "seconds": 0.1099999999999568,
+          "expected_original_failure": true,
+          "stdout_sha256": "7f7c9981d062c67ce772628d08168856f30ab38dfd7474d4681ca5126f54018d",
+          "stderr_sha256": "c8c4244275e65b4ddd435cf501b4a30d21777aa6e0738dc6853d48efd0fa284f",
+          "passed": true
+        },
+        {
+          "name": "win::training_close_tests::native_active_close_writer_failure_keeps_hwnd_and_revokes_delayed_exit",
+          "label": "12-native_active_close_writer_failure_keeps_hwnd_and_revokes_delayed_exit",
+          "exit_code": 101,
+          "seconds": 0.015000000000043201,
+          "expected_original_failure": true,
+          "stdout_sha256": "079e130e5732429fcd5028352553cbdfed71a7c1ce6ec6f4e39deeb6a44dd2dd",
+          "stderr_sha256": "1c659d4c753933e13863f24cbf464d63ef9f3d6e29a7e275cd5350a55445924a",
+          "passed": true
+        },
+        {
+          "name": "win::training_close_tests::native_close_preserves_unpolled_adaptive_finished",
+          "label": "13-native_close_preserves_unpolled_adaptive_finished",
+          "exit_code": 101,
+          "seconds": 0.031999999999982265,
+          "expected_original_failure": true,
+          "stdout_sha256": "b1e0e1624f215a841a779a4fcd3c299dc03044141a26aa0449bf7f07d4d37245",
+          "stderr_sha256": "0dd8001efd4516bd8d331ce3d48287d5a60b7b10bc9f6dd193b0d2883e8a8302",
+          "passed": true
+        },
+        {
+          "name": "win::training_close_tests::native_close_preserves_unpolled_fixed_finished",
+          "label": "14-native_close_preserves_unpolled_fixed_finished",
+          "exit_code": 101,
+          "seconds": 0.014999999999986358,
+          "expected_original_failure": true,
+          "stdout_sha256": "7faec888b36c0218f944aecd152c4278d81c2ebb89bf998e001a2704c6a5251c",
+          "stderr_sha256": "e880dfdd0c200d85069b1aab31ec967029d52cd484da00fa0145409a2d754d64",
+          "passed": true
+        },
+        {
+          "name": "win::persistence_close_guard_tests::native_modal_refusal_revokes_remaining_publisher_close",
+          "label": "15-native_modal_refusal_revokes_remaining_publisher_close",
+          "exit_code": 101,
+          "seconds": 0.125,
+          "expected_original_failure": true,
+          "stdout_sha256": "dce26d4d024c8497508739904d1fbec25d9871d7d2d9f20135af9bcd8e397c1c",
+          "stderr_sha256": "e2b6d7d503680151e28e9393bfe202f7d8068e771bc145567577b608013eea91",
+          "passed": true
+        },
+        {
+          "name": "catalog_download::tests::shutdown::accepted_catalog_commands_survive_orderly_shutdown_without_starting_acquisition",
+          "label": "16-accepted_catalog_commands_survive_orderly_shutdown_without_starting_acquisition",
+          "exit_code": 101,
+          "seconds": 0,
+          "expected_original_failure": true,
+          "stdout_sha256": "6f1dfed087ce67998e2d35c8634f6a4c372a5c1c926f5e84a6bae88281de172e",
+          "stderr_sha256": "879dcfed8db0619f635e8508bc8dea781bbfb3d7d1a8a49b439f458a347c5c6c",
+          "passed": true
+        },
+        {
+          "name": "catalog_download::tests::shutdown::accepted_catalog_cancel_survives_orderly_shutdown_without_starting_acquisition",
+          "label": "17-accepted_catalog_cancel_survives_orderly_shutdown_without_starting_acquisition",
+          "exit_code": 101,
+          "seconds": 0.014999999999986358,
+          "expected_original_failure": true,
+          "stdout_sha256": "80705d4a7f8e913aa9f0a39b2c058d7751c17515ab32bd7e60fc37cf5cbdf447",
+          "stderr_sha256": "707320fdf9b893e860e4dd34409adf42e60661678a47a8efe34748f4a2c1fdc1",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "paired_scenarios": {
+    "completion_lifetime": 17,
+    "settings_lifetime": 6,
+    "catalog_transfer": 3
+  },
+  "scope": "Exact GitHub native producer raw log review; PE/ZIP artifacts were not downloaded for this state followup. Product15 artifacts are independently verified separately.",
+  "passed": true,
+  "windows_binaries_executed_locally": false,
+  "full_acceptance": false
+}

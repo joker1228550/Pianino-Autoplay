@@ -1,0 +1,2 @@
+# Preserve exact retained artifact and raw job-log bytes.
+evidence/** -text -whitespace

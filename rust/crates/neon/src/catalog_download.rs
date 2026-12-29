@@ -285,7 +285,11 @@ impl Runner {
             .unwrap_or_else(|e| e.into_inner())
             .take()
             .map(|message| {
-                format!("Одно из действий очереди завершилось с ошибкой: {message} Проверьте очередь. Чтобы выйти, повторите закрытие.")
+                // Both Studio and catalog show a single status line. Keep the
+                // required action ahead of the potentially long failure reason.
+                format!(
+                    "Для выхода повторите закрытие. Ошибка очереди: {message} Проверьте очередь."
+                )
             })
     }
 

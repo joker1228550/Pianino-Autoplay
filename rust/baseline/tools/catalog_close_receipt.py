@@ -9,8 +9,8 @@ ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.catalog-close-refusal.v1"
 CASES = ("duplicate-import", "stale-write")
 MAIN_CLASS = "Pianino.Neon.Preview.M1"
-PREFIX = "Одно из действий очереди завершилось с ошибкой: "
-SUFFIX = " Проверьте очередь. Чтобы выйти, повторите закрытие."
+PREFIX = "Для выхода повторите закрытие. Ошибка очереди: "
+SUFFIX = " Проверьте очередь."
 READY = {"ready": True, "apartment": "MTA", "api": "System.Windows.Automation"}
 SOURCES = (
     "rust/baseline/tools/catalog_close_window.py",

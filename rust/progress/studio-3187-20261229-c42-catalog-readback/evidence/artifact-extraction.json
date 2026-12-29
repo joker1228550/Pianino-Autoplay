@@ -1,0 +1,128 @@
+[
+  {
+    "artifact_id": 18181269436,
+    "bytes": 32074146,
+    "sha256": "44d2ef4ebfdcc4cfdd4fca67367e7328b5215c0ea31d57ae5688b128db82aaa6",
+    "members": 42,
+    "retained": [
+      {
+        "file": "inputs.json",
+        "bytes": 1508,
+        "sha256": "2150ee0c745c4ac7db8a3391e7087d15183e6799ad2224084f0d77d78b5edcd3"
+      },
+      {
+        "file": "logs/catalog.exit.txt",
+        "bytes": 13,
+        "sha256": "a9f58776a09b5dac438049683f24bf85764e0ff8e7455952456165c68c158627"
+      },
+      {
+        "file": "logs/catalog.stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "file": "logs/catalog.stdout.log",
+        "bytes": 2978,
+        "sha256": "940cdf19aa998f42e652539791bb175c2e0658498b10d4bb57590500c367bcfc"
+      },
+      {
+        "file": "window/catalog-close-duplicate-import/accessibility-client-stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "file": "window/catalog-close-duplicate-import/accessibility-client-transcript.jsonl",
+        "bytes": 20074,
+        "sha256": "2706b62b5f672a3f635fdcba64eeef4c66a31bbd455a3d96b15654f22d90b44c"
+      },
+      {
+        "file": "window/catalog-close-duplicate-import/check.json",
+        "bytes": 6926,
+        "sha256": "2f6053b346f24e72b8bb853b4924e89bfcbfe209c5290dde3b0a59e2141ef80a"
+      },
+      {
+        "file": "window/catalog-close-duplicate-import.png",
+        "bytes": 77026,
+        "sha256": "4a4b34a2fe37e3a7febb1c43d418955a81f77fb361c8d4253462ca489bdaf20a"
+      },
+      {
+        "file": "window/catalog-close-stale-write/accessibility-client-stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "file": "window/catalog-close-stale-write/accessibility-client-transcript.jsonl",
+        "bytes": 11217,
+        "sha256": "8fed4eb8eaabe4f739f9b10416ff9b9e54619ed1c4db101d196dabbd89fc3152"
+      },
+      {
+        "file": "window/catalog-close-stale-write.png",
+        "bytes": 53258,
+        "sha256": "e07962dd0b59179d364a989a1383bc330e0575eb84417fc09939378920c0db2c"
+      },
+      {
+        "file": "window/catalog-close-stale-write/check.json",
+        "bytes": 6949,
+        "sha256": "eb175164b6e0d51feb344747b000283bcb7dd9ad4fefef4b83e86940828eb2f4"
+      },
+      {
+        "file": "window/catalog-corrupt-queue.json",
+        "bytes": 20,
+        "sha256": "8ff6351378d73515eaa5b9ca60c6aa497f182e4e6466b3092b3c1438490dbe78"
+      },
+      {
+        "file": "window/catalog-recovered-queue.json",
+        "bytes": 1775,
+        "sha256": "5ea88c6dc4e6b9614b141e386938e077beb82eb12d47ca97cc342e866b983fb4"
+      },
+      {
+        "file": "window/catalog-saved-queue.json",
+        "bytes": 1156,
+        "sha256": "b6eabfd40514b70df35ebf8ac6ab97499c874cf8e4fe4fcd286008989d69ac65"
+      },
+      {
+        "file": "window/catalog-source-backup.json",
+        "bytes": 24,
+        "sha256": "a98c9a725797e61eee21d0f81ef35d394d94139a85be92bf82335dbcd8118e4f"
+      },
+      {
+        "file": "window/catalog-source-queue.json",
+        "bytes": 1738,
+        "sha256": "68c0882a07b1ad76fcd30afc7b0a38265d92718e958df9af3237abbca7abea04"
+      },
+      {
+        "file": "window/catalog-stale-queue.json",
+        "bytes": 1158,
+        "sha256": "7810f1483c6b05f8f18fd380e5ffbdab2c484db4d431e7f4a95de43390f18d46"
+      },
+      {
+        "file": "window/catalog-target-backup.json",
+        "bytes": 24,
+        "sha256": "a98c9a725797e61eee21d0f81ef35d394d94139a85be92bf82335dbcd8118e4f"
+      },
+      {
+        "file": "window/catalog-virtual-piano.json",
+        "bytes": 645,
+        "sha256": "19a8b638d68e69f243ced8f5ce7e4a0a9f3436964c558a47f4a5cb31ad86d1a9"
+      },
+      {
+        "file": "window/window-check.json",
+        "bytes": 24653,
+        "sha256": "866862c29416f6ea34c0e8413f42a0f09d181746b0fabbe352c9cb8e97c2ddd8"
+      }
+    ]
+  },
+  {
+    "artifact_id": 18182524742,
+    "bytes": 522,
+    "sha256": "5ef01c9fc2d45310ef63334a24f380a1423333d574d03edd17461a884e553ce5",
+    "members": 1,
+    "retained": [
+      {
+        "file": "catalog-close-linux-readback.json",
+        "bytes": 730,
+        "sha256": "d6d54fc459ad3612778bd78513af5db65fc86e9e1fbd03d9dda7d88517204596"
+      }
+    ]
+  }
+]

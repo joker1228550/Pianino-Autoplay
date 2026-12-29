@@ -2,7 +2,7 @@ name: Pianino catalog close warning and preserved queue
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207, implementation/autonomous-cycle-20261229-c42]
+    branches: [implementation/neon-studio-20261207, implementation/autonomous-cycle-20261229-c42, implementation/autonomous-cycle-20261229-c43]
     paths:
       - .github/workflows/pianino-catalog-close-focused.yml
       - rust/baseline/tools/catalog_close_*.py

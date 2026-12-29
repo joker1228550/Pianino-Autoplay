@@ -1,0 +1,207 @@
+{
+  "schema": "pianino.catalog-close-refusal.v1",
+  "case": "duplicate-import",
+  "commit": "19bc4db0c6edaaa18da5d5f5d10d625f9483605a",
+  "exe_sha256": "f242468eeacb7332ca19c70fd529b8760ffed31522482ec201139d183b107fd1",
+  "pid": 2900,
+  "hwnd": 328126,
+  "passed": true,
+  "physical_input": false,
+  "physical_audio": false,
+  "full_acceptance": false,
+  "commands": [
+    {
+      "ordinal": 1,
+      "label": "bind",
+      "request": {
+        "op": "bind",
+        "pid": 2900,
+        "hwnd": 328126
+      },
+      "response_bytes": 481,
+      "response_sha256": "ae0544d96b7c49c49d378c10f6092047d142a30797130ea0dae7f9bafc349bac"
+    },
+    {
+      "ordinal": 2,
+      "label": "warning",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 19478,
+      "response_sha256": "11f4c2a21366eed0e2580809378631cf1acc68886693fd7ba157146efb982c81"
+    },
+    {
+      "ordinal": 3,
+      "label": "client_quit",
+      "request": {
+        "op": "quit"
+      },
+      "response_bytes": 47,
+      "response_sha256": "1e44c54a3cd2d51bcf05d25c4bab45310348a5e4e290a8ead500f070401bac17"
+    }
+  ],
+  "observations": [
+    {
+      "phase": "before",
+      "pid": 2900,
+      "hwnd": 328126,
+      "class": "Pianino.Neon.Preview.M1",
+      "visible": true,
+      "enabled": true,
+      "wait_result": 258,
+      "state": "Ready",
+      "notes": 83,
+      "frame": 0,
+      "audition": 0,
+      "dirty": 0,
+      "catalog_open": 0,
+      "queue_sha256": "b6eabfd40514b70df35ebf8ac6ab97499c874cf8e4fe4fcd286008989d69ac65",
+      "source_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    },
+    {
+      "phase": "after-close",
+      "pid": 2900,
+      "hwnd": 328126,
+      "class": "Pianino.Neon.Preview.M1",
+      "visible": true,
+      "enabled": true,
+      "wait_result": 258,
+      "state": "Ready",
+      "notes": 83,
+      "frame": 0,
+      "audition": 0,
+      "dirty": 0,
+      "catalog_open": 0,
+      "queue_sha256": "b6eabfd40514b70df35ebf8ac6ab97499c874cf8e4fe4fcd286008989d69ac65",
+      "source_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    },
+    {
+      "phase": "after-uia",
+      "pid": 2900,
+      "hwnd": 328126,
+      "class": "Pianino.Neon.Preview.M1",
+      "visible": true,
+      "enabled": true,
+      "wait_result": 258,
+      "state": "Ready",
+      "notes": 83,
+      "frame": 0,
+      "audition": 0,
+      "dirty": 0,
+      "catalog_open": 0,
+      "queue_sha256": "b6eabfd40514b70df35ebf8ac6ab97499c874cf8e4fe4fcd286008989d69ac65",
+      "source_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    }
+  ],
+  "source_files": [
+    {
+      "file": "rust/baseline/tools/catalog_close_window.py",
+      "sha256": "463beae6a6a46c6f0e7d90b7089769f7166e3face484f35e9fc7f730b4be46e5"
+    },
+    {
+      "file": "rust/baseline/tools/catalog_close_receipt.py",
+      "sha256": "8094f0e46e42564a2a895c15098eddb7d7a8595286f08cfcb26e4c60c6b3cede"
+    },
+    {
+      "file": "rust/baseline/tools/catalog_window.ps1",
+      "sha256": "958625e68fc7cbc6b45afeeebddcf5a6ebc45b3dbaec60d26d85541f3d8c70ff"
+    },
+    {
+      "file": "rust/baseline/tools/catalog_receipt.py",
+      "sha256": "754d71fccc33429ecdc5559348c69f785ce0c38a99a1f86306f45e40bf212b6b"
+    },
+    {
+      "file": "rust/baseline/tools/check_window.ps1",
+      "sha256": "a078abef38ff7b6fa1a31638e0cb30d06d288c9969202f86f83273437233d5ad"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_window.py",
+      "sha256": "9f800aa276936bb781174a4d28b3356a46a68d2732d157ad7302ad6b989238a5"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_receipt.py",
+      "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "sha256": "96a3cdee84303f79e43b286fb7268522e2e97cd10b2f67b7c1e52bd808c7330c"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.ps1",
+      "sha256": "bf97699eeb744094b7963d4d4ca96df575c376122c6d7cbb1c9b6f1a320d42d8"
+    },
+    {
+      "file": "rust/baseline/tools/browser_window.py",
+      "sha256": "fdbfea0b62397380b120f48a7db60b1d286dd7cbe7057d4d321c7555ab19cb5e"
+    },
+    {
+      "file": "rust/baseline/tools/browser_receipt.py",
+      "sha256": "a7f2bfc190dd07014b4087ca371fe0a810c7faf21962897c4b7bdd32cd199769"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_window.py",
+      "sha256": "360a7828f6793ead7ba67df3636b43c6becbbfe6f56b2a3096d03a5803d9b46d"
+    },
+    {
+      "file": "rust/crates/neon/src/catalog_download.rs",
+      "sha256": "6f1ca68de33dc655c337c6071984e125faa4dc35052a0f1c633bc1d3b84e13f7"
+    },
+    {
+      "file": "rust/crates/neon/src/win/catalog/downloads.rs",
+      "sha256": "dcb50f1481959ec6913fe55bf742419b7b70b7b139a72b412a244b09d215e640"
+    },
+    {
+      "file": "rust/crates/neon/src/win/catalog.rs",
+      "sha256": "9da4d20300635ceb708ad9b3afe00238f68a0ad1e5441a7d7bfc031bed8fd956"
+    },
+    {
+      "file": "rust/crates/neon/src/win/catalog/material.rs",
+      "sha256": "2b6c1536314caa9c2f51da5c6f006156e960c6cb4607a860a22d4d622ae022fe"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/catalog.rs",
+      "sha256": "53014ed81e2b98539797e1bedf42c933762dc65f6aa7a044b4b7b79c5a43a900"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "sha256": "529120726233da996d14d20f31f9c98e36f864965212ff2bfec22e4d39b51444"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/catalog.rs",
+      "sha256": "cc37de47ce69a7c995b3f35192031ce3b1c0daaafb710df7fd532d6ff2fafb5c"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/catalog/downloads.rs",
+      "sha256": "5f85f44d8d098271fd40b26587039ec695eb06e792551947d65622a74bf9110f"
+    }
+  ],
+  "client_startup": {
+    "phase": "client-bootstrap",
+    "timeout_ms": 45000,
+    "startup_ms": 4375,
+    "pid": 3360,
+    "exit_code": null,
+    "ready": true
+  },
+  "client": {
+    "ready": true,
+    "apartment": "MTA",
+    "api": "System.Windows.Automation"
+  },
+  "dispatch": {
+    "api": "SendMessageTimeoutW",
+    "message": 16,
+    "wp": 0,
+    "lp": 0,
+    "timeout_ms": 1500,
+    "requests": 1,
+    "result": 0
+  },
+  "warning": "Одно из действий очереди завершилось с ошибкой: Для восстановления очереди выберите новый отдельный каталог. Проверьте очередь. Чтобы выйти, повторите закрытие.",
+  "client_exit": 0,
+  "transcript": {
+    "file": "accessibility-client-transcript.jsonl",
+    "bytes": 20074,
+    "sha256": "2706b62b5f672a3f635fdcba64eeef4c66a31bbd455a3d96b15654f22d90b44c"
+  }
+}

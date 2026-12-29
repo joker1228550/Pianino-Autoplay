@@ -61,7 +61,7 @@ fn catalog_close_write_failure_is_visible_in_catalog_and_material_without_retryi
         }
         assert_eq!(downloads::route(owner.0, &mut app, 0x10, 0), Some(0));
         let warning = app.hud_error.as_ref().unwrap();
-        assert!(warning.starts_with("Одно из действий очереди завершилось с ошибкой: "));
+        assert!(warning.contains("повторите закрытие"));
         assert!(warning.contains(&reason));
         let panel = app.catalog.as_ref().unwrap();
         assert_eq!(

@@ -1,0 +1,495 @@
+﻿2026-12-29T20:50:44.2326912Z Current runner version: '2.338.2'
+2026-12-29T20:50:44.2350834Z ##[group]Runner Image Provisioner
+2026-12-29T20:50:44.2351661Z Hosted Compute Agent
+2026-12-29T20:50:44.2352192Z Version: 20261207.648
+2026-12-29T20:50:44.2352771Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-29T20:50:44.2353471Z Build Date: 2026-12-07T12:11:09Z
+2026-12-29T20:50:44.2354110Z Worker ID: {355d9821-771a-4546-8257-58569b2171a2}
+2026-12-29T20:50:44.2354773Z Region: westus2
+2026-12-29T20:50:44.2355257Z Cloud: Azure
+2026-12-29T20:50:44.2355721Z ##[endgroup]
+2026-12-29T20:50:44.2356873Z ##[group]Operating System
+2026-12-29T20:50:44.2357457Z Microsoft Windows Server 2022
+2026-12-29T20:50:44.2358018Z 10.0.20348
+2026-12-29T20:50:44.2358501Z Datacenter
+2026-12-29T20:50:44.2358962Z ##[endgroup]
+2026-12-29T20:50:44.2359498Z ##[group]Runner Image
+2026-12-29T20:50:44.2360084Z Image: windows-2022
+2026-12-29T20:50:44.2360593Z Version: 20261213.394.1
+2026-12-29T20:50:44.2362741Z Included Software: https://github.com/actions/runner-images/blob/win22/20261213.394/images/windows/Windows2022-Readme.md
+2026-12-29T20:50:44.2364221Z Image Release: https://github.com/actions/runner-images/releases/tag/win22%2F20261213.394
+2026-12-29T20:50:44.2365138Z ##[endgroup]
+2026-12-29T20:50:44.2366159Z ##[group]GITHUB_TOKEN Permissions
+2026-12-29T20:50:44.2368061Z Contents: read
+2026-12-29T20:50:44.2368581Z Metadata: read
+2026-12-29T20:50:44.2369078Z ##[endgroup]
+2026-12-29T20:50:44.2370979Z Secret source: Actions
+2026-12-29T20:50:44.2371823Z Cache mode: write
+2026-12-29T20:50:44.2372452Z Prepare workflow directory
+2026-12-29T20:50:44.2716235Z Prepare all required actions
+2026-12-29T20:50:44.2786812Z Getting action download info
+2026-12-29T20:50:44.7663551Z Download action repository 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683' (SHA:11bd71901bbe5b1630ceea73d27597364c9af683)
+2026-12-29T20:50:44.9157506Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-29T20:50:45.1905481Z Complete job name: Native settings candidate
+2026-12-29T20:50:45.3515865Z ##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+2026-12-29T20:50:45.3517640Z with:
+2026-12-29T20:50:45.3518283Z   ref: 19bc4db0c6edaaa18da5d5f5d10d625f9483605a
+2026-12-29T20:50:45.3518991Z   path: candidate
+2026-12-29T20:50:45.3519564Z   persist-credentials: false
+2026-12-29T20:50:45.3520207Z   repository: joker1228550/Pianino-Autoplay
+2026-12-29T20:50:45.3525102Z   token: ***
+2026-12-29T20:50:45.3525615Z   ssh-strict: true
+2026-12-29T20:50:45.3526127Z   ssh-user: git
+2026-12-29T20:50:45.3526674Z   clean: true
+2026-12-29T20:50:45.3527274Z   sparse-checkout-cone-mode: true
+2026-12-29T20:50:45.3527923Z   fetch-depth: 1
+2026-12-29T20:50:45.3528498Z   fetch-tags: false
+2026-12-29T20:50:45.3529027Z   show-progress: true
+2026-12-29T20:50:45.3529622Z   lfs: false
+2026-12-29T20:50:45.3530139Z   submodules: false
+2026-12-29T20:50:45.3530694Z   set-safe-directory: true
+2026-12-29T20:50:45.3531563Z env:
+2026-12-29T20:50:45.3532196Z   GIT_CONFIG_COUNT: 3
+2026-12-29T20:50:45.3532790Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-29T20:50:45.3533538Z   GIT_CONFIG_VALUE_0: false
+2026-12-29T20:50:45.3534178Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-29T20:50:45.3534778Z   GIT_CONFIG_VALUE_1: lf
+2026-12-29T20:50:45.3535361Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-29T20:50:45.3536050Z   GIT_CONFIG_VALUE_2: true
+2026-12-29T20:50:45.3536699Z   PYTHONUTF8: 1
+2026-12-29T20:50:45.3537261Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-29T20:50:45.3537925Z   CARGO_INCREMENTAL: 0
+2026-12-29T20:50:45.3538508Z   RUST_BACKTRACE: 1
+2026-12-29T20:50:45.3539084Z ##[endgroup]
+2026-12-29T20:50:45.4957483Z Syncing repository: joker1228550/Pianino-Autoplay
+2026-12-29T20:50:45.4961513Z ##[group]Getting Git version info
+2026-12-29T20:50:45.4963572Z Working directory is 'D:\a\Pianino-Autoplay\Pianino-Autoplay\candidate'
+2026-12-29T20:50:45.5804089Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-29T20:50:45.8773886Z git version 2.56.1.windows.2
+2026-12-29T20:50:45.8814624Z ##[endgroup]
+2026-12-29T20:50:45.8832290Z Temporarily overriding HOME='D:\a\_temp\6ba835d5-0bd1-4881-98a4-a6f8b5d7ba0a' before making global git config changes
+2026-12-29T20:50:45.8835146Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T20:50:45.8843139Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Pianino-Autoplay\Pianino-Autoplay\candidate
+2026-12-29T20:50:45.9382359Z ##[group]Initializing the repository
+2026-12-29T20:50:45.9393100Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\Pianino-Autoplay\Pianino-Autoplay\candidate
+2026-12-29T20:50:46.0054004Z Initialized empty Git repository in D:/a/Pianino-Autoplay/Pianino-Autoplay/candidate/.git/
+2026-12-29T20:50:46.0092764Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/joker1228550/Pianino-Autoplay
+2026-12-29T20:50:46.0702561Z ##[endgroup]
+2026-12-29T20:50:46.0704336Z ##[group]Disabling automatic garbage collection
+2026-12-29T20:50:46.0711532Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+2026-12-29T20:50:46.1000315Z ##[endgroup]
+2026-12-29T20:50:46.1002291Z ##[group]Setting up auth
+2026-12-29T20:50:46.1012351Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T20:50:46.1309613Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-29T20:50:47.3833010Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T20:50:47.4136078Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-29T20:50:47.8929744Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+2026-12-29T20:50:47.9217172Z ##[endgroup]
+2026-12-29T20:50:47.9217893Z ##[group]Fetching the repository
+2026-12-29T20:50:47.9235893Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 19bc4db0c6edaaa18da5d5f5d10d625f9483605a
+2026-12-29T20:50:57.7487643Z From https://github.com/joker1228550/Pianino-Autoplay
+2026-12-29T20:50:57.7488679Z  * branch            19bc4db0c6edaaa18da5d5f5d10d625f9483605a -> FETCH_HEAD
+2026-12-29T20:50:57.7522442Z ##[endgroup]
+2026-12-29T20:50:57.7523339Z ##[group]Determining the checkout info
+2026-12-29T20:50:57.7524194Z ##[endgroup]
+2026-12-29T20:50:57.7535645Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+2026-12-29T20:50:57.8026961Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+2026-12-29T20:50:57.8311298Z ##[group]Checking out the ref
+2026-12-29T20:50:57.8319865Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force 19bc4db0c6edaaa18da5d5f5d10d625f9483605a
+2026-12-29T20:50:58.9410772Z Updating files:  23% (3417/14597)
+2026-12-29T20:50:59.0263011Z Updating files:  24% (3504/14597)
+2026-12-29T20:50:59.0799590Z Updating files:  25% (3650/14597)
+2026-12-29T20:50:59.1191104Z Updating files:  26% (3796/14597)
+2026-12-29T20:50:59.1392659Z Updating files:  27% (3942/14597)
+2026-12-29T20:50:59.1594472Z Updating files:  28% (4088/14597)
+2026-12-29T20:50:59.2121377Z Updating files:  29% (4234/14597)
+2026-12-29T20:50:59.2652093Z Updating files:  30% (4380/14597)
+2026-12-29T20:50:59.3007324Z Updating files:  31% (4526/14597)
+2026-12-29T20:50:59.3197986Z Updating files:  32% (4672/14597)
+2026-12-29T20:50:59.3379448Z Updating files:  33% (4818/14597)
+2026-12-29T20:50:59.3926890Z Updating files:  34% (4963/14597)
+2026-12-29T20:50:59.4139135Z Updating files:  35% (5109/14597)
+2026-12-29T20:50:59.4307373Z Updating files:  36% (5255/14597)
+2026-12-29T20:50:59.4536971Z Updating files:  37% (5401/14597)
+2026-12-29T20:50:59.4693376Z Updating files:  38% (5547/14597)
+2026-12-29T20:50:59.4881877Z Updating files:  39% (5693/14597)
+2026-12-29T20:50:59.5044860Z Updating files:  40% (5839/14597)
+2026-12-29T20:50:59.5350241Z Updating files:  41% (5985/14597)
+2026-12-29T20:50:59.5609267Z Updating files:  42% (6131/14597)
+2026-12-29T20:50:59.5848188Z Updating files:  43% (6277/14597)
+2026-12-29T20:50:59.6027364Z Updating files:  44% (6423/14597)
+2026-12-29T20:50:59.6229845Z Updating files:  45% (6569/14597)
+2026-12-29T20:50:59.6475736Z Updating files:  46% (6715/14597)
+2026-12-29T20:50:59.6739230Z Updating files:  47% (6861/14597)
+2026-12-29T20:50:59.7051506Z Updating files:  48% (7007/14597)
+2026-12-29T20:50:59.7300951Z Updating files:  49% (7153/14597)
+2026-12-29T20:50:59.7521735Z Updating files:  50% (7299/14597)
+2026-12-29T20:50:59.7831146Z Updating files:  51% (7445/14597)
+2026-12-29T20:50:59.8418610Z Updating files:  52% (7591/14597)
+2026-12-29T20:50:59.9645300Z Updating files:  53% (7737/14597)
+2026-12-29T20:50:59.9738304Z Updating files:  53% (7844/14597)
+2026-12-29T20:50:59.9960830Z Updating files:  54% (7883/14597)
+2026-12-29T20:51:00.1443829Z Updating files:  55% (8029/14597)
+2026-12-29T20:51:00.1634689Z Updating files:  56% (8175/14597)
+2026-12-29T20:51:00.1869956Z Updating files:  57% (8321/14597)
+2026-12-29T20:51:00.2087769Z Updating files:  58% (8467/14597)
+2026-12-29T20:51:00.2273102Z Updating files:  59% (8613/14597)
+2026-12-29T20:51:00.2452768Z Updating files:  60% (8759/14597)
+2026-12-29T20:51:00.2604311Z Updating files:  61% (8905/14597)
+2026-12-29T20:51:00.3073933Z Updating files:  62% (9051/14597)
+2026-12-29T20:51:00.3265557Z Updating files:  63% (9197/14597)
+2026-12-29T20:51:00.3482791Z Updating files:  64% (9343/14597)
+2026-12-29T20:51:00.3688744Z Updating files:  65% (9489/14597)
+2026-12-29T20:51:00.3844875Z Updating files:  66% (9635/14597)
+2026-12-29T20:51:00.4030284Z Updating files:  67% (9780/14597)
+2026-12-29T20:51:00.4244252Z Updating files:  68% (9926/14597)
+2026-12-29T20:51:00.4464940Z Updating files:  69% (10072/14597)
+2026-12-29T20:51:00.4708241Z Updating files:  70% (10218/14597)
+2026-12-29T20:51:00.4884480Z Updating files:  71% (10364/14597)
+2026-12-29T20:51:00.5040588Z Updating files:  72% (10510/14597)
+2026-12-29T20:51:00.5286408Z Updating files:  73% (10656/14597)
+2026-12-29T20:51:00.5525282Z Updating files:  74% (10802/14597)
+2026-12-29T20:51:00.5742580Z Updating files:  75% (10948/14597)
+2026-12-29T20:51:00.5977812Z Updating files:  76% (11094/14597)
+2026-12-29T20:51:00.6198660Z Updating files:  77% (11240/14597)
+2026-12-29T20:51:00.6407690Z Updating files:  78% (11386/14597)
+2026-12-29T20:51:00.6615768Z Updating files:  79% (11532/14597)
+2026-12-29T20:51:00.6801624Z Updating files:  80% (11678/14597)
+2026-12-29T20:51:00.7007807Z Updating files:  81% (11824/14597)
+2026-12-29T20:51:00.7184637Z Updating files:  82% (11970/14597)
+2026-12-29T20:51:00.7468971Z Updating files:  83% (12116/14597)
+2026-12-29T20:51:00.7655387Z Updating files:  84% (12262/14597)
+2026-12-29T20:51:00.7902943Z Updating files:  85% (12408/14597)
+2026-12-29T20:51:00.8140625Z Updating files:  86% (12554/14597)
+2026-12-29T20:51:00.8374503Z Updating files:  87% (12700/14597)
+2026-12-29T20:51:00.8629792Z Updating files:  88% (12846/14597)
+2026-12-29T20:51:00.8939966Z Updating files:  89% (12992/14597)
+2026-12-29T20:51:00.9035813Z Updating files:  90% (13138/14597)
+2026-12-29T20:51:00.9302554Z Updating files:  90% (13154/14597)
+2026-12-29T20:51:00.9567414Z Updating files:  91% (13284/14597)
+2026-12-29T20:51:00.9789833Z Updating files:  92% (13430/14597)
+2026-12-29T20:51:01.1137034Z Updating files:  93% (13576/14597)
+2026-12-29T20:51:01.1449423Z Updating files:  94% (13722/14597)
+2026-12-29T20:51:01.1845856Z Updating files:  95% (13868/14597)
+2026-12-29T20:51:01.2137073Z Updating files:  96% (14014/14597)
+2026-12-29T20:51:01.2413794Z Updating files:  97% (14160/14597)
+2026-12-29T20:51:01.2636196Z Updating files:  98% (14306/14597)
+2026-12-29T20:51:01.2886490Z Updating files:  99% (14452/14597)
+2026-12-29T20:51:01.2887040Z Updating files: 100% (14597/14597)
+2026-12-29T20:51:01.2887539Z Updating files: 100% (14597/14597), done.
+2026-12-29T20:51:01.3202342Z Note: switching to '19bc4db0c6edaaa18da5d5f5d10d625f9483605a'.
+2026-12-29T20:51:01.3202855Z 
+2026-12-29T20:51:01.3203191Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-29T20:51:01.3203897Z changes and commit them, and you can discard any commits you make in this
+2026-12-29T20:51:01.3204416Z state without impacting any branches by switching back to a branch.
+2026-12-29T20:51:01.3204696Z 
+2026-12-29T20:51:01.3204932Z If you want to create a new branch to retain commits you create, you may
+2026-12-29T20:51:01.3205414Z do so (now or later) by using -c with the switch command. Example:
+2026-12-29T20:51:01.3205722Z 
+2026-12-29T20:51:01.3205909Z   git switch -c <new-branch-name>
+2026-12-29T20:51:01.3206138Z 
+2026-12-29T20:51:01.3206254Z Or undo this operation with:
+2026-12-29T20:51:01.3206456Z 
+2026-12-29T20:51:01.3206586Z   git switch -
+2026-12-29T20:51:01.3206729Z 
+2026-12-29T20:51:01.3206990Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-29T20:51:01.3207289Z 
+2026-12-29T20:51:01.3207675Z HEAD is now at 19bc4db C42: cancel native-picker scrubs and expose catalog close warnings; bind fifteen native regressions
+2026-12-29T20:51:01.3396281Z ##[endgroup]
+2026-12-29T20:51:01.3728996Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+2026-12-29T20:51:01.3998728Z 19bc4db0c6edaaa18da5d5f5d10d625f9483605a
+2026-12-29T20:51:01.4040240Z ##[group]Removing auth
+2026-12-29T20:51:01.4049852Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T20:51:01.4384518Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-29T20:51:01.9476315Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T20:51:01.9727242Z http.https://github.com/.extraheader
+2026-12-29T20:51:01.9760094Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+2026-12-29T20:51:02.0042258Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-29T20:51:02.4629734Z ##[endgroup]
+2026-12-29T20:51:02.5044917Z ##[group]Run python -B -m unittest discover -s rust/baseline/tools -p test_settings_lifetime_proof.py -v
+2026-12-29T20:51:02.5046195Z [36;1mpython -B -m unittest discover -s rust/baseline/tools -p test_settings_lifetime_proof.py -v[0m
+2026-12-29T20:51:02.5046887Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Native proof negative controls failed' }[0m
+2026-12-29T20:51:02.5047544Z [36;1m$proofRoot = Join-Path $env:RUNNER_TEMP 'c36-native'[0m
+2026-12-29T20:51:02.5048054Z [36;1m$sourceRoot = (Resolve-Path '../candidate').Path[0m
+2026-12-29T20:51:02.5048919Z [36;1mpython -B rust/baseline/tools/settings_lifetime_proof.py --mode 'candidate' --root $sourceRoot --output "$proofRoot/candidate"[0m
+2026-12-29T20:51:02.5049705Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'Exact native settings lifetime proof failed' }[0m
+2026-12-29T20:51:02.5170186Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-29T20:51:02.5170670Z env:
+2026-12-29T20:51:02.5171083Z   GIT_CONFIG_COUNT: 3
+2026-12-29T20:51:02.5171423Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-29T20:51:02.5171762Z   GIT_CONFIG_VALUE_0: false
+2026-12-29T20:51:02.5172255Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-29T20:51:02.5172625Z   GIT_CONFIG_VALUE_1: lf
+2026-12-29T20:51:02.5172953Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-29T20:51:02.5173289Z   GIT_CONFIG_VALUE_2: true
+2026-12-29T20:51:02.5173619Z   PYTHONUTF8: 1
+2026-12-29T20:51:02.5173929Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-29T20:51:02.5174284Z   CARGO_INCREMENTAL: 0
+2026-12-29T20:51:02.5174582Z   RUST_BACKTRACE: 1
+2026-12-29T20:51:02.5174870Z ##[endgroup]
+2026-12-29T20:51:04.1089798Z test_candidate_needs_one_selected_success_and_cleanup (test_settings_lifetime_proof.NativeResult.test_candidate_needs_one_selected_success_and_cleanup) ... ok
+2026-12-29T20:51:04.1092347Z test_layout_failures_require_the_exact_independent_gdi_or_window_assertion (test_settings_lifetime_proof.NativeResult.test_layout_failures_require_the_exact_independent_gdi_or_window_assertion) ... ok
+2026-12-29T20:51:04.1093993Z test_legacy_adapter_preserves_the_original_lifecycle_tail (test_settings_lifetime_proof.NativeResult.test_legacy_adapter_preserves_the_original_lifecycle_tail) ... ok
+2026-12-29T20:51:04.1095453Z test_original_abort_requires_selected_panel_and_native_boundary (test_settings_lifetime_proof.NativeResult.test_original_abort_requires_selected_panel_and_native_boundary) ... ok
+2026-12-29T20:51:04.1096154Z 
+2026-12-29T20:51:04.1096333Z ----------------------------------------------------------------------
+2026-12-29T20:51:04.1096726Z Ran 4 tests in 0.001s
+2026-12-29T20:51:04.1096922Z 
+2026-12-29T20:51:04.1097028Z OK
+2026-12-29T20:51:05.1796538Z info: syncing channel updates for 1.88.0-x86_64-pc-windows-msvc
+2026-12-29T20:51:06.3202064Z info: latest update on 2025-06-26 for version 1.88.0 (6b00bc388 2025-06-23)
+2026-12-29T20:51:06.3785753Z info: downloading 5 components
+2026-12-29T20:51:16.1291902Z warn: the missing active toolchain `1.88.0-x86_64-pc-windows-msvc` has been auto-installed
+2026-12-29T20:51:16.1292591Z warn: this might cause rustup commands to take longer time to finish than expected
+2026-12-29T20:51:16.1293194Z info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+2026-12-29T20:52:35.8002597Z {"name": "win::playback_settings::lifetime_tests::native_settings_destroy_during_update_keeps_owner_until_reap", "exit_code": 0, "seconds": 0.35999999999989996, "expected_original_failure": false, "passed": true, "stdout_sha256": "3919afa5190070338f486d9ea42247ff9311f603c1f007de6a342881336712b9", "stderr_sha256": "dd30706d7814c60b8d608fe830706c7133595cbe77a8baab1ca57a563d661fb0"}
+2026-12-29T20:52:35.8761913Z {"name": "win::playback_settings::lifetime_tests::native_settings_destroy_during_layout_retains_callback_fonts", "exit_code": 0, "seconds": 0.07800000000008822, "expected_original_failure": false, "passed": true, "stdout_sha256": "05372c80270e3b71c03c23169e6c84f8e720f66fa12d14a5b55a589e58efaece", "stderr_sha256": "4f9b8b24420fbb315c0dd00ca9acbe7139866b7582d0cefe1f5fe87248a63d7d"}
+2026-12-29T20:52:35.9463676Z {"name": "win::playback_settings::lifetime_tests::native_settings_close_during_layout_waits_for_outer_drain", "exit_code": 0, "seconds": 0.07799999999997453, "expected_original_failure": false, "passed": true, "stdout_sha256": "61ca784b3d10fe436dd4850830346f10d478a7b35ad4481712e30a1c802c11a2", "stderr_sha256": "17f8a9d295b2e085d2ca05e553934f9585bf6c085de65c61999c32bdb3e36ea8"}
+2026-12-29T20:52:36.0623856Z {"name": "win::legacy_timing::lifetime_tests::native_settings_destroy_during_update_keeps_owner_until_reap", "exit_code": 0, "seconds": 0.10900000000003729, "expected_original_failure": false, "passed": true, "stdout_sha256": "f2dab6764a36506b167607e89ee0d8fee581c1affd4b8314e4e4a7b9e32a9c79", "stderr_sha256": "dd30706d7814c60b8d608fe830706c7133595cbe77a8baab1ca57a563d661fb0"}
+2026-12-29T20:52:36.1490149Z {"name": "win::legacy_timing::lifetime_tests::native_settings_destroy_during_layout_retains_callback_fonts", "exit_code": 0, "seconds": 0.09399999999993724, "expected_original_failure": false, "passed": true, "stdout_sha256": "94f30207a4df7eb4974d6aedceee0dfcf963885a74dd764354dfccf2cb95b5f1", "stderr_sha256": "4f9b8b24420fbb315c0dd00ca9acbe7139866b7582d0cefe1f5fe87248a63d7d"}
+2026-12-29T20:52:36.2237112Z {"name": "win::legacy_timing::lifetime_tests::native_settings_close_during_layout_waits_for_outer_drain", "exit_code": 0, "seconds": 0.06299999999998818, "expected_original_failure": false, "passed": true, "stdout_sha256": "552298c66df73cff3b2ffa3332eacc53269cc83dea9dc07ac90435e67a4b6168", "stderr_sha256": "17f8a9d295b2e085d2ca05e553934f9585bf6c085de65c61999c32bdb3e36ea8"}
+2026-12-29T20:52:36.3626900Z ##[group]Run import hashlib, json, os, pathlib, re, subprocess, sys
+2026-12-29T20:52:36.3627605Z [36;1mimport hashlib, json, os, pathlib, re, subprocess, sys[0m
+2026-12-29T20:52:36.3628072Z [36;1mrepo = pathlib.Path.cwd()[0m
+2026-12-29T20:52:36.3628553Z [36;1msys.path.insert(0, str(repo / 'rust/baseline/tools'))[0m
+2026-12-29T20:52:36.3629009Z [36;1mfrom settings_lifetime_proof import inventory[0m
+2026-12-29T20:52:36.3629514Z [36;1mproof = pathlib.Path(os.environ['RUNNER_TEMP']) / 'c36-native/candidate'[0m
+2026-12-29T20:52:36.3630091Z [36;1mretained = json.loads((proof / 'result.json').read_text(encoding='utf-8'))[0m
+2026-12-29T20:52:36.3630618Z [36;1massert retained['passed'] and retained['source_unchanged'][0m
+2026-12-29T20:52:36.3631195Z [36;1massert retained['candidate_commit'] == retained['source_commit'] == os.environ['GITHUB_SHA'][0m
+2026-12-29T20:52:36.3631800Z [36;1mexe = proof / 'runtime/settings-lifetime-tests.exe'[0m
+2026-12-29T20:52:36.3632448Z [36;1massert hashlib.sha256(exe.read_bytes()).hexdigest() == retained['executable_sha256'][0m
+2026-12-29T20:52:36.3632923Z [36;1mcases = ([0m
+2026-12-29T20:52:36.3633264Z [36;1m    ('assist', 'training::setup::transition_tests::', 4),[0m
+2026-12-29T20:52:36.3633754Z [36;1m    ('preview', 'win::game::acapella::preview_terminal_tests::', 4),[0m
+2026-12-29T20:52:36.3634442Z [36;1m    ('preview-cancel', 'win::game::acapella::preview::tests::cleanup_cancel_prevents_reopening_after_terminal_pause_and_seek', 1),[0m
+2026-12-29T20:52:36.3635128Z [36;1m    ('history-publisher', 'session::attempts::work::tests::', 7),[0m
+2026-12-29T20:52:36.3635620Z [36;1m    ('history-training', 'training::history_owner_tests::', 3),[0m
+2026-12-29T20:52:36.3636134Z [36;1m    ('history-source', 'win::source::history_owner_tests::', 2),[0m
+2026-12-29T20:52:36.3636872Z [36;1m    ('history-close', 'training::reviews::lifetime_tests::history_failure_cancels_both_close_intents_before_a_later_review_save_completes', 1),[0m
+2026-12-29T20:52:36.3637508Z [36;1m)[0m
+2026-12-29T20:52:36.3637779Z [36;1mresults = [][0m
+2026-12-29T20:52:36.3638090Z [36;1mfor label, prefix, expected in cases:[0m
+2026-12-29T20:52:36.3638557Z [36;1m    listing = subprocess.run([str(exe), '--list', prefix], cwd=proof / 'runtime',[0m
+2026-12-29T20:52:36.3639178Z [36;1m                             capture_output=True, text=True, encoding='utf-8', timeout=30)[0m
+2026-12-29T20:52:36.3639682Z [36;1m    assert listing.returncode == 0, listing.stderr[0m
+2026-12-29T20:52:36.3640227Z [36;1m    selected = [line[:-6] for line in listing.stdout.splitlines() if line.endswith(': test')][0m
+2026-12-29T20:52:36.3640921Z [36;1m    assert len(selected) == expected and all(name.startswith(prefix) for name in selected), listing.stdout[0m
+2026-12-29T20:52:36.3641504Z [36;1m    out_path = proof / 'logs' / (label + '-state.stdout.log')[0m
+2026-12-29T20:52:36.3641982Z [36;1m    err_path = proof / 'logs' / (label + '-state.stderr.log')[0m
+2026-12-29T20:52:36.3642518Z [36;1m    with out_path.open('wb') as out, err_path.open('wb') as err:[0m
+2026-12-29T20:52:36.3643058Z [36;1m        result = subprocess.run([str(exe), prefix, '--nocapture', '--test-threads=1'],[0m
+2026-12-29T20:52:36.3643630Z [36;1m                                cwd=proof / 'runtime', stdout=out, stderr=err, timeout=120)[0m
+2026-12-29T20:52:36.3644099Z [36;1m    stdout = out_path.read_text(encoding='utf-8')[0m
+2026-12-29T20:52:36.3644739Z [36;1m    stderr = err_path.read_text(encoding='utf-8')[0m
+2026-12-29T20:52:36.3645194Z [36;1m    print(stdout)[0m
+2026-12-29T20:52:36.3645504Z [36;1m    print(stderr)[0m
+2026-12-29T20:52:36.3645897Z [36;1m    assert result.returncode == 0, label[0m
+2026-12-29T20:52:36.3646384Z [36;1m    assert f'test result: ok. {len(selected)} passed; 0 failed; 0 ignored;' in stdout, label[0m
+2026-12-29T20:52:36.3647016Z [36;1m    assert all(re.search(r'(?m)^test ' + re.escape(name) + r' \.\.\. ok\r?$', stdout)[0m
+2026-12-29T20:52:36.3648852Z [36;1m               for name in selected), label[0m
+2026-12-29T20:52:36.3649377Z [36;1m    results.append(dict(group=label, tests=selected, passed=len(selected), failed=0,[0m
+2026-12-29T20:52:36.3649978Z [36;1m                        stdout_sha256=hashlib.sha256(out_path.read_bytes()).hexdigest(),[0m
+2026-12-29T20:52:36.3650554Z [36;1m                        stderr_sha256=hashlib.sha256(err_path.read_bytes()).hexdigest()))[0m
+2026-12-29T20:52:36.3651169Z [36;1massert inventory(repo) == retained['source_sha256'], 'Source changed after native build'[0m
+2026-12-29T20:52:36.3651732Z [36;1m(proof / 'state-preservation.json').write_text(json.dumps(dict([0m
+2026-12-29T20:52:36.3652335Z [36;1m    schema='pianino.c36.state-preservation.v1', commit=os.environ['GITHUB_SHA'],[0m
+2026-12-29T20:52:36.3652976Z [36;1m    executable_sha256=retained['executable_sha256'], groups=results, passed=True,[0m
+2026-12-29T20:52:36.3653572Z [36;1m    source_unchanged=True, physical_audio=False, physical_input=False,[0m
+2026-12-29T20:52:36.3654133Z [36;1m    full_acceptance=False), indent=2) + '\n', encoding='utf-8')[0m
+2026-12-29T20:52:36.3667703Z shell: C:\hostedtoolcache\windows\Python\3.12.10\x64\python.EXE {0}
+2026-12-29T20:52:36.3668176Z env:
+2026-12-29T20:52:36.3668432Z   GIT_CONFIG_COUNT: 3
+2026-12-29T20:52:36.3668763Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-29T20:52:36.3669084Z   GIT_CONFIG_VALUE_0: false
+2026-12-29T20:52:36.3669400Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-29T20:52:36.3669713Z   GIT_CONFIG_VALUE_1: lf
+2026-12-29T20:52:36.3670018Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-29T20:52:36.3670347Z   GIT_CONFIG_VALUE_2: true
+2026-12-29T20:52:36.3670637Z   PYTHONUTF8: 1
+2026-12-29T20:52:36.3671306Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-29T20:52:36.3671639Z   CARGO_INCREMENTAL: 0
+2026-12-29T20:52:36.3671914Z   RUST_BACKTRACE: 1
+2026-12-29T20:52:36.3672197Z ##[endgroup]
+2026-12-29T20:52:37.4029775Z 
+2026-12-29T20:52:37.4030995Z running 4 tests
+2026-12-29T20:52:37.4032561Z test training::setup::transition_tests::full_setup_admission_covers_both_modes_layouts_and_retry_without_autostart ... ok
+2026-12-29T20:52:37.4034962Z test training::setup::transition_tests::new_layout_and_profile_plans_keep_the_previous_take_until_output_admits ... ok
+2026-12-29T20:52:37.4036201Z test training::setup::transition_tests::offered_level_survives_output_refusal_and_acceptance_stays_silent ... ok
+2026-12-29T20:52:37.4037335Z test training::setup::transition_tests::refused_full_take_restart_keeps_the_completed_score_events_and_review ... ok
+2026-12-29T20:52:37.4037975Z 
+2026-12-29T20:52:37.4038413Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1397 filtered out; finished in 0.05s
+2026-12-29T20:52:37.4038817Z 
+2026-12-29T20:52:37.4038822Z 
+2026-12-29T20:52:37.4038826Z 
+2026-12-29T20:52:37.4038829Z 
+2026-12-29T20:52:37.4038930Z running 4 tests
+2026-12-29T20:52:37.4039426Z test win::game::acapella::preview_terminal_tests::late_preview_seek_survives_eof_mailbox_and_panel_poll ... ok
+2026-12-29T20:52:37.4040232Z test win::game::acapella::preview_terminal_tests::preview_natural_eof_without_seek_keeps_the_original_end_position ... ok
+2026-12-29T20:52:37.4041023Z test win::game::acapella::preview_terminal_tests::preview_seek_after_worker_exit_is_preserved_until_the_next_explicit_play ... ok
+2026-12-29T20:52:37.4041846Z test win::game::acapella::preview_terminal_tests::preview_terminal_stop_failure_and_cleanup_uncertainty_win_over_seek ... ok
+2026-12-29T20:52:37.4042598Z 
+2026-12-29T20:52:37.4042859Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1397 filtered out; finished in 0.25s
+2026-12-29T20:52:37.4043223Z 
+2026-12-29T20:52:37.4043228Z 
+2026-12-29T20:52:37.4043231Z 
+2026-12-29T20:52:37.4043234Z 
+2026-12-29T20:52:37.4043326Z running 1 test
+2026-12-29T20:52:37.4043855Z test win::game::acapella::preview::tests::cleanup_cancel_prevents_reopening_after_terminal_pause_and_seek ... ok
+2026-12-29T20:52:37.4044252Z 
+2026-12-29T20:52:37.4045343Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1400 filtered out; finished in 0.00s
+2026-12-29T20:52:37.4045677Z 
+2026-12-29T20:52:37.4045681Z 
+2026-12-29T20:52:37.4045684Z 
+2026-12-29T20:52:37.4045727Z 
+2026-12-29T20:52:37.4045842Z running 7 tests
+2026-12-29T20:52:37.4046349Z test session::attempts::work::tests::cancelled_close_does_not_turn_later_history_success_into_an_exit ... ok
+2026-12-29T20:52:37.4047074Z test session::attempts::work::tests::failed_abandoned_writes_keep_one_report_and_revoke_deferred_close ... ok
+2026-12-29T20:52:37.4047881Z test session::attempts::work::tests::notification_panic_cannot_cancel_the_next_accepted_publication ... ok
+2026-12-29T20:52:37.4048655Z test session::attempts::work::tests::replacement_cannot_bypass_the_eight_queued_bound_or_redirect_accepted_profiles ... ok
+2026-12-29T20:52:37.4050367Z test session::attempts::work::tests::retired_clear_keeps_its_exact_profile_and_refuses_an_intervening_accepted_append ... ok
+2026-12-29T20:52:37.4051210Z test session::attempts::work::tests::successful_close_waits_for_retired_history_and_consumes_intent_once ... ok
+2026-12-29T20:52:37.4051917Z test session::attempts::work::tests::ui_thread_tls_drop_never_joins_but_accepted_history_still_drains ... ok
+2026-12-29T20:52:37.4052342Z 
+2026-12-29T20:52:37.4052588Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 1394 filtered out; finished in 0.20s
+2026-12-29T20:52:37.4052973Z 
+2026-12-29T20:52:37.4052976Z 
+2026-12-29T20:52:37.4052987Z 
+2026-12-29T20:52:37.4053337Z thread 'practice-history' panicked at crates\neon\src\session\attempts\work\tests.rs:304:9:
+2026-12-29T20:52:37.4053858Z notification has no cancellation authority
+2026-12-29T20:52:37.4054220Z stack backtrace:
+2026-12-29T20:52:37.4054611Z note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+2026-12-29T20:52:37.4054995Z 
+2026-12-29T20:52:37.4054999Z 
+2026-12-29T20:52:37.4055102Z running 3 tests
+2026-12-29T20:52:37.4055618Z test training::history_owner_tests::closing_completed_training_is_nonblocking_and_never_records_it_twice ... ok
+2026-12-29T20:52:37.4056382Z test training::history_owner_tests::replacing_training_keeps_accepted_completion_behind_an_earlier_history_request ... ok
+2026-12-29T20:52:37.4057312Z test training::history_owner_tests::replacing_training_keeps_accepted_fixed_completion_behind_an_earlier_history_request ... ok
+2026-12-29T20:52:37.4057769Z 
+2026-12-29T20:52:37.4058059Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1398 filtered out; finished in 0.08s
+2026-12-29T20:52:37.4058410Z 
+2026-12-29T20:52:37.4058457Z 
+2026-12-29T20:52:37.4058791Z PN_HISTORY_OWNER_REPLACED fixed=false completed_events=4 accepted_csv=1 saved_attempts=2 fixed_records=0
+2026-12-29T20:52:37.4059497Z PN_HISTORY_OWNER_REPLACED fixed=false completed_events=4 accepted_csv=1 saved_attempts=2 fixed_records=0
+2026-12-29T20:52:37.4060192Z PN_HISTORY_OWNER_REPLACED fixed=true completed_events=4 accepted_csv=1 saved_attempts=1 fixed_records=1
+2026-12-29T20:52:37.4060613Z 
+2026-12-29T20:52:37.4060616Z 
+2026-12-29T20:52:37.4060745Z running 2 tests
+2026-12-29T20:52:37.4061220Z test win::source::history_owner_tests::source_activation_preserves_the_retired_adaptive_completion_and_csv ... ok
+2026-12-29T20:52:37.4062015Z test win::source::history_owner_tests::source_activation_preserves_the_retired_fixed_result_and_csv ... ok
+2026-12-29T20:52:37.4062436Z 
+2026-12-29T20:52:37.4062680Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1399 filtered out; finished in 0.06s
+2026-12-29T20:52:37.4063193Z 
+2026-12-29T20:52:37.4063196Z 
+2026-12-29T20:52:37.4063497Z PN_HISTORY_OWNER_REPLACED fixed=false completed_events=4 accepted_csv=1 saved_attempts=2 fixed_records=0
+2026-12-29T20:52:37.4064235Z PN_HISTORY_OWNER_REPLACED fixed=true completed_events=4 accepted_csv=1 saved_attempts=1 fixed_records=1
+2026-12-29T20:52:37.4064619Z 
+2026-12-29T20:52:37.4064622Z 
+2026-12-29T20:52:37.4064745Z running 1 test
+2026-12-29T20:52:37.4065412Z test training::reviews::lifetime_tests::history_failure_cancels_both_close_intents_before_a_later_review_save_completes ... ok
+2026-12-29T20:52:37.4065896Z 
+2026-12-29T20:52:37.4066150Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1400 filtered out; finished in 0.01s
+2026-12-29T20:52:37.4066515Z 
+2026-12-29T20:52:37.4066518Z 
+2026-12-29T20:52:37.4066521Z 
+2026-12-29T20:52:37.4250255Z ##[group]Run python -B -m unittest discover -s rust/baseline/tools -p test_completion_lifetime_proof.py -v
+2026-12-29T20:52:37.4251205Z [36;1mpython -B -m unittest discover -s rust/baseline/tools -p test_completion_lifetime_proof.py -v[0m
+2026-12-29T20:52:37.4251891Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'C38 completion reader refusal controls failed' }[0m
+2026-12-29T20:52:37.4252482Z [36;1m$proof = Join-Path $env:RUNNER_TEMP 'c36-native/candidate'[0m
+2026-12-29T20:52:37.4253191Z [36;1mpython -B rust/baseline/tools/completion_lifetime_proof.py --mode candidate --root . --reuse $proof --output "$proof/completion"[0m
+2026-12-29T20:52:37.4253967Z [36;1mif ($LASTEXITCODE -ne 0) { throw 'C38 exact native completion expectations failed' }[0m
+2026-12-29T20:52:37.4288359Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-29T20:52:37.4288787Z env:
+2026-12-29T20:52:37.4289067Z   GIT_CONFIG_COUNT: 3
+2026-12-29T20:52:37.4289847Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-29T20:52:37.4290195Z   GIT_CONFIG_VALUE_0: false
+2026-12-29T20:52:37.4290527Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-29T20:52:37.4290844Z   GIT_CONFIG_VALUE_1: lf
+2026-12-29T20:52:37.4291146Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-29T20:52:37.4291480Z   GIT_CONFIG_VALUE_2: true
+2026-12-29T20:52:37.4291770Z   PYTHONUTF8: 1
+2026-12-29T20:52:37.4292062Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-29T20:52:37.4292368Z   CARGO_INCREMENTAL: 0
+2026-12-29T20:52:37.4292638Z   RUST_BACKTRACE: 1
+2026-12-29T20:52:37.4292968Z ##[endgroup]
+2026-12-29T20:52:37.7748707Z test_all_declared_boundaries_have_distinct_case_names_and_validate_both_arms (test_completion_lifetime_proof.CompletionReaderTests.test_all_declared_boundaries_have_distinct_case_names_and_validate_both_arms) ... ok
+2026-12-29T20:52:37.7750809Z test_boundary_is_observed_exactly_once (test_completion_lifetime_proof.CompletionReaderTests.test_boundary_is_observed_exactly_once) ... ok
+2026-12-29T20:52:37.7752513Z test_candidate_must_complete_once_without_panic (test_completion_lifetime_proof.CompletionReaderTests.test_candidate_must_complete_once_without_panic) ... ok
+2026-12-29T20:52:37.7763075Z test_compiler_error_abort_and_unrelated_assertion_do_not_reproduce_baseline (test_completion_lifetime_proof.CompletionReaderTests.test_compiler_error_abort_and_unrelated_assertion_do_not_reproduce_baseline) ... ok
+2026-12-29T20:52:37.7767494Z test_expected_panic_cannot_hide_an_unrelated_second_panic (test_completion_lifetime_proof.CompletionReaderTests.test_expected_panic_cannot_hide_an_unrelated_second_panic) ... ok
+2026-12-29T20:52:37.7770533Z test_expected_words_outside_the_actual_panic_are_not_evidence (test_completion_lifetime_proof.CompletionReaderTests.test_expected_words_outside_the_actual_panic_are_not_evidence) ... ok
+2026-12-29T20:52:37.7772545Z test_missing_zero_or_ignored_tests_are_not_proof (test_completion_lifetime_proof.CompletionReaderTests.test_missing_zero_or_ignored_tests_are_not_proof) ... ok
+2026-12-29T20:52:37.7773521Z 
+2026-12-29T20:52:37.7773820Z ----------------------------------------------------------------------
+2026-12-29T20:52:37.7775851Z Ran 7 tests in 0.008s
+2026-12-29T20:52:37.7776171Z 
+2026-12-29T20:52:37.7776334Z OK
+2026-12-29T20:52:38.7030234Z {"name": "win::assist_settings::lifetime_tests::native_modal_destroy_during_update_keeps_owner_until_reap", "label": "01-native_modal_destroy_during_update_keeps_owner_until_reap", "exit_code": 0, "seconds": 0.28100000000006276, "expected_original_failure": false, "stdout_sha256": "a400a92833609bc313ff61adee629a55a06bb390ee0cd784772351867289a7c0", "stderr_sha256": "9cb494e105941b5b37634677b800741a01ed016a89ebad56462c0a4be248608a", "passed": true}
+2026-12-29T20:52:38.7774113Z {"name": "win::assist_settings::lifetime_tests::native_modal_destroy_during_layout_keeps_callback_fonts", "label": "02-native_modal_destroy_during_layout_keeps_callback_fonts", "exit_code": 0, "seconds": 0.07799999999997453, "expected_original_failure": false, "stdout_sha256": "2a4bd519baf99892091ad03f1c63610c6ed29ff1ce2437335a5da8eaa801c381", "stderr_sha256": "ac3ac3458d61a495ff6e3f62ff3c6a01bea8fbd7ab821ba994da3848ee5787a1", "passed": true}
+2026-12-29T20:52:38.9287851Z {"name": "win::practice_history::lifetime_tests::native_modal_destroy_during_update_keeps_owner_until_reap", "label": "03-native_modal_destroy_during_update_keeps_owner_until_reap", "exit_code": 0, "seconds": 0.15600000000006276, "expected_original_failure": false, "stdout_sha256": "69962c0a752d716ede763870b3c5609667e1717f48bc3235a43c82717d97bc70", "stderr_sha256": "9cb494e105941b5b37634677b800741a01ed016a89ebad56462c0a4be248608a", "passed": true}
+2026-12-29T20:52:39.0059824Z {"name": "win::practice_history::lifetime_tests::native_modal_destroy_during_layout_keeps_callback_fonts", "label": "04-native_modal_destroy_during_layout_keeps_callback_fonts", "exit_code": 0, "seconds": 0.07899999999995089, "expected_original_failure": false, "stdout_sha256": "ce7cdbc3ae268f6fee88a27b983211619395ba5a5368a29b618d3eb22bc5bd79", "stderr_sha256": "ac3ac3458d61a495ff6e3f62ff3c6a01bea8fbd7ab821ba994da3848ee5787a1", "passed": true}
+2026-12-29T20:52:39.0836073Z {"name": "win::assist_settings::lifetime_tests::native_modal_accepted_start_survives_borrowed_owner", "label": "05-native_modal_accepted_start_survives_borrowed_owner", "exit_code": 0, "seconds": 0.07799999999997453, "expected_original_failure": false, "stdout_sha256": "bec88092afefa859af9b04fd37d4f314c63356a03c3e989bbc3361262f3870bc", "stderr_sha256": "6e2469c6eddcaefa92003b5cbd1843c18888ce4c1f019aaeef3f9d280464b0a8", "passed": true}
+2026-12-29T20:52:39.1633804Z {"name": "win::practice_history::lifetime_tests::native_modal_history_navigation_survives_borrowed_owner", "label": "06-native_modal_history_navigation_survives_borrowed_owner", "exit_code": 0, "seconds": 0.07799999999997453, "expected_original_failure": false, "stdout_sha256": "d3ecffe815d1ab97c745c666eaa387e0a02dfef8d14889068fcd7c7cdf242b98", "stderr_sha256": "ea5e371da2933f6b938a37ce88c105917aeb7755c36e426f44f0900de2291dbf", "passed": true}
+2026-12-29T20:52:39.2754128Z {"name": "win::assist_settings::lifetime_tests::native_modal_close_all_revokes_start_while_panel_borrowed", "label": "07-native_modal_close_all_revokes_start_while_panel_borrowed", "exit_code": 0, "seconds": 0.10900000000003729, "expected_original_failure": false, "stdout_sha256": "ca75b6ee1c11c0566ca582bae2816afc8da4e234e88813ad0b5706a49cec7a45", "stderr_sha256": "237d88fe5d4efb2c4c0caa2e129c556147ace41d95e6ac26004e833642e82cdf", "passed": true}
+2026-12-29T20:52:39.3846010Z {"name": "win::practice_history::lifetime_tests::native_modal_close_all_revokes_navigation_while_panel_borrowed", "label": "08-native_modal_close_all_revokes_navigation_while_panel_borrowed", "exit_code": 0, "seconds": 0.11000000000001364, "expected_original_failure": false, "stdout_sha256": "41e74e5beb5111d1904a7c2aea1cd80a61d160cb998a26a1dc086b6399465b33", "stderr_sha256": "f8a40e4718f06b364794dcaa3a7352d7cf032fa657dcf312f0c9f796e2cfab25", "passed": true}
+2026-12-29T20:52:39.5720726Z {"name": "win::assist_settings::lifetime_tests::native_modal_window_close_and_cancel_survive_borrowed_panel", "label": "09-native_modal_window_close_and_cancel_survive_borrowed_panel", "exit_code": 0, "seconds": 0.18700000000001182, "expected_original_failure": false, "stdout_sha256": "9e6c0d94d8ddbc1502fe2696627434a1bbf2dbc4f13e4489fc817637f488a2e3", "stderr_sha256": "82ed733c0f178bb71c48b638680b72189040abf65c154dd28f195126a7aec6a1", "passed": true}
+2026-12-29T20:52:39.7604455Z {"name": "win::practice_history::lifetime_tests::native_modal_window_close_and_cancel_survive_borrowed_panel", "label": "10-native_modal_window_close_and_cancel_survive_borrowed_panel", "exit_code": 0, "seconds": 0.18799999999998818, "expected_original_failure": false, "stdout_sha256": "a98f7e294fa12379506d803c7016d6768906213817a2652dbc4802adf98ce21d", "stderr_sha256": "c5fd90c982cf717bcfdab89659ffe3f245fb2bf6fa04c19f0cebba2b45066434", "passed": true}
+2026-12-29T20:52:39.9041579Z {"name": "win::training_close_tests::native_active_close_retains_hwnd_until_its_first_summary_is_published", "label": "11-native_active_close_retains_hwnd_until_its_first_summary_is_published", "exit_code": 0, "seconds": 0.13999999999998636, "expected_original_failure": false, "stdout_sha256": "00dee4ecffcf5a87015b5df4a30d848adff6a3b87eb6457e2fd69f41baa46bc1", "stderr_sha256": "5257e45bb289fcbf6c991dbaba23f9292ac5349281775068f4122166b60a3d1d", "passed": true}
+2026-12-29T20:52:39.9342336Z {"name": "win::training_close_tests::native_active_close_writer_failure_keeps_hwnd_and_revokes_delayed_exit", "label": "12-native_active_close_writer_failure_keeps_hwnd_and_revokes_delayed_exit", "exit_code": 0, "seconds": 0.031000000000062755, "expected_original_failure": false, "stdout_sha256": "eb49d5016f7a8a269eabec4e3836b78fd5ed03cc43f614f9da8e620eddfed802", "stderr_sha256": "3dfd28d93e51e029a8c7342e6f855bb092e4105eee0d725eccc87bdf8e7dbf05", "passed": true}
+2026-12-29T20:52:39.9817683Z {"name": "win::training_close_tests::native_close_preserves_unpolled_adaptive_finished", "label": "13-native_close_preserves_unpolled_adaptive_finished", "exit_code": 0, "seconds": 0.04699999999991178, "expected_original_failure": false, "stdout_sha256": "8d39ac2543fcf96aff46def5b2f84dec7728bbf0f756d6665420def596c18545", "stderr_sha256": "bf7d1ee6109f2c49513a8bdbc02f27ca9b2bb3465441fa73e437cf91a7d1d9be", "passed": true}
+2026-12-29T20:52:40.0286583Z {"name": "win::training_close_tests::native_close_preserves_unpolled_fixed_finished", "label": "14-native_close_preserves_unpolled_fixed_finished", "exit_code": 0, "seconds": 0.047000000000025466, "expected_original_failure": false, "stdout_sha256": "3e432c3c5ea461f406381b29ca670d2ee1633edb737703eafd3dedf1bf7b5287", "stderr_sha256": "0be94d0438c7401c3c5eeb95decb04fc22b87b8ee84e4a5a22b41554d693eef3", "passed": true}
+2026-12-29T20:52:40.2674675Z {"name": "win::persistence_close_guard_tests::native_modal_refusal_revokes_remaining_publisher_close", "label": "15-native_modal_refusal_revokes_remaining_publisher_close", "exit_code": 0, "seconds": 0.23500000000001364, "expected_original_failure": false, "stdout_sha256": "12d5e06fbe9df30cb6b7e95793aef6811f2005143959e7d88d50170fe85cff5b", "stderr_sha256": "a43f7423e8e4c00fec83ee145dc23ead17666e3dd437c6b1aafcf85a8bdd377f", "passed": true}
+2026-12-29T20:52:40.4267373Z {"name": "catalog_download::tests::shutdown::accepted_catalog_commands_survive_orderly_shutdown_without_starting_acquisition", "label": "16-accepted_catalog_commands_survive_orderly_shutdown_without_starting_acquisition", "exit_code": 0, "seconds": 0.15599999999994907, "expected_original_failure": false, "stdout_sha256": "adf73b9fcce3cc67cc2bcdb786d6bf2898cb8ef7a12731fe3af4a84303ff152e", "stderr_sha256": "6d2c9742682f0ece7611e3c65e1c44aa65b4716a894fd248ca0e7dfeeb160b90", "passed": true}
+2026-12-29T20:52:40.4651438Z {"name": "catalog_download::tests::shutdown::accepted_catalog_cancel_survives_orderly_shutdown_without_starting_acquisition", "label": "17-accepted_catalog_cancel_survives_orderly_shutdown_without_starting_acquisition", "exit_code": 0, "seconds": 0.047000000000025466, "expected_original_failure": false, "stdout_sha256": "03131494988ba6d63885044ff2f23bbf037a2813c7f98c72add70d1c2f1fa94f", "stderr_sha256": "04750d53237f87066b2dd3194d8383f25d9d0d700394101baba00e3e84c540d6", "passed": true}
+2026-12-29T20:52:40.6593529Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-29T20:52:40.6594092Z with:
+2026-12-29T20:52:40.6594435Z   name: pianino-c36-settings-candidate-52611096869-1
+2026-12-29T20:52:40.6594880Z   if-no-files-found: error
+2026-12-29T20:52:40.6595199Z   retention-days: 14
+2026-12-29T20:52:40.6595512Z   path: D:\a\_temp/c36-native/candidate/**
+2026-12-29T20:52:40.6595880Z   compression-level: 6
+2026-12-29T20:52:40.6596184Z   overwrite: false
+2026-12-29T20:52:40.6596533Z   include-hidden-files: false
+2026-12-29T20:52:40.6596845Z env:
+2026-12-29T20:52:40.6597108Z   GIT_CONFIG_COUNT: 3
+2026-12-29T20:52:40.6597433Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-29T20:52:40.6597772Z   GIT_CONFIG_VALUE_0: false
+2026-12-29T20:52:40.6598099Z   GIT_CONFIG_KEY_1: core.eol
+2026-12-29T20:52:40.6598416Z   GIT_CONFIG_VALUE_1: lf
+2026-12-29T20:52:40.6598749Z   GIT_CONFIG_KEY_2: core.longpaths
+2026-12-29T20:52:40.6599094Z   GIT_CONFIG_VALUE_2: true
+2026-12-29T20:52:40.6599483Z   PYTHONUTF8: 1
+2026-12-29T20:52:40.6599804Z   PYTHONDONTWRITEBYTECODE: 1
+2026-12-29T20:52:40.6600130Z   CARGO_INCREMENTAL: 0
+2026-12-29T20:52:40.6600469Z   RUST_BACKTRACE: 1
+2026-12-29T20:52:40.6600752Z ##[endgroup]
+2026-12-29T20:52:40.8439849Z (node:5928) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-29T20:52:40.8440896Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-29T20:52:40.8680068Z With the provided path, there will be 68 files uploaded
+2026-12-29T20:52:40.8685274Z Artifact name is valid!
+2026-12-29T20:52:40.8686692Z Root directory input is valid!
+2026-12-29T20:52:41.2429674Z Beginning upload of artifact content to blob storage
+2026-12-29T20:52:42.2607958Z (node:5928) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-29T20:52:43.4906477Z Uploaded bytes 8388608
+2026-12-29T20:52:44.3603500Z Uploaded bytes 16777216
+2026-12-29T20:52:44.4677000Z Uploaded bytes 25165824
+2026-12-29T20:52:44.5380878Z Uploaded bytes 25190285
+2026-12-29T20:52:44.6147584Z Finished uploading artifact content to blob storage!
+2026-12-29T20:52:44.6151560Z SHA256 digest of uploaded artifact zip is 07ba850fee747fcedc6fb08331a241c7c5795bcf08ffaf5a1a6098b104b03cd5
+2026-12-29T20:52:44.6154000Z Finalizing artifact upload
+2026-12-29T20:52:44.9921521Z Artifact pianino-c36-settings-candidate-52611096869-1.zip successfully finalized. Artifact ID 18181733313
+2026-12-29T20:52:44.9922476Z Artifact pianino-c36-settings-candidate-52611096869-1 has been successfully uploaded! Final size is 25190285 bytes. Artifact ID is 18181733313
+2026-12-29T20:52:44.9935947Z Artifact download URL: https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52611096869/artifacts/18181733313
+2026-12-29T20:52:45.0309782Z Post job cleanup.
+2026-12-29T20:52:45.2024072Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-29T20:52:45.2292659Z git version 2.56.1.windows.2
+2026-12-29T20:52:45.2352814Z Temporarily overriding HOME='D:\a\_temp\bdffbe45-5c2b-4708-9376-e529ee2f1d96' before making global git config changes
+2026-12-29T20:52:45.2354089Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T20:52:45.2365371Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Pianino-Autoplay\Pianino-Autoplay\candidate
+2026-12-29T20:52:45.2744368Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T20:52:45.3051953Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-29T20:52:45.7731544Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T20:52:45.8027415Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-29T20:52:46.2927716Z Cleaning up orphan processes
+2026-12-29T20:52:46.3499167Z Terminate orphan process: pid (5612) (vctip)
+2026-12-29T20:52:46.3576315Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

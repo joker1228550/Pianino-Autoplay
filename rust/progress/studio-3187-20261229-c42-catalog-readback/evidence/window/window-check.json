@@ -1,0 +1,936 @@
+{
+  "schema": "pianino.catalog.window.v1",
+  "commit": "19bc4db0c6edaaa18da5d5f5d10d625f9483605a",
+  "exe_sha256": "f242468eeacb7332ca19c70fd529b8760ffed31522482ec201139d183b107fd1",
+  "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "capture": "PrintWindow/PW_CLIENTONLY + PW_RENDERFULLCONTENT, then PW_CLIENTONLY. On persistent oversized crop, request WM_PRINTCLIENT into a separate owner-thread DIB and verify all RGB pixels against the submitted source DIB.",
+  "client_surfaces": [
+    {
+      "name": "catalog-sources",
+      "width": 880,
+      "height": 520,
+      "matched": 457600,
+      "recovered": false,
+      "direct": true,
+      "same_owner_capture": true
+    },
+    {
+      "name": "catalog-search",
+      "width": 880,
+      "height": 520,
+      "matched": 457600,
+      "recovered": false,
+      "direct": true,
+      "same_owner_capture": true
+    },
+    {
+      "name": "catalog-virtual-piano",
+      "width": 880,
+      "height": 520,
+      "matched": 457600,
+      "recovered": false,
+      "direct": true,
+      "same_owner_capture": true
+    },
+    {
+      "name": "catalog-history-wide",
+      "width": 1040,
+      "height": 640,
+      "matched": 665600,
+      "recovered": false,
+      "direct": true,
+      "same_owner_capture": true
+    },
+    {
+      "name": "catalog-search-refused",
+      "width": 880,
+      "height": 520,
+      "matched": 457600,
+      "recovered": false,
+      "direct": true,
+      "same_owner_capture": true
+    },
+    {
+      "name": "catalog-queue",
+      "width": 880,
+      "height": 520,
+      "matched": 457600,
+      "recovered": false,
+      "direct": true,
+      "same_owner_capture": true
+    },
+    {
+      "name": "catalog-close-duplicate-import",
+      "width": 880,
+      "height": 520,
+      "matched": 457600,
+      "recovered": false,
+      "direct": true,
+      "same_owner_capture": true
+    },
+    {
+      "name": "catalog-queue-refused",
+      "width": 880,
+      "height": 520,
+      "matched": 457600,
+      "recovered": false,
+      "direct": true,
+      "same_owner_capture": true
+    },
+    {
+      "name": "catalog-close-stale-write",
+      "width": 880,
+      "height": 520,
+      "matched": 457600,
+      "recovered": false,
+      "direct": true,
+      "same_owner_capture": true
+    },
+    {
+      "name": "catalog-queue-corrupt",
+      "width": 880,
+      "height": 520,
+      "matched": 457600,
+      "recovered": false,
+      "direct": true,
+      "same_owner_capture": true
+    }
+  ],
+  "input": "Window messages to the child process only",
+  "physical_input": false,
+  "physical_sound": false,
+  "actions": [
+    {
+      "ms": 920,
+      "action": "Catalog isolated startup",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 11041,
+      "action": "Catalog persisted state restart",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 13442,
+      "action": "Catalog corrupt queue restart",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    }
+  ],
+  "captures": [],
+  "practice": [],
+  "home_pointer": [],
+  "studio_pointer": [],
+  "keyboard_focus": [],
+  "hud_capture": "Submitted BGRA DIB before desktop composition, exported in --ci only",
+  "hud_alpha": [],
+  "hud_captures": [],
+  "hud_checks": [],
+  "closed_runs": [
+    {
+      "ms": 10532,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    },
+    {
+      "ms": 12935,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    },
+    {
+      "ms": 13701,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    }
+  ],
+  "resize_acknowledged": 5,
+  "closed_cleanly": true,
+  "passed": true,
+  "document_loading": {
+    "schema": "pianino.document-loading.native.v1",
+    "fixture_only": true,
+    "commit": "19bc4db0c6edaaa18da5d5f5d10d625f9483605a",
+    "exe_sha256": "f242468eeacb7332ca19c70fd529b8760ffed31522482ec201139d183b107fd1",
+    "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "physical_input": false,
+    "physical_sound": false,
+    "live_network_verified": false,
+    "snapshots": [],
+    "roundtrips": [],
+    "captures": [],
+    "files": [],
+    "clean_exits": []
+  },
+  "notation": {
+    "checks": []
+  },
+  "catalog": {
+    "schema": "pianino.catalog.native.v1",
+    "fixture_search": true,
+    "physical_input": false,
+    "physical_sound": false,
+    "physical_game": false,
+    "physical_audio": false,
+    "live_network_verified": false,
+    "download_execution_verified": false,
+    "checks": [
+      {
+        "step": "Catalog closed at startup",
+        "metric": 0,
+        "value": 0
+      },
+      {
+        "step": "Catalog opens explicitly",
+        "metric": 0,
+        "value": 1
+      },
+      {
+        "step": "Catalog source tab",
+        "metric": 1,
+        "value": 0
+      },
+      {
+        "step": "Catalog eight sources",
+        "metric": 2,
+        "value": 8
+      },
+      {
+        "step": "Catalog opening performs no search",
+        "metric": 3,
+        "value": 0
+      },
+      {
+        "step": "Catalog empty history",
+        "metric": 5,
+        "value": 0
+      },
+      {
+        "step": "Catalog MIDI format",
+        "metric": 17,
+        "value": 1
+      },
+      {
+        "step": "Catalog six MIDI sources",
+        "metric": 2,
+        "value": 6
+      },
+      {
+        "step": "Catalog two text sources",
+        "metric": 2,
+        "value": 2
+      },
+      {
+        "step": "Catalog one PDF source",
+        "metric": 2,
+        "value": 1
+      },
+      {
+        "step": "Catalog source Reset restores all formats",
+        "metric": 17,
+        "value": 0
+      },
+      {
+        "step": "Catalog directory text filter",
+        "metric": 2,
+        "value": 1
+      },
+      {
+        "step": "Catalog clearing directory filter",
+        "metric": 2,
+        "value": 8
+      },
+      {
+        "step": "Catalog directory opens native search",
+        "metric": 1,
+        "value": 1
+      },
+      {
+        "step": "Catalog Online Sequencer source",
+        "metric": 6,
+        "value": 0
+      },
+      {
+        "step": "Catalog search initially has no page",
+        "metric": 16,
+        "value": 0
+      },
+      {
+        "step": "Catalog query accepts characters",
+        "metric": 11,
+        "value": 7
+      },
+      {
+        "step": "Catalog sort changes",
+        "metric": 7,
+        "value": 2
+      },
+      {
+        "step": "Catalog period changes",
+        "metric": 8,
+        "value": 1
+      },
+      {
+        "step": "Catalog author filter changes",
+        "metric": 9,
+        "value": 1
+      },
+      {
+        "step": "Catalog Reset keeps query text",
+        "metric": 11,
+        "value": 7
+      },
+      {
+        "step": "Catalog Reset restores sort",
+        "metric": 7,
+        "value": 1
+      },
+      {
+        "step": "Catalog Reset restores period",
+        "metric": 8,
+        "value": 4
+      },
+      {
+        "step": "Catalog Reset restores author filter",
+        "metric": 9,
+        "value": 3
+      },
+      {
+        "step": "Catalog OS request finishes",
+        "metric": 3,
+        "value": 0
+      },
+      {
+        "step": "Catalog OS fixture has two rows",
+        "metric": 2,
+        "value": 2
+      },
+      {
+        "step": "Catalog OS success is not an error",
+        "metric": 4,
+        "value": 0
+      },
+      {
+        "step": "Catalog OS creates one history entry",
+        "metric": 5,
+        "value": 1
+      },
+      {
+        "step": "Catalog OS page is present",
+        "metric": 16,
+        "value": 1
+      },
+      {
+        "step": "Catalog selects second OS result",
+        "metric": 12,
+        "value": 1
+      },
+      {
+        "step": "Catalog switches to Virtual Piano",
+        "metric": 6,
+        "value": 6
+      },
+      {
+        "step": "Catalog source has independent query",
+        "metric": 11,
+        "value": 0
+      },
+      {
+        "step": "Catalog source switch does not search",
+        "metric": 3,
+        "value": 0
+      },
+      {
+        "step": "Catalog source has independent result page",
+        "metric": 16,
+        "value": 0
+      },
+      {
+        "step": "Catalog VP request finishes",
+        "metric": 3,
+        "value": 0
+      },
+      {
+        "step": "Catalog VP fixture has two rows",
+        "metric": 2,
+        "value": 2
+      },
+      {
+        "step": "Catalog VP success is not an error",
+        "metric": 4,
+        "value": 0
+      },
+      {
+        "step": "Catalog two distinct source queries in history",
+        "metric": 5,
+        "value": 2
+      },
+      {
+        "step": "Catalog restores OS source",
+        "metric": 6,
+        "value": 0
+      },
+      {
+        "step": "Catalog restores OS query",
+        "metric": 11,
+        "value": 7
+      },
+      {
+        "step": "Catalog restores OS period",
+        "metric": 8,
+        "value": 4
+      },
+      {
+        "step": "Catalog restores OS author filter",
+        "metric": 9,
+        "value": 3
+      },
+      {
+        "step": "Catalog restores selected OS row",
+        "metric": 12,
+        "value": 1
+      },
+      {
+        "step": "Catalog restores OS results without request",
+        "metric": 3,
+        "value": 0
+      },
+      {
+        "step": "Catalog Next request finishes",
+        "metric": 3,
+        "value": 0
+      },
+      {
+        "step": "Catalog Next opens page two",
+        "metric": 10,
+        "value": 2
+      },
+      {
+        "step": "Catalog pages share one history query",
+        "metric": 5,
+        "value": 2
+      },
+      {
+        "step": "Catalog last page rejects another Next",
+        "metric": 10,
+        "value": 2
+      },
+      {
+        "step": "Catalog Previous request finishes",
+        "metric": 3,
+        "value": 0
+      },
+      {
+        "step": "Catalog Previous restores page one",
+        "metric": 10,
+        "value": 1
+      },
+      {
+        "step": "Catalog Previous restores two rows without fetch fixture",
+        "metric": 2,
+        "value": 2
+      },
+      {
+        "step": "Catalog Previous restores selected row without fetch fixture",
+        "metric": 12,
+        "value": 1
+      },
+      {
+        "step": "Catalog Previous restores top row without fetch fixture",
+        "metric": 13,
+        "value": 0
+      },
+      {
+        "step": "Catalog Previous succeeds without fetch fixture",
+        "metric": 4,
+        "value": 0
+      },
+      {
+        "step": "Catalog Cancel leaves no pending request",
+        "metric": 3,
+        "value": 0
+      },
+      {
+        "step": "Catalog Cancel retains the accepted page",
+        "metric": 16,
+        "value": 1
+      },
+      {
+        "step": "Catalog Cancel retains accepted rows",
+        "metric": 2,
+        "value": 2
+      },
+      {
+        "step": "Catalog history tab opens",
+        "metric": 1,
+        "value": 2
+      },
+      {
+        "step": "Catalog history shows both sources",
+        "metric": 2,
+        "value": 2
+      },
+      {
+        "step": "Catalog history opens its exact query",
+        "metric": 1,
+        "value": 1
+      },
+      {
+        "step": "Catalog history restores Virtual Piano source",
+        "metric": 6,
+        "value": 6
+      },
+      {
+        "step": "Catalog history request finishes",
+        "metric": 3,
+        "value": 0
+      },
+      {
+        "step": "Catalog history query remains deduplicated",
+        "metric": 5,
+        "value": 2
+      },
+      {
+        "step": "Catalog malformed response finishes",
+        "metric": 3,
+        "value": 0
+      },
+      {
+        "step": "Catalog malformed response is visible error",
+        "metric": 4,
+        "value": 1
+      },
+      {
+        "step": "Catalog malformed response has typed failure",
+        "metric": 18,
+        "value": 1
+      },
+      {
+        "step": "Catalog malformed response is not an empty success",
+        "metric": 16,
+        "value": 0
+      },
+      {
+        "step": "Catalog explicit retry finishes",
+        "metric": 3,
+        "value": 0
+      },
+      {
+        "step": "Catalog explicit retry clears error",
+        "metric": 4,
+        "value": 0
+      },
+      {
+        "step": "Catalog explicit retry restores rows",
+        "metric": 2,
+        "value": 2
+      },
+      {
+        "step": "Catalog search history records three queries",
+        "metric": 5,
+        "value": 3
+      },
+      {
+        "step": "Catalog empty queue read finishes",
+        "metric": 14,
+        "value": 0
+      },
+      {
+        "step": "Catalog queue starts empty",
+        "metric": 2,
+        "value": 0
+      },
+      {
+        "step": "Catalog explicit queue copy finishes",
+        "metric": 14,
+        "value": 0
+      },
+      {
+        "step": "Catalog explicit queue copy succeeds",
+        "metric": 4,
+        "value": 0
+      },
+      {
+        "step": "Catalog queue imports five legacy jobs",
+        "metric": 2,
+        "value": 5
+      },
+      {
+        "step": "Catalog interrupted job recovers to Waiting",
+        "metric": 15,
+        "value": 0
+      },
+      {
+        "step": "Catalog queue Cancel commits before publish",
+        "metric": 14,
+        "value": 0
+      },
+      {
+        "step": "Catalog queue selected job is Canceled",
+        "metric": 15,
+        "value": 4
+      },
+      {
+        "step": "Catalog queue Retry commits before publish",
+        "metric": 14,
+        "value": 0
+      },
+      {
+        "step": "Catalog queue Retry returns to Waiting",
+        "metric": 15,
+        "value": 0
+      },
+      {
+        "step": "Catalog queue Clear commits before publish",
+        "metric": 14,
+        "value": 0
+      },
+      {
+        "step": "Catalog queue Clear preserves active and failed jobs",
+        "metric": 2,
+        "value": 3
+      },
+      {
+        "step": "Catalog queue Clear preserves failed state",
+        "metric": 15,
+        "value": 3
+      },
+      {
+        "step": "Catalog queue never starts the waiting download",
+        "metric": 15,
+        "value": 0
+      },
+      {
+        "step": "Catalog duplicate queue copy finishes",
+        "metric": 14,
+        "value": 0
+      },
+      {
+        "step": "Catalog duplicate queue copy is refused",
+        "metric": 4,
+        "value": 1
+      },
+      {
+        "step": "Catalog duplicate queue copy preserves snapshot",
+        "metric": 2,
+        "value": 3
+      },
+      {
+        "step": "Catalog Back closes the panel",
+        "metric": 0,
+        "value": 0
+      },
+      {
+        "step": "Catalog restart restores three history entries",
+        "metric": 5,
+        "value": 3
+      },
+      {
+        "step": "Catalog restart performs no search",
+        "metric": 3,
+        "value": 0
+      },
+      {
+        "step": "Catalog restart restores OS query text",
+        "metric": 11,
+        "value": 7
+      },
+      {
+        "step": "Catalog restart restores OS period",
+        "metric": 8,
+        "value": 4
+      },
+      {
+        "step": "Catalog restart restores OS author filter",
+        "metric": 9,
+        "value": 3
+      },
+      {
+        "step": "Catalog restart has no fabricated result page",
+        "metric": 16,
+        "value": 0
+      },
+      {
+        "step": "Catalog restart restores independent VP query",
+        "metric": 11,
+        "value": 7
+      },
+      {
+        "step": "Catalog restart source change does not search",
+        "metric": 3,
+        "value": 0
+      },
+      {
+        "step": "Catalog restart queue read finishes",
+        "metric": 14,
+        "value": 0
+      },
+      {
+        "step": "Catalog restart restores saved jobs",
+        "metric": 2,
+        "value": 3
+      },
+      {
+        "step": "Catalog restart does not start a download",
+        "metric": 15,
+        "value": 0
+      },
+      {
+        "step": "Catalog stale queue action finishes",
+        "metric": 14,
+        "value": 0
+      },
+      {
+        "step": "Catalog stale queue action is refused",
+        "metric": 4,
+        "value": 1
+      },
+      {
+        "step": "Catalog stale queue keeps published Waiting state",
+        "metric": 15,
+        "value": 0
+      },
+      {
+        "step": "Catalog corrupt queue read finishes",
+        "metric": 14,
+        "value": 0
+      },
+      {
+        "step": "Catalog corrupt queue is visible error",
+        "metric": 4,
+        "value": 1
+      },
+      {
+        "step": "Catalog corrupt queue publishes no fabricated jobs",
+        "metric": 2,
+        "value": 0
+      },
+      {
+        "step": "Catalog corrupt queue has no selected state",
+        "metric": 15,
+        "value": -1
+      }
+    ],
+    "captures": [
+      {
+        "file": "catalog-sources.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "state": "Ready",
+        "capture": "WM_PRINTCLIENT/owned-client; submitted RGB verified",
+        "sha256": "14f97f944d56ec9807c30ee1570cf9e8eec8884b1ce08ff496b244b1a714d0dc",
+        "colors": 292,
+        "nonblack": 5684,
+        "bright": 297,
+        "sampled": 5684
+      },
+      {
+        "file": "catalog-search.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "state": "Ready",
+        "capture": "WM_PRINTCLIENT/owned-client; submitted RGB verified",
+        "sha256": "c5d0fad8667d9aaecd1e3c1faa1631f9fe4aa151623f1cf10ed390b4a71eb801",
+        "colors": 295,
+        "nonblack": 5684,
+        "bright": 139,
+        "sampled": 5684
+      },
+      {
+        "file": "catalog-virtual-piano.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "state": "Ready",
+        "capture": "WM_PRINTCLIENT/owned-client; submitted RGB verified",
+        "sha256": "bb31003e9254b977bb55da21cfeb8d8526c05b953792466dd880be9917853617",
+        "colors": 300,
+        "nonblack": 5684,
+        "bright": 138,
+        "sampled": 5684
+      },
+      {
+        "file": "catalog-history-wide.png",
+        "width": 1040,
+        "height": 640,
+        "dpi": 96,
+        "state": "Ready",
+        "capture": "WM_PRINTCLIENT/owned-client; submitted RGB verified",
+        "sha256": "a06b4acae901ebc62dc508b8343d6068d2ca1a592337bdc5318679f8c1b910a5",
+        "colors": 311,
+        "nonblack": 8236,
+        "bright": 134,
+        "sampled": 8236
+      },
+      {
+        "file": "catalog-search-refused.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "state": "Ready",
+        "capture": "WM_PRINTCLIENT/owned-client; submitted RGB verified",
+        "sha256": "de48e069b00cd2a8ef5670fb7abd08542caeb2ad3374eba0b4a6a771852add96",
+        "colors": 298,
+        "nonblack": 5684,
+        "bright": 161,
+        "sampled": 5684
+      },
+      {
+        "file": "catalog-queue.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "state": "Ready",
+        "capture": "WM_PRINTCLIENT/owned-client; submitted RGB verified",
+        "sha256": "2a5b8153a2271abf6332c67733c1d81a17d8a0fea6bdf39eb1420cdfa58b2acb",
+        "colors": 301,
+        "nonblack": 5684,
+        "bright": 224,
+        "sampled": 5684
+      },
+      {
+        "file": "catalog-close-duplicate-import.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "state": "Ready",
+        "capture": "WM_PRINTCLIENT/owned-client; submitted RGB verified",
+        "sha256": "4a4b34a2fe37e3a7febb1c43d418955a81f77fb361c8d4253462ca489bdaf20a",
+        "colors": 501,
+        "nonblack": 5684,
+        "bright": 543,
+        "sampled": 5684
+      },
+      {
+        "file": "catalog-queue-refused.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "state": "Ready",
+        "capture": "WM_PRINTCLIENT/owned-client; submitted RGB verified",
+        "sha256": "87c10fed312fb25bb96a5df2a129a8b828f391823ca58d0fd42aaa27bc62d2a5",
+        "colors": 303,
+        "nonblack": 5684,
+        "bright": 223,
+        "sampled": 5684
+      },
+      {
+        "file": "catalog-close-stale-write.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "state": "Ready",
+        "capture": "WM_PRINTCLIENT/owned-client; submitted RGB verified",
+        "sha256": "e07962dd0b59179d364a989a1383bc330e0575eb84417fc09939378920c0db2c",
+        "colors": 307,
+        "nonblack": 5684,
+        "bright": 230,
+        "sampled": 5684
+      },
+      {
+        "file": "catalog-queue-corrupt.png",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "state": "Ready",
+        "capture": "WM_PRINTCLIENT/owned-client; submitted RGB verified",
+        "sha256": "8b6acc612f73a815c1431c5b43e394e2bb30660ad70da54c33dc0e25f1864f3b",
+        "colors": 294,
+        "nonblack": 5684,
+        "bright": 115,
+        "sampled": 5684
+      }
+    ],
+    "files": [
+      {
+        "file": "catalog-source-queue.json",
+        "sha256": "68c0882a07b1ad76fcd30afc7b0a38265d92718e958df9af3237abbca7abea04"
+      },
+      {
+        "file": "catalog-source-backup.json",
+        "sha256": "a98c9a725797e61eee21d0f81ef35d394d94139a85be92bf82335dbcd8118e4f"
+      },
+      {
+        "file": "catalog-online-sequencer.html",
+        "sha256": "049ef356ceec3fbf5b6a35b6ca888e7c616dbb3ed9ede96eab7ca09c9abb688e"
+      },
+      {
+        "file": "catalog-virtual-piano.json",
+        "sha256": "19a8b638d68e69f243ced8f5ce7e4a0a9f3436964c558a47f4a5cb31ad86d1a9"
+      },
+      {
+        "file": "catalog-recovered-queue.json",
+        "sha256": "5ea88c6dc4e6b9614b141e386938e077beb82eb12d47ca97cc342e866b983fb4"
+      },
+      {
+        "file": "catalog-saved-queue.json",
+        "sha256": "b6eabfd40514b70df35ebf8ac6ab97499c874cf8e4fe4fcd286008989d69ac65"
+      },
+      {
+        "file": "catalog-stale-queue.json",
+        "sha256": "7810f1483c6b05f8f18fd380e5ffbdab2c484db4d431e7f4a95de43390f18d46"
+      },
+      {
+        "file": "catalog-corrupt-queue.json",
+        "sha256": "8ff6351378d73515eaa5b9ca60c6aa497f182e4e6466b3092b3c1438490dbe78"
+      },
+      {
+        "file": "catalog-target-backup.json",
+        "sha256": "a98c9a725797e61eee21d0f81ef35d394d94139a85be92bf82335dbcd8118e4f"
+      },
+      {
+        "file": "catalog-cache-restored.html",
+        "sha256": "049ef356ceec3fbf5b6a35b6ca888e7c616dbb3ed9ede96eab7ca09c9abb688e"
+      }
+    ],
+    "close_refusals": [
+      {
+        "case": "duplicate-import",
+        "file": "catalog-close-duplicate-import/check.json",
+        "bytes": 6926,
+        "sha256": "2f6053b346f24e72b8bb853b4924e89bfcbfe209c5290dde3b0a59e2141ef80a",
+        "second_close_pid": 2900,
+        "second_close_exit_code": 0
+      },
+      {
+        "case": "stale-write",
+        "file": "catalog-close-stale-write/check.json",
+        "bytes": 6949,
+        "sha256": "eb175164b6e0d51feb344747b000283bcb7dd9ad4fefef4b83e86940828eb2f4",
+        "second_close_pid": 1272,
+        "second_close_exit_code": 0
+      }
+    ],
+    "source_and_backup_preserved": true,
+    "queue_no_autostart": true,
+    "queue_copy_recovered": true,
+    "queue_cancel_retry_clear": true,
+    "duplicate_import_refused": true,
+    "stale_write_refused": true,
+    "corrupt_primary_preserved": true,
+    "search_history_restarted": true,
+    "source_views_restored": true,
+    "document_preserved": true,
+    "fresh_cache_navigation": true,
+    "cache_fixture_restored": true,
+    "clean_exits": 3,
+    "passed": true,
+    "document": {
+      "initial_notes": 83,
+      "initial_position": 0,
+      "initial_audio": 0,
+      "final_notes": 83,
+      "final_position": 0,
+      "final_audio": 0
+    }
+  },
+  "elapsed_ms": 13711
+}

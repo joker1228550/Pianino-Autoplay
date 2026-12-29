@@ -1,0 +1,11 @@
+Diff in /workspace/scratch/7738eaf936fd/Pianino-Autoplay/rust/crates/neon/src/catalog_download.rs:287:
+             .map(|message| {
+                 // Both Studio and catalog show a single status line. Keep the
+                 // required action ahead of the potentially long failure reason.
+-                format!("Для выхода повторите закрытие. Ошибка очереди: {message} Проверьте очередь.")
++                format!(
++                    "Для выхода повторите закрытие. Ошибка очереди: {message} Проверьте очередь."
++                )
+             })
+     }
+ 

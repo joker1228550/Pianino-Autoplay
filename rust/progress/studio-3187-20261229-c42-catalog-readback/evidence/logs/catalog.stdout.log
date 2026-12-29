@@ -1,0 +1,26 @@
+Catalog isolated startup -> Ready
+M1_CAPTURE_GEOMETRY catalog-sources client=(8,69) 880x520; virtual=(0,0) 1024x768
+M1_SURFACE_PASS catalog-sources 457600 matched, recovered=False, direct=True
+M1_CAPTURE_GEOMETRY catalog-search client=(8,69) 880x520; virtual=(0,0) 1024x768
+M1_SURFACE_PASS catalog-search 457600 matched, recovered=False, direct=True
+M1_CAPTURE_GEOMETRY catalog-virtual-piano client=(8,69) 880x520; virtual=(0,0) 1024x768
+M1_SURFACE_PASS catalog-virtual-piano 457600 matched, recovered=False, direct=True
+M1_CAPTURE_GEOMETRY catalog-history-wide client=(8,69) 1040x640; virtual=(0,0) 1024x768
+M1_SURFACE_PASS catalog-history-wide 665600 matched, recovered=False, direct=True
+M1_CAPTURE_GEOMETRY catalog-search-refused client=(8,69) 880x520; virtual=(0,0) 1024x768
+M1_SURFACE_PASS catalog-search-refused 457600 matched, recovered=False, direct=True
+M1_CAPTURE_GEOMETRY catalog-queue client=(8,69) 880x520; virtual=(0,0) 1024x768
+M1_SURFACE_PASS catalog-queue 457600 matched, recovered=False, direct=True
+{"case": "duplicate-import", "pid": 2900, "hwnd": 328126, "warning": "Одно из действий очереди завершилось с ошибкой: Для восстановления очереди выберите новый отдельный каталог. Проверьте очередь. Чтобы выйти, повторите закрытие.", "passed": true, "physical_input": false, "physical_audio": false, "full_acceptance": false}
+M1_CAPTURE_GEOMETRY catalog-close-duplicate-import client=(8,69) 880x520; virtual=(0,0) 1024x768
+M1_SURFACE_PASS catalog-close-duplicate-import 457600 matched, recovered=False, direct=True
+Catalog persisted state restart -> Ready
+M1_CAPTURE_GEOMETRY catalog-queue-refused client=(8,69) 880x520; virtual=(0,0) 1024x768
+M1_SURFACE_PASS catalog-queue-refused 457600 matched, recovered=False, direct=True
+{"case": "stale-write", "pid": 1272, "hwnd": 459196, "warning": "Одно из действий очереди завершилось с ошибкой: Очередь изменена другим процессом. Откройте её заново; действие не сохранено. Проверьте очередь. Чтобы выйти, повторите закрытие.", "passed": true, "physical_input": false, "physical_audio": false, "full_acceptance": false}
+M1_CAPTURE_GEOMETRY catalog-close-stale-write client=(8,69) 880x520; virtual=(0,0) 1024x768
+M1_SURFACE_PASS catalog-close-stale-write 457600 matched, recovered=False, direct=True
+Catalog corrupt queue restart -> Ready
+M1_CAPTURE_GEOMETRY catalog-queue-corrupt client=(8,69) 880x520; virtual=(0,0) 1024x768
+M1_SURFACE_PASS catalog-queue-corrupt 457600 matched, recovered=False, direct=True
+CATALOG_WINDOW_PASS 107 native checks, 10 owned-client frames, three clean exits; cached Previous succeeds with its fetch fixture absent, exact fixture restored; no live network or download worker

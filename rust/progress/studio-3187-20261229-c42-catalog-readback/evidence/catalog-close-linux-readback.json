@@ -1,0 +1,20 @@
+{
+  "cache_fixture_restored_verified": true,
+  "commit": "19bc4db0c6edaaa18da5d5f5d10d625f9483605a",
+  "download_execution_verified": false,
+  "executable_sha256": "f242468eeacb7332ca19c70fd529b8760ffed31522482ec201139d183b107fd1",
+  "fixture_search_verified": true,
+  "fresh_cache_navigation_verified": true,
+  "full_acceptance": false,
+  "independent_readback": true,
+  "legacy_queue_copy_verified": true,
+  "live_network_verified": false,
+  "native_checks": 107,
+  "native_ui_verified": true,
+  "physical_input_verified": false,
+  "physical_sound_verified": false,
+  "query_history_restart_verified": true,
+  "queue_cancel_retry_clear_verified": true,
+  "queue_stale_corrupt_refusal_verified": true,
+  "rendered_windows": 10
+}

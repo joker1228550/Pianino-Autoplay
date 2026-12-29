@@ -87,7 +87,8 @@ class CloseWarningReaderTests(unittest.TestCase):
         changes = (lambda s: s.update(automation_id="unrelated.status"),
                    lambda s: s.update(name="A different error"),
                    lambda s: s.update(name=PREFIX + " " + SUFFIX),
-                   lambda s: s.update(name=PREFIX + "reason without the explicit second-close suffix"),
+                   lambda s: s.update(name=PREFIX + "reason without the queue review suffix"),
+                   lambda s: s.update(name="Одно из действий очереди завершилось с ошибкой: synthetic write refusal Проверьте очередь. Чтобы выйти, повторите закрытие."),
                    lambda s: s.update(offscreen=True), lambda s: s.update(bounds_empty=True, bounds=[0, 0, 0, 0]),
                    lambda s: s.update(process_id=9999), lambda s: s.update(parent="unrelated"))
         for change in changes:
