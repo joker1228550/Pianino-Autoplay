@@ -122,7 +122,9 @@ fn run() -> Result<(), String> {
         return Ok(());
     }
     if args.len() == 1 && args[0] == "--octave-lineage-capability" {
-        println!("PIANINO_OCTAVE_LINEAGE_V1;policy=native-combined;rows=bounded;filter=none;writes=none");
+        println!(
+            "PIANINO_OCTAVE_LINEAGE_V1;policy=native-combined;rows=bounded;filter=none;writes=none"
+        );
         return Ok(());
     }
     if args.len() == 1 && args[0] == "--combined-capability" {
@@ -151,7 +153,7 @@ fn run() -> Result<(), String> {
     }
     let [mode, models, input] = args.as_slice() else {
         return Err(
-            "pianino-frontend-research --native|--portable|--lane-only|--grouper-only|--historical-log|--native-combined|--portable-combined MODELS INPUT.wav"
+            "pianino-frontend-research --native|--portable|--lane-only|--grouper-only|--historical-log|--native-combined|--portable-combined|--octave-lineage MODELS INPUT.wav"
                 .into(),
         );
     };
@@ -276,13 +278,13 @@ fn run() -> Result<(), String> {
                 ),
             )
         } else {
-        (
-            "pianino-dettato-combined-inference-v1",
-            format!(
-                r#","combined_contexts":{contexts},"portable_tuning":{}"#,
-                selected == FrontendResearchPolicy::PortableCombined
-            ),
-        )
+            (
+                "pianino-dettato-combined-inference-v1",
+                format!(
+                    r#","combined_contexts":{contexts},"portable_tuning":{}"#,
+                    selected == FrontendResearchPolicy::PortableCombined
+                ),
+            )
         }
     } else {
         ("pianino-dettato-frontend-inference-v1", String::new())
