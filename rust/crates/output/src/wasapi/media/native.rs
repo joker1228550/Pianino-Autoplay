@@ -385,10 +385,16 @@ mod tests {
     #[test]
     fn float_block_conversion_preserves_bits_and_rejects_nonfinite() {
         let samples = [0.0f32, -0.0, 0.125, -0.75];
-        let bytes = samples.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<_>>();
+        let bytes = samples
+            .iter()
+            .flat_map(|v| v.to_le_bytes())
+            .collect::<Vec<_>>();
         let mut pending = Vec::new();
         decode_float_bytes(&bytes, &mut pending).unwrap();
-        assert_eq!(pending.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), samples.map(f32::to_bits));
+        assert_eq!(
+            pending.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+            samples.map(f32::to_bits)
+        );
         assert!(decode_float_bytes(&f32::NAN.to_le_bytes(), &mut pending).is_err());
     }
 

@@ -485,8 +485,7 @@ impl LargePacket {
         }
         let position = PacketPosition::new(total, stride, &lengths)?;
         cancelled(stop)?;
-        let diagnostic =
-            std::env::var_os("PIANINO_MF_PACKET_DIAGNOSTIC").is_some_and(|v| v == "1");
+        let diagnostic = std::env::var_os("PIANINO_MF_PACKET_DIAGNOSTIC").is_some_and(|v| v == "1");
         if diagnostic {
             eprintln!(
                 "mf-large-packet:total={total};stride={stride};buffers={count};frames={}",
@@ -507,35 +506,39 @@ impl LargePacket {
     fn read(&mut self, dst: &mut [u8], stop: &AtomicBool) -> Result<usize, String> {
         let buffers = &self.buffers;
         let lengths = &self.lengths;
-        let count = self.position.read(lengths, dst, stop, |index, offset, out| {
-            let buffer = buffers.get(index).ok_or(BAD_BUFFER)?;
-            let mut data = ptr::null_mut();
-            let mut capacity = 0;
-            let mut current = 0;
-            // SAFETY: live owned buffer and writable SDK lock outputs.
-            check(
-                unsafe {
-                    (buffer.table().lock)(buffer.raw(), &mut data, &mut capacity, &mut current)
-                },
-                "Lock",
-            )?;
-            let lock = Locked {
-                buffer,
-                active: true,
-            };
-            if data.is_null()
-                || current as usize != lengths[index]
-                || current > capacity
-                || offset.checked_add(out.len()).is_none_or(|end| end > current as usize)
-            {
-                return Err(BAD_BUFFER.into());
-            }
-            // SAFETY: only this validated, bounded sub-range is exposed while locked.
-            let bytes = unsafe { std::slice::from_raw_parts(data.add(offset), out.len()) };
-            out.copy_from_slice(bytes);
-            lock.finish()?;
-            Ok(())
-        })?;
+        let count = self
+            .position
+            .read(lengths, dst, stop, |index, offset, out| {
+                let buffer = buffers.get(index).ok_or(BAD_BUFFER)?;
+                let mut data = ptr::null_mut();
+                let mut capacity = 0;
+                let mut current = 0;
+                // SAFETY: live owned buffer and writable SDK lock outputs.
+                check(
+                    unsafe {
+                        (buffer.table().lock)(buffer.raw(), &mut data, &mut capacity, &mut current)
+                    },
+                    "Lock",
+                )?;
+                let lock = Locked {
+                    buffer,
+                    active: true,
+                };
+                if data.is_null()
+                    || current as usize != lengths[index]
+                    || current > capacity
+                    || offset
+                        .checked_add(out.len())
+                        .is_none_or(|end| end > current as usize)
+                {
+                    return Err(BAD_BUFFER.into());
+                }
+                // SAFETY: only this validated, bounded sub-range is exposed while locked.
+                let bytes = unsafe { std::slice::from_raw_parts(data.add(offset), out.len()) };
+                out.copy_from_slice(bytes);
+                lock.finish()?;
+                Ok(())
+            })?;
         if count != 0 {
             self.blocks += 1;
             self.max_block = self.max_block.max(count);
@@ -774,7 +777,9 @@ mod tests {
         assert_eq!(result, data);
         assert_eq!(
             cursor
-                .read(&lengths, &mut block, &stop, |_, _, _| panic!("Already drained"))
+                .read(&lengths, &mut block, &stop, |_, _, _| panic!(
+                    "Already drained"
+                ))
                 .unwrap(),
             0
         );
@@ -800,26 +805,43 @@ mod tests {
         let mut cursor = PacketPosition::new(total, 8, &lengths).unwrap();
         let mut block = [0; MAX_BLOCK * 8];
         let mut calls = 0;
-        assert!(cursor
-            .read(&lengths, &mut block, &stop, |_, _, out| {
-                calls += 1;
-                out.fill(42);
-                stop.store(true, Ordering::Release);
-                Ok(())
-            })
-            .is_err());
+        assert!(
+            cursor
+                .read(&lengths, &mut block, &stop, |_, _, out| {
+                    calls += 1;
+                    out.fill(42);
+                    stop.store(true, Ordering::Release);
+                    Ok(())
+                })
+                .is_err()
+        );
         assert_eq!(calls, 1);
-        assert!(cursor
-            .read(&lengths, &mut block, &stop, |_, _, _| panic!("Cancelled copy"))
-            .is_err());
+        assert!(
+            cursor
+                .read(&lengths, &mut block, &stop, |_, _, _| panic!(
+                    "Cancelled copy"
+                ))
+                .is_err()
+        );
         let stop = AtomicBool::new(false);
         let mut cursor = PacketPosition::new(total, 8, &lengths).unwrap();
-        assert!(cursor
-            .read(&lengths, &mut [0; 7], &stop, |_, _, _| panic!("Unaligned block"))
-            .is_err());
-        assert!(cursor
-            .read(&lengths, &mut vec![0; MAX_BLOCK * 8 + 8], &stop, |_, _, _| panic!("Oversized block"))
-            .is_err());
+        assert!(
+            cursor
+                .read(&lengths, &mut [0; 7], &stop, |_, _, _| panic!(
+                    "Unaligned block"
+                ))
+                .is_err()
+        );
+        assert!(
+            cursor
+                .read(
+                    &lengths,
+                    &mut vec![0; MAX_BLOCK * 8 + 8],
+                    &stop,
+                    |_, _, _| panic!("Oversized block")
+                )
+                .is_err()
+        );
     }
 
     #[test]
