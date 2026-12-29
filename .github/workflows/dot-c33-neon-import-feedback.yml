@@ -30,6 +30,8 @@ jobs:
         run: |
           git grep -n -e 'appearance-settings.v1' -e 'desktop-settings.v1' -e 'profile_inventory' -e 'profile-inventory' -- '*.rs' '*.py' '*.ps1'
           if ($LASTEXITCODE -gt 1) { exit $LASTEXITCODE }
+      - name: Require exact workspace Rust formatting
+        run: cargo fmt --all --check
       - name: Native Windows commit and import boundary tests
         run: |
           cargo test --locked -p pianino-neon global_motion -- --nocapture
