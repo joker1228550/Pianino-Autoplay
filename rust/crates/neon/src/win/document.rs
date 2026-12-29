@@ -607,7 +607,9 @@ pub(super) fn music_drop(handle: Handle) -> Result<Vec<PathBuf>, String> {
 
 /// Borrowed CF_HDROP/HDROP parser. The caller retains the medium and releases it exactly once.
 pub(super) fn inspect_drop(handle: Handle) -> Result<Vec<PathBuf>, String> {
-    if handle == 0 { return Err(BAD_PATH.into()); }
+    if handle == 0 {
+        return Err(BAD_PATH.into());
+    }
     // SAFETY: query count and lengths on the live HDROP with no output buffer.
     let count = unsafe { DragQueryFileW(handle, u32::MAX, std::ptr::null_mut(), 0) };
     if count == 0 {
@@ -627,7 +629,7 @@ pub(super) fn inspect_drop(handle: Handle) -> Result<Vec<PathBuf>, String> {
         remaining -= len;
         let mut buf = vec![u16::MAX; len + 1];
         // SAFETY: allocated the requested UTF-16 capacity including NUL.
-        let read = unsafe { DragQueryFileW(drop.0, i, buf.as_mut_ptr(), buf.len() as u32) };
+        let read = unsafe { DragQueryFileW(handle, i, buf.as_mut_ptr(), buf.len() as u32) };
         if read as usize != len || buf[len] != 0 {
             return Err(BAD_PATH.into());
         }
@@ -792,7 +794,9 @@ enum Request {
     Drop(Handle),
     Selected(PathBuf),
 }
-pub(super) fn can_open_drop(app: &App) -> bool { ready_to_change(app).is_ok() }
+pub(super) fn can_open_drop(app: &App) -> bool {
+    ready_to_change(app).is_ok()
+}
 fn ready_to_change(app: &App) -> Result<(), String> {
     if app.preferences.is_some()
         || !source::available(app)
