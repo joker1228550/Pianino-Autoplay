@@ -247,6 +247,7 @@ function Test-PianinoLibraryDrop([switch]$AlsoCompact) {
             $child.Dispose()
         }
         $after=Get-IntakeSources
+        if ($after.Count -ne $proof.source_sha256.Count) { throw 'Compact historical source count changed.' }
         foreach ($name in $proof.source_sha256.Keys) {
             if ($after[$name] -ne $proof.source_sha256[$name]) { throw "Compact historical changed source: $name" }
         }
