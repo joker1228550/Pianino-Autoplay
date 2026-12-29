@@ -20,7 +20,15 @@ impl Builder<'_> {
         group.selection_required = true;
         self.add(group, None);
         for (action, bounds) in controls {
-            let mut node = Node::button(action.id(), if action == Action::Motion { panel.motion_label() } else { action.label() }, bounds);
+            let mut node = Node::button(
+                action.id(),
+                if action == Action::Motion {
+                    panel.motion_label()
+                } else {
+                    action.label()
+                },
+                bounds,
+            );
             node.identity = format!("{}:{}", panel.revision, action.id());
             node.focused = action == panel.focus;
             if let Action::Scale(scale) = action {
