@@ -170,7 +170,8 @@ static class Program
          else{Need(live.Remove(src,out var old)&&old.Object==r.Object&&old.Type==r.Type,"explicit close generation");close++;}
          continue;
       }
-      Need(src!=dst&&live.TryGetValue(src,out var oldSource),"source is live distinct generation");
+      Need(src!=dst,"distinct source and destination");
+      Need(live.TryGetValue(src,out var oldSource),"source is live generation");
       var dm=dups.Where(d=>d.Source==o.Source&&d.SourceHandle==o.SourceHandle&&d.Target==o.Target&&d.TargetHandle==o.TargetHandle&&Inside(d.Time,o)).ToArray();
       if(dm.Length!=1){Console.WriteLine(JsonSerializer.Serialize(new{stage="duplicate",hits=dm.Length,inwindow=dups.Count(d=>Inside(d.Time,o)),create,close,dup,same=o.Source==o.Target,callerIsSource=o.Caller==o.Source,closeSource=o.CloseSource}));throw new InvalidDataException("typed source/destination identity");}
       var d=dm[0];
