@@ -3,6 +3,7 @@
 import argparse
 from hashlib import sha256
 import json
+import shutil
 from pathlib import Path
 import tempfile
 import time
@@ -37,6 +38,7 @@ class Proof(TextProof):
         self.launch(work,"initial")
         self.evidence["schema"]="pianino.global-motion.native.v1"
         self.hud_still=self.metric(716)
+        require(self.hud_still in (0,1), "HUD diagnostic not available")
         motion=self.settings.with_name("motion-settings.v1")
         require(not motion.exists(), "opening clean profile writes motion preference")
         self.check("default",0)
@@ -61,6 +63,21 @@ class Proof(TextProof):
 
         self.launch(work,"restart")
         self.check("restarted",1)
+        self.close()
+        # Copy the entire inactive profile as a backup, then move the active
+        # profile directory to a different owner's root (no app writes).
+        backup=work/"BackupProfile"
+        moved=work/"MovedProfile"
+        backup.mkdir(); moved.mkdir()
+        shutil.copytree(work/"LocalAppData",backup/"LocalAppData")
+        backup_motion=backup/"LocalAppData/PianinoStudio/NeonPreview/motion-settings.v1"
+        require(backup_motion.read_bytes()==b"PNMOTN1\x00\x01","backup lost preference")
+        shutil.move(str(work/"LocalAppData"),str(moved/"LocalAppData"))
+        require(not (work/"LocalAppData").exists(),"old profile still present")
+        self.launch(moved,"relocated_profile")
+        self.check("relocated_profile",1)
+        motion=self.settings.with_name("motion-settings.v1")
+        require(motion.read_bytes()==backup_motion.read_bytes(),"relocated setting differs from backup")
         self.open_motion("second")
         self.call("disable_motion_reduction","invoke",id="appearance.motion")
         self.check("unreduced",0)
@@ -76,11 +93,12 @@ class Proof(TextProof):
         require(self.ui.message(self.hwnd,CI,1,0)==1,"restore actual palette failed")
         self.check("actual_restored",0)
         self.close()
-        self.launch(work,"restart_unreduced")
+        self.launch(moved,"restart_unreduced")
         self.check("restart_unreduced",0)
         self.close()
         require(not self.settings.exists(),"independent motion created legacy appearance file")
         require(motion.read_bytes()==b"PNMOTN1\x00\x00","restart changed stored preference")
+        require(backup_motion.read_bytes()==b"PNMOTN1\x00\x01","editing moved profile changed backup")
         self.client.finish(); self.client=None
         self.evidence["fixture_after_sha256"]=sha256(self.midi.read_bytes()).hexdigest()
         self.evidence["passed"]=True
