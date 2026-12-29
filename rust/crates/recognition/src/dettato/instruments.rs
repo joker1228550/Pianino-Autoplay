@@ -127,7 +127,9 @@ mod tests {
             .iter()
             .enumerate()
             .map(|(index, &(name, program, family))| {
-                format!(r#"{{"index":{index},"name":"{name}","program":{program},"family":{family}}}"#)
+                format!(
+                    r#"{{"index":{index},"name":"{name}","program":{program},"family":{family}}}"#
+                )
             })
             .collect::<Vec<_>>()
             .join(",");
