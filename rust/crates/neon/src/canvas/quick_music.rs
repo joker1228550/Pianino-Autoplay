@@ -92,11 +92,16 @@ impl Layout {
 
     pub(crate) fn compact_drop_bounds(&self) -> [i32; 4] {
         let r = Quick::new(self).panel;
-        [self.px(r.x),self.px(r.y),self.px(r.right()),self.px(r.y+r.height)]
+        [
+            self.px(r.x),
+            self.px(r.y),
+            self.px(r.right()),
+            self.px(r.y + r.height),
+        ]
     }
     pub(crate) fn accessible_compact_drop_status(&self) -> crate::accessibility::Bounds {
         let r = Quick::new(self).panel;
-        self.accessible_rect(r.x+9,r.y+r.height-20,r.width-18,20)
+        self.accessible_rect(r.x + 9, r.y + r.height - 20, r.width - 18, 20)
     }
     pub(crate) fn accessible_compact_panel(&self) -> crate::accessibility::Bounds {
         let r = Quick::new(self).panel;
@@ -451,23 +456,30 @@ impl Canvas<'_> {
             "Двойной щелчок · меню: клавиша ≡"
         };
         let cue = crate::win::drop_hover::cue().compact();
-        let text = if let Some((text, _)) = cue { text } else if p.message.is_empty() {
+        let text = if let Some((text, _)) = cue {
+            text
+        } else if p.message.is_empty() {
             fallback
         } else {
             &p.message
         };
         if let Some((_, accepted)) = cue {
             let ink = if accepted { CYAN } else { 0xffa6ac };
-            self.bar_as(Role::Accent,x+1,y+12,2,height-24,ink);
-            self.bar_as(Role::Accent,x+width-3,y+12,2,height-24,ink);
+            self.bar_as(Role::Accent, x + 1, y + 12, 2, height - 24, ink);
+            self.bar_as(Role::Accent, x + width - 3, y + 12, 2, height - 24, ink);
         }
         self.label(
             (x + 9, y + height - 10, width - 18),
             text,
             11,
             600,
-            if let Some((_, accepted)) = cue { if accepted { CYAN } else { 0xffa6ac } }
-            else if p.error { 0xffa6ac } else { MUTED },
+            if let Some((_, accepted)) = cue {
+                if accepted { CYAN } else { 0xffa6ac }
+            } else if p.error {
+                0xffa6ac
+            } else {
+                MUTED
+            },
             0,
         );
     }
