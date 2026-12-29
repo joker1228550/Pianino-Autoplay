@@ -1,0 +1,64 @@
+name: Standalone native search exact identity capability
+on:
+  push:
+    branches: [verification/dot-c35-native-search-capability-20261229]
+    paths:
+      - '.github/workflows/dot-c35-native-search-capability.yml'
+      - 'rust/baseline/tools/native_search_capability.*'
+      - 'rust/baseline/tools/native_search_raw_uia.ps1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dot-c35-native-search-capability-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capability:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 16
+      - name: Product and historical gate unchanged
+        shell: pwsh
+        run: |
+          git diff --exit-code c93ead567b7360d22d45aea4da3d1199ad59de94 -- rust/crates rust/baseline/tools/diagnostic_close_cycles.py rust/baseline/tools/diagnostic_cycle_receipt.py
+          if ($LASTEXITCODE -ne 0) { throw 'Product or original gate changed' }
+      - name: Build standalone hybrid native SDK controls, not Pianino
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VSDIR=%%i
+          if not defined VSDIR exit /b 2
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 3
+          cl /nologo /EHsc /std:c++17 /utf-8 /DUNICODE /D_UNICODE rust\baseline\tools\native_search_capability.cpp /Fe:"%RUNNER_TEMP%\native_search_capability.exe" /Fo:"%RUNNER_TEMP%\native_search_capability.obj" /link user32.lib gdi32.lib ole32.lib oleaut32.lib uuid.lib oleacc.lib comctl32.lib uiautomationcore.lib
+          if errorlevel 1 exit /b 4
+      - name: Exact native identity and behavior before any resource measurement
+        shell: pwsh
+        run: |
+          python -B rust/baseline/tools/native_search_capability.py "$env:RUNNER_TEMP/native_search_capability.exe" "$env:RUNNER_TEMP/native-search-proof"
+          $code=$LASTEXITCODE
+          if (Test-Path "$env:RUNNER_TEMP/native-search-proof/target.log") { Get-Content "$env:RUNNER_TEMP/native-search-proof/target.log" }
+          if (Test-Path "$env:RUNNER_TEMP/native-search-proof/idle-raw.json") { Get-Content "$env:RUNNER_TEMP/native-search-proof/idle-raw.json" }
+          if ($code -ne 0) { throw 'Native search capability did not preserve contract; no product candidate' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: standalone-native-search-capability-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/native-search-proof/
+            ${{ runner.temp }}/native_search_capability.exe
+          if-no-files-found: error
+          retention-days: 14
