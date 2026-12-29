@@ -1,0 +1,48 @@
+name: Pianino C35 whole CC0 direct recognition link
+on:
+  push:
+    branches: [verification/dot-c35-full-cc0-link-20261229]
+permissions:
+  contents: read
+jobs:
+  full-author-source:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Preserve separate harness and checkout exact tested source
+        shell: pwsh
+        run: |
+          Copy-Item 'rust/baseline/tools/dot_c35_full_cc0_link.py' "$env:RUNNER_TEMP/dot_c35_full_cc0_link.py"
+          git checkout --detach c93ead567b7360d22d45aea4da3d1199ad59de94
+          if ($LASTEXITCODE -ne 0 -or (git rev-parse HEAD) -ne 'c93ead567b7360d22d45aea4da3d1199ad59de94') { throw 'Exact source checkout failed' }
+      - name: Build exact native companion
+        working-directory: rust
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.88.0 --profile minimal
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned toolchain failed' }
+          cargo +1.88.0 build --frozen --release -p pianino-neon --bin pianino-profile
+          if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
+      - name: Full CC0 author track native acquisition and no activation proof
+        shell: pwsh
+        run: |
+          python -B "$env:RUNNER_TEMP/dot_c35_full_cc0_link.py" "rust/target/release/pianino-profile.exe" "$env:RUNNER_TEMP/whole-cc0-link.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Whole source diagnostic refused' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pianino-c35-whole-cc0-link-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/whole-cc0-link.json
+          if-no-files-found: warn
+          retention-days: 14
