@@ -247,7 +247,9 @@ impl State {
             focus,
             notice: String::new(),
             revision: self.revision,
-            motion: motion::location().ok_or(IO).and_then(motion::Snapshot::load),
+            motion: motion::location()
+                .ok_or(IO)
+                .and_then(motion::Snapshot::load),
         });
         Ok(())
     }
@@ -266,7 +268,8 @@ impl State {
                 self.reduced_motion = saved.reduced;
                 apply_motion(self.reduced_motion);
                 panel.motion = Ok(saved);
-                panel.notice = "Движение сохранено сразу. Отмена относится только к масштабу.".into();
+                panel.notice =
+                    "Движение сохранено сразу. Отмена относится только к масштабу.".into();
             }
             Action::Save => {
                 self.applied = panel.editor.save(&location().ok_or(IO)?)?;
