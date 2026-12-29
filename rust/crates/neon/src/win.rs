@@ -2285,7 +2285,9 @@ pub fn launch() -> Result<(), String> {
     // A failed STA initialization disables only the optional browser. The
     // ordinary music, library and local-player startup remains independent.
     let _browser_apartment = browser::Apartment::enter().ok();
-    let _drop_apartment = drop_hover::Apartment::enter();
+    // Initialize OLE only after the process DPI context, and retain its guard
+    // until after AppOwner has drained every native callback on shutdown.
+    let _drop_apartment;
     let _lease = import::copy_lease()?;
     let (app, startup) = match open() {
         Ok(app) => app,
@@ -2362,6 +2364,7 @@ pub fn launch() -> Result<(), String> {
     // SAFETY: class, title and MSG live through the entire owner-thread pump.
     unsafe {
         SetProcessDpiAwarenessContext(-4);
+        _drop_apartment = drop_hover::Apartment::enter();
         let module = GetModuleHandleW(null());
         let class = Class {
             size: size_of::<Class>() as u32,
