@@ -13,6 +13,7 @@ pub(crate) mod data;
 mod desktop_settings;
 mod diagnostic_export;
 mod document;
+pub(crate) mod drop_hover;
 pub(crate) mod game;
 mod help;
 mod home;
@@ -1242,6 +1243,20 @@ fn app_layout(hwnd: Handle, app: &App) -> canvas::Layout {
     client_layout(hwnd).with_app(app)
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    if msg == 0x233 && drop_hover::owns_gesture(hwnd) {
+        document::discard_drop(wp);
+        return Some(0);
+    }
+    if msg == drop_hover::WAKE {
+        if wp == 0 && lp == 0 {
+            drop_hover::dispatch(hwnd, app);
+        }
+        return Some(0);
+    }
+    if msg == 0x100 && wp == 27 && drop_hover::cancel(hwnd) {
+        invalidate(hwnd);
+        return Some(0);
+    }
     // Stop the performance before any unrelated modal/editor close guard
     // can consume the window close. Update-owner refusal must never be
     // converted into an ordinary deferred application exit.
@@ -2094,6 +2109,14 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     if msg == modal_owner::WAKE {
         return 0;
     }
+    if msg == drop_hover::CI {
+        let ci = APP.with(|slot| {
+            slot.try_borrow()
+                .ok()
+                .is_some_and(|s| s.as_ref().is_some_and(|a| a.ci))
+        });
+        return if ci { drop_hover::ci(hwnd, wp, lp) } else { -1 };
+    }
     // UIA queries read the published immutable scene, never an APP borrow.
     if let Some(result) = accessibility::get_object(hwnd, msg, wp, lp) {
         return result;
@@ -2158,6 +2181,7 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         }
     }
     if msg == 2 {
+        drop_hover::owner_destroyed(hwnd);
         modal_owner::owner_destroyed(hwnd);
         update_owner::destroyed();
         accessibility::closing(hwnd);
@@ -2202,6 +2226,7 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         }
         deferred = app.notifications.take_deferred();
         catalog_link = app.catalog.as_mut().and_then(catalog::Panel::take_link);
+        drop_hover::observe(hwnd, app);
         accessible_frame = Some(accessibility::capture_dispatch(hwnd, app, msg, wp));
         if ci_character {
             Some(isize::from(reply.is_some()))
@@ -2260,6 +2285,9 @@ pub fn launch() -> Result<(), String> {
     // A failed STA initialization disables only the optional browser. The
     // ordinary music, library and local-player startup remains independent.
     let _browser_apartment = browser::Apartment::enter().ok();
+    // Initialize OLE only after the process DPI context, and retain its guard
+    // until after AppOwner has drained every native callback on shutdown.
+    let _drop_apartment;
     let _lease = import::copy_lease()?;
     let (app, startup) = match open() {
         Ok(app) => app,
@@ -2288,6 +2316,7 @@ pub fn launch() -> Result<(), String> {
                 return;
             }
             self.cleaned = true;
+            drop_hover::deactivate();
             accessibility::shutdown();
             preparation_settings::close_all();
             assist_settings::close_all();
@@ -2335,6 +2364,7 @@ pub fn launch() -> Result<(), String> {
     // SAFETY: class, title and MSG live through the entire owner-thread pump.
     unsafe {
         SetProcessDpiAwarenessContext(-4);
+        _drop_apartment = drop_hover::Apartment::enter();
         let module = GetModuleHandleW(null());
         let class = Class {
             size: size_of::<Class>() as u32,
@@ -2407,6 +2437,7 @@ pub fn launch() -> Result<(), String> {
             audio_diagnostics::drain();
             model_manager::drain();
             accessibility::flush();
+            drop_hover::sync_registration();
             match GetMessageW(&mut m, 0, 0, 0) {
                 0 => break,
                 -1 => {

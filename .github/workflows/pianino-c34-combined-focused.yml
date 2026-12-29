@@ -1,7 +1,7 @@
 name: Pianino C34 combined Neon and recognition focused proof
 on:
   push:
-    branches: ['verification/native-modal-lifecycle-dot-c34-20261229']
+    branches: ['verification/native-modal-lifecycle-dot-c34-20261229', 'verification/dot-c35-native-drop-20261229']
   workflow_dispatch:
 permissions:
   contents: read

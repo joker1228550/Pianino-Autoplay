@@ -1,0 +1,9 @@
+# C35 isolated native import hover candidate (2026-12-29)
+
+Parent: exact C34 fixed `e526c64c07739c57eac956c3335d9ad811319163`. OLE block: `7937f2744b11cc1134d8d74bf2fe58a63d7e2d9b`, original isolated [run 52502872665](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52502872665), 25 native observations, 12 registered target/revoke cycles, 5 focused Rust tests and format. Product delta is eight exact source blobs plus the exact Python test; C34's single Option lint correction is retained (no path overlap). The two focused workflow branch filters also admit this candidate; OLE lint is now strict -D warnings, not an exception.
+
+Full/compact list: genuine registered IDropTarget, static accessible feedback before release, zero imports during hover/leave/Escape, reject wrong extension, mixed folder and supported file, single import after release, preserve selection, legacy normal document route, reference lifecycle. The isolated native fixture invokes the registered target with a synthetic IDataObject. It does not establish real Explorer or physical hardware proof. No system handle forced closed; strict T34 is not closed. Exact C35 package, full Rust/M0, applicable quality/reliability tests are required. The C34 combined proof is not package acceptance for C35. Do not publish or send an intermediate EXE.
+
+Recognition: C33 specialist diagnostic [52476413697](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52476413697) completed 113 contexts, 10326.5298437s for 1800s original synthetic input, 98/98 retained stock prefixes exact, historical synthetic final MIDI exact. This does not establish real music quality, production worker eligibility, full T18, or release readiness. No model selection change.
+
+Physical Windows sound, MIDI, DPI, Explorer and authorized game acceptance remain separate.

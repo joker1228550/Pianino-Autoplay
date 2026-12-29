@@ -581,6 +581,21 @@ fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
     open_selected(hwnd, app, id)
 }
 
+pub(in crate::win) fn can_hover_drop(app: &App) -> bool {
+    visible(app)
+        && !app.quick_music.more
+        && app
+            .quick_music
+            .enabled(Command::Import, app.loading.active())
+        && app.retired_music_scan.is_none()
+}
+pub(in crate::win) fn drop_paths(hwnd: Handle, app: &mut App, paths: Vec<PathBuf>) {
+    if can_hover_drop(app)
+        && let Err(error) = begin_import(hwnd, app, paths)
+    {
+        app.quick_music.notice(error, true);
+    }
+}
 fn start_import(hwnd: Handle, app: &mut App) -> Result<(), String> {
     if super::drain_retired_import(hwnd, app) {
         return Err("Предыдущее чтение завершается. Через мгновение повторите добавление.".into());
@@ -589,6 +604,9 @@ fn start_import(hwnd: Handle, app: &mut App) -> Result<(), String> {
         return Err("Библиотека недоступна".into());
     }
     let paths = document::pick_music(hwnd, app.ci)?;
+    begin_import(hwnd, app, paths)
+}
+fn begin_import(hwnd: Handle, app: &mut App, paths: Vec<PathBuf>) -> Result<(), String> {
     if paths.is_empty() {
         return Ok(());
     }

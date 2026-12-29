@@ -187,6 +187,19 @@ impl Panel {
             self.lib.can_undo()
         }
     }
+    pub(super) fn can_hover_drop(&self) -> bool {
+        self.legacy.is_none()
+            && self.art.editor.is_none()
+            && self.resume.is_none()
+            && self.writer.is_none()
+            && self.audit.is_none()
+            && self.transfer.is_none()
+            && !self.deck.open
+            && !self.busy()
+            && self.name.is_none()
+            && self.card.is_none()
+            && self.picker.is_none()
+    }
     pub fn busy(&self) -> bool {
         self.scan.is_some()
     }
@@ -642,7 +655,7 @@ pub(super) fn save_for_performance(hwnd: Handle, app: &mut App) -> Result<(), St
     Ok(())
 }
 
-fn supported_file(path: &Path) -> bool {
+pub(super) fn supported_file(path: &Path) -> bool {
     crate::notes::loading::supported(path)
 }
 pub(super) fn read(path: &Path) -> Result<(Input, [u8; 32]), String> {
@@ -754,6 +767,14 @@ fn start(hwnd: Handle, p: &mut Panel, paths: Vec<PathBuf>, ci: bool) -> Result<(
         false,
     );
     Ok(())
+}
+pub(super) fn drop_paths(hwnd: Handle, app: &mut App, paths: Vec<PathBuf>) {
+    if let Some(p) = app.music.as_mut().filter(|p| p.can_hover_drop()) {
+        p.confirm = None;
+        if let Err(error) = start(hwnd, p, paths, app.ci) {
+            p.notice(error, true);
+        }
+    }
 }
 fn stop_timer(hwnd: Handle) {
     // SAFETY: only the library's own timer is stopped.
