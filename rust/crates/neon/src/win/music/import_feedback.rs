@@ -1,11 +1,17 @@
 //! Transient, presentation-only feedback for a durable library import.
 use crate::library::{Id, Library};
-use std::{path::PathBuf, time::{Duration, Instant}};
+use std::{
+    path::PathBuf,
+    time::{Duration, Instant},
+};
 
 const EFFECT: Duration = Duration::from_millis(400);
 
 pub(super) fn snapshot(lib: &Library) -> Vec<(Id, PathBuf)> {
-    lib.songs().iter().map(|song| (song.id, song.path.clone())).collect()
+    lib.songs()
+        .iter()
+        .map(|song| (song.id, song.path.clone()))
+        .collect()
 }
 
 pub(super) struct Feedback {
@@ -17,11 +23,16 @@ impl Feedback {
     // Library::add sorts by ID and commits atomically. Compare only after
     // success, so a duplicate, failed prefix, or cancelled batch cannot flash.
     pub(super) fn committed(before: &[(Id, PathBuf)], lib: &Library, now: Instant) -> Option<Self> {
-        let ids: Vec<_> = lib.songs().iter().filter_map(|song| {
-            let changed = before.binary_search_by_key(&song.id, |row| row.0)
-                .map_or(true, |i| before[i].1 != song.path);
-            changed.then_some(song.id)
-        }).collect();
+        let ids: Vec<_> = lib
+            .songs()
+            .iter()
+            .filter_map(|song| {
+                let changed = before
+                    .binary_search_by_key(&song.id, |row| row.0)
+                    .map_or(true, |i| before[i].1 != song.path);
+                changed.then_some(song.id)
+            })
+            .collect();
         (!ids.is_empty()).then_some(Self { ids, began: now })
     }
 
@@ -43,14 +54,19 @@ impl Feedback {
 mod tests {
     use super::*;
     use pianino_midi::project_file::sha256;
-    use std::{fs, sync::atomic::{AtomicU64, Ordering}};
+    use std::{
+        fs,
+        sync::atomic::{AtomicU64, Ordering},
+    };
 
     struct Temp(PathBuf);
     impl Temp {
         fn new() -> Self {
             static N: AtomicU64 = AtomicU64::new(0);
             let path = std::env::temp_dir().join(format!(
-                "pianino-import-feedback-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)
+                "pianino-import-feedback-{}-{}",
+                std::process::id(),
+                N.fetch_add(1, Ordering::Relaxed)
             ));
             fs::create_dir_all(&path).unwrap();
             Self(path)
@@ -62,7 +78,9 @@ mod tests {
         }
     }
     impl Drop for Temp {
-        fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
     }
 
     #[test]
