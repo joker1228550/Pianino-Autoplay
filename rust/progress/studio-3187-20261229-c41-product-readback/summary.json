@@ -1,0 +1,311 @@
+{
+  "schema": "pianino.c41.product-independent-readback.v1",
+  "run_id": 52606175495,
+  "run_attempt": 1,
+  "candidate_commit": "4408668a1547bb922926293d49c708da1eee1ec2",
+  "candidate_tree": "6d5aa3b7bcc57bd196a47c23e36a27ba07f47007",
+  "baseline_commit": "a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5",
+  "jobs_success": 4,
+  "arms": {
+    "baseline": {
+      "artifact_id": 18180424114,
+      "artifact_name": "pianino-c40-product-baseline-52606175495-1",
+      "zip_bytes": 12642983,
+      "zip_sha256": "2fe22bb9f6b9d5226f71314df03d34655b8b2f4efa133cbcb68d54851866e12b",
+      "github_digest_matches": true,
+      "executable_sha256": "1e752304c5cb9fddffc400ac68b5783db1d7b3332e6d624374f3005f74fb5b12",
+      "result_sha256": "56c54b13b64252026f04e7c288cdd87c1b20587ca392e3474e092a6b99001a79",
+      "native_cases": 13,
+      "expected_failures": 11,
+      "exit_zero": 2,
+      "exit_101": 10,
+      "expected_callback_abort": 1,
+      "validated_native_expectations": 13,
+      "independent_readback_passed": true,
+      "independent_readback_cases": 13,
+      "source_files": 1291,
+      "test_only_adapter_files": 8,
+      "cases": [
+        {
+          "name": "notes::integrity_tests::excluded_projection_reopens_with_original_ids_and_reversible_note_edits",
+          "exit_code": 101,
+          "expected_original_failure": true,
+          "validated": true
+        },
+        {
+          "name": "notes::integrity_tests::pending_reinclusion_over_silent_applied_base_roundtrips_without_applying_it",
+          "exit_code": 101,
+          "expected_original_failure": true,
+          "validated": true
+        },
+        {
+          "name": "notes::integrity_tests::excluded_projection_reset_restores_every_original_without_extra_undo_steps",
+          "exit_code": 101,
+          "expected_original_failure": true,
+          "validated": true
+        },
+        {
+          "name": "notes::integrity_tests::genuinely_empty_external_sources_stay_rejected_but_repaired_notes_stay_readable",
+          "exit_code": 0,
+          "expected_original_failure": false,
+          "validated": true
+        },
+        {
+          "name": "win::sound::cue_tests::source_switch_keeps_reviewed_musical_position_and_round_trip",
+          "exit_code": 101,
+          "expected_original_failure": true,
+          "validated": true
+        },
+        {
+          "name": "win::recognition::lifetime_tests::native_recognition_destroy_during_update_reaps_after_borrow",
+          "exit_code": 3221226505,
+          "expected_original_failure": true,
+          "validated": true
+        },
+        {
+          "name": "win::recognition::lifetime_tests::native_recognition_destroy_during_layout_retains_both_fonts",
+          "exit_code": 101,
+          "expected_original_failure": true,
+          "validated": true
+        },
+        {
+          "name": "win::recognition::lifetime_tests::native_recognition_close_intent_survives_borrowed_panel",
+          "exit_code": 101,
+          "expected_original_failure": true,
+          "validated": true
+        },
+        {
+          "name": "win::recognition::lifetime_tests::native_recognition_close_all_survives_borrowed_panel",
+          "exit_code": 101,
+          "expected_original_failure": true,
+          "validated": true
+        },
+        {
+          "name": "win::recognition::lifetime_tests::native_recognition_audition_intents_survive_borrowed_panel",
+          "exit_code": 101,
+          "expected_original_failure": true,
+          "validated": true
+        },
+        {
+          "name": "win::recognition::lifetime_tests::native_recognition_handoff_survives_borrowed_receiver",
+          "exit_code": 101,
+          "expected_original_failure": true,
+          "validated": true
+        },
+        {
+          "name": "win::playback::tests::native_studio_scrub_focus_loss_releases_capture_without_seeking",
+          "exit_code": 101,
+          "expected_original_failure": true,
+          "validated": true
+        },
+        {
+          "name": "win::playback::tests::native_studio_scrub_capture_transfer_preserves_new_owner",
+          "exit_code": 0,
+          "expected_original_failure": false,
+          "validated": true
+        }
+      ]
+    },
+    "candidate": {
+      "artifact_id": 18179977793,
+      "artifact_name": "pianino-c40-product-candidate-52606175495-1",
+      "zip_bytes": 12656655,
+      "zip_sha256": "48039266db1d62115ad0ae7e5f20d591b1744218491ef152ce958b44fcb4923d",
+      "github_digest_matches": true,
+      "executable_sha256": "a705db560bb7408f816cf6ee2bdebe9d0e64f67ed61bf6924327019892437cc3",
+      "result_sha256": "93213a6f40a1fd59e3c31625288eb83cff9225a5aef78e1b6d7435eabcfd5f6c",
+      "native_cases": 13,
+      "expected_failures": 0,
+      "exit_zero": 13,
+      "exit_101": 0,
+      "expected_callback_abort": 0,
+      "validated_native_expectations": 13,
+      "independent_readback_passed": true,
+      "independent_readback_cases": 13,
+      "source_files": 1293,
+      "test_only_adapter_files": 0,
+      "cases": [
+        {
+          "name": "notes::integrity_tests::excluded_projection_reopens_with_original_ids_and_reversible_note_edits",
+          "exit_code": 0,
+          "expected_original_failure": false,
+          "validated": true
+        },
+        {
+          "name": "notes::integrity_tests::pending_reinclusion_over_silent_applied_base_roundtrips_without_applying_it",
+          "exit_code": 0,
+          "expected_original_failure": false,
+          "validated": true
+        },
+        {
+          "name": "notes::integrity_tests::excluded_projection_reset_restores_every_original_without_extra_undo_steps",
+          "exit_code": 0,
+          "expected_original_failure": false,
+          "validated": true
+        },
+        {
+          "name": "notes::integrity_tests::genuinely_empty_external_sources_stay_rejected_but_repaired_notes_stay_readable",
+          "exit_code": 0,
+          "expected_original_failure": false,
+          "validated": true
+        },
+        {
+          "name": "win::sound::cue_tests::source_switch_keeps_reviewed_musical_position_and_round_trip",
+          "exit_code": 0,
+          "expected_original_failure": false,
+          "validated": true
+        },
+        {
+          "name": "win::recognition::lifetime_tests::native_recognition_destroy_during_update_reaps_after_borrow",
+          "exit_code": 0,
+          "expected_original_failure": false,
+          "validated": true
+        },
+        {
+          "name": "win::recognition::lifetime_tests::native_recognition_destroy_during_layout_retains_both_fonts",
+          "exit_code": 0,
+          "expected_original_failure": false,
+          "validated": true
+        },
+        {
+          "name": "win::recognition::lifetime_tests::native_recognition_close_intent_survives_borrowed_panel",
+          "exit_code": 0,
+          "expected_original_failure": false,
+          "validated": true
+        },
+        {
+          "name": "win::recognition::lifetime_tests::native_recognition_close_all_survives_borrowed_panel",
+          "exit_code": 0,
+          "expected_original_failure": false,
+          "validated": true
+        },
+        {
+          "name": "win::recognition::lifetime_tests::native_recognition_audition_intents_survive_borrowed_panel",
+          "exit_code": 0,
+          "expected_original_failure": false,
+          "validated": true
+        },
+        {
+          "name": "win::recognition::lifetime_tests::native_recognition_handoff_survives_borrowed_receiver",
+          "exit_code": 0,
+          "expected_original_failure": false,
+          "validated": true
+        },
+        {
+          "name": "win::playback::tests::native_studio_scrub_focus_loss_releases_capture_without_seeking",
+          "exit_code": 0,
+          "expected_original_failure": false,
+          "validated": true
+        },
+        {
+          "name": "win::playback::tests::native_studio_scrub_capture_transfer_preserves_new_owner",
+          "exit_code": 0,
+          "expected_original_failure": false,
+          "validated": true
+        }
+      ]
+    }
+  },
+  "reader_inputs": {
+    "candidate": {
+      "commit": "4408668a1547bb922926293d49c708da1eee1ec2",
+      "tree": "6d5aa3b7bcc57bd196a47c23e36a27ba07f47007",
+      "git_status_porcelain": "",
+      "inventory_files": 1293,
+      "inventory_sha256": "fb6fb60a27a9c530fb75153a5a4f1095f215b81323aed5ba77e39dc7666bd031"
+    },
+    "baseline": {
+      "commit": "a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5",
+      "tree": "b6f9e13ac8add1837ba501bc71b80262ac9e8f79",
+      "git_status_porcelain": "",
+      "inventory_files": 1287,
+      "inventory_sha256": "28d01e09bedf7a00b1d7793b61554538fbd9ccc883f8ab4605227525d25107d6"
+    },
+    "drivers_sha256": {
+      "rust/baseline/tools/product_integrity_proof.py": "073ef8320d9cdcba5340b2a9373303e7b5792137045ff52b4130cfdaec629015",
+      "rust/baseline/tools/completion_lifetime_proof.py": "503381c42e140553a4ae1dbf2f32d803c2c191516c7a5268334a1394a69ff2eb",
+      "rust/baseline/tools/autonomous_audio_lifetime.py": "bca6c42588809d5875490c516b5dcc0e2f120123a88e6511b6f11a80b68058e4"
+    },
+    "unchanged": true,
+    "complete_before_manifest_sha256": "b1c9ba7ff9041215292c64b61f17c92e9ff95e77234c6c0cb63710e7f7a49b98",
+    "complete_after_manifest_sha256": "b1c9ba7ff9041215292c64b61f17c92e9ff95e77234c6c0cb63710e7f7a49b98"
+  },
+  "passed": true,
+  "strict_t34_accepted": false,
+  "physical_input": false,
+  "physical_audio": false,
+  "full_acceptance": false,
+  "evidence_sha256": {
+    "evidence/artifacts-final.json": "3004975feed28e5a59272210391c4b4e1d30319bb0d1a6bb6182a810d3694140",
+    "evidence/baseline/logs/01-excluded_projection_reopens_with_original_ids_and_reversible_note_edits.stderr.log": "459473acd6129540bedc3ca0788c196d33bcb841277c91d838b0c8502bc8a212",
+    "evidence/baseline/logs/01-excluded_projection_reopens_with_original_ids_and_reversible_note_edits.stdout.log": "bddec622344851eb6937145faac9ecdf59b12b71a296b06412a148bfedccabd2",
+    "evidence/baseline/logs/02-pending_reinclusion_over_silent_applied_base_roundtrips_without_applying_it.stderr.log": "2fb9a961fdbc36120ed3cbb126715d49cd77104116fcda80a24d90cf99463e0c",
+    "evidence/baseline/logs/02-pending_reinclusion_over_silent_applied_base_roundtrips_without_applying_it.stdout.log": "a4f8279d7fb6042ed9b3f9a699ac208a684029606fe2e5a8111bff7e30812532",
+    "evidence/baseline/logs/03-excluded_projection_reset_restores_every_original_without_extra_undo_steps.stderr.log": "fcef2b44e7569ee5d7dd66eca2868029c71f64da7ad750d40faf85c2fc2c00a4",
+    "evidence/baseline/logs/03-excluded_projection_reset_restores_every_original_without_extra_undo_steps.stdout.log": "67eba3eea0f8947be2fcbaaaf68d26812b108fe5147ed760a71308b5f0455dec",
+    "evidence/baseline/logs/04-genuinely_empty_external_sources_stay_rejected_but_repaired_notes_stay_readable.stderr.log": "c0adec8d40d0ba2ae0249ebccadaccf0d5808d7749cf9de468dcec88679e795b",
+    "evidence/baseline/logs/04-genuinely_empty_external_sources_stay_rejected_but_repaired_notes_stay_readable.stdout.log": "b94802cea14744fc0ed39bf4917933a340137aa07784d909d80f007f011f7009",
+    "evidence/baseline/logs/05-source_switch_keeps_reviewed_musical_position_and_round_trip.stderr.log": "65514c5eee1b5041e5d0773268d681bb5bd00dae8d7dc106acdc94be56f4d7ab",
+    "evidence/baseline/logs/05-source_switch_keeps_reviewed_musical_position_and_round_trip.stdout.log": "15224e9aa906e02dbaef20d5d37bf025f9fec53c41921509b3ba9cef18ddaa65",
+    "evidence/baseline/logs/06-native_recognition_destroy_during_update_reaps_after_borrow.stderr.log": "29495174d273b454fcfb072dade527d55f6e32c7d1e2b53b3e886e0516f39d0e",
+    "evidence/baseline/logs/06-native_recognition_destroy_during_update_reaps_after_borrow.stdout.log": "6912c02f8b4401eb98c1114399dd9e8b31e2347f8c319448f5be5f75e3705a81",
+    "evidence/baseline/logs/07-native_recognition_destroy_during_layout_retains_both_fonts.stderr.log": "9ca160ca68c900aadf400e4fe673b394ce3e863e9c51d50595c5895df72339e4",
+    "evidence/baseline/logs/07-native_recognition_destroy_during_layout_retains_both_fonts.stdout.log": "8a3533a905489551a0c35f5e553be39d2d36a3a77ac55cb7b9906069f7e7368a",
+    "evidence/baseline/logs/08-native_recognition_close_intent_survives_borrowed_panel.stderr.log": "2cfcf1e32d87c2e0e64493cf3d49c8e9aaa4d2484e308dab9f53c87ce5e98096",
+    "evidence/baseline/logs/08-native_recognition_close_intent_survives_borrowed_panel.stdout.log": "d8f60787a368558bf1ddd8c35476715fec24bc40f03a2fc2fdde242dfb0102cc",
+    "evidence/baseline/logs/09-native_recognition_close_all_survives_borrowed_panel.stderr.log": "664789b5efe12f285cae850a9b3ccacffa3df5cb9b50f70d827aecd973c571d8",
+    "evidence/baseline/logs/09-native_recognition_close_all_survives_borrowed_panel.stdout.log": "2add04da2a44b448d6bc337e127ad389d6932e7b8a0dc91bad33b6a83d479a19",
+    "evidence/baseline/logs/10-native_recognition_audition_intents_survive_borrowed_panel.stderr.log": "369929f75d7396d280c7ccb3691b84c1241d581592057b35389c649e17eb1905",
+    "evidence/baseline/logs/10-native_recognition_audition_intents_survive_borrowed_panel.stdout.log": "dd94f72b1c8ecfe702f17835a792522fd8104ba85829dc4410281aadc0f7112a",
+    "evidence/baseline/logs/11-native_recognition_handoff_survives_borrowed_receiver.stderr.log": "857ffefdfb8c232313102191ec4c1f20f67f7ed1c757085f5b5fec185ee58bb6",
+    "evidence/baseline/logs/11-native_recognition_handoff_survives_borrowed_receiver.stdout.log": "1cead79d0a003848174b03c3f422273ed89466eb0b411a5af3052523b45c1359",
+    "evidence/baseline/logs/12-native_studio_scrub_focus_loss_releases_capture_without_seeking.stderr.log": "45fb73571c2a5ad6bbb90c6bf85107d8b3ed93bd59817e19a567e728b614c206",
+    "evidence/baseline/logs/12-native_studio_scrub_focus_loss_releases_capture_without_seeking.stdout.log": "6006e6a464dbfc667ecfb2d5fb17923a719d37a66db3dc3368893c01c9f43c46",
+    "evidence/baseline/logs/13-native_studio_scrub_capture_transfer_preserves_new_owner.stderr.log": "06828d72089cdd7d41afbf635a5f3003cecd4c02da0b1f9feddc0285d88c5c95",
+    "evidence/baseline/logs/13-native_studio_scrub_capture_transfer_preserves_new_owner.stdout.log": "083e997e453b607252ffc60d164b188ac01d6479e485efbac3883992b78ad206",
+    "evidence/baseline/logs/baseline-pianino-neon-test-build.stderr.log": "3f5d3c7f8505d5e0f63cd48df07f44e26a2a15e839a268b4a6b1b2de0fbf8bfe",
+    "evidence/baseline/logs/baseline-pianino-neon-test-build.stdout.log": "a32d0a3d841597acaa39bd421e30344ac46fceeec3904af3b4eab5d09641400e",
+    "evidence/baseline/result.json": "56c54b13b64252026f04e7c288cdd87c1b20587ca392e3474e092a6b99001a79",
+    "evidence/baseline-download-identity.json": "e6c875bd3959276ac6e07e3bd44b1457253a0f368d98927f7737e49f28e83931",
+    "evidence/baseline-independent-readback.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evidence/baseline-independent-readback.stdout.json": "1b82548cef30820e3c43898f81c69976d84de76c0483fd3e14338fcc7c524928",
+    "evidence/candidate/logs/01-excluded_projection_reopens_with_original_ids_and_reversible_note_edits.stderr.log": "63d994106b79f14dbcc61cedf3e7bdc7ad3a4d124ac3f160ed55fdf6239d0d2a",
+    "evidence/candidate/logs/01-excluded_projection_reopens_with_original_ids_and_reversible_note_edits.stdout.log": "493bd7365bfa2800f1e9bd04b4c506ec16e11a6bf108b6abe4b2fccccc026dc2",
+    "evidence/candidate/logs/02-pending_reinclusion_over_silent_applied_base_roundtrips_without_applying_it.stderr.log": "48fc25ccabe00e68a68e52bd0bea763d287202dc025f4f32757323fc198bb238",
+    "evidence/candidate/logs/02-pending_reinclusion_over_silent_applied_base_roundtrips_without_applying_it.stdout.log": "6c9e85ebae634f882b823f1d243264fee1106723ec39a8bd1e35d45e4a90de22",
+    "evidence/candidate/logs/03-excluded_projection_reset_restores_every_original_without_extra_undo_steps.stderr.log": "42589233bc9bd5f1d34b60fe214f1d9fb7f358a42fee073c191383769ee03e94",
+    "evidence/candidate/logs/03-excluded_projection_reset_restores_every_original_without_extra_undo_steps.stdout.log": "8edcad815ab407a37d955f66483b962a733d7baef2994c2e2eaa603b13336465",
+    "evidence/candidate/logs/04-genuinely_empty_external_sources_stay_rejected_but_repaired_notes_stay_readable.stderr.log": "c0adec8d40d0ba2ae0249ebccadaccf0d5808d7749cf9de468dcec88679e795b",
+    "evidence/candidate/logs/04-genuinely_empty_external_sources_stay_rejected_but_repaired_notes_stay_readable.stdout.log": "b94802cea14744fc0ed39bf4917933a340137aa07784d909d80f007f011f7009",
+    "evidence/candidate/logs/05-source_switch_keeps_reviewed_musical_position_and_round_trip.stderr.log": "0c88d9e397b586b08db7a0bef1f8bfcb47cb5c7708d0dd3345af5caf68030b24",
+    "evidence/candidate/logs/05-source_switch_keeps_reviewed_musical_position_and_round_trip.stdout.log": "0f6afc6ee93929e1e4df332d386de4e901f0b29950208b9fd0bb3f21c6c43e3b",
+    "evidence/candidate/logs/06-native_recognition_destroy_during_update_reaps_after_borrow.stderr.log": "b300e2a7496dd7692860fc9b27409acf427e2982b409e8ce22b5f256828ead40",
+    "evidence/candidate/logs/06-native_recognition_destroy_during_update_reaps_after_borrow.stdout.log": "f2ba56af0e40f2756b1dc17ad4eb86396d6e866a9568633ef89cdf53b0a82a10",
+    "evidence/candidate/logs/07-native_recognition_destroy_during_layout_retains_both_fonts.stderr.log": "b9edd632da06789d6c458a80aaff9f1e6f4b061fdbcdc8d84fcfe9783f81d103",
+    "evidence/candidate/logs/07-native_recognition_destroy_during_layout_retains_both_fonts.stdout.log": "e6d6846fcc41506b96979faf722f932213b8d3a42d2b20974e8d19def001fead",
+    "evidence/candidate/logs/08-native_recognition_close_intent_survives_borrowed_panel.stderr.log": "058932c8b4891e276a4ae11cef67f15c59e6e618800389c85cfd396c29a538fc",
+    "evidence/candidate/logs/08-native_recognition_close_intent_survives_borrowed_panel.stdout.log": "3e94e3be8daff829ec87882dffec626d17a0073daef603fff11da6506c7ed348",
+    "evidence/candidate/logs/09-native_recognition_close_all_survives_borrowed_panel.stderr.log": "38c18c9c7b8069bbad1dbd679cec0b396ec4d14ff8a9274760a17fd6f92bc5ac",
+    "evidence/candidate/logs/09-native_recognition_close_all_survives_borrowed_panel.stdout.log": "112517112941c659c40ba041dc858da2a809e2f1ee6061a74ac86c960e0943bd",
+    "evidence/candidate/logs/10-native_recognition_audition_intents_survive_borrowed_panel.stderr.log": "c78b439ab3bb912a1a0ab8cf3c9c8e23facaa733bc46e43e068cb13e2764c72b",
+    "evidence/candidate/logs/10-native_recognition_audition_intents_survive_borrowed_panel.stdout.log": "899a64b4b0ea8baaa78167826fae3a69870165d0fcbde213f92c25c5ab25fab5",
+    "evidence/candidate/logs/11-native_recognition_handoff_survives_borrowed_receiver.stderr.log": "62539af999c9f08826c764cb958d5ef7186a7ba9d23fd72216e98ab7875eea0d",
+    "evidence/candidate/logs/11-native_recognition_handoff_survives_borrowed_receiver.stdout.log": "43d9ba9b86a92855a9594407e44d4455ce89a4adc73750cc0264adb7c56416d5",
+    "evidence/candidate/logs/12-native_studio_scrub_focus_loss_releases_capture_without_seeking.stderr.log": "be28f3e9f454a0f4c8ebba54f46705d0c531979e5b95627f2dcc55de7c4b247a",
+    "evidence/candidate/logs/12-native_studio_scrub_focus_loss_releases_capture_without_seeking.stdout.log": "fb369bd46a57e5a2c8a6d7b29925150c4ceb70ad9322fca94262a4f4f8340117",
+    "evidence/candidate/logs/13-native_studio_scrub_capture_transfer_preserves_new_owner.stderr.log": "06828d72089cdd7d41afbf635a5f3003cecd4c02da0b1f9feddc0285d88c5c95",
+    "evidence/candidate/logs/13-native_studio_scrub_capture_transfer_preserves_new_owner.stdout.log": "2d68bf90386051ca7da2e82da235664bf65e2e2f781c5781732a6e6195a00142",
+    "evidence/candidate/logs/candidate-pianino-neon-test-build.stderr.log": "73598dddb8fa3062f93bebae9091f9e5973a77edd8ece03d06311c3272da8f3f",
+    "evidence/candidate/logs/candidate-pianino-neon-test-build.stdout.log": "1728e4b15f97e0ef1b2d9c8852f7668aeaca43f398cb31e48c31600ff414294f",
+    "evidence/candidate/result.json": "93213a6f40a1fd59e3c31625288eb83cff9225a5aef78e1b6d7435eabcfd5f6c",
+    "evidence/candidate-download-identity.json": "da48613ffa028396824d506ba30ea36505c600599629c6e2b9bc9791dd0ba125",
+    "evidence/candidate-independent-readback.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evidence/candidate-independent-readback.stdout.json": "311349da7900e14433f01365988a4aad7363b3df97fad6f133edaaffcd98e6fa",
+    "evidence/job-162784357726.log": "41af041a8a6546dc2fa43d19976c05e75db6abf00461644cb127721a35cecc80",
+    "evidence/job-162784358204.log": "68c48f9198a4a34f08f32b73799d3030c97373bf90e7088d0fd3969dec8ec656",
+    "evidence/job-162785762679.log": "e6e7429b7caca3e5ea1be2f353d1e24669bebcf9dcbb2dbcb112a178f6832e1a",
+    "evidence/job-162785762878.log": "f0869539009c803e1cfc592db998efa4380e3b308d5f526bf7c6784e9b85571e",
+    "evidence/jobs-final.json": "d79bc9d66a8dc18076a0faefc8ea8a7905cd315c3c55272439c4185637b012cb",
+    "evidence/run-final.json": "d63271249d9c8ad95120c9a4e96bde99f1b842b7f8f9911404e4c5f276df168c"
+  }
+}

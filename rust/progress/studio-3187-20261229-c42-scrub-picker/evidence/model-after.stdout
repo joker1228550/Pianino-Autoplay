@@ -1,0 +1,21 @@
+{
+  "kind": "host_pre_picker_model_exact_playback_source",
+  "native_executed": false,
+  "native_picker_executed": false,
+  "full_document_route_executed": false,
+  "mode": "after",
+  "pre_picker_cancel": true,
+  "source_sha256": "e7c7585b24afadc98206a814c7b8eee576691cc435252b3c28fc4d751cc43c2e",
+  "document_sha256": "5f775eaa55de14bcc734ada4e9b2c68967e6b3f266cb91786a5027966ed7015c",
+  "model_sha256": "3daca4d120c86b3f975d4e0cbc468e637d848d9ef11f4a192a896fcf7ffb39a9",
+  "driver_sha256": "cabf040a3e06eabab4c2612a4018dd796da990696f13a2e58839954b492d0285",
+  "exit_code": 0,
+  "observations": {
+    "skipped_callbacks": 2,
+    "pending": false,
+    "capture": 0,
+    "before": 20,
+    "after": 20
+  },
+  "stderr": ""
+}

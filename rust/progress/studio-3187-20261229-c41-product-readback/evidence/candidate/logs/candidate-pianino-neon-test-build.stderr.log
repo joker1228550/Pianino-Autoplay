@@ -1,0 +1,11 @@
+   Compiling pianino-midi v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\candidate\rust\crates\midi)
+   Compiling tinyvec_macros v0.1.1 (D:\a\Pianino-Autoplay\Pianino-Autoplay\candidate\rust\vendor\tinyvec_macros)
+   Compiling byteorder v1.5.0 (D:\a\Pianino-Autoplay\Pianino-Autoplay\candidate\rust\vendor\byteorder)
+   Compiling tinyvec v1.8.1 (D:\a\Pianino-Autoplay\Pianino-Autoplay\candidate\rust\vendor\tinyvec)
+   Compiling lewton v0.10.2 (D:\a\Pianino-Autoplay\Pianino-Autoplay\candidate\rust\vendor\lewton)
+   Compiling pianino-assist v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\candidate\rust\crates\assist)
+   Compiling pianino-recognition v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\candidate\rust\crates\recognition)
+   Compiling pianino-preview v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\candidate\rust\crates\preview)
+   Compiling pianino-output v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\candidate\rust\crates\output)
+   Compiling pianino-neon v3.18.7 (D:\a\Pianino-Autoplay\Pianino-Autoplay\candidate\rust\crates\neon)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 27s

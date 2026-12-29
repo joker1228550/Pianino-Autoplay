@@ -1,0 +1,7 @@
+PN_RECOGNITION_AUDITION_BORROW_BOUNDARY
+
+thread 'win::recognition::lifetime_tests::native_recognition_audition_intents_survive_borrowed_panel' panicked at crates\neon\src\win\recognition\lifetime_tests.rs:384:9:
+assertion `left == right` failed: recognition pause intent was lost
+  left: CountIn
+ right: CountPaused
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

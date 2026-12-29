@@ -4,6 +4,9 @@ pub(crate) mod downloads;
 pub(crate) mod material;
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod close_tests;
 pub(crate) mod transfer;
 mod worker;
 

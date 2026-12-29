@@ -20,6 +20,15 @@ fn release_capture(hwnd: Handle) {
     }
 }
 
+pub(super) fn cancel_scrub(hwnd: Handle, app: &mut App) {
+    // Clear the gesture before the synchronous native callback: callers may
+    // already own App while a modal command changes focus or mouse capture.
+    if app.scrub_frame.take().is_some() {
+        release_capture(hwnd);
+        invalidate(hwnd);
+    }
+}
+
 pub(super) fn configure(ci: bool, player: &mut Player) -> Result<(), &'static str> {
     player.set_repeat(playback_settings::defaults(ci)?.loop_enabled)
 }
@@ -89,12 +98,10 @@ pub(super) fn scrub(
     lp: isize,
 ) -> bool {
     if matches!(msg, 0x08 | 0x215) {
-        if app.scrub_frame.take().is_some() {
-            // Keyboard focus can leave while this window still captures
-            // the mouse. WM_CAPTURECHANGED already has a new owner.
-            if msg == 0x08 {
-                release_capture(hwnd);
-            }
+        if msg == 0x08 {
+            cancel_scrub(hwnd, app);
+        } else if app.scrub_frame.take().is_some() {
+            // WM_CAPTURECHANGED already has a new owner.
             invalidate(hwnd);
         }
         return false;
@@ -105,9 +112,7 @@ pub(super) fn scrub(
     let drag = app.scrub_frame.is_some();
     if !seek_visible(app) || app.pressed.is_some() {
         if drag {
-            app.scrub_frame = None;
-            release_capture(hwnd);
-            invalidate(hwnd);
+            cancel_scrub(hwnd, app);
         }
         return drag;
     }

@@ -1,0 +1,150 @@
+{
+  "schema": "pianino.c40.m0-catalog-close-diagnostic.v1",
+  "artifact_id": 18179913002,
+  "zip_sha256": "280b8cb87c8b62abfd63756a52c359592456779996bdfd25def24b734ac8be44",
+  "member": "window/window-check.json",
+  "member_sha256": "94bfe68c9b9b7038bd084701b20ddcd68232570f27c87e44ee5039883dd6f23b",
+  "commit": "169d32c157613636fbe4a6dcb62c403d3271477c",
+  "exe_sha256": "24d6311111969095dad71bc804ebb2f2d477a2e216f1d273c044e6e860942406",
+  "passed": false,
+  "failure": "Unclean exit after WM_CLOSE.",
+  "closed_cleanly": false,
+  "elapsed_ms": 33732,
+  "earlier_clean_exits": [
+    {
+      "ms": 5880,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    },
+    {
+      "ms": 6883,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    },
+    {
+      "ms": 12112,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    },
+    {
+      "ms": 12907,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    },
+    {
+      "ms": 17716,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    },
+    {
+      "ms": 18661,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    },
+    {
+      "ms": 23267,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    },
+    {
+      "ms": 25586,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    },
+    {
+      "ms": 26373,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    }
+  ],
+  "catalog_flags": {
+    "schema": "pianino.catalog.native.v1",
+    "fixture_search": true,
+    "physical_input": false,
+    "physical_sound": false,
+    "physical_game": false,
+    "physical_audio": false,
+    "live_network_verified": false,
+    "download_execution_verified": false,
+    "source_and_backup_preserved": false,
+    "queue_no_autostart": true,
+    "queue_copy_recovered": true,
+    "queue_cancel_retry_clear": true,
+    "duplicate_import_refused": true,
+    "stale_write_refused": false,
+    "corrupt_primary_preserved": false,
+    "search_history_restarted": false,
+    "source_views_restored": true,
+    "document_preserved": true,
+    "fresh_cache_navigation": true,
+    "cache_fixture_restored": true,
+    "clean_exits": 0,
+    "passed": false,
+    "document": {
+      "initial_notes": 83,
+      "initial_position": 0,
+      "initial_audio": 0,
+      "final_notes": 83,
+      "final_position": 0,
+      "final_audio": 0
+    }
+  },
+  "catalog_final_checks": [
+    {
+      "step": "Catalog queue Clear commits before publish",
+      "metric": 14,
+      "value": 0
+    },
+    {
+      "step": "Catalog queue Clear preserves active and failed jobs",
+      "metric": 2,
+      "value": 3
+    },
+    {
+      "step": "Catalog queue Clear preserves failed state",
+      "metric": 15,
+      "value": 3
+    },
+    {
+      "step": "Catalog queue never starts the waiting download",
+      "metric": 15,
+      "value": 0
+    },
+    {
+      "step": "Catalog duplicate queue copy finishes",
+      "metric": 14,
+      "value": 0
+    },
+    {
+      "step": "Catalog duplicate queue copy is refused",
+      "metric": 4,
+      "value": 1
+    },
+    {
+      "step": "Catalog duplicate queue copy preserves snapshot",
+      "metric": 2,
+      "value": 3
+    },
+    {
+      "step": "Catalog Back closes the panel",
+      "metric": 0,
+      "value": 0
+    }
+  ],
+  "observed_exit_code": null,
+  "observed_has_exited": null,
+  "observed_live_hwnd_after_close": null,
+  "app_output_capture": "ProcessStartInfo has no stdout/stderr redirection; raw workflow log has no Rust panic, but no independent child diagnostic stream was retained.",
+  "cause_status": "Last observed intentional duplicate queue-write refusal is consistent with retained close blocker. Exact timeout versus late nonzero exit is not distinguishable from this receipt.",
+  "physical_acceptance": false,
+  "full_acceptance": false
+}

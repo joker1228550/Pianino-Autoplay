@@ -2,7 +2,7 @@ name: Pianino state preservation and native window lifetime
 
 on:
   push:
-    branches: [implementation/autonomous-cycle-20261229-c36, implementation/autonomous-cycle-20261229-c37, implementation/autonomous-cycle-20261229-c38, implementation/autonomous-cycle-20261229-c40, implementation/autonomous-cycle-20261229-c41, implementation/neon-studio-20261207]
+    branches: [implementation/autonomous-cycle-20261229-c36, implementation/autonomous-cycle-20261229-c37, implementation/autonomous-cycle-20261229-c38, implementation/autonomous-cycle-20261229-c40, implementation/autonomous-cycle-20261229-c41, implementation/autonomous-cycle-20261229-c42, implementation/neon-studio-20261207]
     paths:
       - .github/workflows/pianino-c36-state-preservation.yml
       - rust/baseline/tools/settings_lifetime_proof.py

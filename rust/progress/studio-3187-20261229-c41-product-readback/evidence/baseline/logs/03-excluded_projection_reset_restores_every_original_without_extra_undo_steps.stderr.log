@@ -1,0 +1,5 @@
+PN_EDITOR_RESET_BOUNDARY
+
+thread 'notes::integrity_tests::excluded_projection_reset_restores_every_original_without_extra_undo_steps' panicked at crates\neon\src\notes\integrity_tests.rs:102:10:
+Return MIDI must be reachable after saving an excluded projection: "В партии нет звучащих нот"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

@@ -1,0 +1,2 @@
+PN_SOUND_SOURCE_SWITCH_BOUNDARY source=110250 review=250568 tick=2000
+PN_SOUND_SOURCE_SWITCH_AFTER switches=8 same_tick=1 drift=0 no_start=1 unchanged_document=1 unchanged_master=1

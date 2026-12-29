@@ -1,0 +1,136 @@
+{
+  "schema": "pianino.c42.prior-ci.v1",
+  "source_commit": "4408668a1547bb922926293d49c708da1eee1ec2",
+  "scope": "Exact C41 producer job/status and decoded log readback, no C41 artifact download.",
+  "state_lifetime": {
+    "run_id": 52606175377,
+    "status": "completed",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 162784358803,
+        "name": "Native settings baseline",
+        "status": "completed",
+        "conclusion": "success",
+        "parsed_case_results": 6,
+        "accepted_case_results": 6,
+        "expected_original_failures": 6
+      },
+      {
+        "id": 162784359050,
+        "name": "Native catalog transfer candidate",
+        "status": "completed",
+        "conclusion": "success",
+        "parsed_case_results": 3,
+        "accepted_case_results": 3,
+        "expected_original_failures": 0
+      },
+      {
+        "id": 162784359332,
+        "name": "Native settings candidate",
+        "status": "completed",
+        "conclusion": "success",
+        "parsed_case_results": 23,
+        "accepted_case_results": 23,
+        "expected_original_failures": 0
+      },
+      {
+        "id": 162784359356,
+        "name": "Original accepted-command and active-close failures",
+        "status": "completed",
+        "conclusion": "success",
+        "parsed_case_results": 17,
+        "accepted_case_results": 17,
+        "expected_original_failures": 17
+      },
+      {
+        "id": 162784359452,
+        "name": "Native catalog transfer baseline",
+        "status": "completed",
+        "conclusion": "success",
+        "parsed_case_results": 3,
+        "accepted_case_results": 3,
+        "expected_original_failures": 3
+      }
+    ],
+    "paired_cases": {
+      "completion": 17,
+      "settings": 6,
+      "transfer": 3
+    }
+  },
+  "m0": {
+    "run_id": 52606175523,
+    "status": "completed",
+    "conclusion": "failure",
+    "job_id": 162784357152,
+    "step_counts": {
+      "success": 30,
+      "failure": 1,
+      "skipped": 34
+    },
+    "failure": {
+      "step": "Check the actual Neon client with a clocked test output",
+      "file": "rust/baseline/tools/check_window.ps1",
+      "line": 1132,
+      "message": "Unclean exit after WM_CLOSE.",
+      "workflow_exit_code": 1,
+      "last_frame": "catalog-queue",
+      "raw_log_excerpt": "c41-m0-failure.log"
+    },
+    "passed_before_failure": [
+      "fresh proof/reference render",
+      "legacy tempo oracle",
+      "profile proposal",
+      "ZIP exchange",
+      "128-score direct migration/restore",
+      "native recognition and practice audio"
+    ],
+    "closure_jobs": [
+      {
+        "id": 162791994271,
+        "name": "current-pin",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 162791996334,
+        "name": "current-unsigned-update",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 162791996499,
+        "name": "current-lessons",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 162791996657,
+        "name": "current-soak",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 162791997147,
+        "name": "current-native-update",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 162791998057,
+        "name": "current-soak-readback",
+        "conclusion": "skipped"
+      }
+    ],
+    "portable_verified": false,
+    "artifact_id": 18181357095,
+    "artifact_bytes": 13350395,
+    "provided_input_artifact_id": 18182116009
+  },
+  "current_bundle": {
+    "source_commit": "169d32c157613636fbe4a6dcb62c403d3271477c",
+    "run_id": 52604173621,
+    "conclusion": "success",
+    "jobs": 2,
+    "scope": "C40 Windows focused producer plus independent Linux readback. This workflow was not rerun for C41 because its source path filters did not match playback-only changes."
+  },
+  "strict_t34_accepted": false,
+  "physical_acceptance": false,
+  "full_acceptance": false
+}

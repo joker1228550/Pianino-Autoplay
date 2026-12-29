@@ -9,6 +9,7 @@ import re
 import tempfile
 
 from notifications_receipt import _fixture_png, _png_dimensions
+from catalog_close_receipt import verify_pair
 
 
 EXPECTED = (
@@ -128,7 +129,9 @@ FRAMES = {
     "catalog-history-wide.png": (1040, 640),
     "catalog-search-refused.png": (880, 520),
     "catalog-queue.png": (880, 520),
+    "catalog-close-duplicate-import.png": (880, 520),
     "catalog-queue-refused.png": (880, 520),
+    "catalog-close-stale-write.png": (880, 520),
     "catalog-queue-corrupt.png": (880, 520),
 }
 CAPTURE = "WM_PRINTCLIENT/owned-client; submitted RGB verified"
@@ -261,7 +264,7 @@ def verify_native_receipt(proof, frame_root, *, allow_scoped=False):
     catalog = proof.get("catalog")
     fixed = fixed_evidence()
     if (not isinstance(catalog, dict)
-            or set(catalog) != set(fixed) | {"checks", "captures", "files", "document"}
+            or set(catalog) != set(fixed) | {"checks", "captures", "files", "document", "close_refusals"}
             or any(type(catalog[key]) is not type(value) or catalog[key] != value
                    for key, value in fixed.items())):
         raise ValueError("catalog evidence is incomplete or overclaims acceptance")
@@ -285,6 +288,7 @@ def verify_native_receipt(proof, frame_root, *, allow_scoped=False):
                 or row["value"] != value):
             raise ValueError(f"catalog native check differs: {step}")
     _read_files(catalog, frame_root)
+    verify_pair(proof, frame_root)
     captures = catalog["captures"]
     fields = {"file", "width", "height", "dpi", "state", "capture", "sha256",
               "colors", "nonblack", "bright", "sampled"}
@@ -376,6 +380,8 @@ def self_test():
         for name, data in _test_files().items():
             (root / name).write_bytes(data)
             catalog["files"].append(dict(file=name, sha256=sha256(data).hexdigest()))
+        from test_catalog_close_receipt import fixture_pair
+        catalog["close_refusals"] = fixture_pair(root, proof)
         for name, (width, height) in FRAMES.items():
             data = _fixture_png(width, height)
             (root / name).write_bytes(data)
@@ -387,7 +393,7 @@ def self_test():
                                                  matched=width * height, recovered=False,
                                                  direct=True, same_owner_capture=True))
         result = verify_native_receipt(proof, root)
-        assert result["native_checks"] == 107 and result["rendered_windows"] == 8
+        assert result["native_checks"] == 107 and result["rendered_windows"] == 10
         assert len(catalog["files"]) == 10
         assert result["fresh_cache_navigation_verified"] is True
         assert result["cache_fixture_restored_verified"] is True
@@ -419,6 +425,9 @@ def self_test():
             lambda p: p["catalog"]["document"].update(final_notes=84),
             lambda p: p["catalog"]["document"].update(final_audio=1),
             lambda p: p["catalog"]["document"].update(initial_position=False),
+            lambda p: p["catalog"]["close_refusals"].pop(),
+            lambda p: p["catalog"]["close_refusals"][0].update(second_close_exit_code=101),
+            lambda p: p["catalog"]["close_refusals"][1].update(second_close_pid=1),
             lambda p: p["catalog"]["captures"].pop(),
             lambda p: p["catalog"]["captures"][0].update(sha256="0" * 64),
             lambda p: p["catalog"]["captures"][0].update(capture="desktop"),
@@ -485,7 +494,7 @@ def self_test():
         image.write_bytes(before[:-1])
         rejected(proof)
         image.write_bytes(before)
-    print("CATALOG_RECEIPT_SELF_TEST_PASS 107 observations, 8 frames, 10 files; rejects missing cache proof, scoped packaging and altered evidence")
+    print("CATALOG_RECEIPT_SELF_TEST_PASS 107 observations, 10 frames, 10 files, 2 observed close warnings; rejects missing cache/close proof, scoped packaging and altered evidence")
 
 
 if __name__ == "__main__":

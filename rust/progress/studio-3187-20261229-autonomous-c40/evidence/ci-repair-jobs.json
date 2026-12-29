@@ -1,0 +1,397 @@
+{
+  "schema": "pianino.c40.ci-repair-followup.v1",
+  "source_commit": "169d32c157613636fbe4a6dcb62c403d3271477c",
+  "scope": "Read-only GitHub job/status and raw producer/readback log review. Failed M0 artifact downloaded and archive SHA-256 verified for diagnostic extraction only; no local execution or independent binary re-verification.",
+  "state_lifetime": {
+    "run_id": 52604173710,
+    "status": "completed",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 162777521311,
+        "name": "Native catalog transfer candidate",
+        "status": "completed",
+        "conclusion": "success",
+        "skipped_steps": [
+          "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683"
+        ]
+      },
+      {
+        "id": 162777521745,
+        "name": "Native settings baseline",
+        "status": "completed",
+        "conclusion": "success",
+        "skipped_steps": [
+          "Verify completed Assist and terminal preview state on the same executable",
+          "Verify accepted commands and active close on the same exact Windows executable"
+        ]
+      },
+      {
+        "id": 162777521771,
+        "name": "Original accepted-command and active-close failures",
+        "status": "completed",
+        "conclusion": "success",
+        "skipped_steps": []
+      },
+      {
+        "id": 162777521829,
+        "name": "Native catalog transfer baseline",
+        "status": "completed",
+        "conclusion": "success",
+        "skipped_steps": []
+      },
+      {
+        "id": 162777521845,
+        "name": "Native settings candidate",
+        "status": "completed",
+        "conclusion": "success",
+        "skipped_steps": [
+          "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683"
+        ]
+      }
+    ],
+    "paired_scenarios": {
+      "completion_lifetime": 17,
+      "settings_lifetime": 6,
+      "catalog_transfer": 3
+    },
+    "case15_before": {
+      "name": "win::persistence_close_guard_tests::native_modal_refusal_revokes_remaining_publisher_close",
+      "label": "15-native_modal_refusal_revokes_remaining_publisher_close",
+      "exit_code": 101,
+      "seconds": 0.125,
+      "expected_original_failure": true,
+      "stdout_sha256": "dce26d4d024c8497508739904d1fbec25d9871d7d2d9f20135af9bcd8e397c1c",
+      "stderr_sha256": "e2b6d7d503680151e28e9393bfe202f7d8068e771bc145567577b608013eea91",
+      "passed": true
+    },
+    "case15_after": {
+      "name": "win::persistence_close_guard_tests::native_modal_refusal_revokes_remaining_publisher_close",
+      "label": "15-native_modal_refusal_revokes_remaining_publisher_close",
+      "exit_code": 0,
+      "seconds": 0.13999999999998636,
+      "expected_original_failure": false,
+      "stdout_sha256": "2bf93ec1396b9c1905fed596272d9cfd91afacb53c8d2f9ff605dc688090c6f1",
+      "stderr_sha256": "a43f7423e8e4c00fec83ee145dc23ead17666e3dd437c6b1aafcf85a8bdd377f",
+      "passed": true
+    }
+  },
+  "current_bundle": {
+    "run_id": 52604173621,
+    "status": "completed",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 162777520614,
+        "name": "focused",
+        "status": "completed",
+        "conclusion": "success",
+        "skipped_steps": []
+      },
+      {
+        "id": 162782232003,
+        "name": "readback",
+        "status": "completed",
+        "conclusion": "success",
+        "skipped_steps": []
+      }
+    ],
+    "precompile_seconds": 198,
+    "rust_contract_passes": 43,
+    "wrapper_python_passes": 15,
+    "independent_linux_readback_rows": [
+      {
+        "schema": "pianino.current-bundle.reader-unit.v1",
+        "passed": true,
+        "negative_controls": 13,
+        "native": false,
+        "production_acceptance": false
+      },
+      {
+        "schema": "pianino.current-bundle.readback.v1",
+        "passed": true,
+        "commit": "169d32c157613636fbe4a6dcb62c403d3271477c",
+        "native": true,
+        "tracks": 1,
+        "frames": 5,
+        "commands": 37,
+        "source_files": 980,
+        "transient_snapshots": 1,
+        "source_preserved": true,
+        "active_profile_preserved": true,
+        "copy_after_preview_only": true,
+        "collision_preserved": true,
+        "controlled_package_fixture": true,
+        "portable_accepted": false,
+        "full_release_accepted": false,
+        "musical_acceptance": false,
+        "negative_controls": 25
+      },
+      {
+        "passed": true,
+        "refused": 8
+      },
+      {
+        "active": 1,
+        "commands": 72,
+        "commit": "169d32c157613636fbe4a6dcb62c403d3271477c",
+        "frames": 5,
+        "missing_optional_auto": 1,
+        "native_route": true,
+        "negative_controls_refused": 9,
+        "observations": 22,
+        "physical_acceptance": false,
+        "receipt_sha256": "0cdc9a2e9876a550f645f21f0f8db7dbf13d4dd3ee9ddb8f6d5ed1c99bef4f16",
+        "schema": "pianino.music-profile.native.readback.v1",
+        "settings_migrated": false,
+        "trash": 2
+      }
+    ],
+    "artifact_ids_from_upload_logs": [
+      18179368734,
+      18180787330
+    ],
+    "unchanged_budgets_minutes": {
+      "precompile": 8,
+      "contract_runtime": 5,
+      "wrapper_window": 4,
+      "music_window": 4,
+      "job": 30
+    }
+  },
+  "m0": {
+    "run_id": 52604173639,
+    "status": "completed",
+    "conclusion": "failure",
+    "jobs": [
+      {
+        "id": 162777520791,
+        "name": "verify",
+        "status": "completed",
+        "conclusion": "failure"
+      },
+      {
+        "id": 162785687928,
+        "name": "current-pin",
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 162785688986,
+        "name": "current-unsigned-update",
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 162785689329,
+        "name": "current-soak",
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 162785689354,
+        "name": "current-lessons",
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 162785689498,
+        "name": "current-native-update",
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 162785690431,
+        "name": "current-soak-readback",
+        "status": "completed",
+        "conclusion": "skipped"
+      }
+    ],
+    "verify_step_counts": {
+      "success": 30,
+      "failure": 1,
+      "skipped": 34
+    },
+    "receipt_render_boundary": "Compare three renders using the verified stock piano: success",
+    "completed_product_boundaries": [
+      "original 128 scores migration/restore",
+      "legacy ZIP exchange",
+      "native recognition, exact MIDI and practice audio"
+    ],
+    "failure": {
+      "step_number": 27,
+      "step": "Check the actual Neon client with a clocked test output",
+      "file": "rust/baseline/tools/check_window.ps1",
+      "line": 1132,
+      "message": "Unclean exit after WM_CLOSE.",
+      "workflow_exit_code": 1,
+      "catalog_callsite": "rust/baseline/tools/catalog_window.ps1:306",
+      "scope": "First catalog-search/queue process close after duplicate import refusal and Back; no child exit_code or HasExited field retained, so timeout versus nonzero exit is not directly proved.",
+      "raw_excerpt": "c40-m0-catalog-close.log",
+      "artifact_diagnostic": "c40-m0-catalog-close.json"
+    },
+    "skipped_verify_steps": [
+      {
+        "number": 28,
+        "name": "Check explicit desktop settings, cancellation and restart in the actual window"
+      },
+      {
+        "number": 29,
+        "name": "Check reviewed legacy preparation settings and future-party application"
+      },
+      {
+        "number": 30,
+        "name": "Check next-MIDI octave defaults, explicit legacy review and protected sources"
+      },
+      {
+        "number": 31,
+        "name": "Check reviewed keyboard timings and immutable future preparation"
+      },
+      {
+        "number": 32,
+        "name": "Check real UI Automation patterns, list scrolling, semantic events and stale providers"
+      },
+      {
+        "number": 33,
+        "name": "Check accessible version selection, named copies and explicit restoration"
+      },
+      {
+        "number": 34,
+        "name": "Check installed WebView2 and isolated provider profiles in the actual window"
+      },
+      {
+        "number": 35,
+        "name": "Check command and settings search with explicit native destinations"
+      },
+      {
+        "number": 36,
+        "name": "Check actual text ranges, selection and stale editor providers through UI Automation"
+      },
+      {
+        "number": 37,
+        "name": "Check idle draft recovery after a process exit and explicit restoration"
+      },
+      {
+        "number": 38,
+        "name": "Check path-free acapella transfer and explicit audio identity relinking"
+      },
+      {
+        "number": 39,
+        "name": "Check native checkbox painting and standard UI Automation behavior"
+      },
+      {
+        "number": 40,
+        "name": "Check natural Studio repeat and explicit playback settings"
+      },
+      {
+        "number": 41,
+        "name": "Check explicit legacy timing edits, Undo and saved last-good performance"
+      },
+      {
+        "number": 42,
+        "name": "Check reviewed Virtual Piano transfer into the existing legacy editor"
+      },
+      {
+        "number": 43,
+        "name": "Repeat actual legacy timing and Virtual Piano transfer in fresh isolated profiles"
+      },
+      {
+        "number": 44,
+        "name": "Check primary and backup draft transfer on the exact Portable executables"
+      },
+      {
+        "number": 45,
+        "name": "Check explicit built-in bank selection on the exact Portable executables"
+      },
+      {
+        "number": 46,
+        "name": "Check explicitly selected historical versions on the exact Portable executables"
+      },
+      {
+        "number": 47,
+        "name": "Reopen saved archives on the exact Portable executables"
+      },
+      {
+        "number": 48,
+        "name": "Verify a separate archive profile and detached reopen on the exact Portable binaries"
+      },
+      {
+        "number": 49,
+        "name": "Recover unapplied note, selection and track edits after owned crashes"
+      },
+      {
+        "number": 50,
+        "name": "Check system contrast roles on real Home Studio and Source frames"
+      },
+      {
+        "number": 51,
+        "name": "Check accessible group selection and track editing on exact Portable executables"
+      },
+      {
+        "number": 52,
+        "name": "Check actual text scale reflow and persisted appearance settings"
+      },
+      {
+        "number": 53,
+        "name": "Check explicit MIDI output ownership pause cue and stop"
+      },
+      {
+        "number": 54,
+        "name": "Check saved attempt details after restart and preserve existing scores"
+      },
+      {
+        "number": 55,
+        "name": "Check persisted update modes and exact unconfigured channel refusals"
+      },
+      {
+        "number": 56,
+        "name": "Package the exact tested portable binary"
+      },
+      {
+        "number": 57,
+        "name": "Verify the actual extracted Portable and its private fonts"
+      },
+      {
+        "number": 58,
+        "name": "Exercise the fixed and adaptive modes in the exact extracted ZIP"
+      },
+      {
+        "number": 59,
+        "name": "Check manual feedback on the exact extracted Portable"
+      },
+      {
+        "number": 60,
+        "name": "Inventory all real menu, submenu and settings frames"
+      },
+      {
+        "number": 61,
+        "name": "Bind this exact verified Portable for dependent acceptance jobs"
+      }
+    ],
+    "closure_requested": false,
+    "closure_condition": "inputs.closure=true or [tz-closure] in head commit. This push has neither; verify also failed.",
+    "closure_jobs_actually_skipped": [
+      "current-pin",
+      "current-unsigned-update",
+      "current-soak",
+      "current-lessons",
+      "current-native-update",
+      "current-soak-readback"
+    ],
+    "portable_created_and_verified": false,
+    "artifact": {
+      "id": 18179913002,
+      "bytes": 13350380,
+      "sha256": "280b8cb87c8b62abfd63756a52c359592456779996bdfd25def24b734ac8be44",
+      "members": 429,
+      "only_diagnostic_members_extracted": true
+    },
+    "receipt_artifact": {
+      "id": 18179952801,
+      "bytes": 605
+    }
+  },
+  "physical_acceptance": false,
+  "strict_t34_accepted": false,
+  "full_acceptance": false
+}

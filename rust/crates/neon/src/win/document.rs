@@ -833,7 +833,12 @@ fn change(hwnd: Handle, app: &mut App, request: Request) -> Result<(), String> {
         _ => {
             let Some(path) = (match input {
                 Some(p) => Some(p),
-                None => pick(hwnd, Dialog::Open)?,
+                None => {
+                    // The native picker changes focus while this command owns
+                    // App. Its nested callbacks cannot cancel a pending drag.
+                    playback::cancel_scrub(hwnd, app);
+                    pick(hwnd, Dialog::Open)?
+                }
             }) else {
                 return Ok(());
             };

@@ -1,0 +1,11 @@
+{
+  "schema": "pianino.c42.workflow-trigger-addendum.v1",
+  "runtime_sources_unchanged": true,
+  "original_proof_sha256": "a9d996590a554d265480c71db0774f679936d80d05eeb15181ab3e1b071117e1",
+  "updated_proof_sha256": "f4bbfb1a689396d039fa48fc68aa13e2b516ee530cdbb5632b3cb184b29b1239",
+  "only_change": "Add three already-used read-only transport dependency paths to the focused push trigger",
+  "yaml_and_embedded_python_parse": "pass",
+  "runtime_retest_claimed": false,
+  "native_windows_executed": false,
+  "full_acceptance": false
+}

@@ -1,0 +1,11 @@
+
+running 1 test
+test notes::integrity_tests::pending_reinclusion_over_silent_applied_base_roundtrips_without_applying_it ... FAILED
+
+failures:
+
+failures:
+    notes::integrity_tests::pending_reinclusion_over_silent_applied_base_roundtrips_without_applying_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1398 filtered out; finished in 0.00s
+

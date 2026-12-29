@@ -1,0 +1,103 @@
+{
+  "schema": "pianino.c42.scrub-picker-local.v1",
+  "source_base_commit": "4408668a1547bb922926293d49c708da1eee1ec2",
+  "worktree_parent_commit": "1932926b70c0fcceaf726de7f72b375b73e275df",
+  "source_before": {
+    "rust/crates/neon/src/win/playback.rs": "e7c7585b24afadc98206a814c7b8eee576691cc435252b3c28fc4d751cc43c2e",
+    "rust/crates/neon/src/win/playback/tests.rs": "7d2d349ac3e596366acb3d523844eced5e8f0b6dee6b0f707486130ce3fbd6e7",
+    "rust/crates/neon/src/win/document.rs": "5f775eaa55de14bcc734ada4e9b2c68967e6b3f266cb91786a5027966ed7015c"
+  },
+  "native_executed": false,
+  "full_acceptance": false,
+  "checks": [
+    {
+      "name": "model-before",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-B",
+        "/workspace/scratch/7738eaf936fd/recognition-lifetime/rust/progress/studio-3187-20261229-c42-scrub-picker/model.py",
+        "--root",
+        "/tmp/pianino-c42-scrub-c38",
+        "--mode",
+        "before"
+      ],
+      "cwd": "/workspace/scratch/7738eaf936fd/recognition-lifetime",
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "seconds": 0.47226001899980474,
+      "stdout": "model-before.stdout",
+      "stdout_sha256": "756617b27e6779a0db57c884550aae2e1f1a76e3bbbe4b2b3d47b72242c289b9",
+      "stderr": "model-before.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "model-after",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-B",
+        "/workspace/scratch/7738eaf936fd/recognition-lifetime/rust/progress/studio-3187-20261229-c42-scrub-picker/model.py",
+        "--root",
+        "/workspace/scratch/7738eaf936fd/recognition-lifetime",
+        "--mode",
+        "after"
+      ],
+      "cwd": "/workspace/scratch/7738eaf936fd/recognition-lifetime",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "seconds": 0.3185807019999629,
+      "stdout": "model-after.stdout",
+      "stdout_sha256": "9036d0bc9ff74bb34092e0246366fbf41031efdb915f9f50fd808dc61c478a3a",
+      "stderr": "model-after.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "cwd": "/workspace/scratch/7738eaf936fd/recognition-lifetime/rust",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "seconds": 5.59843304900096,
+      "stdout": "fmt.stdout",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "fmt.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "completed_clippy": {
+    "command": [
+      "cargo",
+      "clippy",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "rust/Cargo.toml",
+      "-p",
+      "pianino-neon",
+      "--target",
+      "x86_64-pc-windows-msvc",
+      "--all-targets",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "cwd": "/workspace/scratch/7738eaf936fd/recognition-lifetime",
+    "exit_code": 0,
+    "seconds_reported": 44.41,
+    "log": "clippy-msvc.log",
+    "log_sha256": "b1527308c2b5d59be3727251c2310ea5855244f5d9741412438ece7eca2878c1",
+    "source_binding_captured_after_completion": true
+  },
+  "source_after": {
+    "rust/crates/neon/src/win/playback.rs": "e7c7585b24afadc98206a814c7b8eee576691cc435252b3c28fc4d751cc43c2e",
+    "rust/crates/neon/src/win/playback/tests.rs": "7d2d349ac3e596366acb3d523844eced5e8f0b6dee6b0f707486130ce3fbd6e7",
+    "rust/crates/neon/src/win/document.rs": "5f775eaa55de14bcc734ada4e9b2c68967e6b3f266cb91786a5027966ed7015c"
+  },
+  "source_unchanged_during_model_and_fmt": true,
+  "baseline_graft_compile": "not_run; clean exact C38 worktree handed to ci_audit for unified five-module composition",
+  "passed": true
+}

@@ -1,0 +1,11 @@
+
+running 1 test
+test win::playback::tests::native_studio_scrub_focus_loss_releases_capture_without_seeking ... FAILED
+
+failures:
+
+failures:
+    win::playback::tests::native_studio_scrub_focus_loss_releases_capture_without_seeking
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1398 filtered out; finished in 0.19s
+

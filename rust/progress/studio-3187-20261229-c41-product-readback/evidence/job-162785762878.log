@@ -1,0 +1,335 @@
+﻿2026-12-29T20:24:57.6282431Z Current runner version: '2.338.2'
+2026-12-29T20:24:57.6304073Z ##[group]Runner Image Provisioner
+2026-12-29T20:24:57.6304808Z Hosted Compute Agent
+2026-12-29T20:24:57.6305315Z Version: 20261111.635
+2026-12-29T20:24:57.6305900Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-29T20:24:57.6306594Z Build Date: 2026-11-11T01:49:01Z
+2026-12-29T20:24:57.6307334Z Worker ID: {a8101f58-8c31-467c-817d-891b915c8859}
+2026-12-29T20:24:57.6307986Z Region: centralus
+2026-12-29T20:24:57.6308469Z Cloud: Azure
+2026-12-29T20:24:57.6309044Z ##[endgroup]
+2026-12-29T20:24:57.6310220Z ##[group]Operating System
+2026-12-29T20:24:57.6310725Z Ubuntu
+2026-12-29T20:24:57.6311247Z 24.04.5
+2026-12-29T20:24:57.6311690Z LTS
+2026-12-29T20:24:57.6312153Z ##[endgroup]
+2026-12-29T20:24:57.6312670Z ##[group]Runner Image
+2026-12-29T20:24:57.6313201Z Image: ubuntu-24.04
+2026-12-29T20:24:57.6313721Z Version: 20261129.29.1
+2026-12-29T20:24:57.6314781Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-29T20:24:57.6316481Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-29T20:24:57.6317441Z ##[endgroup]
+2026-12-29T20:24:57.6318428Z ##[group]GITHUB_TOKEN Permissions
+2026-12-29T20:24:57.6320253Z Contents: read
+2026-12-29T20:24:57.6320885Z Metadata: read
+2026-12-29T20:24:57.6321372Z ##[endgroup]
+2026-12-29T20:24:57.6323527Z Secret source: Actions
+2026-12-29T20:24:57.6324320Z Cache mode: write
+2026-12-29T20:24:57.6325008Z Prepare workflow directory
+2026-12-29T20:24:57.6602006Z Prepare all required actions
+2026-12-29T20:24:57.6642406Z Getting action download info
+2026-12-29T20:24:58.0299040Z Download action repository 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683' (SHA:11bd71901bbe5b1630ceea73d27597364c9af683)
+2026-12-29T20:24:58.2031980Z Download action repository 'actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093' (SHA:d3f86a106a0bac45b974a628896c90dbdf5c8093)
+2026-12-29T20:24:58.7035654Z Complete job name: Independent product readback candidate
+2026-12-29T20:24:58.7761029Z ##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+2026-12-29T20:24:58.7761925Z with:
+2026-12-29T20:24:58.7762330Z   ref: 4408668a1547bb922926293d49c708da1eee1ec2
+2026-12-29T20:24:58.7762849Z   path: candidate
+2026-12-29T20:24:58.7763249Z   persist-credentials: false
+2026-12-29T20:24:58.7763729Z   repository: joker1228550/Pianino-Autoplay
+2026-12-29T20:24:58.7767050Z   token: ***
+2026-12-29T20:24:58.7767434Z   ssh-strict: true
+2026-12-29T20:24:58.7767829Z   ssh-user: git
+2026-12-29T20:24:58.7768206Z   clean: true
+2026-12-29T20:24:58.7768608Z   sparse-checkout-cone-mode: true
+2026-12-29T20:24:58.7769081Z   fetch-depth: 1
+2026-12-29T20:24:58.7769473Z   fetch-tags: false
+2026-12-29T20:24:58.7769869Z   show-progress: true
+2026-12-29T20:24:58.7770255Z   lfs: false
+2026-12-29T20:24:58.7770615Z   submodules: false
+2026-12-29T20:24:58.7771008Z   set-safe-directory: true
+2026-12-29T20:24:58.7771581Z ##[endgroup]
+2026-12-29T20:24:58.9848642Z Syncing repository: joker1228550/Pianino-Autoplay
+2026-12-29T20:24:58.9850601Z ##[group]Getting Git version info
+2026-12-29T20:24:58.9851457Z Working directory is '/home/runner/work/Pianino-Autoplay/Pianino-Autoplay/candidate'
+2026-12-29T20:24:58.9852565Z [command]/usr/bin/git version
+2026-12-29T20:24:58.9893836Z git version 2.56.1
+2026-12-29T20:24:58.9910505Z ##[endgroup]
+2026-12-29T20:24:58.9923158Z Temporarily overriding HOME='/home/runner/work/_temp/164505b2-583a-4f76-a62e-cef489880d1f' before making global git config changes
+2026-12-29T20:24:58.9925092Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T20:24:58.9927176Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Pianino-Autoplay/Pianino-Autoplay/candidate
+2026-12-29T20:24:58.9968085Z ##[group]Initializing the repository
+2026-12-29T20:24:58.9972239Z [command]/usr/bin/git init /home/runner/work/Pianino-Autoplay/Pianino-Autoplay/candidate
+2026-12-29T20:24:59.0053066Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-29T20:24:59.0054405Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-29T20:24:59.0055934Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-29T20:24:59.0057163Z hint: call:
+2026-12-29T20:24:59.0057719Z hint:
+2026-12-29T20:24:59.0058464Z hint: 	git config --global init.defaultBranch <name>
+2026-12-29T20:24:59.0059334Z hint:
+2026-12-29T20:24:59.0060109Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-29T20:24:59.0061372Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-29T20:24:59.0062432Z hint:
+2026-12-29T20:24:59.0062993Z hint: 	git branch -m <name>
+2026-12-29T20:24:59.0063638Z hint:
+2026-12-29T20:24:59.0064493Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-29T20:24:59.0066228Z Initialized empty Git repository in /home/runner/work/Pianino-Autoplay/Pianino-Autoplay/candidate/.git/
+2026-12-29T20:24:59.0072226Z [command]/usr/bin/git remote add origin https://github.com/joker1228550/Pianino-Autoplay
+2026-12-29T20:24:59.0132197Z ##[endgroup]
+2026-12-29T20:24:59.0133342Z ##[group]Disabling automatic garbage collection
+2026-12-29T20:24:59.0134484Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-29T20:24:59.0171128Z ##[endgroup]
+2026-12-29T20:24:59.0172208Z ##[group]Setting up auth
+2026-12-29T20:24:59.0176981Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T20:24:59.0213610Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T20:24:59.0629599Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T20:24:59.0670282Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T20:24:59.0889036Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-29T20:24:59.0934809Z ##[endgroup]
+2026-12-29T20:24:59.0935602Z ##[group]Fetching the repository
+2026-12-29T20:24:59.0945116Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 4408668a1547bb922926293d49c708da1eee1ec2
+2026-12-29T20:25:01.5348194Z From https://github.com/joker1228550/Pianino-Autoplay
+2026-12-29T20:25:01.5349374Z  * branch            4408668a1547bb922926293d49c708da1eee1ec2 -> FETCH_HEAD
+2026-12-29T20:25:01.5354402Z ##[endgroup]
+2026-12-29T20:25:01.5354901Z ##[group]Determining the checkout info
+2026-12-29T20:25:01.5355406Z ##[endgroup]
+2026-12-29T20:25:01.5359673Z [command]/usr/bin/git sparse-checkout disable
+2026-12-29T20:25:01.5416456Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-29T20:25:01.5449999Z ##[group]Checking out the ref
+2026-12-29T20:25:01.5453326Z [command]/usr/bin/git checkout --progress --force 4408668a1547bb922926293d49c708da1eee1ec2
+2026-12-29T20:25:02.5648636Z Updating files:  81% (11767/14479)
+2026-12-29T20:25:02.5700955Z Updating files:  82% (11873/14479)
+2026-12-29T20:25:02.5797958Z Updating files:  83% (12018/14479)
+2026-12-29T20:25:02.5867236Z Updating files:  84% (12163/14479)
+2026-12-29T20:25:02.5930262Z Updating files:  85% (12308/14479)
+2026-12-29T20:25:02.6000254Z Updating files:  86% (12452/14479)
+2026-12-29T20:25:02.6092766Z Updating files:  87% (12597/14479)
+2026-12-29T20:25:02.6184054Z Updating files:  88% (12742/14479)
+2026-12-29T20:25:02.6276292Z Updating files:  89% (12887/14479)
+2026-12-29T20:25:02.6444869Z Updating files:  90% (13032/14479)
+2026-12-29T20:25:02.6557693Z Updating files:  91% (13176/14479)
+2026-12-29T20:25:02.6680647Z Updating files:  92% (13321/14479)
+2026-12-29T20:25:02.6756250Z Updating files:  93% (13466/14479)
+2026-12-29T20:25:02.6794323Z Updating files:  94% (13611/14479)
+2026-12-29T20:25:02.6953987Z Updating files:  95% (13756/14479)
+2026-12-29T20:25:02.7122623Z Updating files:  96% (13900/14479)
+2026-12-29T20:25:02.7233364Z Updating files:  97% (14045/14479)
+2026-12-29T20:25:02.7326633Z Updating files:  98% (14190/14479)
+2026-12-29T20:25:02.7431731Z Updating files:  99% (14335/14479)
+2026-12-29T20:25:02.7432223Z Updating files: 100% (14479/14479)
+2026-12-29T20:25:02.7432602Z Updating files: 100% (14479/14479), done.
+2026-12-29T20:25:02.7568591Z Note: switching to '4408668a1547bb922926293d49c708da1eee1ec2'.
+2026-12-29T20:25:02.7568984Z 
+2026-12-29T20:25:02.7569177Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-29T20:25:02.7569610Z changes and commit them, and you can discard any commits you make in this
+2026-12-29T20:25:02.7569989Z state without impacting any branches by switching back to a branch.
+2026-12-29T20:25:02.7570209Z 
+2026-12-29T20:25:02.7570446Z If you want to create a new branch to retain commits you create, you may
+2026-12-29T20:25:02.7570803Z do so (now or later) by using -c with the switch command. Example:
+2026-12-29T20:25:02.7571013Z 
+2026-12-29T20:25:02.7571113Z   git switch -c <new-branch-name>
+2026-12-29T20:25:02.7571254Z 
+2026-12-29T20:25:02.7571352Z Or undo this operation with:
+2026-12-29T20:25:02.7571481Z 
+2026-12-29T20:25:02.7571563Z   git switch -
+2026-12-29T20:25:02.7571663Z 
+2026-12-29T20:25:02.7571841Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-29T20:25:02.7572083Z 
+2026-12-29T20:25:02.7572289Z HEAD is now at 4408668 C41: release cancelled studio scrub capture and preserve a new window owner
+2026-12-29T20:25:02.7631034Z ##[endgroup]
+2026-12-29T20:25:02.7679634Z [command]/usr/bin/git log -1 --format=%H
+2026-12-29T20:25:02.7717483Z 4408668a1547bb922926293d49c708da1eee1ec2
+2026-12-29T20:25:02.7725954Z ##[group]Removing auth
+2026-12-29T20:25:02.7729972Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T20:25:02.7765980Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T20:25:02.8010141Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T20:25:02.8041976Z http.https://github.com/.extraheader
+2026-12-29T20:25:02.8058383Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-29T20:25:02.8087649Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T20:25:02.8308373Z ##[endgroup]
+2026-12-29T20:25:02.8599843Z ##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+2026-12-29T20:25:02.8600189Z with:
+2026-12-29T20:25:02.8600419Z   ref: a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5
+2026-12-29T20:25:02.8600765Z   path: baseline
+2026-12-29T20:25:02.8600982Z   persist-credentials: false
+2026-12-29T20:25:02.8601209Z   repository: joker1228550/Pianino-Autoplay
+2026-12-29T20:25:02.8603344Z   token: ***
+2026-12-29T20:25:02.8603530Z   ssh-strict: true
+2026-12-29T20:25:02.8603712Z   ssh-user: git
+2026-12-29T20:25:02.8603885Z   clean: true
+2026-12-29T20:25:02.8604067Z   sparse-checkout-cone-mode: true
+2026-12-29T20:25:02.8604282Z   fetch-depth: 1
+2026-12-29T20:25:02.8604451Z   fetch-tags: false
+2026-12-29T20:25:02.8604628Z   show-progress: true
+2026-12-29T20:25:02.8604805Z   lfs: false
+2026-12-29T20:25:02.8604966Z   submodules: false
+2026-12-29T20:25:02.8605143Z   set-safe-directory: true
+2026-12-29T20:25:02.8605340Z ##[endgroup]
+2026-12-29T20:25:02.9278596Z Syncing repository: joker1228550/Pianino-Autoplay
+2026-12-29T20:25:02.9303512Z ##[group]Getting Git version info
+2026-12-29T20:25:02.9305451Z Working directory is '/home/runner/work/Pianino-Autoplay/Pianino-Autoplay/baseline'
+2026-12-29T20:25:02.9333361Z [command]/usr/bin/git version
+2026-12-29T20:25:02.9401033Z git version 2.56.1
+2026-12-29T20:25:02.9423522Z ##[endgroup]
+2026-12-29T20:25:02.9431343Z Temporarily overriding HOME='/home/runner/work/_temp/a21a3576-ca8a-4715-a06c-52be43c9f531' before making global git config changes
+2026-12-29T20:25:02.9432445Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T20:25:02.9435936Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Pianino-Autoplay/Pianino-Autoplay/baseline
+2026-12-29T20:25:02.9475663Z ##[group]Initializing the repository
+2026-12-29T20:25:02.9476065Z [command]/usr/bin/git init /home/runner/work/Pianino-Autoplay/Pianino-Autoplay/baseline
+2026-12-29T20:25:02.9517499Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-29T20:25:02.9518337Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-29T20:25:02.9519180Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-29T20:25:02.9519817Z hint: call:
+2026-12-29T20:25:02.9520234Z hint:
+2026-12-29T20:25:02.9520697Z hint: 	git config --global init.defaultBranch <name>
+2026-12-29T20:25:02.9521231Z hint:
+2026-12-29T20:25:02.9521731Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-29T20:25:02.9522472Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-29T20:25:02.9523080Z hint:
+2026-12-29T20:25:02.9523449Z hint: 	git branch -m <name>
+2026-12-29T20:25:02.9523881Z hint:
+2026-12-29T20:25:02.9524425Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-29T20:25:02.9525435Z Initialized empty Git repository in /home/runner/work/Pianino-Autoplay/Pianino-Autoplay/baseline/.git/
+2026-12-29T20:25:02.9528172Z [command]/usr/bin/git remote add origin https://github.com/joker1228550/Pianino-Autoplay
+2026-12-29T20:25:02.9562636Z ##[endgroup]
+2026-12-29T20:25:02.9563175Z ##[group]Disabling automatic garbage collection
+2026-12-29T20:25:02.9566952Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-29T20:25:02.9598363Z ##[endgroup]
+2026-12-29T20:25:02.9598808Z ##[group]Setting up auth
+2026-12-29T20:25:02.9605076Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T20:25:02.9646944Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T20:25:02.9892867Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T20:25:02.9926605Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T20:25:03.0166636Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-29T20:25:03.0818848Z ##[endgroup]
+2026-12-29T20:25:03.0819416Z ##[group]Fetching the repository
+2026-12-29T20:25:03.0827517Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5
+2026-12-29T20:25:07.4694253Z From https://github.com/joker1228550/Pianino-Autoplay
+2026-12-29T20:25:07.4694671Z  * branch            a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5 -> FETCH_HEAD
+2026-12-29T20:25:07.4699329Z ##[endgroup]
+2026-12-29T20:25:07.4699660Z ##[group]Determining the checkout info
+2026-12-29T20:25:07.4701709Z ##[endgroup]
+2026-12-29T20:25:07.4707096Z [command]/usr/bin/git sparse-checkout disable
+2026-12-29T20:25:07.4756922Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-29T20:25:07.4792213Z ##[group]Checking out the ref
+2026-12-29T20:25:07.4796554Z [command]/usr/bin/git checkout --progress --force a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5
+2026-12-29T20:25:08.4993838Z Updating files:  83% (11994/14411)
+2026-12-29T20:25:08.5098105Z Updating files:  84% (12106/14411)
+2026-12-29T20:25:08.5155885Z Updating files:  85% (12250/14411)
+2026-12-29T20:25:08.5236151Z Updating files:  86% (12394/14411)
+2026-12-29T20:25:08.5313124Z Updating files:  87% (12538/14411)
+2026-12-29T20:25:08.5400901Z Updating files:  88% (12682/14411)
+2026-12-29T20:25:08.5497584Z Updating files:  89% (12826/14411)
+2026-12-29T20:25:08.5605765Z Updating files:  90% (12970/14411)
+2026-12-29T20:25:08.5772877Z Updating files:  91% (13115/14411)
+2026-12-29T20:25:08.5901842Z Updating files:  92% (13259/14411)
+2026-12-29T20:25:08.5987872Z Updating files:  93% (13403/14411)
+2026-12-29T20:25:08.6033743Z Updating files:  94% (13547/14411)
+2026-12-29T20:25:08.6160537Z Updating files:  95% (13691/14411)
+2026-12-29T20:25:08.6304280Z Updating files:  96% (13835/14411)
+2026-12-29T20:25:08.6451802Z Updating files:  97% (13979/14411)
+2026-12-29T20:25:08.6552772Z Updating files:  98% (14123/14411)
+2026-12-29T20:25:08.6641869Z Updating files:  99% (14267/14411)
+2026-12-29T20:25:08.6642206Z Updating files: 100% (14411/14411)
+2026-12-29T20:25:08.6642526Z Updating files: 100% (14411/14411), done.
+2026-12-29T20:25:08.6780394Z Note: switching to 'a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5'.
+2026-12-29T20:25:08.6780784Z 
+2026-12-29T20:25:08.6781034Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-29T20:25:08.6781622Z changes and commit them, and you can discard any commits you make in this
+2026-12-29T20:25:08.6782158Z state without impacting any branches by switching back to a branch.
+2026-12-29T20:25:08.6782490Z 
+2026-12-29T20:25:08.6782720Z If you want to create a new branch to retain commits you create, you may
+2026-12-29T20:25:08.6783289Z do so (now or later) by using -c with the switch command. Example:
+2026-12-29T20:25:08.6783606Z 
+2026-12-29T20:25:08.6783737Z   git switch -c <new-branch-name>
+2026-12-29T20:25:08.6783956Z 
+2026-12-29T20:25:08.6784096Z Or undo this operation with:
+2026-12-29T20:25:08.6784302Z 
+2026-12-29T20:25:08.6784402Z   git switch -
+2026-12-29T20:25:08.6784554Z 
+2026-12-29T20:25:08.6784822Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-29T20:25:08.6785204Z 
+2026-12-29T20:25:08.6785496Z HEAD is now at a73d11e C38: preserve accepted work through close and native callbacks
+2026-12-29T20:25:08.6841235Z ##[endgroup]
+2026-12-29T20:25:08.6887764Z [command]/usr/bin/git log -1 --format=%H
+2026-12-29T20:25:08.6918104Z a73d11e1d5b218ca411c7cdf3dc7c730f8e00ad5
+2026-12-29T20:25:08.6926128Z ##[group]Removing auth
+2026-12-29T20:25:08.6929383Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T20:25:08.6963487Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T20:25:08.7190359Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T20:25:08.7220367Z http.https://github.com/.extraheader
+2026-12-29T20:25:08.7226334Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-29T20:25:08.7262193Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T20:25:08.7487771Z ##[endgroup]
+2026-12-29T20:25:08.7648857Z ##[group]Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+2026-12-29T20:25:08.7649197Z with:
+2026-12-29T20:25:08.7649410Z   name: pianino-c40-product-candidate-52606175495-1
+2026-12-29T20:25:08.7649706Z   path: /home/runner/work/_temp/c40-product/candidate
+2026-12-29T20:25:08.7649958Z   merge-multiple: false
+2026-12-29T20:25:08.7650180Z   repository: joker1228550/Pianino-Autoplay
+2026-12-29T20:25:08.7650410Z   run-id: 52606175495
+2026-12-29T20:25:08.7650736Z ##[endgroup]
+2026-12-29T20:25:08.9098312Z Downloading single artifact
+2026-12-29T20:25:08.9265027Z (node:2302) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-29T20:25:08.9265601Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-29T20:25:09.1177908Z Preparing to download the following artifacts:
+2026-12-29T20:25:09.1178986Z - pianino-c40-product-candidate-52606175495-1 (ID: 18179977793, Size: 12656655, Expected Digest: sha256:48039266db1d62115ad0ae7e5f20d591b1744218491ef152ce958b44fcb4923d)
+2026-12-29T20:25:09.3059279Z Redirecting to blob download url: https://productionresultssa2.blob.core.windows.net/actions-results/cd46000a-6397-8a0f-a3ae-39df6409a3fd/workflow-job-run-59c0c9ed-8075-5f7d-b7f4-ac2f052a2b90/artifacts/489dac49400312ae02c1e7fba4fb01c8456cb93515dee57d06a98810f287f2f2.zip
+2026-12-29T20:25:09.3060317Z Starting download of artifact to: /home/runner/work/_temp/c40-product/candidate
+2026-12-29T20:25:09.5033760Z (node:2302) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-29T20:25:09.9470738Z SHA256 digest of downloaded artifact is 48039266db1d62115ad0ae7e5f20d591b1744218491ef152ce958b44fcb4923d
+2026-12-29T20:25:09.9471449Z Artifact download completed successfully.
+2026-12-29T20:25:09.9471837Z Total of 1 artifact(s) downloaded
+2026-12-29T20:25:09.9475068Z Download artifact has finished successfully
+2026-12-29T20:25:09.9646171Z ##[group]Run python3 -B -m unittest discover -s rust/baseline/tools -p test_product_integrity_proof.py -v
+2026-12-29T20:25:09.9647169Z [36;1mpython3 -B -m unittest discover -s rust/baseline/tools -p test_product_integrity_proof.py -v[0m
+2026-12-29T20:25:09.9648027Z [36;1mpython3 -B rust/baseline/tools/product_integrity_proof.py --mode readback --root '/home/runner/work/_temp/c40-product/candidate' --baseline ../baseline --commit '4408668a1547bb922926293d49c708da1eee1ec2'[0m
+2026-12-29T20:25:09.9691285Z shell: /usr/bin/bash -e {0}
+2026-12-29T20:25:09.9691523Z ##[endgroup]
+2026-12-29T20:25:10.1889962Z test_assertion_words_outside_selected_panic_do_not_prove_baseline (test_product_integrity_proof.IntegrityReaderTests.test_assertion_words_outside_selected_panic_do_not_prove_baseline) ... ok
+2026-12-29T20:25:10.1891314Z test_candidate_panic_or_nonzero_exit_is_rejected (test_product_integrity_proof.IntegrityReaderTests.test_candidate_panic_or_nonzero_exit_is_rejected) ... ok
+2026-12-29T20:25:10.1912342Z test_exact_expected_results_validate_both_arms (test_product_integrity_proof.IntegrityReaderTests.test_exact_expected_results_validate_both_arms) ... ok
+2026-12-29T20:25:10.1915856Z test_missing_ignored_and_wrong_case_cannot_count_as_candidate (test_product_integrity_proof.IntegrityReaderTests.test_missing_ignored_and_wrong_case_cannot_count_as_candidate) ... ok
+2026-12-29T20:25:10.1917906Z test_missing_or_repeated_product_boundary_is_refused (test_product_integrity_proof.IntegrityReaderTests.test_missing_or_repeated_product_boundary_is_refused) ... ok
+2026-12-29T20:25:10.1919434Z test_unexpected_extra_panic_is_rejected (test_product_integrity_proof.IntegrityReaderTests.test_unexpected_extra_panic_is_rejected) ... ok
+2026-12-29T20:25:10.1922623Z test_unrelated_panic_compile_failure_and_native_crash_are_not_baseline (test_product_integrity_proof.IntegrityReaderTests.test_unrelated_panic_compile_failure_and_native_crash_are_not_baseline) ... ok
+2026-12-29T20:25:10.2062234Z test_windows_external_source_changes_are_bound (test_product_integrity_proof.IntegrityReaderTests.test_windows_external_source_changes_are_bound) ... ok
+2026-12-29T20:25:10.2062724Z 
+2026-12-29T20:25:10.2062868Z ----------------------------------------------------------------------
+2026-12-29T20:25:10.2063182Z Ran 8 tests in 0.018s
+2026-12-29T20:25:10.2063310Z 
+2026-12-29T20:25:10.2063385Z OK
+2026-12-29T20:25:10.3872010Z {
+2026-12-29T20:25:10.3872409Z   "schema": "pianino.c40.product-readback.v1",
+2026-12-29T20:25:10.3873343Z   "candidate_commit": "4408668a1547bb922926293d49c708da1eee1ec2",
+2026-12-29T20:25:10.3873807Z   "mode": "candidate",
+2026-12-29T20:25:10.3874095Z   "cases": 13,
+2026-12-29T20:25:10.3874361Z   "passed": true,
+2026-12-29T20:25:10.3874867Z   "executable_sha256": "a705db560bb7408f816cf6ee2bdebe9d0e64f67ed61bf6924327019892437cc3",
+2026-12-29T20:25:10.3875447Z   "physical_audio": false,
+2026-12-29T20:25:10.3875767Z   "physical_input": false,
+2026-12-29T20:25:10.3876079Z   "strict_t34_accepted": false,
+2026-12-29T20:25:10.3876422Z   "full_acceptance": false
+2026-12-29T20:25:10.3876719Z }
+2026-12-29T20:25:10.4033298Z Post job cleanup.
+2026-12-29T20:25:10.4742215Z [command]/usr/bin/git version
+2026-12-29T20:25:10.4777181Z git version 2.56.1
+2026-12-29T20:25:10.4806500Z Temporarily overriding HOME='/home/runner/work/_temp/1ec26efe-5385-43ac-8463-8f7001be9f48' before making global git config changes
+2026-12-29T20:25:10.4807683Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T20:25:10.4810851Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Pianino-Autoplay/Pianino-Autoplay/baseline
+2026-12-29T20:25:10.4844994Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T20:25:10.4875362Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T20:25:10.5159932Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T20:25:10.5239053Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T20:25:10.5659392Z Post job cleanup.
+2026-12-29T20:25:10.6388737Z [command]/usr/bin/git version
+2026-12-29T20:25:10.6424041Z git version 2.56.1
+2026-12-29T20:25:10.6458911Z Temporarily overriding HOME='/home/runner/work/_temp/cf7d0711-6abe-4d65-8836-20c541727c4e' before making global git config changes
+2026-12-29T20:25:10.6459684Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T20:25:10.6463718Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Pianino-Autoplay/Pianino-Autoplay/candidate
+2026-12-29T20:25:10.6502309Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T20:25:10.6544535Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T20:25:10.6817667Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T20:25:10.6853553Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T20:25:10.7337339Z Cleaning up orphan processes
+2026-12-29T20:25:10.7655158Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683, actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

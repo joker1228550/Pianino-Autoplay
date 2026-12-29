@@ -1,0 +1,403 @@
+{
+  "schema": "pianino.full-rust-ci-log-review.v1",
+  "reviewed_at_utc": "2026-12-29T20:38:23.253679+00:00",
+  "candidate_commit": "4408668a1547bb922926293d49c708da1eee1ec2",
+  "passed": true,
+  "workflow": {
+    "id": 52606175419,
+    "name": "Pianino 3.18.7 Rust development checks",
+    "path": ".github/workflows/pianino-rust3187.yml",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52606175419",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "4408668a1547bb922926293d49c708da1eee1ec2",
+    "run_attempt": 1,
+    "created_at": "2026-12-29T20:22:34Z",
+    "updated_at": "2026-12-29T20:37:15Z"
+  },
+  "jobs": [
+    {
+      "id": 162784357392,
+      "name": "format",
+      "run_id": 52606175419,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52606175419/job/162784357392",
+      "decoded_utf8_log_sha256": "fdf98565b01fff8d1c763ac398b2e59121b24a61cb8ed0e5443d319f4649dd37",
+      "decoded_utf8_log_bytes": 25822,
+      "temporary_raw_log": "/tmp/pianino-c41-full-rust-52606175419/162784357392.log",
+      "python_unittest_summaries": [],
+      "workflow_errors": [],
+      "workspace_counts": [],
+      "separate_rust_commands": []
+    },
+    {
+      "id": 162784357638,
+      "name": "historical-controls (ubuntu-24.04)",
+      "run_id": 52606175419,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52606175419/job/162784357638",
+      "decoded_utf8_log_sha256": "9cccd7e1901fe57fd20c98a9e535d4dbb4dc43d4f2a956cd8f436062890e8f21",
+      "decoded_utf8_log_bytes": 31881,
+      "temporary_raw_log": "/tmp/pianino-c41-full-rust-52606175419/162784357638.log",
+      "python_unittest_summaries": [],
+      "workflow_errors": [],
+      "workspace_counts": [],
+      "separate_rust_commands": [
+        {
+          "step": "set -euo pipefail",
+          "included_in_workspace_counts": false,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 151,
+          "suite_summaries": 1,
+          "summary_lines_sha256": "d34b4ff6e0f2aca59681d6bb6ff6dd96b5b2c86ed6bda7fbbbfb977fa2243225"
+        }
+      ]
+    },
+    {
+      "id": 162784357676,
+      "name": "rust (windows-2022)",
+      "run_id": 52606175419,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52606175419/job/162784357676",
+      "decoded_utf8_log_sha256": "ba8a3550b129b2dd61d21bebc4ba87ddcaf8d3c7c2b8fefcf8b0ff3e50c72898",
+      "decoded_utf8_log_bytes": 1324739,
+      "temporary_raw_log": "/tmp/pianino-c41-full-rust-52606175419/162784357676.log",
+      "python_unittest_summaries": [
+        "Ran 291 tests in 7.920s"
+      ],
+      "workflow_errors": [],
+      "workspace_counts": [
+        {
+          "phase": "debug",
+          "passed": 3626,
+          "failed": 0,
+          "ignored": 152,
+          "measured": 0,
+          "filtered_out": 0,
+          "suite_summaries": 52,
+          "summary_lines_sha256": "217046163485f205f83f5586df0e3fdf0d3ed44bda121d86da9226f22d34f3ba"
+        },
+        {
+          "phase": "release",
+          "passed": 3626,
+          "failed": 0,
+          "ignored": 152,
+          "measured": 0,
+          "filtered_out": 0,
+          "suite_summaries": 52,
+          "summary_lines_sha256": "64c1faa630cdf327972515338f28e8f9068dfce81fb1b1c3268d64cee6bcff1b"
+        }
+      ],
+      "separate_rust_commands": [
+        {
+          "step": "cargo test -p pianino-output --frozen wasapi_endpoint_probe -- --nocapture",
+          "included_in_workspace_counts": false,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 70,
+          "suite_summaries": 2,
+          "summary_lines_sha256": "6e742f88d0ae5e2350aa4127065782a596de190ac4e75caa504cd0e15a9b12eb"
+        },
+        {
+          "step": "cargo test -p pianino-output --frozen real_synthetic_mp3_stream_is_bounded_and_cancellable -- --nocapture",
+          "included_in_workspace_counts": false,
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 70,
+          "suite_summaries": 3,
+          "summary_lines_sha256": "726eabb7ba3578ee2638ef7f0cfeeed82c6b03c5dfa484fd01bb4dd88f60ce1f"
+        },
+        {
+          "step": "set -o pipefail",
+          "included_in_workspace_counts": false,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 249,
+          "suite_summaries": 1,
+          "summary_lines_sha256": "841674f6186dfee790c5a9d90cfccc639e1e596a956b167e7db04d4ae0d94138"
+        },
+        {
+          "step": "set -o pipefail",
+          "included_in_workspace_counts": false,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 249,
+          "suite_summaries": 1,
+          "summary_lines_sha256": "d62fab2a7db32eb243c9f9eb0512a6c337f85e5e84cdb59c0e3104c0876c53fb"
+        },
+        {
+          "step": "set -o pipefail",
+          "included_in_workspace_counts": false,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 249,
+          "suite_summaries": 1,
+          "summary_lines_sha256": "4ca70fc98d859d9370f594b17f7be76ec2f8974c75a9fc8bae1cd99942ff87c9"
+        },
+        {
+          "step": "set -o pipefail",
+          "included_in_workspace_counts": false,
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 498,
+          "suite_summaries": 2,
+          "summary_lines_sha256": "80565998879da592227d4dcb916167cf0866313600ec2a52b11c746d8942ad0c"
+        },
+        {
+          "step": "cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+          "included_in_workspace_counts": false,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 284,
+          "suite_summaries": 6,
+          "summary_lines_sha256": "f8e1bed0d09b426962f9bd3dc6829f6e7121890db063269d998330c7cf993480"
+        }
+      ]
+    },
+    {
+      "id": 162784357690,
+      "name": "historical-controls (windows-2022)",
+      "run_id": 52606175419,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52606175419/job/162784357690",
+      "decoded_utf8_log_sha256": "cf0dd812494d3eee699b44181d5ad06409e2bfe9019feb6c6856244bccbd70fb",
+      "decoded_utf8_log_bytes": 31918,
+      "temporary_raw_log": "/tmp/pianino-c41-full-rust-52606175419/162784357690.log",
+      "python_unittest_summaries": [],
+      "workflow_errors": [],
+      "workspace_counts": [],
+      "separate_rust_commands": [
+        {
+          "step": "set -euo pipefail",
+          "included_in_workspace_counts": false,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 151,
+          "suite_summaries": 1,
+          "summary_lines_sha256": "afcde22ad0ffdc150af1427d0ef80e49312609ea44224d0a4debbb34a8e17121"
+        }
+      ]
+    },
+    {
+      "id": 162784357721,
+      "name": "rust (ubuntu-24.04)",
+      "run_id": 52606175419,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52606175419/job/162784357721",
+      "decoded_utf8_log_sha256": "54f0f9aaa4aa959594ed36a78b2c9a639a9ffb12cbad1c69e17764b83fe0c11d",
+      "decoded_utf8_log_bytes": 1147431,
+      "temporary_raw_log": "/tmp/pianino-c41-full-rust-52606175419/162784357721.log",
+      "python_unittest_summaries": [
+        "Ran 291 tests in 4.938s"
+      ],
+      "workflow_errors": [],
+      "workspace_counts": [
+        {
+          "phase": "debug",
+          "passed": 3228,
+          "failed": 0,
+          "ignored": 83,
+          "measured": 0,
+          "filtered_out": 0,
+          "suite_summaries": 52,
+          "summary_lines_sha256": "bd08d30cc9f0e2e6c1786a819c6d312ffcf396e59e10dbc0199ebcaf702896f9"
+        },
+        {
+          "phase": "release",
+          "passed": 3228,
+          "failed": 0,
+          "ignored": 83,
+          "measured": 0,
+          "filtered_out": 0,
+          "suite_summaries": 52,
+          "summary_lines_sha256": "91e38d1fb48a7fc9e559a48c3b46fc5f6f0dc8d2ee067ba5cb209f93ea6ba34a"
+        }
+      ],
+      "separate_rust_commands": [
+        {
+          "step": "set -o pipefail",
+          "included_in_workspace_counts": false,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 249,
+          "suite_summaries": 1,
+          "summary_lines_sha256": "0cc089d80d8fe2fc9d0a245ae140a5f3c173ca5580039a859efe18b5d331f8f0"
+        },
+        {
+          "step": "set -o pipefail",
+          "included_in_workspace_counts": false,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 249,
+          "suite_summaries": 1,
+          "summary_lines_sha256": "776e5775e70a0da34c8ccfb960492c2672d554a0edd978445fbdf1349fbd69e4"
+        },
+        {
+          "step": "set -o pipefail",
+          "included_in_workspace_counts": false,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 249,
+          "suite_summaries": 1,
+          "summary_lines_sha256": "49fa7ebe3c69ec427e4521cb265775e4f31d24c52e5fb412cbdde7c2bd7cae19"
+        },
+        {
+          "step": "set -o pipefail",
+          "included_in_workspace_counts": false,
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 498,
+          "suite_summaries": 2,
+          "summary_lines_sha256": "8b01d154f93db66a613830e3b2339ee3bb9f49fb4c8916221e436d85c9f3e8ad"
+        },
+        {
+          "step": "cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture",
+          "included_in_workspace_counts": false,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 284,
+          "suite_summaries": 6,
+          "summary_lines_sha256": "c76e0f218afca74ef8cd5d4981a7f35503668d73936f301cdd2f8b42221d0a4e"
+        }
+      ]
+    },
+    {
+      "id": 162793095681,
+      "name": "numeric-review",
+      "run_id": 52606175419,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52606175419/job/162793095681",
+      "decoded_utf8_log_sha256": "2b1a88bd384acd8a22deec6e74d8d3492f9416f04280ad9be919cc0420aa5f06",
+      "decoded_utf8_log_bytes": 42256,
+      "temporary_raw_log": "/tmp/pianino-c41-full-rust-52606175419/162793095681.log",
+      "python_unittest_summaries": [],
+      "workflow_errors": [],
+      "workspace_counts": [],
+      "separate_rust_commands": [],
+      "numeric_review_observations": [
+        {
+          "schema": "pianino-dettato-numeric-review-v2",
+          "commit": "4408668a1547bb922926293d49c708da1eee1ec2",
+          "inputs_exact": true,
+          "root_cause_proven": false,
+          "production_dispatch_changed": false,
+          "promoted": false,
+          "release_accepted": false,
+          "marker": "M1_NUMERIC_REVIEW",
+          "raw_line_sha256": "5ba69e4f888287d9da998798c4f1811b8db7c59dc8241449b0e8583ffce10ad5"
+        },
+        {
+          "schema": "pianino-dettato-frontend-math-review-v1",
+          "commit": "4408668a1547bb922926293d49c708da1eee1ec2",
+          "production_dispatch_changed": false,
+          "inference": false,
+          "promoted": false,
+          "release_accepted": false,
+          "marker": "M1_FRONTEND_MATH_REVIEW",
+          "raw_line_sha256": "1341277a9f8784d2057f5483a1af3208c2fd6b8b0e9c0ea369bb4ade1abe18bd"
+        },
+        {
+          "schema": "pianino-dettato-tuning-review-v1",
+          "commit": "4408668a1547bb922926293d49c708da1eee1ec2",
+          "prior_commit": "6bbb35728df06cb145679a40c0d90bfcfb214ebe",
+          "native_historical_controls_exact": true,
+          "portable_all_exact": true,
+          "production_math_changed": false,
+          "inference": false,
+          "promoted": false,
+          "release_accepted": false,
+          "marker": "M1_TUNING_REVIEW",
+          "raw_line_sha256": "42394cfe311b0d5a2691f34572c0802a3b7362ddc2e3b798a3e5f496ccf6774b"
+        },
+        {
+          "schema": "pianino-dettato-arithmetic-review-v1",
+          "commit": "4408668a1547bb922926293d49c708da1eee1ec2",
+          "production_math_changed": false,
+          "inference": false,
+          "promoted": false,
+          "release_accepted": false,
+          "marker": "M1_ARITHMETIC_REVIEW",
+          "raw_line_sha256": "f6f078ed35ff1c2338ac837db43a174fcd064cd60e730fd4e76d66c059d85daf"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 18182620293,
+      "name": "pianino-rust-windows-2022-52606175419-1",
+      "size_in_bytes": 13543905,
+      "digest": "sha256:1f16f81c306f40341f32b204311b03592bba05e4583602d6fc8a5fddbcb65547"
+    },
+    {
+      "id": 18181611083,
+      "name": "pianino-rust-ubuntu-24.04-52606175419-1",
+      "size_in_bytes": 7591955,
+      "digest": "sha256:d925e6e9454bcb754bcad75a3f6c353eb98050161f91261d3e0770a5bd28e72c"
+    },
+    {
+      "id": 18181127464,
+      "name": "pianino-historical-ubuntu-24.04-52606175419-1",
+      "size_in_bytes": 4017,
+      "digest": "sha256:ef5918a49d320de4c6f8ea141b227de3f1f27de687c98e5ac939d6fed07a510e"
+    },
+    {
+      "id": 18180883494,
+      "name": "dettato-numeric-review-52606175419-1",
+      "size_in_bytes": 3835,
+      "digest": "sha256:499a129019610b21f016faf7e4bb08e372b75bd43733725406c98195f405d001"
+    },
+    {
+      "id": 18180259267,
+      "name": "pianino-format-52606175419-1",
+      "size_in_bytes": 4253491,
+      "digest": "sha256:ed979cdc58ffc5901f719ac3f25544ddff156152afb6be40dede7b6dc182a424"
+    },
+    {
+      "id": 18178664832,
+      "name": "pianino-historical-windows-2022-52606175419-1",
+      "size_in_bytes": 3985,
+      "digest": "sha256:0b7ae406f16e3ca2072cfb59cdff49c046399cef793a7387c7803730409a0017"
+    }
+  ],
+  "counting_rule": "Sum only libtest summary lines inside each workspace debug/release step, separately for each OS and profile. Python, focused and historical runs remain separate. Repeated executions are not unique additional tests.",
+  "windows_binaries_executed_locally": false,
+  "physical_audio": false,
+  "physical_input": false,
+  "full_acceptance": false
+}

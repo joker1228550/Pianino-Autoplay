@@ -1,0 +1,11 @@
+
+running 1 test
+test win::recognition::lifetime_tests::native_recognition_audition_intents_survive_borrowed_panel ... FAILED
+
+failures:
+
+failures:
+    win::recognition::lifetime_tests::native_recognition_audition_intents_survive_borrowed_panel
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1398 filtered out; finished in 0.01s
+

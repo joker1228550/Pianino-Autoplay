@@ -1,0 +1,2 @@
+# Keep the original producer/connector bytes, including Windows line endings.
+evidence/** -text -whitespace

@@ -1,0 +1,7 @@
+PN_SOUND_SOURCE_SWITCH_BOUNDARY source=110250 review=250568 tick=2000
+
+thread 'win::sound::cue_tests::source_switch_keeps_reviewed_musical_position_and_round_trip' panicked at crates\neon\src\win\sound\cue_tests.rs:90:9:
+assertion `left == right` failed: PN_SOUND_SOURCE_SWITCH_LOST_MUSICAL_CUE
+  left: 110250
+ right: 250568
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

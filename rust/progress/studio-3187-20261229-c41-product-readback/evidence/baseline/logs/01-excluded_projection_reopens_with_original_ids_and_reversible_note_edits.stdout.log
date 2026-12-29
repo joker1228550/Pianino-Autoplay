@@ -1,0 +1,11 @@
+
+running 1 test
+test notes::integrity_tests::excluded_projection_reopens_with_original_ids_and_reversible_note_edits ... FAILED
+
+failures:
+
+failures:
+    notes::integrity_tests::excluded_projection_reopens_with_original_ids_and_reversible_note_edits
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1398 filtered out; finished in 0.03s
+

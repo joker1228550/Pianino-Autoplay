@@ -1,0 +1,5 @@
+PN_RECOGNITION_CLOSE_ALL_BORROW_BOUNDARY
+
+thread 'win::recognition::lifetime_tests::native_recognition_close_all_survives_borrowed_panel' panicked at crates\neon\src\win\recognition.rs:2522:39:
+already mutably borrowed: BorrowError
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

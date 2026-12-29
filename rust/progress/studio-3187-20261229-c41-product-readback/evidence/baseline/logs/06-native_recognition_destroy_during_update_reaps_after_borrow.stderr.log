@@ -1,0 +1,54 @@
+PN_RECOGNITION_UPDATE_DESTROY_BOUNDARY
+
+thread 'win::recognition::lifetime_tests::native_recognition_destroy_during_update_reaps_after_borrow' panicked at crates\neon\src\win\recognition.rs:2247:40:
+already mutably borrowed: BorrowError
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'win::recognition::lifetime_tests::native_recognition_destroy_during_update_reaps_after_borrow' panicked at library\core\src\panicking.rs:226:5:
+panic in a function that cannot unwind
+stack backtrace:
+   0:     0x7ff7ca5e26f2 - <unknown>
+   1:     0x7ff7ca60913b - <unknown>
+   2:     0x7ff7ca5dc357 - <unknown>
+   3:     0x7ff7ca5e2535 - <unknown>
+   4:     0x7ff7ca5e7dda - <unknown>
+   5:     0x7ff7ca5e7b70 - <unknown>
+   6:     0x7ff7ca5e89bf - <unknown>
+   7:     0x7ff7ca5e8722 - <unknown>
+   8:     0x7ff7ca5e34bf - <unknown>
+   9:     0x7ff7ca5e835e - <unknown>
+  10:     0x7ff7ca613b85 - <unknown>
+  11:     0x7ff7ca613c33 - <unknown>
+  12:     0x7ff7ca613dbb - <unknown>
+  13:     0x7ff7c8c78d66 - <unknown>
+  14:     0x7ffa282fa4a0 - _CxxFrameHandler3
+  15:     0x7ffa282e33f5 - is_exception_typeof
+  16:     0x7ffa34ec4b36 - RtlCaptureContext2
+  17:     0x7ff7c8c786c5 - <unknown>
+  18:     0x7ffa33260089 - CallWindowProcW
+  19:     0x7ffa3325fbfc - DispatchMessageW
+  20:     0x7ffa3327632d - PostMessageW
+  21:     0x7ffa34ec4284 - KiUserCallbackDispatcher
+  22:     0x7ffa32be2384 - NtUserDestroyWindow
+  23:     0x7ff7c8ebb8fc - <unknown>
+  24:     0x7ffa02dad680 - DefSubclassProc
+  25:     0x7ffa02dad52c - DefSubclassProc
+  26:     0x7ffa33260089 - CallWindowProcW
+  27:     0x7ffa3325f5ac - SendMessageW
+  28:     0x7ffa33259c6d - SetWindowTextW
+  29:     0x7ff7c8c617a9 - <unknown>
+  30:     0x7ff7c8c6369b - <unknown>
+  31:     0x7ff7c8fe33ce - <unknown>
+  32:     0x7ff7c9d6de7e - <unknown>
+  33:     0x7ff7c9d4b053 - <unknown>
+  34:     0x7ff7c8fe2e72 - <unknown>
+  35:     0x7ff7c8fe2ca8 - <unknown>
+  36:     0x7ff7c98b4802 - <unknown>
+  37:     0x7ff7c9eac2b0 - <unknown>
+  38:     0x7ff7c9eaac03 - <unknown>
+  39:     0x7ff7c9e65a1c - <unknown>
+  40:     0x7ff7c9e69e2d - <unknown>
+  41:     0x7ff7ca5ebfdd - <unknown>
+  42:     0x7ffa34b54f80 - BaseThreadInitThunk
+  43:     0x7ffa34e9eddb - RtlUserThreadStart
+thread caused non-unwinding panic. aborting.

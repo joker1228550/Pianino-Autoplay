@@ -1,0 +1,158 @@
+name: Pianino catalog close warning and preserved queue
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207, implementation/autonomous-cycle-20261229-c42]
+    paths:
+      - .github/workflows/pianino-catalog-close-focused.yml
+      - rust/baseline/tools/catalog_close_*.py
+      - rust/baseline/tools/test_catalog_close_receipt.py
+      - rust/baseline/tools/catalog_receipt.py
+      - rust/baseline/tools/catalog_window.ps1
+      - rust/baseline/tools/check_window.ps1
+      - rust/baseline/tools/accessibility_client.*
+      - rust/baseline/tools/accessibility_window.py
+      - rust/baseline/tools/accessibility_receipt.py
+      - rust/baseline/tools/browser_window.py
+      - rust/baseline/tools/browser_receipt.py
+      - rust/baseline/tools/desktop_settings_window.py
+      - rust/baseline/tools/draft_transfer_inputs.py
+      - rust/crates/neon/src/catalog_download.rs
+      - rust/crates/neon/src/catalog_download/**
+      - rust/crates/neon/src/win/catalog.rs
+      - rust/crates/neon/src/win/catalog/**
+      - rust/crates/neon/src/win/accessibility/catalog.rs
+      - rust/crates/neon/src/win/accessibility/scene.rs
+      - rust/crates/neon/src/canvas/catalog.rs
+      - rust/crates/neon/src/canvas/catalog/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-catalog-close-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned source-only piano and fonts
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $catalogRoot = Join-Path $env:RUNNER_TEMP 'catalog-close'
+          python -B Release3187/native.py prepare-source-only --root $catalogRoot
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned catalog source assets unavailable' }
+      - name: Build exact Studio and companion
+        working-directory: rust
+        timeout-minutes: 8
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Bind exact native inputs and verify both visible close refusals
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $catalogRoot = Join-Path $env:RUNNER_TEMP 'catalog-close'
+          $catalogBinary = (Resolve-Path 'rust/target/release').Path
+          $catalogMidi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
+          python -B rust/baseline/tools/webview2_loader.py $catalogBinary
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned catalog loader failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $catalogRoot $catalogBinary $catalogMidi $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Catalog exact input binding failed' }
+          Copy-Item -LiteralPath "$catalogRoot/piano.bin" -Destination "$catalogRoot/proof/bin/piano.bin"
+          python -B rust/baseline/tools/test_catalog_close_receipt.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Catalog close refusal reader controls failed' }
+          python -B rust/baseline/tools/catalog_receipt.py
+          if ($LASTEXITCODE -ne 0) { throw 'Catalog native receipt controls failed' }
+          & pwsh -NoProfile -NonInteractive -File ./rust/baseline/tools/check_window.ps1 -Exe "$catalogBinary/pianino-neon.exe" -Bank "$catalogRoot/piano.bin" -Midi $catalogMidi -OutputDir "$catalogRoot/proof/window" -CatalogOnly 1> "$catalogRoot/proof/logs/catalog.stdout.log" 2> "$catalogRoot/proof/logs/catalog.stderr.log"
+          $catalogCode = $LASTEXITCODE
+          "exit_code=$catalogCode" | Set-Content -Encoding utf8 "$catalogRoot/proof/logs/catalog.exit.txt"
+          Get-Content "$catalogRoot/proof/logs/catalog.stdout.log", "$catalogRoot/proof/logs/catalog.stderr.log"
+          if ($catalogCode -ne 0) { throw 'Native catalog close or restart failed; inspect original transcript' }
+          python -B rust/baseline/tools/catalog_receipt.py --receipt "$catalogRoot/proof/window/window-check.json" --allow-scoped
+          if ($LASTEXITCODE -ne 0) { throw 'Native catalog receipt refused' }
+      - name: Retain exact executable, original transcripts and owned warning frames
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-catalog-close-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/catalog-close/proof/**
+
+  readback:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-catalog-close-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Independently read source, original UIA transcript, queue and three clean exits
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B rust/baseline/tools/test_catalog_close_receipt.py -v
+          python -B rust/baseline/tools/catalog_receipt.py
+          python -B - <<'PY' | tee catalog-close-linux-readback.json
+          from hashlib import sha256
+          import json
+          import os
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, 'rust/baseline/tools')
+          from accessibility_receipt import parse_json, require
+          from catalog_receipt import verify_native_receipt
+          root = Path('proof')
+          inputs = parse_json((root / 'inputs.json').read_bytes())
+          proof = parse_json((root / 'window/window-check.json').read_bytes())
+          digest = lambda path: sha256(path.read_bytes()).hexdigest()
+          require(inputs['schema'] == 'pianino.draft-transfer.focused-inputs.v1', 'Unknown native input binding')
+          require(inputs['commit'] == proof['commit'] == os.environ['GITHUB_SHA'], 'Catalog exact commit differs')
+          require(inputs['exe_sha256'] == proof['exe_sha256'] == digest(root / 'bin/pianino-neon.exe'), 'Catalog executable differs')
+          require(inputs['worker_sha256'] == digest(root / 'bin/pianino-profile.exe'), 'Catalog companion differs')
+          require(inputs['bank_sha256'] == proof['bank_sha256'] == digest(root / 'bin/piano.bin'), 'Catalog bank differs')
+          require(inputs['midi_sha256'] == proof['midi_sha256'] == digest(Path('rust/fixtures/neon-etude.mid')), 'Catalog numerical MIDI fixture differs')
+          require(inputs['loader_sha256'] == digest(root / 'bin/WebView2Loader.dll'), 'Catalog loader differs')
+          fonts = {path.relative_to(root / 'bin/fonts').as_posix(): digest(path) for path in (root / 'bin/fonts').rglob('*') if path.is_file()}
+          require(fonts == inputs['fonts'], 'Catalog exact fonts differ')
+          require(all(inputs[key] is False for key in ('full_corpus', 'user_playlist', 'physical_input', 'physical_sound', 'physical_game', 'production_acceptance', 'portable_built')), 'Focused catalog scope changed')
+          require((root / 'logs/catalog.exit.txt').read_text(encoding='utf-8-sig').strip() == 'exit_code=0', 'Original catalog run did not finish cleanly')
+          result = verify_native_receipt(proof, root / 'window', allow_scoped=True)
+          result.update(commit=os.environ['GITHUB_SHA'], executable_sha256=inputs['exe_sha256'], independent_readback=True, full_acceptance=False)
+          print(json.dumps(result, indent=2, sort_keys=True))
+          PY
+      - name: Retain independent catalog readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-catalog-close-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: catalog-close-linux-readback.json

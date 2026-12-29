@@ -60,6 +60,27 @@ function Save-CatalogFile([string]$Path,[string]$Name) {
     })
 }
 
+function Confirm-CatalogCloseRefusal([string]$Case,[string]$Queue,[byte[]]$Expected) {
+    Assert-CatalogBytes $Queue $Expected 'Catalog queue changed before the close warning'
+    $ownedProcess=$child.Id
+    $ownedWindow=$window.WindowHandle.ToInt64()
+    $folder=Join-Path $OutputDir "catalog-close-$Case"
+    python -B "$PSScriptRoot/catalog_close_window.py" --exe $Exe --pid $ownedProcess --hwnd $ownedWindow --queue $Queue --output $folder --commit $evidence.commit --case $Case --source-sha256 $evidence.midi_sha256 --notes $evidence.catalog.document.initial_notes
+    if($LASTEXITCODE -ne 0){throw "Catalog $Case close warning was not observed on its live owned window"}
+    $child.Refresh()
+    if($child.HasExited -or $child.Id -ne $ownedProcess -or $window.WindowHandle.ToInt64() -ne $ownedWindow -or $window.State() -ne 'Ready'){
+        throw 'Catalog close warning lost its original ready owner'
+    }
+    Assert-CatalogBytes $Queue $Expected 'Catalog close warning changed the saved queue'
+    $receipt=Join-Path $folder 'check.json'
+    $evidence.catalog.close_refusals.Add([ordered]@{
+        case=$Case;file="catalog-close-$Case/check.json"
+        bytes=([IO.FileInfo]::new($receipt)).Length
+        sha256=(Get-FileHash -LiteralPath $receipt).Hash.ToLowerInvariant()
+        second_close_pid=$ownedProcess;second_close_exit_code=$null
+    })
+}
+
 function Test-CatalogIsolated {
     $root=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'CatalogProof')).FullName
     $local=[IO.Directory]::CreateDirectory((Join-Path $root 'Local')).FullName
@@ -86,6 +107,7 @@ function Test-CatalogIsolated {
         live_network_verified=$false;download_execution_verified=$false
         checks=[Collections.Generic.List[object]]::new();captures=[Collections.Generic.List[object]]::new()
         files=[Collections.Generic.List[object]]::new()
+        close_refusals=[Collections.Generic.List[object]]::new()
         source_and_backup_preserved=$false;queue_no_autostart=$false
         queue_copy_recovered=$false;queue_cancel_retry_clear=$false
         duplicate_import_refused=$false;stale_write_refused=$false;corrupt_primary_preserved=$false
@@ -303,7 +325,10 @@ function Test-CatalogIsolated {
            $proof.document.initial_position -ne 0 -or $proof.document.final_position -ne 0 -or
            $proof.document.initial_audio -ne 0 -or $proof.document.final_audio -ne 0){throw 'Catalog changed the document or started playback'}
         $proof.document_preserved=$true
+        Confirm-CatalogCloseRefusal 'duplicate-import' $queue $savedBytes
+        Save-CatalogFrame 'catalog-close-duplicate-import'
         Close-PianinoRun Ready
+        $proof.close_refusals[-1].second_close_exit_code=$child.ExitCode
         $child.Dispose();$child=$null;$window=$null
 
         $child=[Diagnostics.Process]::Start($launch)
@@ -337,7 +362,10 @@ function Test-CatalogIsolated {
         Save-CatalogFile $queue 'catalog-stale-queue.json'
         Save-CatalogFrame 'catalog-queue-refused'
         $proof.stale_write_refused=$true
+        Confirm-CatalogCloseRefusal 'stale-write' $queue $staleBytes
+        Save-CatalogFrame 'catalog-close-stale-write'
         Close-PianinoRun Ready
+        $proof.close_refusals[-1].second_close_exit_code=$child.ExitCode
         $child.Dispose();$child=$null;$window=$null
 
         [IO.File]::WriteAllBytes($queue,$corrupt)

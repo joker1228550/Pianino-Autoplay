@@ -1,0 +1,5 @@
+PN_RECOGNITION_HANDOFF_BORROW_BOUNDARY
+
+thread 'win::recognition::lifetime_tests::native_recognition_handoff_survives_borrowed_receiver' panicked at crates\neon\src\win\recognition.rs:2603:14:
+already mutably borrowed: BorrowError
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

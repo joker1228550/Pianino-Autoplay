@@ -1,0 +1,7 @@
+PN_STUDIO_SCRUB_FOCUS_BOUNDARY
+
+thread 'win::playback::tests::native_studio_scrub_focus_loss_releases_capture_without_seeking' panicked at crates\neon\src\win\playback\tests.rs:182:5:
+assertion `left == right` failed: studio scrub retained mouse capture after focus loss
+  left: 721000
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

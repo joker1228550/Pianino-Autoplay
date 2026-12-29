@@ -2,7 +2,7 @@ name: Pianino Rust M0 source recovery and Windows render
 
 on:
   push:
-    branches: ['implementation/autonomous-cycle-20261229-c36', 'implementation/autonomous-cycle-20261229-c37', 'implementation/autonomous-cycle-20261229-c38', 'implementation/autonomous-cycle-20261229-c40', 'implementation/autonomous-cycle-20261229-c41', 'verification/dot-c35-native-drop-20261229', 'verification/dot-c33-combined-20261228', implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/playback-queue-recovery-*', 'verification/storage-review-*', 'verification/current-retirement-transfer-combined-*', 'implementation/autonomous-cycle-20261225-c3', 'implementation/autonomous-cycle-20261225-c4']
+    branches: ['implementation/autonomous-cycle-20261229-c36', 'implementation/autonomous-cycle-20261229-c37', 'implementation/autonomous-cycle-20261229-c38', 'implementation/autonomous-cycle-20261229-c40', 'implementation/autonomous-cycle-20261229-c41', 'implementation/autonomous-cycle-20261229-c42', 'verification/dot-c35-native-drop-20261229', 'verification/dot-c33-combined-20261228', implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/playback-queue-recovery-*', 'verification/storage-review-*', 'verification/current-retirement-transfer-combined-*', 'implementation/autonomous-cycle-20261225-c3', 'implementation/autonomous-cycle-20261225-c4']
     paths:
       - ".github/workflows/pianino-rust3187-reference.yml"
       # Exact composed candidates must include changes to their focused gates.
@@ -66,6 +66,8 @@ on:
       - "rust/baseline/tools/p09_receipt.py"
       - "rust/baseline/tools/catalog_window.ps1"
       - "rust/baseline/tools/catalog_receipt.py"
+      - "rust/baseline/tools/catalog_close_*.py"
+      - "rust/baseline/tools/test_catalog_close_receipt.py"
       - "rust/baseline/tools/catalog_material_window.ps1"
       - "rust/baseline/tools/catalog_material_receipt.py"
       - "rust/baseline/tools/catalog_virtual_window.ps1"
@@ -226,6 +228,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Legacy timing oracle evidence negative checks failed' }
           python -B rust/baseline/tools/catalog_transfer_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Catalog transfer evidence negative checks failed' }
+          python -B rust/baseline/tools/test_catalog_close_receipt.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Catalog close warning evidence negative checks failed' }
           python -B rust/baseline/tools/recognition_selection_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Recognition selection evidence negative checks failed' }
           python -B rust/baseline/tools/recognition_audio_tests.py
@@ -853,6 +857,7 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/recognition-studio-pointer/**
             ${{ runner.temp }}/reference3187/proof/window/*.png
             ${{ runner.temp }}/reference3187/proof/window/*.json
+            ${{ runner.temp }}/reference3187/proof/window/catalog-close-*/**
             ${{ runner.temp }}/reference3187/proof/window/loading-*.mid
             ${{ runner.temp }}/reference3187/proof/window/loading-*.autoplay
             ${{ runner.temp }}/reference3187/proof/window/loading-*.pns

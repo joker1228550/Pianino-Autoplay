@@ -1,0 +1,12 @@
+{
+  "schema": "pianino.c40.product-readback.v1",
+  "candidate_commit": "4408668a1547bb922926293d49c708da1eee1ec2",
+  "mode": "baseline",
+  "cases": 13,
+  "passed": true,
+  "executable_sha256": "1e752304c5cb9fddffc400ac68b5783db1d7b3332e6d624374f3005f74fb5b12",
+  "physical_audio": false,
+  "physical_input": false,
+  "strict_t34_accepted": false,
+  "full_acceptance": false
+}

@@ -1,0 +1,5 @@
+PN_EDITOR_PENDING_BOUNDARY
+
+thread 'notes::integrity_tests::pending_reinclusion_over_silent_applied_base_roundtrips_without_applying_it' panicked at crates\neon\src\notes\integrity_tests.rs:80:10:
+pending reinclusion must retain the silent applied source: "В основе ожидающей правки нет звучащих нот"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

@@ -53,12 +53,12 @@ class IntegrityReaderTests(unittest.TestCase):
                              changed["Release3187Upgrade/Current/signed.rs"])
 
     def test_exact_expected_results_validate_both_arms(self):
-        self.assertEqual(len(CASES), 13)
+        self.assertEqual(len(CASES), 15)
         self.assertEqual(len({c.name for c in CASES}), len(CASES))
         self.assertEqual(sum(c.kind == "control" for c in CASES), 2)
-        self.assertEqual(sum(c.kind != "control" for c in CASES), 11)
-        self.assertEqual(len(MODULES), 4)
-        self.assertEqual(len({path for parent, test, _ in MODULES for path in (parent, test)}), 8)
+        self.assertEqual(sum(c.kind != "control" for c in CASES), 13)
+        self.assertEqual(len(MODULES), 5)
+        self.assertEqual(len({path for parent, test, _ in MODULES for path in (parent, test)}), 10)
         for case in CASES:
             for before in (False, True):
                 with self.subTest(case=case.name, before=before):

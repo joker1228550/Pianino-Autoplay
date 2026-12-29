@@ -348,6 +348,12 @@ pub(super) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize) -> Option<
         // A completion from another publisher must not retry a close after
         // this guard has asked the user to wait or shown a write failure.
         crate::training::persistence::cancel_close_request();
+        if let Some(panel) = &mut app.catalog {
+            panel.message(message.clone(), true);
+            if panel.material.open {
+                panel.material.message(message.clone(), true);
+            }
+        }
         app.hud_error = Some(message);
         arm(hwnd, app);
         invalidate(hwnd);

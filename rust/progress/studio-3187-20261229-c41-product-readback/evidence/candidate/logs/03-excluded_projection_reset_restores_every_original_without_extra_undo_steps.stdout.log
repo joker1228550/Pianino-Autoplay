@@ -1,0 +1,6 @@
+
+running 1 test
+test notes::integrity_tests::excluded_projection_reset_restores_every_original_without_extra_undo_steps ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1398 filtered out; finished in 0.00s
+

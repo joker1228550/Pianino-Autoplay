@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact C38/candidate Windows regressions for editor, sound, recognition and seek.
+"""Exact C38/candidate Windows regressions for editor, sound, recognition and UI.
 
 Baseline changes are limited to identical regression modules and cfg(test)
 declarations. One fixture registration for a new recognition owner is omitted
@@ -29,6 +29,7 @@ MODULES = (
     ("win/sound.rs", "win/sound/cue_tests.rs", "cue_tests"),
     ("win/recognition.rs", "win/recognition/lifetime_tests.rs", "lifetime_tests"),
     ("win/playback.rs", "win/playback/tests.rs", "tests"),
+    ("win/catalog.rs", "win/catalog/close_tests.rs", "close_tests"),
 )
 INPUT_PATHS = (
     "Release3187Upgrade/Current",
@@ -105,6 +106,12 @@ CASES = (
     Case("win::playback::tests::native_studio_scrub_capture_transfer_preserves_new_owner",
          "PN_STUDIO_SCRUB_TRANSFER_BOUNDARY", "PN_STUDIO_SCRUB_TRANSFER_PRESERVED", "win/playback/tests.rs",
          "", "control", True),
+    Case("win::playback::tests::native_studio_scrub_cancelled_file_dialog_does_not_replay_late_mouse_up",
+         "PN_STUDIO_SCRUB_FILE_CANCEL_BOUNDARY", "PN_STUDIO_SCRUB_FILE_CANCEL_AFTER", "win/playback/tests.rs",
+         "cancelled native file dialog replayed a stale scrub on mouse-up", "assertion", True),
+    Case("win::catalog::close_tests::catalog_close_write_failure_is_visible_in_catalog_and_material_without_retrying",
+         "PN_CATALOG_CLOSE_WARNING_BOUNDARY", "PN_CATALOG_CLOSE_WARNING_VISIBLE", "win/catalog/close_tests.rs",
+         "an open catalog must display the explicit close refusal"),
 )
 
 

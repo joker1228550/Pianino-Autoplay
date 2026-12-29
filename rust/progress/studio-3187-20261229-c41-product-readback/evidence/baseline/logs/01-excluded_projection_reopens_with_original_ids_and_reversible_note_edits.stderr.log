@@ -1,0 +1,5 @@
+PN_EDITOR_REOPEN_BOUNDARY
+
+thread 'notes::integrity_tests::excluded_projection_reopens_with_original_ids_and_reversible_note_edits' panicked at crates\neon\src\notes\integrity_tests.rs:40:10:
+an excluded projection must retain access to its archived notes: "В партии нет звучащих нот"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

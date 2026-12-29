@@ -1,0 +1,450 @@
+{
+  "schema": "pianino.c40.focused-ci-log-review.v1",
+  "reviewed_at_utc": "2026-12-29T20:31:56.573094+00:00",
+  "candidate_commit": "169d32c157613636fbe4a6dcb62c403d3271477c",
+  "passed": true,
+  "workflows": [
+    {
+      "workflow": {
+        "id": 52604174045,
+        "name": "Pianino signed models focused",
+        "path": ".github/workflows/pianino-models-focused.yml",
+        "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52604174045",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "169d32c157613636fbe4a6dcb62c403d3271477c",
+        "run_attempt": 1,
+        "created_at": "2026-12-29T20:11:28Z",
+        "updated_at": "2026-12-29T20:24:00Z"
+      },
+      "jobs": [
+        {
+          "id": 162777522344,
+          "name": "focused",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 52604174045,
+          "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52604174045/job/162777522344",
+          "decoded_utf8_log_sha256": "006b594e573935a35ca24c4485be0a0d5e947b0c5855d92280a29535d08f2892",
+          "decoded_utf8_log_bytes": 103306,
+          "temporary_raw_log": "/tmp/pianino-c40-followup-logs/162777522344.log",
+          "rust_summary_lines": [],
+          "passed_receipts_observed_in_log": [
+            {
+              "cli_cases": 31,
+              "native_observations": 9,
+              "passed": true,
+              "production_acceptance": false,
+              "schema": "pianino.models.focused.v1"
+            }
+          ]
+        },
+        {
+          "id": 162785004846,
+          "name": "readback",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 52604174045,
+          "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52604174045/job/162785004846",
+          "decoded_utf8_log_sha256": "6bd10e4477cfc970af3db5c62888d2d2f1d4babe0119570b4526a51fdd32eada",
+          "decoded_utf8_log_bytes": 18782,
+          "temporary_raw_log": "/tmp/pianino-c40-followup-logs/162785004846.log",
+          "rust_summary_lines": [],
+          "passed_receipts_observed_in_log": [
+            {
+              "cli_cases": 31,
+              "commit": "169d32c157613636fbe4a6dcb62c403d3271477c",
+              "fixture_trust_only": true,
+              "inference": false,
+              "native_observations": 9,
+              "native_test_runs": 8,
+              "negative_controls": 9,
+              "passed": true,
+              "production_acceptance": false,
+              "schema": "pianino.models.focused.v1.readback",
+              "signed_model_bytes": 230444,
+              "zip_container_cas": true,
+              "zip_sources": 6
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 18181905220,
+          "name": "pinned-model-input-status-52604174045-1",
+          "size_in_bytes": 317,
+          "digest": "sha256:dc009b1d3d3c9c4a869c3431d8dac665051d46f4de38cef874139ead6357f0bb"
+        },
+        {
+          "id": 18181591000,
+          "name": "pianino-models-52604174045-1",
+          "size_in_bytes": 36674953,
+          "digest": "sha256:ccd5bfd16742272ebcb81c4881f35401aa2d26854d6f65fd7287897d64eef992"
+        },
+        {
+          "id": 18179449208,
+          "name": "pianino-models-readback-52604174045-1",
+          "size_in_bytes": 385,
+          "digest": "sha256:aaf0d3ebf38b818e9552cf15ef8ac0d8b4c4fe22a6bb06ce433501d95fe494cb"
+        }
+      ],
+      "counted_in_full_workspace_total": false,
+      "selected_test_log_readback": {
+        "artifact_id": 18181591000,
+        "artifact_zip_sha256": "ccd5bfd16742272ebcb81c4881f35401aa2d26854d6f65fd7287897d64eef992",
+        "artifact_zip_size": 36674953,
+        "artifact_digest_matches_github": true,
+        "extracted_scope": "logs only",
+        "actual_summary_counts": [
+          {
+            "run": "core",
+            "passed": 18,
+            "failed": 0,
+            "ignored": 0,
+            "stdout_sha256": "a0ad746d720cc3f5c5b161401a82deb7815fca6ac809c73ac723dcb187684298"
+          },
+          {
+            "run": "storage",
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "stdout_sha256": "5a34704b696ff3d8ace16e6f752e3dde851b872df99affaf02c79c34a13317c1"
+          },
+          {
+            "run": "selection-store",
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0,
+            "stdout_sha256": "1c490a420487b72a747a2a08d3ad37f738859ac3195a577a64892ec2e1a872fc"
+          },
+          {
+            "run": "zip",
+            "passed": 2,
+            "failed": 0,
+            "ignored": 0,
+            "stdout_sha256": "5c27d1855a99103a5f710ff477e2f903041f9bfc8276294711ce72f4edf5fec9"
+          },
+          {
+            "run": "supervisor",
+            "passed": 4,
+            "failed": 0,
+            "ignored": 1,
+            "stdout_sha256": "e959f16ce1dcf63a0cacdf0a97d5cfd0b078ef205a1730e3faee42f1a63f1951"
+          },
+          {
+            "run": "owned-1",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "stdout_sha256": "f9a3e38a91ef338c17fec545ae14f0716d400fd4402f514c185781c79689f00c"
+          },
+          {
+            "run": "owned-2",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "stdout_sha256": "de31166377aef0aa5973bbd0ac4c7f2860c6bc19152b9b27d29e65e09e8ef355"
+          },
+          {
+            "run": "owned-3",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "stdout_sha256": "32e17809a5611a68e4e3d18b74ddeb1427158d723f718fe444a4152d70907fe0"
+          }
+        ],
+        "passed_tests": 37,
+        "failed_tests": 0,
+        "ignored_tests": 1,
+        "included_in_full_workspace_count": false,
+        "passed": true,
+        "reader_commit": "169d32c157613636fbe4a6dcb62c403d3271477c"
+      }
+    },
+    {
+      "workflow": {
+        "id": 52604173836,
+        "name": "Pianino Dettato dual output focused Windows proof",
+        "path": ".github/workflows/pianino-recognition-output-focused.yml",
+        "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52604173836",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "169d32c157613636fbe4a6dcb62c403d3271477c",
+        "run_attempt": 1,
+        "created_at": "2026-12-29T20:11:28Z",
+        "updated_at": "2026-12-29T20:16:20Z"
+      },
+      "jobs": [
+        {
+          "id": 162777521767,
+          "name": "focused",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 52604173836,
+          "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52604173836/job/162777521767",
+          "decoded_utf8_log_sha256": "7fba4d3c167ecc5c61ac1f8453dd5a76e7ac8fc1b4b1d6ce18a091463bcf2b05",
+          "decoded_utf8_log_bytes": 70439,
+          "temporary_raw_log": "/tmp/pianino-c40-followup-logs/162777521767.log",
+          "rust_summary_lines": [
+            {
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 773,
+              "raw_line": "2026-12-29T20:15:27.0156333Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 773 filtered out; finished in 0.26s"
+            }
+          ],
+          "passed_receipts_observed_in_log": [
+            {
+              "fixture_members": 21,
+              "independent_projection_notes": 17,
+              "native_execution": false,
+              "negative_controls": 183,
+              "passed": true
+            },
+            {
+              "passed": true,
+              "evidence": "D:\\a\\_temp\\rec3187\\proof\\window\\recognition-output",
+              "inference": false,
+              "ordinary_unsaved_guard": false
+            },
+            {
+              "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+              "captures": 5,
+              "ci": true,
+              "clean_exits": 1,
+              "commit": "169d32c157613636fbe4a6dcb62c403d3271477c",
+              "corrupt_projection_refused": true,
+              "drums_export_only": true,
+              "drums_notes": 2,
+              "exe_sha256": "24d6311111969095dad71bc804ebb2f2d477a2e216f1d273c044e6e860942406",
+              "fixture_producer": "cfg-test-writer-queue",
+              "full_corpus": false,
+              "full_notes": 21,
+              "full_ports": 2,
+              "full_tracks": 18,
+              "independent_copies": 2,
+              "inference": false,
+              "melodic_notes": 19,
+              "merged_unisons": 2,
+              "models_loaded": false,
+              "native_actions": 20,
+              "negative_controls": 38,
+              "ordinary_unsaved_guard": false,
+              "original_unchanged": true,
+              "passed": true,
+              "physical_game": false,
+              "physical_input": false,
+              "physical_sound": false,
+              "portable_built": false,
+              "production_acceptance": false,
+              "schema": "pianino.recognition-output.native.v1",
+              "selected_channels": 1,
+              "selected_notes": 17,
+              "selected_ports": 1,
+              "stages": 14,
+              "stale_valid_replacement_refused": true,
+              "worker_sha256": "2aa1afa47a454d11a483bf60974666827c980cd74568504b7e6cf917f9b32f39"
+            }
+          ]
+        },
+        {
+          "id": 162780245671,
+          "name": "readback",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 52604173836,
+          "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52604173836/job/162780245671",
+          "decoded_utf8_log_sha256": "163068c6359700eb1e574b10875d754f2d2ca5ecf91f929e53bb4e76f93b3ff8",
+          "decoded_utf8_log_bytes": 18846,
+          "temporary_raw_log": "/tmp/pianino-c40-followup-logs/162780245671.log",
+          "rust_summary_lines": [],
+          "passed_receipts_observed_in_log": [
+            {
+              "fixture_members": 21,
+              "independent_projection_notes": 17,
+              "native_execution": false,
+              "negative_controls": 183,
+              "passed": true
+            },
+            {
+              "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+              "captures": 5,
+              "ci": true,
+              "clean_exits": 1,
+              "commit": "169d32c157613636fbe4a6dcb62c403d3271477c",
+              "corrupt_projection_refused": true,
+              "drums_export_only": true,
+              "drums_notes": 2,
+              "exe_sha256": "24d6311111969095dad71bc804ebb2f2d477a2e216f1d273c044e6e860942406",
+              "fixture_producer": "cfg-test-writer-queue",
+              "full_corpus": false,
+              "full_notes": 21,
+              "full_ports": 2,
+              "full_tracks": 18,
+              "independent_copies": 2,
+              "inference": false,
+              "melodic_notes": 19,
+              "merged_unisons": 2,
+              "models_loaded": false,
+              "native_actions": 20,
+              "negative_controls": 38,
+              "ordinary_unsaved_guard": false,
+              "original_unchanged": true,
+              "passed": true,
+              "physical_game": false,
+              "physical_input": false,
+              "physical_sound": false,
+              "portable_built": false,
+              "production_acceptance": false,
+              "schema": "pianino.recognition-output.native.v1",
+              "selected_channels": 1,
+              "selected_notes": 17,
+              "selected_ports": 1,
+              "stages": 14,
+              "stale_valid_replacement_refused": true,
+              "worker_sha256": "2aa1afa47a454d11a483bf60974666827c980cd74568504b7e6cf917f9b32f39"
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 18181340100,
+          "name": "pianino-recognition-output-52604173836-1",
+          "size_in_bytes": 38442205,
+          "digest": "sha256:2d2bcce962837ac6add9d87ae058422f3e3b7ac07c67ac93f0412c2d1008c6c7"
+        },
+        {
+          "id": 18178798830,
+          "name": "pianino-recognition-output-readback-52604173836-1",
+          "size_in_bytes": 760,
+          "digest": "sha256:66c301cee819d00bbb2b951968c25cecd5e34df53824e9e65f058ee1c4c772a7"
+        }
+      ],
+      "counted_in_full_workspace_total": false
+    },
+    {
+      "workflow": {
+        "id": 52604173661,
+        "name": "Pianino migration diagnostics focused",
+        "path": ".github/workflows/pianino-migration-diagnostics-focused.yml",
+        "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52604173661",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "169d32c157613636fbe4a6dcb62c403d3271477c",
+        "run_attempt": 1,
+        "created_at": "2026-12-29T20:11:28Z",
+        "updated_at": "2026-12-29T20:18:32Z"
+      },
+      "jobs": [
+        {
+          "id": 162777521245,
+          "name": "focused",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 52604173661,
+          "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52604173661/job/162777521245",
+          "decoded_utf8_log_sha256": "139b1372ebcdad5356c4632838f7c68dbd707a278cf9f040702083470d9faba4",
+          "decoded_utf8_log_bytes": 82803,
+          "temporary_raw_log": "/tmp/pianino-c40-followup-logs/162777521245.log",
+          "rust_summary_lines": [
+            {
+              "passed": 1,
+              "failed": 0,
+              "ignored": 0,
+              "measured": 0,
+              "filtered_out": 1396,
+              "raw_line": "2026-12-29T20:17:53.6890038Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1396 filtered out; finished in 0.00s"
+            }
+          ],
+          "passed_receipts_observed_in_log": [
+            {
+              "native_executed": false,
+              "passed": true,
+              "synthetic_protocol_negatives": 16
+            },
+            {
+              "schema": "pianino.migration-diagnostics.readback.v1",
+              "passed": true,
+              "commit": "169d32c157613636fbe4a6dcb62c403d3271477c",
+              "objects": 3,
+              "valid": 1,
+              "independent_dependency_failures": 3,
+              "pages": 2,
+              "frames": 4,
+              "commands": 22,
+              "plan_sha256": "df2134c516c8e2fa5b2359bd64dd2a2ccaaf063012f6d5dbe81fe15479c1c24d",
+              "source_files": 975,
+              "native": true,
+              "source_preserved": true,
+              "staging_blocked": true,
+              "musical_acceptance": false,
+              "negative_controls": 25
+            }
+          ]
+        },
+        {
+          "id": 162781711657,
+          "name": "readback",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 52604173661,
+          "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52604173661/job/162781711657",
+          "decoded_utf8_log_sha256": "62dff8c4a34fb9dd12f840df7f7fd0f88bd37471289ac284cffe50270afd6aeb",
+          "decoded_utf8_log_bytes": 20748,
+          "temporary_raw_log": "/tmp/pianino-c40-followup-logs/162781711657.log",
+          "rust_summary_lines": [],
+          "passed_receipts_observed_in_log": [
+            {
+              "native_executed": false,
+              "passed": true,
+              "synthetic_protocol_negatives": 16
+            },
+            {
+              "commands": 22,
+              "commit": "169d32c157613636fbe4a6dcb62c403d3271477c",
+              "frames": 4,
+              "independent_dependency_failures": 3,
+              "musical_acceptance": false,
+              "native": true,
+              "negative_controls": 25,
+              "objects": 3,
+              "pages": 2,
+              "passed": true,
+              "plan_sha256": "df2134c516c8e2fa5b2359bd64dd2a2ccaaf063012f6d5dbe81fe15479c1c24d",
+              "schema": "pianino.migration-diagnostics.readback.v1",
+              "source_files": 975,
+              "source_preserved": true,
+              "staging_blocked": true,
+              "valid": 1
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 18180916959,
+          "name": "pianino-migration-diagnostics-readback-52604173661-1",
+          "size_in_bytes": 459,
+          "digest": "sha256:55ab9d01a09594b5283a1a0b2328fb0804b7b8d0b8cbb68511773e4170d84213"
+        },
+        {
+          "id": 18178234924,
+          "name": "pianino-migration-diagnostics-52604173661-1",
+          "size_in_bytes": 31775511,
+          "digest": "sha256:129962b2ce1260fbd5435641ce501bd501c6d94f3e5ae69d612da91cdf05da59"
+        }
+      ],
+      "counted_in_full_workspace_total": false
+    }
+  ],
+  "counting_rule": "Each focused command is reported separately. No focused run is added to workspace debug or release totals. Counts come from retained libtest summary lines.",
+  "full_rust_workflow_reported_separately": 52604173599,
+  "windows_binaries_executed_locally": false,
+  "physical_audio": false,
+  "physical_input": false,
+  "full_acceptance": false
+}
