@@ -35,6 +35,7 @@ WITNESSES = {
     "fixed_log_input": "f32", "fixed_pcen": "f32", "fixed_standardise": "f32",
     "math_ln32": "f32", "math_exp32": "f32", "math_powf32": "f32",
     "math_harmonic_powi": "f32", "math_harmonic_ordered_candidate": "f32",
+    "math_sin_cos": "f64", "math_log2": "f64", "math_powf64": "f64", "math_atan2": "f64",
     "math_hypot": "f64", "math_hypot_ordered_candidate": "f64", "math_pcen_tail": "f64",
 }
 
