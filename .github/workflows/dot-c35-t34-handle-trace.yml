@@ -109,14 +109,29 @@ jobs:
           (out/'short').mkdir();(out/'steady').mkdir()
           '@ | python -B -
           if ($LASTEXITCODE -ne 0) { throw 'Exact Portable pin or native proof refused' }
-      - name: Compile exact standalone control source (no product build)
+      - name: Derive matched 100-cycle standalone diagnostic from exact control
+        shell: pwsh
+        run: |
+          @'
+          import hashlib, json, os, pathlib
+          source=pathlib.Path('rust/baseline/tools/uia_fragment_contrast.cpp').read_bytes()
+          old=b'if(opened||generation>=50)return false;'
+          new=b'if(opened||generation>=100)return false;'
+          assert source.count(old)==1
+          derived=source.replace(old,new)
+          base=pathlib.Path(os.environ['RUNNER_TEMP'])
+          (base/'uia_fragment_trace100.cpp').write_bytes(derived)
+          (base/'t34v2-proof'/'control-derivation.json').write_text(json.dumps(dict(diagnostic_only=True,original_sha256=hashlib.sha256(source).hexdigest(),derived_sha256=hashlib.sha256(derived).hexdigest(),only_change='generation bound 50 to 100 for matched warmup; no provider or acceptance change')))
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Control derivation refused' }
+      - name: Compile derived standalone control (no product build)
         shell: cmd
         run: |
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VSDIR=%%i
           if not defined VSDIR exit /b 2
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
           if errorlevel 1 exit /b 3
-          cl /nologo /EHsc /std:c++17 /DUNICODE /D_UNICODE rust\baseline\tools\uia_fragment_contrast.cpp /Fe:"%RUNNER_TEMP%\t34v2-proof\uia_fragment_contrast.exe" /Fo:"%RUNNER_TEMP%\uia_fragment_contrast.obj" /link user32.lib ole32.lib oleaut32.lib uuid.lib uiautomationcore.lib
+          cl /nologo /EHsc /std:c++17 /DUNICODE /D_UNICODE "%RUNNER_TEMP%\uia_fragment_trace100.cpp" /Fe:"%RUNNER_TEMP%\t34v2-proof\uia_fragment_contrast.exe" /Fo:"%RUNNER_TEMP%\uia_fragment_contrast.obj" /link user32.lib ole32.lib oleaut32.lib uuid.lib uiautomationcore.lib
           if errorlevel 1 exit /b 4
       - name: Compare target creation stacks after identical fixed warmup, no acceptance changes
         shell: pwsh
@@ -134,5 +149,6 @@ jobs:
           path: |
             ${{ runner.temp }}/t34v2-proof/creation-stacks/
             ${{ runner.temp }}/t34v2-proof/binding.json
+            ${{ runner.temp }}/t34v2-proof/control-derivation.json
           if-no-files-found: error
           retention-days: 14
