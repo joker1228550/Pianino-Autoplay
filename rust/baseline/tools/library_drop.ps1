@@ -2,7 +2,7 @@
 # Use the registered OLE target for idle intake and the genuine legacy fallback
 # while the paused reader owns the library. Only a fixture number crosses the
 # process boundary; the child owns the CF_HDROP medium or legacy HDROP.
-function Test-PianinoLibraryDrop {
+function Test-PianinoLibraryDrop([switch]$AlsoCompact) {
     $root = [IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Перенос папки')).FullName
     $indexDir = [IO.Directory]::CreateDirectory((Join-Path $root 'Индекс')).FullName
     $index = Join-Path $indexDir 'music.pnlib'
@@ -191,4 +191,67 @@ function Test-PianinoLibraryDrop {
     $proof['checks']=$evidence.notation.checks.Count-$first
     $proof['clean_exits']=$evidence.closed_runs.Count-$runs
     Write-Host "M1_INTAKE_PASS $($proof.checks) checks, $($proof.clean_exits) clean exits"
+
+    # Separate focused check with the exact same mixed, duplicate and corrupt
+    # historical fixture IDs. Do not change the full M1 proof's two runs or
+    # weaken its separate bounded paused-scan cancellation barrier.
+    if ($AlsoCompact) {
+        $compactIndexDir=[IO.Directory]::CreateDirectory((Join-Path $root 'Компактный индекс')).FullName
+        $compactIndex=Join-Path $compactIndexDir 'music.pnlib'
+        $launch.Environment['PIANINO_LIBRARY_DIR']=$compactIndexDir
+        [void]$launch.Environment.Remove('PIANINO_PAUSE_SCAN')
+        $compactStart=$evidence.notation.checks.Count
+        $compactRuns=$evidence.closed_runs.Count
+        $compact=[ordered]@{fixture_ids=@(6,7,6);transports=[Collections.Generic.List[object]]::new();physical_explorer=$false}
+        $evidence['compact_historical_drop']=$compact
+        $child=[Diagnostics.Process]::Start($launch)
+        try {
+            $window=Get-PianinoWindow
+            Wait-PianinoState Ready 'Intake compact'
+            Set-PianinoClientSize 880 520
+            $window.SimulateFocus($true)
+            $notes=$window.Practice(70,0)
+            Wait-PianinoText 'Compact historical visible' 790 1
+            Wait-PianinoText 'Compact historical empty' 791 0
+            Wait-PianinoText 'Compact historical idle' 793 0
+            foreach ($fixture in 6,7,6) {
+                $actual=[PianinoDropProbe]::SendCompact($child,$fixture)
+                if ($actual -ne 1 -or [PianinoDropProbe]::LastTransport -cne 'OLE-compact-library') {
+                    throw "Compact historical fixture $fixture not delivered by registered OLE."
+                }
+                $compact.transports.Add([ordered]@{
+                    fixture=$fixture;transport=[PianinoDropProbe]::LastTransport
+                    ole_enter=[PianinoDropProbe]::LastEnter;ole_drop=[PianinoDropProbe]::LastDrop
+                    registered=[PianinoDropProbe]::LastRegistered;legacy_style=[PianinoDropProbe]::LastLegacyStyle
+                })
+                Wait-PianinoText "Compact historical fixture $fixture four distinct rows" 791 4
+                Wait-PianinoText "Compact historical fixture $fixture terminal" 793 0
+                if ([IO.File]::Exists("$compactIndex.writing")) { throw 'Compact historical left incomplete index.' }
+                $digest=(Get-FileHash -LiteralPath $compactIndex).Hash.ToLowerInvariant()
+                $time=[IO.File]::GetLastWriteTimeUtc($compactIndex).Ticks
+                if ($compact.transports.Count -eq 1) {
+                    $compact['initial_sha256']=$digest
+                    $compact['initial_stamp']=$time
+                    $compact['selection']=$window.Practice(792,0)
+                } elseif ($digest -ne $compact.initial_sha256 -or $time -ne $compact.initial_stamp) {
+                    throw "Compact historical rejected/duplicate fixture $fixture changed index."
+                }
+                Wait-PianinoText 'Compact historical selection unchanged' 792 $compact.selection
+                Wait-PianinoText 'Compact historical score unchanged' 70 $notes
+                Wait-PianinoText 'Compact historical no playback' 43 0
+            }
+            Save-PianinoFrame intake-compact-historical Ready 880 520
+            Close-PianinoRun Ready
+        } finally {
+            if (!$child.HasExited) { $child.Kill(); [void]$child.WaitForExit(5000) }
+            $child.Dispose()
+        }
+        $after=Get-IntakeSources
+        foreach ($name in $proof.source_sha256.Keys) {
+            if ($after[$name] -ne $proof.source_sha256[$name]) { throw "Compact historical changed source: $name" }
+        }
+        $compact['checks']=$evidence.notation.checks.Count-$compactStart
+        $compact['clean_exits']=$evidence.closed_runs.Count-$compactRuns
+        Write-Host "M1_COMPACT_HISTORICAL_DROP_PASS $($compact.checks) checks, $($compact.clean_exits) clean exit"
+    }
 }
