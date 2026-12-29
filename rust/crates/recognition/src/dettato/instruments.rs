@@ -113,6 +113,27 @@ pub fn credit(predicted: usize, actual: usize) -> Option<f64> {
 mod tests {
     use super::*;
 
+    // Diagnostic-only compiled native vocabulary receipt. No runtime
+    // selector or writer is changed; CI independently compares upstream.
+    #[test]
+    fn diagnostic_taxonomy_receipt() {
+        let programs: std::collections::BTreeSet<_> = TABLE.iter().map(|t| t.1).collect();
+        assert_eq!(programs.len(), COUNT);
+        assert_eq!(TABLE[22], ("electric_guitar", 26, 2));
+        assert_eq!(TABLE[28], ("electric_bass", 33, 32));
+        assert!(!programs.contains(&29));
+        assert_ne!(TABLE[22].2 & TABLE[28].2, TABLE[22].2);
+        let rows = TABLE
+            .iter()
+            .enumerate()
+            .map(|(index, &(name, program, family))| {
+                format!(r#"{{"index":{index},"name":"{name}","program":{program},"family":{family}}}"#)
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        println!(r#"TAXONOMY_NATIVE_V1 {{"rows":[{rows}],"production_changed":false}}"#);
+    }
+
     #[test]
     fn vocabulary_is_ordered_and_credit_is_symmetric() {
         assert_eq!(TABLE[0].0, "piano");
