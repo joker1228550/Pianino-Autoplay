@@ -1,0 +1,86 @@
+name: Pianino C35 retained exact Portable dual output proof
+on:
+  push:
+    branches: ['verification/dot-c35-retained-dual-output-20261229']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pianino-c35-retained-dual-output
+  cancel-in-progress: true
+env:
+  PN_PRODUCT: c93ead567b7360d22d45aea4da3d1199ad59de94
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Stage exact original retained product and writer without rebuilding
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: python -B rust/baseline/tools/recognition_output_retained_c35.py "$env:RUNNER_TEMP/retc35"
+      - name: Real native dual output on the retained physical PE
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          $p = "$env:RUNNER_TEMP/retc35/proof"
+          python -B rust/baseline/tools/recognition_output_receipt.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Reader controls failed' }
+          python -B rust/baseline/tools/recognition_output_window.py "$p/bin/pianino-neon.exe" "$p/bin/piano.bin" "$p/native-fixture" "$p/window" $env:PN_PRODUCT --fixture-proof "$p/logs/fixture-producer.json" --reader-commit $env:GITHUB_SHA --retained "$p/retained-product.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Exact retained native flow failed' }
+          python -B rust/baseline/tools/recognition_output_receipt.py "$p/window/recognition-output" "$p/bin/pianino-neon.exe" "$p/bin/piano.bin" "$p/bin/pianino-profile.exe" $env:PN_PRODUCT --reader-commit $env:GITHUB_SHA --retained "$p/retained-product.json" --negative-controls
+          if ($LASTEXITCODE -ne 0) { throw 'Exact retained independent readback failed' }
+      - name: Keep native evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-c35-retained-dual-output-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/retc35/proof/window/recognition-output/**
+            ${{ runner.temp }}/retc35/proof/retained-product.json
+  linux:
+    needs: windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Independently stage exact original retained bytes without executing PE
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -B rust/baseline/tools/recognition_output_retained_c35.py "$RUNNER_TEMP/retc35"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-c35-retained-dual-output-${{ github.run_id }}-${{ github.run_attempt }}
+          path: native
+      - name: Independent reader and all refusals
+        run: |
+          set -euo pipefail
+          p="$RUNNER_TEMP/retc35/proof"
+          cmp native/retained-product.json "$p/retained-product.json"
+          python -B rust/baseline/tools/recognition_output_receipt.py --self-test
+          python -B rust/baseline/tools/recognition_output_receipt.py native/window/recognition-output "$p/bin/pianino-neon.exe" "$p/bin/piano.bin" "$p/bin/pianino-profile.exe" "$PN_PRODUCT" --reader-commit "$GITHUB_SHA" --retained "$p/retained-product.json" --negative-controls | tee readback.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pianino-c35-retained-dual-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          path: readback.json
