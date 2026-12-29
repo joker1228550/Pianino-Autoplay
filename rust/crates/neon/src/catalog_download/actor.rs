@@ -159,15 +159,22 @@ pub(super) fn run(config: Config, shared: Arc<Shared>, rx: Receiver<Command>, pr
         actor.publish();
         match rx.recv_timeout(Duration::from_millis(25)) {
             Ok(command) => {
-                actor.shared.pending.fetch_sub(1, Ordering::AcqRel);
-                if !actor.shared.stop.load(Ordering::Acquire) {
-                    actor.command(command);
-                }
+                // Admission already succeeded. Stop cancels acquisition; it
+                // does not revoke an explicit disk action received from UI.
+                actor.accepted_command(command);
             }
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => break,
         }
     }
+    // Drop owns the sender exclusively, so no new command can be admitted.
+    // Drain the bounded FIFO and accepted cancellation intents without calling
+    // progress(): closing must not start a fetch or publish a prepared song.
+    actor.controls();
+    for command in rx.try_iter() {
+        actor.accepted_command(command);
+    }
+    actor.publish();
     // Closing a panel does not drop Runner. Process shutdown cancels only the
     // acquisition; an unfinished durable intent remains recoverable.
     if let Some(mut flight) = actor.flight.take()
@@ -184,6 +191,13 @@ pub(super) fn run(config: Config, shared: Arc<Shared>, rx: Receiver<Command>, pr
 }
 
 impl Actor {
+    fn accepted_command(&mut self, command: Command) {
+        self.command(command);
+        // Publish the durable success/failure before making the action idle.
+        self.publish();
+        self.shared.pending.fetch_sub(1, Ordering::AcqRel);
+    }
+
     fn note(&mut self, text: impl Into<String>, error: bool) {
         self.view.message = text.into();
         self.view.error = error;
@@ -353,11 +367,23 @@ impl Actor {
         if ids.is_empty() {
             return;
         }
+        self.shared.cancelling.store(true, Ordering::Release);
+        self.cancel_commands(ids);
+        if self.view.error {
+            self.shared
+                .remember_command_failure(self.view.message.clone());
+        }
+        self.publish();
+        self.shared.cancelling.store(false, Ordering::Release);
+    }
+
+    fn cancel_commands(&mut self, ids: Vec<String>) {
         if self.recovery_error {
             self.stop_with("Сначала проверьте сохранённый проект и перечитайте очередь. Состояния заданий не изменены.");
             return;
         }
         let mut rest = ids;
+        let mut first_error = None;
         if let Some(saved) = self
             .saved
             .as_ref()
@@ -366,11 +392,11 @@ impl Actor {
         {
             rest.retain(|id| id != &saved.record.id);
             if self.published.is_some() {
-                self.note(
-                    "Результат уже сохранён. Осталось подтвердить статус задания.",
-                    true,
-                );
+                let message = "Результат уже сохранён. Осталось подтвердить статус задания.";
+                first_error = Some(message.to_owned());
+                self.note(message, true);
             } else if let Err(error) = self.cancel_prepared(&saved) {
+                first_error = Some(error.clone());
                 self.stop_with(error);
             }
         }
@@ -383,6 +409,12 @@ impl Actor {
                 Ok(count) => self.note(format!("Отменено заданий: {count}."), false),
                 Err(error) => self.stop_with(error.to_string()),
             }
+        }
+        if let Some(error) = first_error {
+            // Other rows may have been cancelled successfully. Preserve the
+            // first refusal and stop scheduling instead of presenting this
+            // partially applied action as a complete success.
+            self.stop_with(error);
         }
     }
 
@@ -441,6 +473,8 @@ impl Actor {
                 "Сначала проверьте сохранённый проект и перечитайте очередь. Файлы не изменены.",
                 true,
             );
+            self.shared
+                .remember_command_failure(self.view.message.clone());
             return;
         }
         let result: Result<String, CommandError> = match command {
@@ -483,7 +517,13 @@ impl Actor {
             Command::Reload | Command::Import(_) if self.flight.is_some() || self.saved.is_some() || self.shared.running.load(Ordering::Acquire) => {
                 Err("Приостановите очередь и завершите активное задание перед повторным открытием или импортом.".into())
             }
-            Command::Reload => { self.reload(); return; }
+            Command::Reload => {
+                self.reload();
+                if self.view.error {
+                    self.shared.remember_command_failure(self.view.message.clone());
+                }
+                return;
+            }
             Command::Import(source) => {
                 let parent = self.config.queue_directory.parent().ok_or_else(|| CommandError::from("Папка профиля недоступна."));
                 parent.and_then(|parent| fs::create_dir_all(parent).map_err(|_| CommandError::from("Папка профиля недоступна.")))
@@ -496,6 +536,9 @@ impl Actor {
     }
 
     fn finish_command(&mut self, request: Option<u64>, result: Result<String, CommandError>) {
+        if let Err(error) = &result {
+            self.shared.remember_command_failure(error.message());
+        }
         if let Some(request) = request {
             self.view.last_enqueue = Some(EnqueueOutcome {
                 request,
@@ -1015,6 +1058,7 @@ impl Actor {
         self.view.running = self.shared.running.load(Ordering::Acquire);
         self.view.blocked = self.shared.blocked.load(Ordering::Acquire);
         self.view.commands_pending = self.shared.pending.load(Ordering::Acquire) != 0
+            || self.shared.cancelling.load(Ordering::Acquire)
             || !self
                 .shared
                 .cancellations

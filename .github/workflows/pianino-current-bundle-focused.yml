@@ -81,7 +81,7 @@ jobs:
         timeout-minutes: 8
         run: |
           $currentRoot = Join-Path $env:RUNNER_TEMP 'current3187'
-          python -B Release3187/native.py prepare --root $currentRoot
+          python -B Release3187/native.py prepare-source-only --root $currentRoot
           if ($LASTEXITCODE -ne 0) { throw 'Pinned current bundle UI assets unavailable' }
       - name: Build exact Studio and companion
         working-directory: rust

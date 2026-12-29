@@ -79,7 +79,7 @@ jobs:
         timeout-minutes: 8
         run: |
           $probeRoot = Join-Path $env:RUNNER_TEMP 'studio-accessibility3187'
-          python -B Release3187/native.py prepare --root $probeRoot
+          python -B Release3187/native.py prepare-source-only --root $probeRoot
           if ($LASTEXITCODE -ne 0) { throw 'Pinned Studio probe assets unavailable' }
       - name: Build the exact Windows application without a Portable package
         id: build

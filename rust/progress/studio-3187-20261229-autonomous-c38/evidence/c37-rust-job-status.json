@@ -1,0 +1,60 @@
+{
+  "schema": "pianino.c37.actions-status.v1",
+  "run_id": 52590466296,
+  "head_sha": "35b5178b4e908fcd1d802886c4d2cef68c667c93",
+  "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52590466296",
+  "status": "completed",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "id": 162730334000,
+      "name": "historical-controls (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-29T18:53:50Z",
+      "completed_at": "2026-12-29T18:54:45Z"
+    },
+    {
+      "id": 162730334497,
+      "name": "rust (windows-2022)",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-29T18:53:51Z",
+      "completed_at": "2026-12-29T19:13:11Z"
+    },
+    {
+      "id": 162730334541,
+      "name": "rust (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-29T18:53:50Z",
+      "completed_at": "2026-12-29T19:01:02Z"
+    },
+    {
+      "id": 162730334549,
+      "name": "historical-controls (windows-2022)",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-29T18:53:50Z",
+      "completed_at": "2026-12-29T18:54:58Z"
+    },
+    {
+      "id": 162730334571,
+      "name": "format",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-29T18:53:50Z",
+      "completed_at": "2026-12-29T18:54:22Z"
+    },
+    {
+      "id": 162742201769,
+      "name": "numeric-review",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-29T19:13:14Z",
+      "completed_at": "2026-12-29T19:13:33Z"
+    }
+  ],
+  "status_from_github_api": true,
+  "current_candidate_accepted": false
+}

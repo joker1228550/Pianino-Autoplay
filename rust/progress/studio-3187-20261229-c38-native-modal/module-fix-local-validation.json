@@ -1,0 +1,46 @@
+{
+  "base": "35b5178b4e908fcd1d802886c4d2cef68c667c93",
+  "tests": [
+    {
+      "name": "fmt",
+      "returncode": 0,
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ]
+    },
+    {
+      "name": "msvc-clippy",
+      "returncode": 101,
+      "command": [
+        "cargo",
+        "clippy",
+        "--offline",
+        "-p",
+        "pianino-neon",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ]
+    }
+  ],
+  "sources_unchanged": true,
+  "sources": {
+    "win.rs": "f235f6b053f8c792126278242e144b62e87ebed556b00fe398b6950a5a730fcd",
+    "win/assist_settings.rs": "923e87da5dc7a16d9f6ede73d27f30653e71ed50095de32d03c9c25ba37af825",
+    "win/modal_owner.rs": "58b9fb77ce03ef832abdb0474fff32155e1af9ee75f43c38ff0dadb845eaaedf",
+    "win/practice_history.rs": "ff8fe4b5784124e6fefed858d3ea4479b728b0b0e08b9a93700efa1a8d677cac",
+    "win/assist_settings/lifetime_tests.rs": "9b2749406541ac13041dc386ef3a430fc2e66af20a7740df8c84bbe6a4224f53",
+    "win/modal_lifetime_regression.rs": "8acb1b3fa89d17c6b21091c7d9e8c499a2e703c75070d71751b82e12be48f0c9",
+    "win/modal_lifetime_test_support.rs": "64ffe11867376b4c81f4bb8bb78ed474e7f1ff3fdb4728e04e67be15c9371a77",
+    "win/practice_history/lifetime_tests.rs": "f9870ee77b98a14ea98e3790f6ad08323a86f3da3c38c9ad630ca91da733e563"
+  },
+  "native_execution": "pending Windows CI; Linux cross check only",
+  "T34": "open; previous strict failure unchanged"
+}

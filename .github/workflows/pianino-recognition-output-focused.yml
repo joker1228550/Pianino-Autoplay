@@ -2,7 +2,7 @@ name: Pianino Dettato dual output focused Windows proof
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207, implementation/autonomous-cycle-20261229-c36, implementation/autonomous-cycle-20261229-c37]
+    branches: [implementation/neon-studio-20261207, implementation/autonomous-cycle-20261229-c36, implementation/autonomous-cycle-20261229-c37, implementation/autonomous-cycle-20261229-c38]
     paths:
       - .github/workflows/pianino-recognition-output-focused.yml
       - rust/baseline/tools/recognition_output_*.py
@@ -54,7 +54,7 @@ jobs:
         timeout-minutes: 8
         run: |
           $recognitionRoot = Join-Path $env:RUNNER_TEMP 'rec3187'
-          python -B Release3187/native.py prepare --root $recognitionRoot
+          python -B Release3187/native.py prepare-source-only --root $recognitionRoot
           if ($LASTEXITCODE -ne 0) { throw 'Pinned recognition assets unavailable' }
       - name: Build exact production Studio and companion
         working-directory: rust

@@ -59,7 +59,7 @@ jobs:
         timeout-minutes: 8
         run: |
           $updatesRoot = Join-Path $env:RUNNER_TEMP 'updates3187'
-          python -B Release3187/native.py prepare --root $updatesRoot
+          python -B Release3187/native.py prepare-source-only --root $updatesRoot
           if ($LASTEXITCODE -ne 0) { throw 'Pinned updates assets unavailable' }
       - name: Build the exact UI and companion
         working-directory: rust

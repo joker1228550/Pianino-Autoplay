@@ -1,0 +1,46 @@
+diff --git a/rust/crates/neon/src/runtime.rs b/rust/crates/neon/src/runtime.rs
+index eb488cb..d943205 100644
+--- a/rust/crates/neon/src/runtime.rs
++++ b/rust/crates/neon/src/runtime.rs
+@@ -1250,6 +1250,26 @@ pub(crate) fn training_player_fixture(duration: u64, assigned: Vec<bool>) -> Pla
+     player
+ }
+ 
++#[cfg(test)]
++pub(crate) struct TrainingRunFixture(Job);
++
++#[cfg(test)]
++impl TrainingRunFixture {
++    pub(crate) fn publish(&self, phase: Phase, frame: u64) {
++        self.0.run.publish(phase, frame);
++    }
++}
++
++#[cfg(test)]
++pub(crate) fn training_run_fixture(player: &mut Player) -> TrainingRunFixture {
++    assert!(
++        player.worker.is_none(),
++        "only the unscheduled test player is controlled"
++    );
++    player.action(0);
++    TrainingRunFixture(player.mailbox.take().expect("actual dispatched player job"))
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+diff --git a/rust/crates/neon/src/training.rs b/rust/crates/neon/src/training.rs
+index c89bd8c..1d2ae0d 100644
+--- a/rust/crates/neon/src/training.rs
++++ b/rust/crates/neon/src/training.rs
+@@ -1111,6 +1111,10 @@ mod clip_tests;
+ #[path = "training/history_owner_tests.rs"]
+ pub(crate) mod history_owner_tests;
+ 
++#[cfg(test)]
++#[path = "training/final_close_tests.rs"]
++pub(crate) mod final_close_tests;
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;

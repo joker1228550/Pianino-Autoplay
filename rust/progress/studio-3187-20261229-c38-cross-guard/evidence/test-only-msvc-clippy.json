@@ -1,0 +1,19 @@
+{
+  "command": [
+    "cargo",
+    "clippy",
+    "--offline",
+    "-p",
+    "pianino-neon",
+    "--all-targets",
+    "--target",
+    "x86_64-pc-windows-msvc",
+    "--",
+    "-D",
+    "warnings"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 61.099,
+  "phase": "test-only on 77f4995; no production repair yet",
+  "note": "Linux cross-target type and lint check; not Windows runtime evidence"
+}

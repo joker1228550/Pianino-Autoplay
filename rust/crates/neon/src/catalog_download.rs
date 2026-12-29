@@ -117,8 +117,14 @@ struct Signal {
 
 struct Shared {
     view: Mutex<Arc<View>>,
+    /// A later successful command cannot acknowledge an earlier failed write.
+    /// The next explicit close reports this failure before allowing exit.
+    command_failure: Mutex<Option<String>>,
     active: Mutex<Option<Signal>>,
     cancellations: Mutex<HashSet<String>>,
+    /// Remains set if the owner exits after taking cancellation IDs but before
+    /// publishing their disk outcome. Such an action is not an idle queue.
+    cancelling: AtomicBool,
     running: AtomicBool,
     blocked: AtomicBool,
     stop: AtomicBool,
@@ -134,8 +140,10 @@ impl Shared {
                 loading: true,
                 ..View::default()
             })),
+            command_failure: Mutex::new(None),
             active: Mutex::new(None),
             cancellations: Mutex::new(HashSet::new()),
+            cancelling: AtomicBool::new(false),
             running: AtomicBool::new(false),
             blocked: AtomicBool::new(false),
             stop: AtomicBool::new(false),
@@ -146,6 +154,12 @@ impl Shared {
     }
     fn wake(&self) {
         self.wake.fetch_add(1, Ordering::AcqRel);
+    }
+    fn remember_command_failure(&self, message: String) {
+        self.command_failure
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get_or_insert(message);
     }
     fn cancel_active(&self) {
         if let Some(signal) = self
@@ -200,6 +214,7 @@ impl Runner {
         let slot = self.shared.view.lock().unwrap_or_else(|e| e.into_inner());
         let view = slot.clone();
         let pending = self.shared.pending.load(Ordering::Acquire) != 0
+            || self.shared.cancelling.load(Ordering::Acquire)
             || self.shared.wake.load(Ordering::Acquire) != self.shared.seen.load(Ordering::Acquire);
         let starting = self.shared.running.load(Ordering::Acquire) && !view.running;
         if pending && !view.commands_pending || starting {
@@ -227,6 +242,51 @@ impl Runner {
         if self.shared.blocked.swap(blocked, Ordering::AcqRel) != blocked {
             self.shared.wake();
         }
+    }
+
+    /// WM_CLOSE is allowed only after accepted disk actions have a published
+    /// outcome. A concrete failure is shown once; closing again is an explicit
+    /// decision after seeing it, never an automatic continuation after success.
+    pub(crate) fn close_blocker(&self) -> Option<String> {
+        let view = self.view();
+        if self.work.as_ref().is_none_or(JoinHandle::is_finished) {
+            let pending = self.shared.pending.swap(0, Ordering::AcqRel) != 0;
+            let cancelling = self.shared.cancelling.swap(false, Ordering::AcqRel);
+            let cancellations = {
+                let mut ids = self
+                    .shared
+                    .cancellations
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner());
+                let accepted = !ids.is_empty();
+                ids.clear();
+                accepted
+            };
+            if pending || cancelling || cancellations {
+                self.shared.remember_command_failure(if view.error {
+                    view.message.clone()
+                } else {
+                    CLOSED.into()
+                });
+            }
+        } else if view.commands_pending
+            || view
+                .active
+                .as_ref()
+                .is_some_and(|active| active.stage == Stage::Publishing)
+        {
+            return Some(
+                "Сохраняем действия очереди. Дождитесь результата и повторите закрытие.".into(),
+            );
+        }
+        self.shared
+            .command_failure
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take()
+            .map(|message| {
+                format!("Одно из действий очереди завершилось с ошибкой: {message} Проверьте очередь. Чтобы выйти, повторите закрытие.")
+            })
     }
 
     pub(crate) fn send(&self, command: Command) -> Result<(), String> {

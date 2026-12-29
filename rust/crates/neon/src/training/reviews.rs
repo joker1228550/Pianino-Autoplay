@@ -678,3 +678,7 @@ mod tests {
 #[cfg(test)]
 #[path = "reviews/lifetime_tests.rs"]
 mod lifetime_tests;
+
+#[cfg(all(test, windows))]
+#[path = "reviews/close_test_support.rs"]
+pub(crate) mod close_test_support;

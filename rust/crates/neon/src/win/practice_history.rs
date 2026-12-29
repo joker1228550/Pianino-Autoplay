@@ -13,6 +13,8 @@ use crate::{
 use pianino_midi::project_file;
 use std::cell::Cell;
 
+#[cfg(test)]
+mod lifetime_tests;
 mod reader;
 mod ui;
 
@@ -154,6 +156,8 @@ thread_local! {
     static PENDING: RefCell<Option<Pending>> = const { RefCell::new(None) };
     static REGISTERED: Cell<bool> = const { Cell::new(false) };
     static WINDOW: Cell<Handle> = const { Cell::new(0) };
+    // Preserve cancellation independently of a temporarily borrowed Panel.
+    static CANCELLED: Cell<Handle> = const { Cell::new(0) };
 }
 
 pub(super) fn available(app: &App) -> bool {
@@ -592,20 +596,28 @@ impl Panel {
     }
 }
 
-pub(super) fn reap(hwnd: Handle) {
+pub(super) fn reap(hwnd: Handle) -> bool {
+    if WINDOW.get() != hwnd {
+        return true;
+    }
+    if modal_owner::layout_active() {
+        return false;
+    }
     if unsafe { IsWindow(hwnd) != 0 } {
-        return;
+        return false;
     }
     let panel = PANEL.with(|slot| {
-        slot.try_borrow_mut().ok().and_then(|mut slot| {
-            if slot.as_ref().is_some_and(|panel| panel.hwnd == hwnd) {
-                slot.take()
-            } else {
-                None
-            }
-        })
+        let mut slot = slot.try_borrow_mut().map_err(|_| ())?;
+        if slot.as_ref().is_some_and(|panel| panel.hwnd != hwnd) {
+            return Err(());
+        }
+        Ok(slot.take())
     });
+    let Ok(panel) = panel else { return false };
     if let Some(mut panel) = panel {
+        if CANCELLED.get() == hwnd {
+            panel.followup = None;
+        }
         if let Some(pending) = panel.followup.take() {
             PENDING.with(|slot| slot.replace(Some(pending)));
         }
@@ -613,6 +625,30 @@ pub(super) fn reap(hwnd: Handle) {
             WINDOW.set(0);
         }
     }
+    if CANCELLED.get() == hwnd {
+        CANCELLED.set(0);
+    }
+    true
+}
+
+fn request_cancel(hwnd: Handle) {
+    if WINDOW.get() != hwnd || !modal_owner::owns(hwnd) {
+        return;
+    }
+    CANCELLED.set(hwnd);
+    PANEL.with(|slot| {
+        if let Ok(mut slot) = slot.try_borrow_mut()
+            && let Some(panel) = slot.as_mut().filter(|panel| panel.hwnd == hwnd)
+        {
+            panel.followup = None;
+            if let Some(job) = &panel.job {
+                job.cancel();
+            }
+        }
+    });
+    // Reader cancellation never joins on the UI thread. Reaping retains the
+    // owner and font until any in-flight native callback has returned.
+    modal_owner::request(hwnd);
 }
 
 extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
@@ -621,6 +657,10 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
     }
     match msg {
         0x111 => {
+            if matches!(wp & 0xffff, CLOSE | 2) && wp >> 16 == 0 {
+                request_cancel(hwnd);
+                return 0;
+            }
             let close = modal_owner::open_for(hwnd)
                 && PANEL.with(|slot| {
                     slot.try_borrow_mut().is_ok_and(|mut slot| {
@@ -635,17 +675,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             0
         }
         0x10 => {
-            PANEL.with(|slot| {
-                if let Ok(mut slot) = slot.try_borrow_mut()
-                    && let Some(panel) = slot.as_mut().filter(|p| p.hwnd == hwnd)
-                {
-                    panel.followup = None;
-                    if let Some(job) = &panel.job {
-                        job.cancel();
-                    }
-                }
-            });
-            modal_owner::request(hwnd);
+            request_cancel(hwnd);
             0
         }
         2 => {
@@ -896,17 +926,17 @@ pub(super) fn drain() {
     if !modal_owner::close_guard() {
         return;
     }
-    let pending = PENDING.with(|slot| slot.borrow_mut().take());
-    let Some(pending) = pending else {
-        return;
-    };
-    if unsafe { IsWindow(pending.owner) == 0 } {
-        return;
-    }
     APP.with(|slot| {
         let Ok(mut slot) = slot.try_borrow_mut() else {
+            // Preserve the selected receipt and original source while a
+            // synchronous native callback still borrows the Studio owner.
             return;
         };
+        let pending = PENDING.with(|slot| slot.borrow_mut().take());
+        let Some(pending) = pending else { return };
+        if unsafe { IsWindow(pending.owner) == 0 } {
+            return;
+        }
         let Some(app) = slot.as_mut() else {
             return;
         };
@@ -945,6 +975,8 @@ pub(super) fn drain() {
 }
 
 pub(super) fn close_all() {
+    let hwnd = WINDOW.get();
+    CANCELLED.set(hwnd);
     PENDING.with(|slot| slot.borrow_mut().take());
     PANEL.with(|slot| {
         if let Ok(mut slot) = slot.try_borrow_mut()
@@ -956,7 +988,6 @@ pub(super) fn close_all() {
             }
         }
     });
-    let hwnd = WINDOW.get();
     if hwnd != 0 {
         unsafe { DestroyWindow(hwnd) };
         reap(hwnd);

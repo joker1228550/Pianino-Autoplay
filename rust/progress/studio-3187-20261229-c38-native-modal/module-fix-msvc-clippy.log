@@ -1,0 +1,530 @@
+warning: `#[must_use]` has no effect when applied to a provided trait method
+ --> vendor/tinyvec/src/array/const_generic_impl.rs:8:3
+  |
+8 |   #[must_use]
+  |   ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_attributes)]` on by default
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/array/const_generic_impl.rs:14:3
+   |
+14 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:158:3
+    |
+158 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:166:3
+    |
+166 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:175:3
+    |
+175 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:183:3
+    |
+183 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1308:3
+     |
+1308 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1316:3
+     |
+1316 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1324:3
+     |
+1324 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1332:3
+     |
+1332 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1349:3
+     |
+1349 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1410:3
+     |
+1410 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1447:3
+     |
+1447 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1527:3
+     |
+1527 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1537:3
+     |
+1537 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1547:3
+     |
+1547 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1558:3
+     |
+1558 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1570:3
+     |
+1570 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1580:3
+     |
+1580 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1591:3
+     |
+1591 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1602:3
+     |
+1602 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:23:3
+   |
+23 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:32:3
+   |
+32 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:40:3
+   |
+40 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:52:3
+   |
+52 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:63:3
+   |
+63 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:755:3
+    |
+755 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:763:3
+    |
+763 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:771:3
+    |
+771 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:779:3
+    |
+779 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:798:3
+    |
+798 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:809:3
+    |
+809 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:821:3
+    |
+821 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:831:3
+    |
+831 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:842:3
+    |
+842 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:133:3
+    |
+133 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:162:3
+    |
+162 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:170:3
+    |
+170 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1225:3
+     |
+1225 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1233:3
+     |
+1233 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1241:3
+     |
+1241 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1249:3
+     |
+1249 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1284:3
+     |
+1284 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1303:3
+     |
+1303 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1319:3
+     |
+1319 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1327:3
+     |
+1327 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1414:3
+     |
+1414 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1427:3
+     |
+1427 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1437:3
+     |
+1437 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1448:3
+     |
+1448 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1460:3
+     |
+1460 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1470:3
+     |
+1470 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1481:3
+     |
+1481 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1492:3
+     |
+1492 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `tinyvec` (lib) generated 54 warnings
+warning: unexpected `cfg` condition name: `cargo_c`
+ --> vendor/lewton/src/lib.rs:9:17
+  |
+9 | #![cfg_attr(not(cargo_c), forbid(unsafe_code))]
+  |                 ^^^^^^^
+  |
+  = help: expected names are: `docsrs`, `feature`, and `test` and 31 more
+  = help: consider using a Cargo feature instead
+  = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+           [lints.rust]
+           unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+  = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+  = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+  = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:111:7
+    |
+111 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:114:7
+    |
+114 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: elided lifetime has a name
+   --> vendor/lewton/src/bitpacking.rs:364:31
+    |
+361 | impl <'a> BitpackCursor <'a> {
+    |       -- lifetime `'a` declared here
+...
+364 |     pub fn new(arr : &'a[u8]) -> BitpackCursor {
+    |                                  ^^^^^^^^^^^^^ this elided lifetime gets resolved as `'a`
+    |
+    = note: `#[warn(elided_named_lifetimes)]` on by default
+
+warning: field `codebook_entries` is never read
+   --> vendor/lewton/src/header.rs:363:6
+    |
+361 | pub(crate) struct Codebook {
+    |                   -------- field in this struct
+362 |     pub codebook_dimensions :u16,
+363 |     pub codebook_entries :u32,
+    |         ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+warning: field `mapping_submaps` is never read
+   --> vendor/lewton/src/header.rs:382:6
+    |
+381 | pub(crate) struct Mapping {
+    |                   ------- field in this struct
+382 |     pub mapping_submaps :u8,
+    |         ^^^^^^^^^^^^^^^
+
+warning: fields `floor0_rate` and `floor0_bark_map_size` are never read
+   --> vendor/lewton/src/header.rs:402:6
+    |
+400 | pub(crate) struct FloorTypeZero {
+    |                   ------------- fields in this struct
+401 |     pub floor0_order :u8,
+402 |     pub floor0_rate :u16,
+    |         ^^^^^^^^^^^
+403 |     pub floor0_bark_map_size :u16,
+    |         ^^^^^^^^^^^^^^^^^^^^
+
+warning: `lewton` (lib) generated 7 warnings
+    Checking pianino-neon v3.18.7 (/workspace/scratch/0782d399a581/native-lifetime/rust/crates/neon)
+error[E0425]: cannot find function, tuple struct or tuple variant `DestroyWindow` in this scope
+   --> crates/neon/src/win/modal_lifetime_test_support.rs:53:18
+    |
+53  |         unsafe { DestroyWindow(self.0) };
+    |                  ^^^^^^^^^^^^^ not found in this scope
+    |
+note: these functions exist but are inaccessible
+   --> crates/neon/src/layer.rs:73:5
+    |
+73  |     fn DestroyWindow(hwnd: H) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::layer::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/assist_settings.rs:55:5
+    |
+55  |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::assist_settings::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/audio_diagnostics/view.rs:19:5
+    |
+19  |     pub(super) fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::audio_diagnostics::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/browser_window.rs:152:5
+    |
+152 |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::browser_window::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/catalog/transfer.rs:44:5
+    |
+44  |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::catalog::transfer::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/diagnostic_export.rs:74:5
+    |
+74  |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::diagnostic_export::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/game/acapella/controls.rs:53:5
+    |
+53  |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::game::acapella::controls::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/help.rs:35:5
+    |
+35  |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::help::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/keyboard_timing_settings.rs:30:5
+    |
+30  |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::keyboard_timing_settings::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/legacy_timing.rs:54:5
+    |
+54  |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::legacy_timing::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/midi_import_settings.rs:32:5
+    |
+32  |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::midi_import_settings::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/modal_owner.rs:15:5
+    |
+15  |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::modal_owner::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/model_manager.rs:61:5
+    |
+61  |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::model_manager::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/native_checkboxes/tests.rs:8:5
+    |
+8   |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::native_checkboxes::tests::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/notifications/native.rs:22:5
+    |
+22  |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::notifications::native::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/notifications/tests.rs:9:5
+    |
+9   |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::notifications::tests::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/playback_settings.rs:38:5
+    |
+38  |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::playback_settings::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/practice_history.rs:53:5
+    |
+53  |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::practice_history::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/preparation_settings.rs:31:5
+    |
+31  |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::preparation_settings::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/recognition.rs:77:5
+    |
+77  |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::recognition::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/settings_lifetime.rs:10:5
+    |
+10  |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::settings_lifetime::DestroyWindow`: not accessible
+    |
+   ::: crates/neon/src/win/updates.rs:55:5
+    |
+55  |     fn DestroyWindow(hwnd: Handle) -> i32;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `crate::win::updates::DestroyWindow`: not accessible
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `pianino-neon` (bin "pianino-neon" test) due to 1 previous error

@@ -1,0 +1,150 @@
+{
+  "date": "2026-12-29",
+  "implementation_parent": "77f49957c2d230a3014b7fb0d7808ca0991c0617",
+  "baseline_for_native_proof": "35b5178b4e908fcd1d802886c4d2cef68c667c93",
+  "checks": {
+    "test-only-msvc-clippy": {
+      "command": [
+        "cargo",
+        "clippy",
+        "--offline",
+        "-p",
+        "pianino-neon",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 61.099,
+      "phase": "test-only on 77f4995; no production repair yet",
+      "note": "Linux cross-target type and lint check; not Windows runtime evidence"
+    },
+    "final-fmt": {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 7.616,
+      "source_before": {
+        "rust/crates/neon/src/win.rs": "69e053f109df30f4d5b5699b4f4c0f04fb908632732effbe5725b7011e87fdde",
+        "rust/crates/neon/src/training/reviews.rs": "c33f43e936d5273c42f922f3227e6ca0c146d0919cbbc1a5788266a6dbc76494",
+        "rust/crates/neon/src/win/persistence_close_guard_tests.rs": "3181bcf880bb1916592616f1f99a601bc261c05ffb1ac66ba6903e7d2210b8ef",
+        "rust/crates/neon/src/training/reviews/close_test_support.rs": "f02fcea256a6af06c3cc852c21a038615ce46a2503fc0fba00d93093b62ea584"
+      },
+      "source_after": {
+        "rust/crates/neon/src/win.rs": "69e053f109df30f4d5b5699b4f4c0f04fb908632732effbe5725b7011e87fdde",
+        "rust/crates/neon/src/training/reviews.rs": "c33f43e936d5273c42f922f3227e6ca0c146d0919cbbc1a5788266a6dbc76494",
+        "rust/crates/neon/src/win/persistence_close_guard_tests.rs": "3181bcf880bb1916592616f1f99a601bc261c05ffb1ac66ba6903e7d2210b8ef",
+        "rust/crates/neon/src/training/reviews/close_test_support.rs": "f02fcea256a6af06c3cc852c21a038615ce46a2503fc0fba00d93093b62ea584"
+      },
+      "source_unchanged": true,
+      "native_runtime": false
+    },
+    "final-msvc-clippy": {
+      "command": [
+        "cargo",
+        "clippy",
+        "--offline",
+        "-p",
+        "pianino-neon",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 41.971,
+      "source_before": {
+        "rust/crates/neon/src/win.rs": "69e053f109df30f4d5b5699b4f4c0f04fb908632732effbe5725b7011e87fdde",
+        "rust/crates/neon/src/training/reviews.rs": "c33f43e936d5273c42f922f3227e6ca0c146d0919cbbc1a5788266a6dbc76494",
+        "rust/crates/neon/src/win/persistence_close_guard_tests.rs": "3181bcf880bb1916592616f1f99a601bc261c05ffb1ac66ba6903e7d2210b8ef",
+        "rust/crates/neon/src/training/reviews/close_test_support.rs": "f02fcea256a6af06c3cc852c21a038615ce46a2503fc0fba00d93093b62ea584"
+      },
+      "source_after": {
+        "rust/crates/neon/src/win.rs": "69e053f109df30f4d5b5699b4f4c0f04fb908632732effbe5725b7011e87fdde",
+        "rust/crates/neon/src/training/reviews.rs": "c33f43e936d5273c42f922f3227e6ca0c146d0919cbbc1a5788266a6dbc76494",
+        "rust/crates/neon/src/win/persistence_close_guard_tests.rs": "3181bcf880bb1916592616f1f99a601bc261c05ffb1ac66ba6903e7d2210b8ef",
+        "rust/crates/neon/src/training/reviews/close_test_support.rs": "f02fcea256a6af06c3cc852c21a038615ce46a2503fc0fba00d93093b62ea584"
+      },
+      "source_unchanged": true,
+      "native_runtime": false
+    },
+    "one-shot-fmt": {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 6.484,
+      "source_before": {
+        "rust/crates/neon/src/win.rs": "69e053f109df30f4d5b5699b4f4c0f04fb908632732effbe5725b7011e87fdde",
+        "rust/crates/neon/src/training/reviews.rs": "c33f43e936d5273c42f922f3227e6ca0c146d0919cbbc1a5788266a6dbc76494",
+        "rust/crates/neon/src/win/persistence_close_guard_tests.rs": "7a28fdcc29fab4481bbcc59f320d1648e87fa4db7f52b6f970ae6634437ff884",
+        "rust/crates/neon/src/training/reviews/close_test_support.rs": "f02fcea256a6af06c3cc852c21a038615ce46a2503fc0fba00d93093b62ea584"
+      },
+      "source_after": {
+        "rust/crates/neon/src/win.rs": "69e053f109df30f4d5b5699b4f4c0f04fb908632732effbe5725b7011e87fdde",
+        "rust/crates/neon/src/training/reviews.rs": "c33f43e936d5273c42f922f3227e6ca0c146d0919cbbc1a5788266a6dbc76494",
+        "rust/crates/neon/src/win/persistence_close_guard_tests.rs": "7a28fdcc29fab4481bbcc59f320d1648e87fa4db7f52b6f970ae6634437ff884",
+        "rust/crates/neon/src/training/reviews/close_test_support.rs": "f02fcea256a6af06c3cc852c21a038615ce46a2503fc0fba00d93093b62ea584"
+      },
+      "source_unchanged": true,
+      "native_runtime": false,
+      "phase": "one-shot Preview scheduling gate; unchanged product fix"
+    },
+    "one-shot-msvc-clippy": {
+      "command": [
+        "cargo",
+        "clippy",
+        "--offline",
+        "-p",
+        "pianino-neon",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 41.268,
+      "source_before": {
+        "rust/crates/neon/src/win.rs": "69e053f109df30f4d5b5699b4f4c0f04fb908632732effbe5725b7011e87fdde",
+        "rust/crates/neon/src/training/reviews.rs": "c33f43e936d5273c42f922f3227e6ca0c146d0919cbbc1a5788266a6dbc76494",
+        "rust/crates/neon/src/win/persistence_close_guard_tests.rs": "7a28fdcc29fab4481bbcc59f320d1648e87fa4db7f52b6f970ae6634437ff884",
+        "rust/crates/neon/src/training/reviews/close_test_support.rs": "f02fcea256a6af06c3cc852c21a038615ce46a2503fc0fba00d93093b62ea584"
+      },
+      "source_after": {
+        "rust/crates/neon/src/win.rs": "69e053f109df30f4d5b5699b4f4c0f04fb908632732effbe5725b7011e87fdde",
+        "rust/crates/neon/src/training/reviews.rs": "c33f43e936d5273c42f922f3227e6ca0c146d0919cbbc1a5788266a6dbc76494",
+        "rust/crates/neon/src/win/persistence_close_guard_tests.rs": "7a28fdcc29fab4481bbcc59f320d1648e87fa4db7f52b6f970ae6634437ff884",
+        "rust/crates/neon/src/training/reviews/close_test_support.rs": "f02fcea256a6af06c3cc852c21a038615ce46a2503fc0fba00d93093b62ea584"
+      },
+      "source_unchanged": true,
+      "native_runtime": false,
+      "phase": "one-shot Preview scheduling gate; unchanged product fix"
+    }
+  },
+  "source_sha256": {
+    "rust/crates/neon/src/win.rs": "69e053f109df30f4d5b5699b4f4c0f04fb908632732effbe5725b7011e87fdde",
+    "rust/crates/neon/src/training/reviews.rs": "c33f43e936d5273c42f922f3227e6ca0c146d0919cbbc1a5788266a6dbc76494",
+    "rust/crates/neon/src/win/persistence_close_guard_tests.rs": "7a28fdcc29fab4481bbcc59f320d1648e87fa4db7f52b6f970ae6634437ff884",
+    "rust/crates/neon/src/training/reviews/close_test_support.rs": "f02fcea256a6af06c3cc852c21a038615ce46a2503fc0fba00d93093b62ea584"
+  },
+  "native_runtime_executed": false,
+  "t34_acceptance_changed": false,
+  "latest_source_check": "one-shot-msvc-clippy",
+  "one_shot_helper_correction": true
+}

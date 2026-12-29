@@ -1,0 +1,15 @@
+test_default_full_preparation_preserves_both_pinned_inputs (test_source_only_prepare.PreparationScopeTests.test_default_full_preparation_preserves_both_pinned_inputs) ... ok
+test_existing_root_is_preserved_before_any_request (test_source_only_prepare.PreparationScopeTests.test_existing_root_is_preserved_before_any_request) ... ok
+test_missing_full_playlist_fails_instead_of_becoming_source_only (test_source_only_prepare.PreparationScopeTests.test_missing_full_playlist_fails_instead_of_becoming_source_only) ... ok
+test_scope_is_boolean_and_refuses_before_any_request (test_source_only_prepare.PreparationScopeTests.test_scope_is_boolean_and_refuses_before_any_request) ... ok
+test_source_only_cache_hit_needs_no_downloader_and_preserves_cache (test_source_only_prepare.PreparationScopeTests.test_source_only_cache_hit_needs_no_downloader_and_preserves_cache) ... ok
+test_source_only_keeps_source_identity_without_requesting_playlist (test_source_only_prepare.PreparationScopeTests.test_source_only_keeps_source_identity_without_requesting_playlist) ... ok
+test_source_only_still_refuses_wrong_baseline_tree (test_source_only_prepare.PreparationScopeTests.test_source_only_still_refuses_wrong_baseline_tree) ... ok
+test_source_only_still_refuses_wrong_source_archive (test_source_only_prepare.PreparationScopeTests.test_source_only_still_refuses_wrong_source_archive) ... ok
+test_cli_exposes_separate_source_only_stage_without_changing_prepare (test_source_only_prepare.Release3187ScopeTests.test_cli_exposes_separate_source_only_stage_without_changing_prepare) ... ok
+test_explicit_scope_reaches_oldest_prepare_through_every_overlay (test_source_only_prepare.Release3187ScopeTests.test_explicit_scope_reaches_oldest_prepare_through_every_overlay) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.043s
+
+OK

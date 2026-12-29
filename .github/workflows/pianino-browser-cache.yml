@@ -52,7 +52,7 @@ jobs:
         timeout-minutes: 8
         run: |
           $cacheRoot = Join-Path $env:RUNNER_TEMP 'browser-cache3187'
-          python -B Release3187/native.py prepare --root $cacheRoot
+          python -B Release3187/native.py prepare-source-only --root $cacheRoot
           if ($LASTEXITCODE -ne 0) { throw 'Pinned browser-cache assets unavailable' }
       - name: Build the exact native application and companion
         working-directory: rust

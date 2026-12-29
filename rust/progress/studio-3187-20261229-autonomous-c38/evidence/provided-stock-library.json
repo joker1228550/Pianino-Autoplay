@@ -1,0 +1,17 @@
+{
+  "schema": "pianino.provided-stock-library.v1",
+  "access": "authorized_connected_google_drive",
+  "drive_id": "1ltKMa5DsQlDIPNjGi2Z3sN2i8R7FYjEy",
+  "name": "Pianino_Studio_3.16.3_Keyboard.zip",
+  "size_bytes": 28178973,
+  "sha256": "97111719f7c29e8f6d9d6c4f9dd4e34ca0979df6f800d22a09095d0f35694220",
+  "zip_entries": 180,
+  "archive_crc_passed": true,
+  "downloaded_via_authenticated_connector_file_reference": true,
+  "provided_stock_identity_matches_original_gate": true,
+  "corpus_acceptance": false,
+  "music_not_committed": true,
+  "original_stock_identities_verified": 128,
+  "exact_score_sha256_count": 128,
+  "stock_bytes": 42838423
+}

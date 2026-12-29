@@ -2,17 +2,28 @@ name: Pianino state preservation and native window lifetime
 
 on:
   push:
-    branches: [implementation/autonomous-cycle-20261229-c36, implementation/autonomous-cycle-20261229-c37, implementation/neon-studio-20261207]
+    branches: [implementation/autonomous-cycle-20261229-c36, implementation/autonomous-cycle-20261229-c37, implementation/autonomous-cycle-20261229-c38, implementation/neon-studio-20261207]
     paths:
       - .github/workflows/pianino-c36-state-preservation.yml
       - rust/baseline/tools/settings_lifetime_proof.py
       - rust/baseline/tools/test_settings_lifetime_proof.py
       - rust/baseline/tools/transfer_lifetime_proof.py
       - rust/baseline/tools/test_transfer_lifetime_proof.py
+      - rust/baseline/tools/completion_lifetime_proof.py
+      - rust/baseline/tools/test_completion_lifetime_proof.py
       - rust/crates/neon/src/win/playback_settings.rs
       - rust/crates/neon/src/win/legacy_timing.rs
       - rust/crates/neon/src/win/modal_owner.rs
       - rust/crates/neon/src/win/settings_lifetime_tests.rs
+      - rust/crates/neon/src/win/assist_settings.rs
+      - rust/crates/neon/src/win/assist_settings/**
+      - rust/crates/neon/src/win/practice_history.rs
+      - rust/crates/neon/src/win/practice_history/**
+      - rust/crates/neon/src/win/modal_lifetime*.rs
+      - rust/crates/neon/src/win/training_close_tests.rs
+      - rust/crates/neon/src/catalog_download.rs
+      - rust/crates/neon/src/catalog_download/**
+      - rust/crates/neon/src/runtime.rs
       - rust/crates/neon/src/win/game/acapella.rs
       - rust/crates/neon/src/win/game/acapella/**
       - rust/crates/neon/src/win/catalog/transfer.rs
@@ -131,6 +142,16 @@ jobs:
               executable_sha256=retained['executable_sha256'], groups=results, passed=True,
               source_unchanged=True, physical_audio=False, physical_input=False,
               full_acceptance=False), indent=2) + '\n', encoding='utf-8')
+      - name: Verify accepted commands and active close on the same exact Windows executable
+        if: matrix.arm == 'candidate'
+        working-directory: candidate
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_completion_lifetime_proof.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'C38 completion reader refusal controls failed' }
+          $proof = Join-Path $env:RUNNER_TEMP 'c36-native/candidate'
+          python -B rust/baseline/tools/completion_lifetime_proof.py --mode candidate --root . --reuse $proof --output "$proof/completion"
+          if ($LASTEXITCODE -ne 0) { throw 'C38 exact native completion expectations failed' }
       - name: Keep original failure or candidate cleanup evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -190,3 +211,48 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           path: ${{ runner.temp }}/c37-transfer/${{ matrix.arm }}/**
+
+  completion-baseline:
+    name: Original accepted-command and active-close failures
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+      RUST_BACKTRACE: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 35b5178b4e908fcd1d802886c4d2cef68c667c93
+          path: baseline
+          persist-credentials: false
+      - name: Reproduce each exact C37 failure with test-only adapters
+        working-directory: candidate
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_completion_lifetime_proof.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'C38 completion reader refusal controls failed' }
+          $proof = Join-Path $env:RUNNER_TEMP 'c38-completion/baseline'
+          python -B rust/baseline/tools/completion_lifetime_proof.py --mode baseline --root ../baseline --output $proof
+          if ($LASTEXITCODE -ne 0) { throw 'Exact original failure did not reproduce' }
+      - name: Keep original C37 failures and exact fixture adaptation
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-c38-completion-baseline-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/c38-completion/baseline/**

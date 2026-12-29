@@ -1,0 +1,66 @@
+{
+  "schema": "pianino.c37.independent-native-readback.v1",
+  "run_id": 52590466357,
+  "candidate_commit": "35b5178b4e908fcd1d802886c4d2cef68c667c93",
+  "native_arms": [
+    {
+      "artifact_id": 18174950626,
+      "mode": "baseline",
+      "schema": "pianino.settings-lifetime.native.v1",
+      "artifact_sha256": "49facca3aa03e0d98f3a35405b4ef3fc79b8c3676e47badf0215509405424b06",
+      "source_commit": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+      "source_files": 966,
+      "tests": 6,
+      "executable_sha256": "c2176b81b56af61989ec03a2c211d7f8b5467132b231700d2b2f843bd7861d32",
+      "independently_verified": true
+    },
+    {
+      "artifact_id": 18173978689,
+      "mode": "candidate",
+      "schema": "pianino.settings-lifetime.native.v1",
+      "artifact_sha256": "9947e716a797162d1475daaea24c93763ecd2d808c09b74f9b78496b48078585",
+      "source_commit": "35b5178b4e908fcd1d802886c4d2cef68c667c93",
+      "source_files": 976,
+      "tests": 6,
+      "executable_sha256": "e27ec49bf68adb461b3231ad165da72f1cb04c214fe819518b305c27465e05e2",
+      "independently_verified": true
+    },
+    {
+      "artifact_id": 18174346301,
+      "mode": "baseline",
+      "schema": "pianino.transfer-lifetime.native.v1",
+      "artifact_sha256": "899d5153fc13925c0e3858a9b7820ab14d6f6a26bd7a740b0e35e6f96a20f6d9",
+      "source_commit": "592ae95f4bebbfe1adc0f839d6c4d30acbabe2f3",
+      "source_files": 971,
+      "tests": 3,
+      "executable_sha256": "1363dc0432b4cd14579910a565bb6c8319324f09c47b9d7dc55bd980d11b5440",
+      "independently_verified": true
+    },
+    {
+      "artifact_id": 18173018340,
+      "mode": "candidate",
+      "schema": "pianino.transfer-lifetime.native.v1",
+      "artifact_sha256": "b0ee27548737c9f95c568dfefb5cd74f3261506552b4cba8a63f8605c7368ba9",
+      "source_commit": "35b5178b4e908fcd1d802886c4d2cef68c667c93",
+      "source_files": 976,
+      "tests": 3,
+      "executable_sha256": "e27ec49bf68adb461b3231ad165da72f1cb04c214fe819518b305c27465e05e2",
+      "independently_verified": true
+    }
+  ],
+  "state_groups": {
+    "assist": 4,
+    "preview": 4,
+    "preview-cancel": 1,
+    "history-publisher": 7,
+    "history-training": 3,
+    "history-source": 2,
+    "history-close": 1
+  },
+  "state_tests": 22,
+  "passed": true,
+  "source_bound": true,
+  "strict_t34_accepted": false,
+  "physical_accepted": false,
+  "full_acceptance": false
+}

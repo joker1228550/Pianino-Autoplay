@@ -1,0 +1,13 @@
+
+running 2 tests
+test training::final_close_tests::baseline_active_close_admits_the_first_failing_summary_only_during_cleanup ... FAILED
+test training::final_close_tests::baseline_terminal_player_is_recorded_as_interrupted_when_close_skips_sync ... FAILED
+
+failures:
+
+failures:
+    training::final_close_tests::baseline_active_close_admits_the_first_failing_summary_only_during_cleanup
+    training::final_close_tests::baseline_terminal_player_is_recorded_as_interrupted_when_close_skips_sync
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 995 filtered out; finished in 0.00s
+

@@ -1,0 +1,11 @@
+test_environment_is_opt_in_and_identity_is_bounded (test_pinned_source_cache.PinnedSourceCacheTests.test_environment_is_opt_in_and_identity_is_bounded) ... ok
+test_exact_miss_publish_hit_copy_and_isolation (test_pinned_source_cache.PinnedSourceCacheTests.test_exact_miss_publish_hit_copy_and_isolation) ... ok
+test_preserve_existing_destination (test_pinned_source_cache.PinnedSourceCacheTests.test_preserve_existing_destination) ... ok
+test_same_length_corruption_refused_without_destination_or_overwrite (test_pinned_source_cache.PinnedSourceCacheTests.test_same_length_corruption_refused_without_destination_or_overwrite) ... ok
+test_short_and_non_zip_are_refused (test_pinned_source_cache.PinnedSourceCacheTests.test_short_and_non_zip_are_refused) ... ok
+test_symlink_cache_root_and_entry_refused (test_pinned_source_cache.PinnedSourceCacheTests.test_symlink_cache_root_and_entry_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.005s
+
+OK

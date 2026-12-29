@@ -1,0 +1,21 @@
+{
+  "baseline": "35b5178b4e908fcd1d802886c4d2cef68c667c93",
+  "implementation_parent": "77f49957c2d230a3014b7fb0d7808ca0991c0617",
+  "selector": "win::persistence_close_guard_tests::native_modal_refusal_revokes_remaining_publisher_close",
+  "arguments": ["--ignored", "--exact", "--nocapture", "--test-threads=1"],
+  "boundary": "PN_PERSISTENCE_MODAL_REFUSAL_BOUNDARY",
+  "before_failure": "PN_PERSISTENCE_MODAL_REFUSAL_REPLAYED_CLOSE",
+  "before_source": "persistence_close_guard_tests.rs",
+  "after_success": "PN_PERSISTENCE_MODAL_REFUSAL_AFTER",
+  "source_files": [
+    "rust/crates/neon/src/win/persistence_close_guard_tests.rs",
+    "rust/crates/neon/src/training/reviews/close_test_support.rs"
+  ],
+  "graft_declarations": {
+    "rust/crates/neon/src/win.rs": "#[cfg(test)]\nmod persistence_close_guard_tests;\n",
+    "rust/crates/neon/src/training/reviews.rs": "#[cfg(all(test, windows))]\n#[path = \"reviews/close_test_support.rs\"]\npub(crate) mod close_test_support;\n"
+  },
+  "uses_existing_grafted_fixture": "rust/crates/neon/src/win/modal_lifetime_test_support.rs",
+  "new_product_adapters": [],
+  "native_runtime_executed_locally": false
+}

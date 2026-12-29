@@ -340,15 +340,15 @@ pub(super) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize) -> Option<
         return Some(0);
     }
     if msg == 0x10
-        && app.catalog_download.as_ref().is_some_and(|runner| {
-            runner
-                .view()
-                .active
-                .as_ref()
-                .is_some_and(|active| active.stage == Stage::Publishing)
-        })
+        && let Some(message) = app
+            .catalog_download
+            .as_ref()
+            .and_then(Runner::close_blocker)
     {
-        app.hud_error = Some("Завершаем сохранение результата очереди…".into());
+        // A completion from another publisher must not retry a close after
+        // this guard has asked the user to wait or shown a write failure.
+        crate::training::persistence::cancel_close_request();
+        app.hud_error = Some(message);
         arm(hwnd, app);
         invalidate(hwnd);
         return Some(0);

@@ -1,0 +1,103 @@
+{
+  "schema": "pianino.c38.catalog-shutdown-local.v1",
+  "date": "2026-12-29",
+  "timezone": "Europe/Moscow",
+  "baseline_product_commit": "35b5178b4e908fcd1d802886c4d2cef68c667c93",
+  "initial_fix_commit": "5980f0d3cc7e047e35721111e2d9e2c0a444db0e",
+  "final_product_commit": "0591fc6c22bf5073d591ff1e368f6321876964b7",
+  "final_product_tree": "62b01cf01e7b176d55773077046bf472945bf66b",
+  "product_delta_files": [
+    "rust/crates/neon/src/catalog_download.rs",
+    "rust/crates/neon/src/catalog_download/actor.rs",
+    "rust/crates/neon/src/catalog_download/close_tests.rs",
+    "rust/crates/neon/src/catalog_download/shutdown_failure_tests.rs",
+    "rust/crates/neon/src/catalog_download/shutdown_tests.rs",
+    "rust/crates/neon/src/catalog_download/tests.rs",
+    "rust/crates/neon/src/win/catalog/downloads.rs"
+  ],
+  "source_manifest": {
+    "path": "evidence/source-manifest.json",
+    "sha256": "c2750fa8ff13f2dac2d94df4061e6117e6c896b169e068b82c84876e50532957",
+    "inputs": 979
+  },
+  "baseline": {
+    "adapter": "rust/crates/neon/src/catalog_download/shutdown_tests.rs",
+    "module_declaration": "#[path = \"shutdown_tests.rs\"] mod shutdown;",
+    "test_parent": "catalog_download::tests",
+    "passed": 0,
+    "failed": 2,
+    "ignored": 0,
+    "expected_exit": 101,
+    "failure_cases": [
+      "accepted disk commands were discarded during ordinary close: 0 persisted versus 16 admitted",
+      "accepted cancellation was discarded during ordinary close: Waiting versus Canceled"
+    ],
+    "after_markers_absent": true
+  },
+  "followup_before": {
+    "adapter": "rust/crates/neon/src/catalog_download/shutdown_failure_tests.rs",
+    "product_commit": "5980f0d3cc7e047e35721111e2d9e2c0a444db0e",
+    "passed": 0,
+    "failed": 2,
+    "ignored": 0,
+    "expected_exit": 101,
+    "failure_cases": [
+      "terminated owner hid an accepted cancellation",
+      "successful later cancellation hid a partial failure"
+    ],
+    "mixed_case_reached_before_failure": "modified prepared intent; published-intent neighbour is exercised by the final passing test"
+  },
+  "candidate": {
+    "selector": "catalog_download::",
+    "passed": 52,
+    "failed": 0,
+    "ignored": 1,
+    "ignored_test": "catalog_download::tests::process_owner_child",
+    "exit_code": 0,
+    "scope": "Linux tests; includes genuine queue storage and OS ownership tests, no external acquisition"
+  },
+  "msvc_clippy": {
+    "exit_code": 0,
+    "target": "x86_64-pc-windows-msvc",
+    "all_targets": true,
+    "warnings_policy": "-D warnings; --no-deps",
+    "native_execution": false
+  },
+  "fmt": {
+    "exit_code": 0,
+    "command": "cargo fmt --check"
+  },
+  "toolchain": "Rust 1.88.0",
+  "cargo_flags": [
+    "--offline",
+    "--locked"
+  ],
+  "build_environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0"
+  },
+  "raw_logs": {
+    "baseline-c37.log": {
+      "sha256": "e8d4d79ffb43690ed20262c6f8e844d3dda1a8bbdf5cbb2012fd1f8fc0d9b2a9",
+      "bytes": 14600
+    },
+    "followup-before-5980f0d.log": {
+      "sha256": "703042157532afa69b50969461fc8f87bc1bf2537bd9b22e2907a1573fba587c",
+      "bytes": 14332
+    },
+    "candidate-0591fc6.log": {
+      "sha256": "6b8d84f7a73eac15c27a9cc0ad6dd17dd3ea6a04d8bd1c76c1e9ead3abf264f0",
+      "bytes": 19404
+    },
+    "candidate-0591fc6-msvc-clippy.log": {
+      "sha256": "d57acfb88baca86f7b2a16912b64fb7029d9f9fba1d154727b381a9c497fca2e",
+      "bytes": 13522
+    }
+  },
+  "full_acceptance": false,
+  "external_music_fetched": false,
+  "stable_channel_changed": false,
+  "remaining": "Combined exact-source Windows/Linux execution and native WM_CLOSE evidence are handled by the parent C38 integration. This local report is not full application or release acceptance."
+}

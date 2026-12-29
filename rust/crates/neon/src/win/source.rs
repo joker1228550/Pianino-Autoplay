@@ -9,7 +9,7 @@ mod audition;
 use audition::range as batch_range;
 
 #[cfg(test)]
-mod history_owner_tests;
+pub(super) mod history_owner_tests;
 #[cfg(test)]
 mod preparation_tests;
 

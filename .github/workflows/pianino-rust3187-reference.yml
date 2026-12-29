@@ -2,7 +2,7 @@ name: Pianino Rust M0 source recovery and Windows render
 
 on:
   push:
-    branches: ['implementation/autonomous-cycle-20261229-c36', 'implementation/autonomous-cycle-20261229-c37', 'verification/dot-c35-native-drop-20261229', 'verification/dot-c33-combined-20261228', implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/playback-queue-recovery-*', 'verification/storage-review-*', 'verification/current-retirement-transfer-combined-*', 'implementation/autonomous-cycle-20261225-c3', 'implementation/autonomous-cycle-20261225-c4']
+    branches: ['implementation/autonomous-cycle-20261229-c36', 'implementation/autonomous-cycle-20261229-c37', 'implementation/autonomous-cycle-20261229-c38', 'verification/dot-c35-native-drop-20261229', 'verification/dot-c33-combined-20261228', implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/playback-queue-recovery-*', 'verification/storage-review-*', 'verification/current-retirement-transfer-combined-*', 'implementation/autonomous-cycle-20261225-c3', 'implementation/autonomous-cycle-20261225-c4']
     paths:
       - ".github/workflows/pianino-rust3187-reference.yml"
       # Exact composed candidates must include changes to their focused gates.
@@ -111,6 +111,9 @@ on:
       - "rust/fixtures/p09/**"
       - "rust/baseline/tools/profile_metadata.py"
       - "rust/baseline/tools/profile_corpus.py"
+      - "rust/baseline/provided-stock.json"
+      - "rust/baseline/tools/provided_stock_input.py"
+      - "rust/baseline/tools/test_provided_stock_input.py"
       - "rust/baseline/tools/interop/**"
       - "rust/baseline/tools/check_stems.py"
       - "rust/crates/neon/**"
@@ -237,6 +240,14 @@ jobs:
         uses: ./.github/actions/pinned-public-source
         with:
           root: ${{ runner.temp }}/reference3187
+      - name: Prepare only the exact stock archive supplied through the connected library
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_provided_stock_input.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Provided stock input refusal controls failed' }
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B rust/baseline/tools/provided_stock_input.py --manifest rust/baseline/provided-stock.json --provenance rust/progress/studio-3187-20261229-autonomous-c38/evidence/provided-stock-library.json --output "$root/playlist.zip" --receipt "$root/proof/provided-stock-input.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Exact provided stock archive unavailable; original corpus and Portable gates remain required' }
       - name: Verify the exact source map after public input recovery
         shell: pwsh
         run: |

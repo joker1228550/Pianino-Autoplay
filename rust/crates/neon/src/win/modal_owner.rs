@@ -192,8 +192,14 @@ pub(super) fn drain() {
             DRAINING.set(false);
             return;
         }
-        super::assist_settings::reap(modal.panel);
-        super::practice_history::reap(modal.panel);
+        if !super::assist_settings::reap(modal.panel) || !super::practice_history::reap(modal.panel)
+        {
+            // A native control may have destroyed either page while its
+            // callback still owns Panel. Keep the modal identity and owner
+            // disability until the retained state and its fonts can be reaped.
+            DRAINING.set(false);
+            return;
+        }
         if !super::updates::reap(modal.panel) {
             // Updates can be destroyed while a native control still borrows
             // its page or a layout font. Preserve owner disability and the

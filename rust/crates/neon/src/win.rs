@@ -24,12 +24,16 @@ mod legacy_timing;
 mod lesson;
 pub(crate) mod manual;
 mod midi_import_settings;
+#[cfg(test)]
+mod modal_lifetime_test_support;
 mod modal_owner;
 mod model_manager;
 pub(crate) mod music;
 mod native_checkboxes;
 mod notice_bridge;
 pub(crate) mod notifications;
+#[cfg(test)]
+mod persistence_close_guard_tests;
 pub(crate) mod piano_edit;
 pub(crate) mod playback;
 mod playback_settings;
@@ -43,6 +47,8 @@ mod shortcuts;
 pub(crate) mod sound;
 mod source;
 pub(crate) mod studio_mode;
+#[cfg(test)]
+mod training_close_tests;
 mod update_owner;
 mod updates;
 pub(crate) mod versions;
@@ -1317,6 +1323,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             || !audio_diagnostics::close_guard(hwnd)
             || !browser_window::close_guard(hwnd))
     {
+        // An earlier publisher may have replayed this close while its peer
+        // still retains the original intent. A different guard's refusal
+        // revokes both; its own deferred continuation remains with its owner.
+        training::persistence::cancel_close_request();
         return Some(0);
     }
     if app.data.is_some() && shortcuts::modal_stop(hwnd, app, msg, wp, lp) {
@@ -1618,6 +1628,21 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             // ordinary close. A refusal must not leave a delayed exit armed.
             if versions::close(hwnd, app) {
                 training::persistence::cancel_close_request();
+                return Some(0);
+            }
+            if let Some(training) = &mut app.practice
+                && let Err(reason) = training.prepare_close(&mut app.player, &mut app.chart)
+            {
+                // A synchronous scoring/admission failure needs the same
+                // visible refusal as a later writer failure. It cannot arm
+                // a delayed exit when an unrelated write completes.
+                training::persistence::cancel_close_request();
+                training.notice = Some(reason);
+                app.hud_error = Some(reason.into());
+                invalidate(hwnd);
+                if !app.polling {
+                    app.polling = unsafe { SetTimer(hwnd, 1, 16, 0) != 0 };
+                }
                 return Some(0);
             }
             let ready = if update_owner::closing() {

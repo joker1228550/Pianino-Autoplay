@@ -52,7 +52,7 @@ jobs:
         timeout-minutes: 8
         run: |
           $rollRoot = Join-Path $env:RUNNER_TEMP 'roll3187'
-          python -B Release3187/native.py prepare --root $rollRoot
+          python -B Release3187/native.py prepare-source-only --root $rollRoot
           if ($LASTEXITCODE -ne 0) { throw 'Pinned piano-roll assets unavailable' }
       - name: Build exact production Studio and companion
         working-directory: rust

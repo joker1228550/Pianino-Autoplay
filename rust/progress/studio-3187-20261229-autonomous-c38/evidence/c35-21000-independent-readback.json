@@ -1,0 +1,3923 @@
+{
+  "schema": "pianino.portable.mixed-soak-readback.v1",
+  "source_commit": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+  "portable_sha256": "997b230a8ab98aaecfcf75472e9e43a5f9fb28dfc33321a27726dfc6acd379f4",
+  "actual_seconds": 21000.0,
+  "cycles": 4200,
+  "resources": {
+    "warmup_cycles": 3,
+    "baseline": {
+      "private_bytes": 53284864,
+      "working_set_bytes": 70545408,
+      "handles": 227,
+      "gdi": 78,
+      "user_objects": 12
+    },
+    "final": {
+      "private_bytes": 53313536,
+      "working_set_bytes": 17108992,
+      "handles": 220,
+      "gdi": 78,
+      "user_objects": 12
+    },
+    "private_growth": 0.000538089015297102,
+    "private_growth_within_10_percent": true,
+    "handle_medians_not_increased": true,
+    "measured_process_cpu_seconds": 32.78125
+  },
+  "report_sha256": "5b456e81c0685995de437ff35814fd54ba3dd65c9f29322643ca3c972e0abbfb",
+  "samples_sha256": "394dcf3c8ebd289237889c4fdca40f98ea682fc2cd3867495099ed2a0338e423",
+  "capture_sha256": "2bc3d8dc335c7aa26f394136df465f979340dc56aed8fd03cac1fb0048a1b4d7",
+  "resource_screen_passed": true,
+  "manual_visual_review": false,
+  "eight_hour_accepted": false,
+  "physical_accepted": false,
+  "release_accepted": false,
+  "profile": "github-hosted-5h50-software",
+  "continuous_github_long_screen_passed": true,
+  "job_budget_seconds": 21600,
+  "minimum_workload_seconds": 21000,
+  "timing_and_resource_observations": {
+    "action_ms": {
+      "50": 594,
+      "95": 610,
+      "99": 625,
+      "100": 719
+    },
+    "cycle_start_gap_ms": {
+      "50": 5000,
+      "95": 5016,
+      "99": 5016,
+      "100": 5016
+    },
+    "peak_after_warmup": {
+      "private_bytes": 53444608,
+      "working_set_bytes": 70561792,
+      "handles": 229,
+      "gdi": 78,
+      "user_objects": 12
+    },
+    "per_minute": [
+      {
+        "first_cycle": 4,
+        "last_cycle": 15,
+        "median": {
+          "private_bytes": 53284864.0,
+          "working_set_bytes": 70529024.0,
+          "handles": 227.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 16,
+        "last_cycle": 27,
+        "median": {
+          "private_bytes": 53260288.0,
+          "working_set_bytes": 70561792.0,
+          "handles": 229.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 28,
+        "last_cycle": 39,
+        "median": {
+          "private_bytes": 53202944.0,
+          "working_set_bytes": 53274624.0,
+          "handles": 223.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 40,
+        "last_cycle": 51,
+        "median": {
+          "private_bytes": 53231616.0,
+          "working_set_bytes": 34654208.0,
+          "handles": 222.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 52,
+        "last_cycle": 63,
+        "median": {
+          "private_bytes": 53202944.0,
+          "working_set_bytes": 26200064.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 64,
+        "last_cycle": 75,
+        "median": {
+          "private_bytes": 53243904.0,
+          "working_set_bytes": 19529728.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 76,
+        "last_cycle": 87,
+        "median": {
+          "private_bytes": 53409792.0,
+          "working_set_bytes": 17184768.0,
+          "handles": 224.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 88,
+        "last_cycle": 99,
+        "median": {
+          "private_bytes": 53374976.0,
+          "working_set_bytes": 17166336.0,
+          "handles": 224.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 100,
+        "last_cycle": 111,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17133568.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 112,
+        "last_cycle": 123,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17133568.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 124,
+        "last_cycle": 135,
+        "median": {
+          "private_bytes": 53366784.0,
+          "working_set_bytes": 17240064.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 136,
+        "last_cycle": 147,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 148,
+        "last_cycle": 159,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 160,
+        "last_cycle": 171,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 172,
+        "last_cycle": 183,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 184,
+        "last_cycle": 195,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 196,
+        "last_cycle": 207,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 208,
+        "last_cycle": 219,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 220,
+        "last_cycle": 231,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 232,
+        "last_cycle": 243,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 244,
+        "last_cycle": 255,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 256,
+        "last_cycle": 267,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 268,
+        "last_cycle": 279,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 280,
+        "last_cycle": 291,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 292,
+        "last_cycle": 303,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 304,
+        "last_cycle": 315,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 316,
+        "last_cycle": 327,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 328,
+        "last_cycle": 339,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 340,
+        "last_cycle": 351,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 352,
+        "last_cycle": 363,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 364,
+        "last_cycle": 375,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 376,
+        "last_cycle": 387,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 388,
+        "last_cycle": 399,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 400,
+        "last_cycle": 411,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 412,
+        "last_cycle": 423,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 424,
+        "last_cycle": 435,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 436,
+        "last_cycle": 447,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 448,
+        "last_cycle": 459,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 460,
+        "last_cycle": 471,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 472,
+        "last_cycle": 483,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 484,
+        "last_cycle": 495,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 496,
+        "last_cycle": 507,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 508,
+        "last_cycle": 519,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 520,
+        "last_cycle": 531,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 532,
+        "last_cycle": 543,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 544,
+        "last_cycle": 555,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 556,
+        "last_cycle": 567,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 568,
+        "last_cycle": 579,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 580,
+        "last_cycle": 591,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 592,
+        "last_cycle": 603,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 604,
+        "last_cycle": 615,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 616,
+        "last_cycle": 627,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 628,
+        "last_cycle": 639,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 640,
+        "last_cycle": 651,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 652,
+        "last_cycle": 663,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 664,
+        "last_cycle": 675,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17117184.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 676,
+        "last_cycle": 687,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 688,
+        "last_cycle": 699,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 700,
+        "last_cycle": 711,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 712,
+        "last_cycle": 723,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 724,
+        "last_cycle": 735,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 736,
+        "last_cycle": 747,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 748,
+        "last_cycle": 759,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 760,
+        "last_cycle": 771,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 772,
+        "last_cycle": 783,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 784,
+        "last_cycle": 795,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 796,
+        "last_cycle": 807,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 808,
+        "last_cycle": 819,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 820,
+        "last_cycle": 831,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 832,
+        "last_cycle": 843,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 844,
+        "last_cycle": 855,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 856,
+        "last_cycle": 867,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 868,
+        "last_cycle": 879,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 880,
+        "last_cycle": 891,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 892,
+        "last_cycle": 903,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 904,
+        "last_cycle": 915,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 916,
+        "last_cycle": 927,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 928,
+        "last_cycle": 939,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 940,
+        "last_cycle": 951,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 952,
+        "last_cycle": 963,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 964,
+        "last_cycle": 975,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 976,
+        "last_cycle": 987,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 988,
+        "last_cycle": 999,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1000,
+        "last_cycle": 1011,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1012,
+        "last_cycle": 1023,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17125376.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1024,
+        "last_cycle": 1035,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1036,
+        "last_cycle": 1047,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1048,
+        "last_cycle": 1059,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1060,
+        "last_cycle": 1071,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1072,
+        "last_cycle": 1083,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1084,
+        "last_cycle": 1095,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1096,
+        "last_cycle": 1107,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1108,
+        "last_cycle": 1119,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1120,
+        "last_cycle": 1131,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1132,
+        "last_cycle": 1143,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1144,
+        "last_cycle": 1155,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1156,
+        "last_cycle": 1167,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1168,
+        "last_cycle": 1179,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1180,
+        "last_cycle": 1191,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1192,
+        "last_cycle": 1203,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1204,
+        "last_cycle": 1215,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1216,
+        "last_cycle": 1227,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1228,
+        "last_cycle": 1239,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1240,
+        "last_cycle": 1251,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1252,
+        "last_cycle": 1263,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1264,
+        "last_cycle": 1275,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1276,
+        "last_cycle": 1287,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1288,
+        "last_cycle": 1299,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1300,
+        "last_cycle": 1311,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1312,
+        "last_cycle": 1323,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1324,
+        "last_cycle": 1335,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1336,
+        "last_cycle": 1347,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1348,
+        "last_cycle": 1359,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1360,
+        "last_cycle": 1371,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1372,
+        "last_cycle": 1383,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1384,
+        "last_cycle": 1395,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1396,
+        "last_cycle": 1407,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1408,
+        "last_cycle": 1419,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1420,
+        "last_cycle": 1431,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1432,
+        "last_cycle": 1443,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1444,
+        "last_cycle": 1455,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1456,
+        "last_cycle": 1467,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17141760.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1468,
+        "last_cycle": 1479,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1480,
+        "last_cycle": 1491,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1492,
+        "last_cycle": 1503,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1504,
+        "last_cycle": 1515,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1516,
+        "last_cycle": 1527,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1528,
+        "last_cycle": 1539,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1540,
+        "last_cycle": 1551,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1552,
+        "last_cycle": 1563,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1564,
+        "last_cycle": 1575,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1576,
+        "last_cycle": 1587,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1588,
+        "last_cycle": 1599,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1600,
+        "last_cycle": 1611,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1612,
+        "last_cycle": 1623,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1624,
+        "last_cycle": 1635,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1636,
+        "last_cycle": 1647,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1648,
+        "last_cycle": 1659,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1660,
+        "last_cycle": 1671,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1672,
+        "last_cycle": 1683,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1684,
+        "last_cycle": 1695,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1696,
+        "last_cycle": 1707,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1708,
+        "last_cycle": 1719,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1720,
+        "last_cycle": 1731,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1732,
+        "last_cycle": 1743,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1744,
+        "last_cycle": 1755,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1756,
+        "last_cycle": 1767,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1768,
+        "last_cycle": 1779,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1780,
+        "last_cycle": 1791,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1792,
+        "last_cycle": 1803,
+        "median": {
+          "private_bytes": 53309440.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1804,
+        "last_cycle": 1815,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1816,
+        "last_cycle": 1827,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1828,
+        "last_cycle": 1839,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1840,
+        "last_cycle": 1851,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1852,
+        "last_cycle": 1863,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1864,
+        "last_cycle": 1875,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1876,
+        "last_cycle": 1887,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1888,
+        "last_cycle": 1899,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1900,
+        "last_cycle": 1911,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1912,
+        "last_cycle": 1923,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1924,
+        "last_cycle": 1935,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1936,
+        "last_cycle": 1947,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1948,
+        "last_cycle": 1959,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1960,
+        "last_cycle": 1971,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1972,
+        "last_cycle": 1983,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1984,
+        "last_cycle": 1995,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 1996,
+        "last_cycle": 2007,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2008,
+        "last_cycle": 2019,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2020,
+        "last_cycle": 2031,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2032,
+        "last_cycle": 2043,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2044,
+        "last_cycle": 2055,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2056,
+        "last_cycle": 2067,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2068,
+        "last_cycle": 2079,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2080,
+        "last_cycle": 2091,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2092,
+        "last_cycle": 2103,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2104,
+        "last_cycle": 2115,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2116,
+        "last_cycle": 2127,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2128,
+        "last_cycle": 2139,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2140,
+        "last_cycle": 2151,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2152,
+        "last_cycle": 2163,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2164,
+        "last_cycle": 2175,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2176,
+        "last_cycle": 2187,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2188,
+        "last_cycle": 2199,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2200,
+        "last_cycle": 2211,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2212,
+        "last_cycle": 2223,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2224,
+        "last_cycle": 2235,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2236,
+        "last_cycle": 2247,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2248,
+        "last_cycle": 2259,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2260,
+        "last_cycle": 2271,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2272,
+        "last_cycle": 2283,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2284,
+        "last_cycle": 2295,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2296,
+        "last_cycle": 2307,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2308,
+        "last_cycle": 2319,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2320,
+        "last_cycle": 2331,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2332,
+        "last_cycle": 2343,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2344,
+        "last_cycle": 2355,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2356,
+        "last_cycle": 2367,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2368,
+        "last_cycle": 2379,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2380,
+        "last_cycle": 2391,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2392,
+        "last_cycle": 2403,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2404,
+        "last_cycle": 2415,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2416,
+        "last_cycle": 2427,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2428,
+        "last_cycle": 2439,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2440,
+        "last_cycle": 2451,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2452,
+        "last_cycle": 2463,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2464,
+        "last_cycle": 2475,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2476,
+        "last_cycle": 2487,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2488,
+        "last_cycle": 2499,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2500,
+        "last_cycle": 2511,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2512,
+        "last_cycle": 2523,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2524,
+        "last_cycle": 2535,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2536,
+        "last_cycle": 2547,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2548,
+        "last_cycle": 2559,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2560,
+        "last_cycle": 2571,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2572,
+        "last_cycle": 2583,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2584,
+        "last_cycle": 2595,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2596,
+        "last_cycle": 2607,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2608,
+        "last_cycle": 2619,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2620,
+        "last_cycle": 2631,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2632,
+        "last_cycle": 2643,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2644,
+        "last_cycle": 2655,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2656,
+        "last_cycle": 2667,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2668,
+        "last_cycle": 2679,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2680,
+        "last_cycle": 2691,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2692,
+        "last_cycle": 2703,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2704,
+        "last_cycle": 2715,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2716,
+        "last_cycle": 2727,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2728,
+        "last_cycle": 2739,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2740,
+        "last_cycle": 2751,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2752,
+        "last_cycle": 2763,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2764,
+        "last_cycle": 2775,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2776,
+        "last_cycle": 2787,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2788,
+        "last_cycle": 2799,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2800,
+        "last_cycle": 2811,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2812,
+        "last_cycle": 2823,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2824,
+        "last_cycle": 2835,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2836,
+        "last_cycle": 2847,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2848,
+        "last_cycle": 2859,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2860,
+        "last_cycle": 2871,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2872,
+        "last_cycle": 2883,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2884,
+        "last_cycle": 2895,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2896,
+        "last_cycle": 2907,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2908,
+        "last_cycle": 2919,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2920,
+        "last_cycle": 2931,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2932,
+        "last_cycle": 2943,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2944,
+        "last_cycle": 2955,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2956,
+        "last_cycle": 2967,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2968,
+        "last_cycle": 2979,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2980,
+        "last_cycle": 2991,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 2992,
+        "last_cycle": 3003,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3004,
+        "last_cycle": 3015,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3016,
+        "last_cycle": 3027,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3028,
+        "last_cycle": 3039,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3040,
+        "last_cycle": 3051,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3052,
+        "last_cycle": 3063,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3064,
+        "last_cycle": 3075,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3076,
+        "last_cycle": 3087,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3088,
+        "last_cycle": 3099,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3100,
+        "last_cycle": 3111,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3112,
+        "last_cycle": 3123,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3124,
+        "last_cycle": 3135,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3136,
+        "last_cycle": 3147,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3148,
+        "last_cycle": 3159,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3160,
+        "last_cycle": 3171,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3172,
+        "last_cycle": 3183,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3184,
+        "last_cycle": 3195,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3196,
+        "last_cycle": 3207,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3208,
+        "last_cycle": 3219,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3220,
+        "last_cycle": 3231,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3232,
+        "last_cycle": 3243,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3244,
+        "last_cycle": 3255,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3256,
+        "last_cycle": 3267,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3268,
+        "last_cycle": 3279,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3280,
+        "last_cycle": 3291,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3292,
+        "last_cycle": 3303,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3304,
+        "last_cycle": 3315,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3316,
+        "last_cycle": 3327,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3328,
+        "last_cycle": 3339,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3340,
+        "last_cycle": 3351,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3352,
+        "last_cycle": 3363,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3364,
+        "last_cycle": 3375,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3376,
+        "last_cycle": 3387,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3388,
+        "last_cycle": 3399,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3400,
+        "last_cycle": 3411,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3412,
+        "last_cycle": 3423,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3424,
+        "last_cycle": 3435,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3436,
+        "last_cycle": 3447,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3448,
+        "last_cycle": 3459,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3460,
+        "last_cycle": 3471,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3472,
+        "last_cycle": 3483,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3484,
+        "last_cycle": 3495,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3496,
+        "last_cycle": 3507,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3508,
+        "last_cycle": 3519,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3520,
+        "last_cycle": 3531,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3532,
+        "last_cycle": 3543,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3544,
+        "last_cycle": 3555,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3556,
+        "last_cycle": 3567,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3568,
+        "last_cycle": 3579,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17113088.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3580,
+        "last_cycle": 3591,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3592,
+        "last_cycle": 3603,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3604,
+        "last_cycle": 3615,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3616,
+        "last_cycle": 3627,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3628,
+        "last_cycle": 3639,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3640,
+        "last_cycle": 3651,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3652,
+        "last_cycle": 3663,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3664,
+        "last_cycle": 3675,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3676,
+        "last_cycle": 3687,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3688,
+        "last_cycle": 3699,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3700,
+        "last_cycle": 3711,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3712,
+        "last_cycle": 3723,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3724,
+        "last_cycle": 3735,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3736,
+        "last_cycle": 3747,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3748,
+        "last_cycle": 3759,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3760,
+        "last_cycle": 3771,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3772,
+        "last_cycle": 3783,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3784,
+        "last_cycle": 3795,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3796,
+        "last_cycle": 3807,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3808,
+        "last_cycle": 3819,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3820,
+        "last_cycle": 3831,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3832,
+        "last_cycle": 3843,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3844,
+        "last_cycle": 3855,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3856,
+        "last_cycle": 3867,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3868,
+        "last_cycle": 3879,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3880,
+        "last_cycle": 3891,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3892,
+        "last_cycle": 3903,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3904,
+        "last_cycle": 3915,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3916,
+        "last_cycle": 3927,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3928,
+        "last_cycle": 3939,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3940,
+        "last_cycle": 3951,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3952,
+        "last_cycle": 3963,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3964,
+        "last_cycle": 3975,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3976,
+        "last_cycle": 3987,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 3988,
+        "last_cycle": 3999,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 4000,
+        "last_cycle": 4011,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 4012,
+        "last_cycle": 4023,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 4024,
+        "last_cycle": 4035,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 4036,
+        "last_cycle": 4047,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 4048,
+        "last_cycle": 4059,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 4060,
+        "last_cycle": 4071,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 4072,
+        "last_cycle": 4083,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 4084,
+        "last_cycle": 4095,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 4096,
+        "last_cycle": 4107,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 4108,
+        "last_cycle": 4119,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 4120,
+        "last_cycle": 4131,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 4132,
+        "last_cycle": 4143,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 4144,
+        "last_cycle": 4155,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 4156,
+        "last_cycle": 4167,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 4168,
+        "last_cycle": 4179,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 4180,
+        "last_cycle": 4191,
+        "median": {
+          "private_bytes": 53313536.0,
+          "working_set_bytes": 17108992.0,
+          "handles": 220.0,
+          "gdi": 78.0,
+          "user_objects": 12.0
+        }
+      },
+      {
+        "first_cycle": 4192,
+        "last_cycle": 4200,
+        "median": {
+          "private_bytes": 53313536,
+          "working_set_bytes": 17108992,
+          "handles": 220,
+          "gdi": 78,
+          "user_objects": 12
+        }
+      }
+    ],
+    "physical_latency_measured": false
+  },
+  "retained_verification": {
+    "run_id": 52525525449,
+    "source_artifact": 18174412759,
+    "readback_artifact": 18174546320,
+    "independent_local_readback_matches": true,
+    "reader_commit": "35b5178b4e908fcd1d802886c4d2cef68c667c93",
+    "artifact_sha256": "997a3f799517d1b18c69196bcc4dbcaedc2836f70f08a6031f65bee534c61703",
+    "does_not_accept_current_candidate": true
+  }
+}

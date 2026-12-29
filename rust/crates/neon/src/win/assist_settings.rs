@@ -8,6 +8,8 @@ use pianino_midi::Project;
 use pianino_preview::practice::Level;
 use std::{cell::Cell, sync::Arc};
 mod game;
+#[cfg(test)]
+mod lifetime_tests;
 use pianino_neon::acapella::{
     game_performance::Settings as GameSettings,
     input::windows::{Selection, selectable_windows},
@@ -63,6 +65,7 @@ unsafe extern "system" {
     fn MonitorFromWindow(hwnd: Handle, flags: u32) -> Handle;
     fn GetMonitorInfoW(monitor: Handle, info: *mut MonitorInfo) -> i32;
     fn SetTimer(hwnd: Handle, id: usize, ms: u32, callback: usize) -> usize;
+    fn PostMessageW(hwnd: Handle, message: u32, wp: usize, lp: isize) -> i32;
 }
 #[link(name = "gdi32")]
 unsafe extern "system" {
@@ -234,12 +237,78 @@ struct PendingReview {
     input: Input,
     target: game::ReviewTarget,
 }
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Dismiss {
+    hwnd: Handle,
+    // Close waits for a running Game owner to join; Cancel is its ordinary
+    // Stop button and leaves the completed result open for review/retry.
+    close: bool,
+    delivered: bool,
+}
+
 thread_local! {
     static PANEL: RefCell<Option<Panel>> = const { RefCell::new(None) };
     static PENDING: RefCell<Option<Pending>> = const { RefCell::new(None) };
     static PENDING_REVIEW: RefCell<Option<PendingReview>> = const { RefCell::new(None) };
     static REGISTERED: Cell<bool> = const { Cell::new(false) };
     static WINDOW: Cell<Handle> = const { Cell::new(0) };
+    // Final cleanup can reenter while Panel is borrowed. Cancellation owns
+    // this window even when the accepted choice cannot yet be cleared there.
+    static CANCELLED: Cell<Handle> = const { Cell::new(0) };
+    static DISMISS: Cell<Option<Dismiss>> = const { Cell::new(None) };
+}
+
+fn request_dismiss(hwnd: Handle, close: bool) {
+    if WINDOW.get() != hwnd || !modal_owner::owns(hwnd) {
+        return;
+    }
+    let next = match DISMISS.get().filter(|request| request.hwnd == hwnd) {
+        Some(request) if request.close || !close => request,
+        _ => Dismiss {
+            hwnd,
+            close,
+            delivered: false,
+        },
+    };
+    DISMISS.set(Some(next));
+    apply_dismiss();
+    // A retained request must reach the outer pump even if this native
+    // callback could not borrow Panel. No pointer crosses the queued wake.
+    unsafe { PostMessageW(hwnd, modal_owner::WAKE, 0, 0) };
+}
+
+fn apply_dismiss() {
+    let Some(request) = DISMISS.get().filter(|request| !request.delivered) else {
+        return;
+    };
+    let result = PANEL.with(|slot| {
+        let mut slot = slot.try_borrow_mut().ok()?;
+        let panel = slot.as_mut().filter(|panel| panel.hwnd == request.hwnd)?;
+        let delivered = Dismiss {
+            delivered: true,
+            ..request
+        };
+        // Publish delivery before request_close/command can reenter through
+        // native text controls. A nested Close can still upgrade a Stop.
+        DISMISS.set(Some(delivered));
+        let close = if request.close {
+            panel.request_close()
+        } else {
+            panel.command(CANCEL, 0)
+        };
+        Some((close, delivered))
+    });
+    let Some((close, delivered)) = result else {
+        return;
+    };
+    if close {
+        modal_owner::request(request.hwnd);
+    } else if !request.close && DISMISS.get() == Some(delivered) {
+        // The Game Stop was delivered. The existing Run now owns its join;
+        // the window remains available for its completed result and retry.
+        DISMISS.set(None);
+    }
 }
 
 pub(super) fn available(app: &App) -> bool {
@@ -889,20 +958,29 @@ fn layout(hwnd: Handle, owner: Handle) {
     }
 }
 
-pub(super) fn reap(hwnd: Handle) {
+pub(super) fn reap(hwnd: Handle) -> bool {
+    if WINDOW.get() != hwnd {
+        return true;
+    }
+    if modal_owner::layout_active() {
+        return false;
+    }
     if unsafe { IsWindow(hwnd) != 0 } {
-        return;
+        return false;
     }
     let panel = PANEL.with(|slot| {
-        slot.try_borrow_mut().ok().and_then(|mut slot| {
-            if slot.as_ref().is_some_and(|p| p.hwnd == hwnd) {
-                slot.take()
-            } else {
-                None
-            }
-        })
+        let mut slot = slot.try_borrow_mut().map_err(|_| ())?;
+        if slot.as_ref().is_some_and(|panel| panel.hwnd != hwnd) {
+            return Err(());
+        }
+        Ok(slot.take())
     });
+    let Ok(panel) = panel else { return false };
     if let Some(mut panel) = panel {
+        if CANCELLED.get() == hwnd || DISMISS.get().is_some_and(|request| request.hwnd == hwnd) {
+            panel.accepted = false;
+            panel.review_requested = None;
+        }
         if let Some(target) = panel.review_requested.take() {
             // The live Job has already joined before this explicit action
             // becomes available. Navigation waits for native destruction and
@@ -943,6 +1021,13 @@ pub(super) fn reap(hwnd: Handle) {
             WINDOW.set(0);
         }
     }
+    if CANCELLED.get() == hwnd {
+        CANCELLED.set(0);
+    }
+    if DISMISS.get().is_some_and(|request| request.hwnd == hwnd) {
+        DISMISS.set(None);
+    }
+    true
 }
 
 extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
@@ -951,7 +1036,12 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
     }
     match msg {
         0x111 => {
-            let close = modal_owner::open_for(hwnd)
+            if matches!(wp & 0xffff, CANCEL | 2) && wp >> 16 == 0 {
+                request_dismiss(hwnd, false);
+                return 0;
+            }
+            let close = DISMISS.get().is_none_or(|request| request.hwnd != hwnd)
+                && modal_owner::open_for(hwnd)
                 && PANEL.with(|slot| {
                     slot.try_borrow_mut().is_ok_and(|mut slot| {
                         slot.as_mut()
@@ -965,19 +1055,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             0
         }
         0x10 => {
-            let close = PANEL.with(|slot| {
-                slot.try_borrow_mut()
-                    .ok()
-                    .and_then(|mut slot| {
-                        slot.as_mut()
-                            .filter(|p| p.hwnd == hwnd)
-                            .map(Panel::request_close)
-                    })
-                    .unwrap_or(false)
-            });
-            if close {
-                modal_owner::request(hwnd);
-            }
+            request_dismiss(hwnd, true);
             0
         }
         0x113 if wp == GAME_TIMER => 0,
@@ -1229,6 +1307,9 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
 }
 
 pub(super) fn drain() {
+    // Preserve ordinary WM_CLOSE/Cancel through a borrowed callback. Game
+    // still uses its existing stop/join rules before native destruction.
+    apply_dismiss();
     let hwnd = WINDOW.get();
     if hwnd != 0 {
         reap(hwnd);
@@ -1276,17 +1357,18 @@ pub(super) fn drain() {
         });
         return;
     }
-    let pending = PENDING.with(|slot| slot.borrow_mut().take());
-    let Some(pending) = pending else {
-        return;
-    };
-    if unsafe { IsWindow(pending.owner) == 0 } {
-        return;
-    }
     APP.with(|slot| {
         let Ok(mut slot) = slot.try_borrow_mut() else {
+            // The explicit Start belongs to the restored owner. A nested
+            // callback must not consume it before App can accept the action.
+            // The next outer drain revalidates the captured source as usual.
             return;
         };
+        let pending = PENDING.with(|slot| slot.borrow_mut().take());
+        let Some(pending) = pending else { return };
+        if unsafe { IsWindow(pending.owner) == 0 } {
+            return;
+        }
         let Some(app) = slot.as_mut() else {
             return;
         };
@@ -1337,9 +1419,10 @@ pub(super) fn drain() {
 }
 
 pub(super) fn close_all() {
+    let hwnd = WINDOW.get();
+    CANCELLED.set(hwnd);
     PENDING.with(|slot| slot.borrow_mut().take());
     PENDING_REVIEW.with(|slot| slot.borrow_mut().take());
-    let hwnd = WINDOW.get();
     PANEL.with(|slot| {
         if let Ok(mut slot) = slot.try_borrow_mut() {
             if let Some(panel) = slot.as_mut() {

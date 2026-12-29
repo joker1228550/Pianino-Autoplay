@@ -4,7 +4,7 @@ use super::*;
 use crate::training::history_owner_tests::{pending_completion, source_project};
 use std::time::{Duration, Instant};
 
-fn app(training: Training, chart: Chart, player: Player, path: PathBuf) -> App {
+pub(in crate::win) fn app(training: Training, chart: Chart, player: Player, path: PathBuf) -> App {
     let project = source_project();
     let duration = pianino_preview::scaled_frame(training.length, training.session.speed());
     App {

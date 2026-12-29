@@ -1,0 +1,182 @@
+test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) ... 
+  test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-attempt-review-focused.yml') ... FAIL
+  test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-browser-cache.yml') ... FAIL
+  test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-calibration-focused.yml') ... FAIL
+  test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-current-bundle-focused.yml') ... FAIL
+  test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-editor-focused.yml') ... FAIL
+  test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-piano-roll-focused.yml') ... FAIL
+  test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-recognition-output-focused.yml') ... FAIL
+  test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-studio-accessibility-focused.yml') ... FAIL
+  test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-update-settings-focused.yml') ... FAIL
+  test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-versions-proof.yml') ... FAIL
+test_reused_public_source_action_selects_source_only_and_checks_scope (__main__.CiSourceInputTests.test_reused_public_source_action_selects_source_only_and_checks_scope) ... FAIL
+
+======================================================================
+FAIL: test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-attempt-review-focused.yml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/0782d399a581/source-only-ci/.github/scripts/test_ci_source_inputs.py", line 51, in test_every_current_direct_preparation_excludes_playlist_acquisition
+    self.assertEqual(commands, ["prepare-source-only"],
+AssertionError: Lists differ: ['prepare'] != ['prepare-source-only']
+
+First differing element 0:
+'prepare'
+'prepare-source-only'
+
+- ['prepare']
++ ['prepare-source-only'] : focused preparation would also acquire the external playlist
+
+======================================================================
+FAIL: test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-browser-cache.yml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/0782d399a581/source-only-ci/.github/scripts/test_ci_source_inputs.py", line 51, in test_every_current_direct_preparation_excludes_playlist_acquisition
+    self.assertEqual(commands, ["prepare-source-only"],
+AssertionError: Lists differ: ['prepare'] != ['prepare-source-only']
+
+First differing element 0:
+'prepare'
+'prepare-source-only'
+
+- ['prepare']
++ ['prepare-source-only'] : focused preparation would also acquire the external playlist
+
+======================================================================
+FAIL: test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-calibration-focused.yml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/0782d399a581/source-only-ci/.github/scripts/test_ci_source_inputs.py", line 51, in test_every_current_direct_preparation_excludes_playlist_acquisition
+    self.assertEqual(commands, ["prepare-source-only"],
+AssertionError: Lists differ: ['prepare'] != ['prepare-source-only']
+
+First differing element 0:
+'prepare'
+'prepare-source-only'
+
+- ['prepare']
++ ['prepare-source-only'] : focused preparation would also acquire the external playlist
+
+======================================================================
+FAIL: test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-current-bundle-focused.yml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/0782d399a581/source-only-ci/.github/scripts/test_ci_source_inputs.py", line 51, in test_every_current_direct_preparation_excludes_playlist_acquisition
+    self.assertEqual(commands, ["prepare-source-only"],
+AssertionError: Lists differ: ['prepare'] != ['prepare-source-only']
+
+First differing element 0:
+'prepare'
+'prepare-source-only'
+
+- ['prepare']
++ ['prepare-source-only'] : focused preparation would also acquire the external playlist
+
+======================================================================
+FAIL: test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-editor-focused.yml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/0782d399a581/source-only-ci/.github/scripts/test_ci_source_inputs.py", line 51, in test_every_current_direct_preparation_excludes_playlist_acquisition
+    self.assertEqual(commands, ["prepare-source-only"],
+AssertionError: Lists differ: ['prepare'] != ['prepare-source-only']
+
+First differing element 0:
+'prepare'
+'prepare-source-only'
+
+- ['prepare']
++ ['prepare-source-only'] : focused preparation would also acquire the external playlist
+
+======================================================================
+FAIL: test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-piano-roll-focused.yml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/0782d399a581/source-only-ci/.github/scripts/test_ci_source_inputs.py", line 51, in test_every_current_direct_preparation_excludes_playlist_acquisition
+    self.assertEqual(commands, ["prepare-source-only"],
+AssertionError: Lists differ: ['prepare'] != ['prepare-source-only']
+
+First differing element 0:
+'prepare'
+'prepare-source-only'
+
+- ['prepare']
++ ['prepare-source-only'] : focused preparation would also acquire the external playlist
+
+======================================================================
+FAIL: test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-recognition-output-focused.yml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/0782d399a581/source-only-ci/.github/scripts/test_ci_source_inputs.py", line 51, in test_every_current_direct_preparation_excludes_playlist_acquisition
+    self.assertEqual(commands, ["prepare-source-only"],
+AssertionError: Lists differ: ['prepare'] != ['prepare-source-only']
+
+First differing element 0:
+'prepare'
+'prepare-source-only'
+
+- ['prepare']
++ ['prepare-source-only'] : focused preparation would also acquire the external playlist
+
+======================================================================
+FAIL: test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-studio-accessibility-focused.yml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/0782d399a581/source-only-ci/.github/scripts/test_ci_source_inputs.py", line 51, in test_every_current_direct_preparation_excludes_playlist_acquisition
+    self.assertEqual(commands, ["prepare-source-only"],
+AssertionError: Lists differ: ['prepare'] != ['prepare-source-only']
+
+First differing element 0:
+'prepare'
+'prepare-source-only'
+
+- ['prepare']
++ ['prepare-source-only'] : focused preparation would also acquire the external playlist
+
+======================================================================
+FAIL: test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-update-settings-focused.yml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/0782d399a581/source-only-ci/.github/scripts/test_ci_source_inputs.py", line 51, in test_every_current_direct_preparation_excludes_playlist_acquisition
+    self.assertEqual(commands, ["prepare-source-only"],
+AssertionError: Lists differ: ['prepare'] != ['prepare-source-only']
+
+First differing element 0:
+'prepare'
+'prepare-source-only'
+
+- ['prepare']
++ ['prepare-source-only'] : focused preparation would also acquire the external playlist
+
+======================================================================
+FAIL: test_every_current_direct_preparation_excludes_playlist_acquisition (__main__.CiSourceInputTests.test_every_current_direct_preparation_excludes_playlist_acquisition) (workflow='pianino-versions-proof.yml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/0782d399a581/source-only-ci/.github/scripts/test_ci_source_inputs.py", line 51, in test_every_current_direct_preparation_excludes_playlist_acquisition
+    self.assertEqual(commands, ["prepare-source-only"],
+AssertionError: Lists differ: ['prepare'] != ['prepare-source-only']
+
+First differing element 0:
+'prepare'
+'prepare-source-only'
+
+- ['prepare']
++ ['prepare-source-only'] : focused preparation would also acquire the external playlist
+
+======================================================================
+FAIL: test_reused_public_source_action_selects_source_only_and_checks_scope (__main__.CiSourceInputTests.test_reused_public_source_action_selects_source_only_and_checks_scope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/0782d399a581/source-only-ci/.github/scripts/test_ci_source_inputs.py", line 42, in test_reused_public_source_action_selects_source_only_and_checks_scope
+    self.assertEqual(commands, ["prepare-source-only"],
+AssertionError: Lists differ: ['prepare'] != ['prepare-source-only']
+
+First differing element 0:
+'prepare'
+'prepare-source-only'
+
+- ['prepare']
++ ['prepare-source-only'] : shared source action would also acquire the external playlist
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.006s
+
+FAILED (failures=11)

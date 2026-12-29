@@ -1,0 +1,60 @@
+{
+  "schema": "pianino.training.final-close.local.v1",
+  "base_commit": "35b5178b4e908fcd1d802886c4d2cef68c667c93",
+  "date": "2026-12-29",
+  "changed_source_sha256": {
+    "rust/crates/neon/src/runtime.rs": "15573bf2261642c73823a4acc6f7037f6286100f028eadb15f94d8d27ae5a06b",
+    "rust/crates/neon/src/training.rs": "e31d94774e5408af3ad136c554af0b28d7287264bc826152782c5ebe7b0ceac4",
+    "rust/crates/neon/src/win.rs": "8f8eaac6650741f1497fb62e821cb445b523a55cc6f66fff2155ea504e60822a",
+    "rust/crates/neon/src/win/source.rs": "adba6e4d63fe49bb89714518d18eb332110de43673e50c58f9311c93b5fbde80",
+    "rust/crates/neon/src/win/source/history_owner_tests.rs": "646815eec045405d993dcf0f53b4a3e39eedda63bee4007f05b1784129d295e9",
+    "rust/crates/neon/src/training/final_close_tests.rs": "9a5e685b193e2c94f1142913e679c724be47552ddd9e7c0d1ca768d75dffd5fb",
+    "rust/crates/neon/src/win/training_close_tests.rs": "c112f9a8c200233894e2b9269cd7a7f335b90315f84482eedb711782d8cf8cdd"
+  },
+  "checks": [
+    {
+      "command": "cargo test --offline -p pianino-neon --bin pianino-neon training:: -- --nocapture --test-threads=1",
+      "passed": 101,
+      "failed": 0,
+      "ignored": 0,
+      "new_close_tests": 6,
+      "exit_code": 0
+    },
+    {
+      "command": "cargo check --offline -p pianino-neon --all-targets --target x86_64-pc-windows-msvc",
+      "exit_code": 0,
+      "native_close_tests_compiled": 4,
+      "native_execution": false
+    },
+    {
+      "command": "cargo fmt --all -- --check",
+      "exit_code": 0
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0
+    }
+  ],
+  "native_runtime_evidence": "pending in root C38 before/after proof",
+  "physical_audio": false,
+  "full_acceptance": false,
+  "admission_follow_up": {
+    "parent_commit": "ecc8b728640f10a4d8641c0cad4ded9a1975176b",
+    "change": "Adaptive and fixed missing-journal admission failures remain visible before close",
+    "changed_source_sha256": {
+      "rust/crates/neon/src/training.rs": "2d25f519be43d74c2f5b0cbcc660722fe7166e1197236acf9a979eb3ad62e0c7",
+      "rust/crates/neon/src/training/final_close_tests.rs": "4c5d6047ae694267a7551beadd3184215e588681665d5b91589e3bafc4ebeb0e"
+    },
+    "training_tests": {
+      "passed": 101,
+      "failed": 0,
+      "ignored": 0,
+      "exit_code": 0,
+      "new_close_tests": 6
+    },
+    "fmt_check": true,
+    "diff_check": true,
+    "native_windows_execution": false,
+    "windows_cross_check": "Previous implementation passed. The two-line adaptive failure follow-up awaits root combined check."
+  }
+}

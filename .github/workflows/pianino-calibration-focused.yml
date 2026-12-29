@@ -76,7 +76,7 @@ jobs:
         timeout-minutes: 8
         run: |
           $audioRoot = Join-Path $env:RUNNER_TEMP 'calibration-route'
-          python -B Release3187/native.py prepare --root $audioRoot
+          python -B Release3187/native.py prepare-source-only --root $audioRoot
           if ($LASTEXITCODE -ne 0) { throw 'Pinned audio-profile assets unavailable' }
       - name: Build production Studio and native mock tests
         shell: pwsh

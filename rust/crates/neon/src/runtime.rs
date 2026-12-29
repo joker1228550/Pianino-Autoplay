@@ -1251,6 +1251,26 @@ pub(crate) fn training_player_fixture(duration: u64, assigned: Vec<bool>) -> Pla
 }
 
 #[cfg(test)]
+pub(crate) struct TrainingRunFixture(Job);
+
+#[cfg(test)]
+impl TrainingRunFixture {
+    pub(crate) fn publish(&self, phase: Phase, frame: u64) {
+        self.0.run.publish(phase, frame);
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn training_run_fixture(player: &mut Player) -> TrainingRunFixture {
+    assert!(
+        player.worker.is_none(),
+        "only the unscheduled test player is controlled"
+    );
+    player.action(0);
+    TrainingRunFixture(player.mailbox.take().expect("actual dispatched player job"))
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

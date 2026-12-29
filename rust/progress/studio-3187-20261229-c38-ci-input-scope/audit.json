@@ -1,0 +1,304 @@
+{
+  "schema": "pianino.c38.ci-input-scope.v1",
+  "base_commit": "77f49957c2d230a3014b7fb0d7808ca0991c0617",
+  "canonical_base": "c93ead567b7360d22d45aea4da3d1199ad59de94",
+  "canonical_push_count": 37,
+  "isolated_c38_push_count": 6,
+  "workflow_run_count": 0,
+  "external_musicnet_urmp_workflows_triggered": false,
+  "checks": [
+    {
+      "command": [
+        "python",
+        "-B",
+        ".github/scripts/test_ci_source_inputs.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 3,
+      "raw_sha256": "24bbe5ee80814f3da36c0916a387f6cec0826d1168620f9ad52be0dfb54fb532"
+    },
+    {
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "Release3180",
+        "-p",
+        "test_source_only_prepare.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 10,
+      "raw_sha256": "5aed93e23530dfa010c80e9bcae7c9aecd00c8a7f5199324f5b0ef65a4bdf93c"
+    },
+    {
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "Release3180",
+        "-p",
+        "test_pinned_source_cache.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 6,
+      "raw_sha256": "b8fdef01ab64fdab7e52077a490d06044e2a7ed943d722e36a5c755d4f29ffb3"
+    },
+    {
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_provided_stock_input.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests": 7,
+      "raw_sha256": "b124e1459edcd9a085d908536b453bf3c1efa934019861607ad0b8da7767c144"
+    }
+  ],
+  "total_tests": 26,
+  "before_command_control_failures": 11,
+  "original_stock_hashes_matched": 128,
+  "original_stock_score_bytes": 42838423,
+  "original_corpus_and_portable_gate_implementations_unchanged": true,
+  "physical_acceptance": false,
+  "full_tz_accepted": false,
+  "workflows": [
+    {
+      "workflow": "pianino-assist-phrase-budgets.yml",
+      "name": "Pianino T35-T42 indexed Assist phrase budgets and long local plans",
+      "matching_changed_path": "rust/crates/preview/src/practice/session.rs",
+      "inputs": "existing repository/generated fixtures or bound existing project artifacts"
+    },
+    {
+      "workflow": "pianino-assist-preferences.yml",
+      "name": "Pianino remembered Assist choices and explicit recovery",
+      "matching_changed_path": "rust/crates/neon/src/training/setup.rs",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-attempt-review-focused.yml",
+      "name": "Pianino saved performance review focused Windows proof",
+      "matching_changed_path": ".github/workflows/pianino-attempt-review-focused.yml",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-browser-cache.yml",
+      "name": "Pianino native browser disk cache cleanup",
+      "matching_changed_path": ".github/workflows/pianino-browser-cache.yml",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-c36-state-preservation.yml",
+      "name": "Pianino state preservation and native window lifetime",
+      "matching_changed_path": ".github/workflows/pianino-c36-state-preservation.yml",
+      "inputs": "existing repository/generated fixtures or bound existing project artifacts"
+    },
+    {
+      "workflow": "pianino-calibration-focused.yml",
+      "name": "Pianino audio profiles and calibration Windows checks",
+      "matching_changed_path": ".github/workflows/pianino-calibration-focused.yml",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-compact-context.yml",
+      "name": "Pianino compact library search and deferred switching",
+      "matching_changed_path": "rust/crates/neon/src/win.rs",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-current-bundle-focused.yml",
+      "name": "Pianino current bundle focused",
+      "matching_changed_path": ".github/workflows/pianino-current-bundle-focused.yml",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-draft-transfer-focused.yml",
+      "name": "Pianino draft archives and independent profile focused Windows proof",
+      "matching_changed_path": ".github/workflows/pianino-rust3187-reference.yml",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-editor-focused.yml",
+      "name": "Pianino editor appearance and MIDI output Windows proof",
+      "matching_changed_path": ".github/workflows/pianino-editor-focused.yml",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-game-assist-supervisor.yml",
+      "name": "Pianino GameAssist independent input owner",
+      "matching_changed_path": "rust/crates/preview/src/practice/session.rs",
+      "inputs": "existing repository/generated fixtures or bound existing project artifacts"
+    },
+    {
+      "workflow": "pianino-game-assist-ui.yml",
+      "name": "Pianino ordinary fixed and adaptive Game Assist lifecycle",
+      "matching_changed_path": "rust/crates/neon/src/session/attempts/work.rs",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-help-focused.yml",
+      "name": "Pianino native built-in Help",
+      "matching_changed_path": "rust/crates/neon/src/canvas/shortcuts.rs",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-help-lifetime.yml",
+      "name": "Pianino Help native callback and font lifetime",
+      "matching_changed_path": "rust/crates/neon/src/win.rs",
+      "inputs": "existing repository/generated fixtures or bound existing project artifacts"
+    },
+    {
+      "workflow": "pianino-k01-search.yml",
+      "name": "Pianino K01 direct search routes and atomic refusal",
+      "matching_changed_path": "rust/baseline/tools/recognition_window.py",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-learning-choice.yml",
+      "name": "Pianino direct Learning accepted choice before and after",
+      "matching_changed_path": "rust/crates/neon/src/training/setup.rs",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-learning-entry.yml",
+      "name": "Pianino direct Learning entry and nested source return",
+      "matching_changed_path": "rust/crates/neon/src/runtime.rs",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-models-focused.yml",
+      "name": "Pianino signed models focused",
+      "matching_changed_path": ".github/actions/pinned-public-source/action.yml",
+      "inputs": "source-only shared action"
+    },
+    {
+      "workflow": "pianino-p09-focused.yml",
+      "name": "P09 focused paused CPU and codec evidence",
+      "matching_changed_path": "rust/crates/neon/src/win/game/acapella/preview.rs",
+      "inputs": "existing repository/generated fixtures or bound existing project artifacts"
+    },
+    {
+      "workflow": "pianino-piano-roll-focused.yml",
+      "name": "Pianino piano roll focused Windows proof",
+      "matching_changed_path": ".github/workflows/pianino-piano-roll-focused.yml",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-recognition-output-focused.yml",
+      "name": "Pianino Dettato dual output focused Windows proof",
+      "matching_changed_path": ".github/workflows/pianino-recognition-output-focused.yml",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-rehearsal-take.yml",
+      "name": "Pianino saved MIDI take selection and retained source",
+      "matching_changed_path": "rust/crates/neon/src/runtime.rs",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-rust-deployment.yml",
+      "name": "Pianino Rust successive updates and rollback",
+      "matching_changed_path": "rust/baseline/tools/recognition_window.py",
+      "inputs": "existing repository/generated fixtures or bound existing project artifacts"
+    },
+    {
+      "workflow": "pianino-rust-owner-abandon.yml",
+      "name": "Pianino Rust ordinary pending Grant page abandonment",
+      "matching_changed_path": "rust/baseline/tools/recognition_window.py",
+      "inputs": "existing repository/generated fixtures or bound existing project artifacts"
+    },
+    {
+      "workflow": "pianino-rust-owner-dirty.yml",
+      "name": "Pianino Rust ordinary dirty close and update return",
+      "matching_changed_path": "rust/baseline/tools/recognition_window.py",
+      "inputs": "existing repository/generated fixtures or bound existing project artifacts"
+    },
+    {
+      "workflow": "pianino-rust-owner-handoff.yml",
+      "name": "Pianino Rust single-package owner transport",
+      "matching_changed_path": "rust/baseline/tools/recognition_window.py",
+      "inputs": "existing repository/generated fixtures or bound existing project artifacts"
+    },
+    {
+      "workflow": "pianino-rust-owner-return.yml",
+      "name": "Pianino Rust prepared owner return and rollback",
+      "matching_changed_path": "rust/baseline/tools/recognition_window.py",
+      "inputs": "existing repository/generated fixtures or bound existing project artifacts"
+    },
+    {
+      "workflow": "pianino-rust-setup-download.yml",
+      "name": "Pianino Rust explicit signed package download",
+      "matching_changed_path": "rust/baseline/tools/recognition_window.py",
+      "inputs": "existing repository/generated fixtures or bound existing project artifacts"
+    },
+    {
+      "workflow": "pianino-rust-setup-resume.yml",
+      "name": "Pianino Rust explicit signed package resume",
+      "matching_changed_path": "rust/baseline/tools/recognition_window.py",
+      "inputs": "existing repository/generated fixtures or bound existing project artifacts"
+    },
+    {
+      "workflow": "pianino-rust-setup.yml",
+      "name": "Pianino Rust local setup and retained launcher",
+      "matching_changed_path": "rust/baseline/tools/recognition_window.py",
+      "inputs": "existing repository/generated fixtures or bound existing project artifacts"
+    },
+    {
+      "workflow": "pianino-rust3187-reference.yml",
+      "name": "Pianino Rust M0 source recovery and Windows render",
+      "matching_changed_path": ".github/actions/pinned-public-source/action.yml",
+      "inputs": "source-only shared action; explicit bound provided stock only in M0"
+    },
+    {
+      "workflow": "pianino-rust3187.yml",
+      "name": "Pianino 3.18.7 Rust development checks",
+      "matching_changed_path": ".github/workflows/pianino-rust3187.yml",
+      "inputs": "existing repository/generated fixtures or bound existing project artifacts"
+    },
+    {
+      "workflow": "pianino-studio-accessibility-focused.yml",
+      "name": "Pianino Studio settings and text focused Windows diagnosis",
+      "matching_changed_path": ".github/workflows/pianino-studio-accessibility-focused.yml",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-uia-generation-current.yml",
+      "name": "Pianino current UIA generation, indexed navigation and stale command refusal",
+      "matching_changed_path": "rust/crates/neon/src/win.rs",
+      "inputs": "existing repository/generated fixtures or bound existing project artifacts"
+    },
+    {
+      "workflow": "pianino-update-settings-focused.yml",
+      "name": "Pianino update policy settings focused Windows proof",
+      "matching_changed_path": ".github/workflows/pianino-update-settings-focused.yml",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    },
+    {
+      "workflow": "pianino-updates-lifetime.yml",
+      "name": "Pianino Updates native callback and font lifetime",
+      "matching_changed_path": "rust/crates/neon/src/win.rs",
+      "inputs": "existing repository/generated fixtures or bound existing project artifacts"
+    },
+    {
+      "workflow": "pianino-versions-proof.yml",
+      "name": "Pianino Versions focused Windows diagnosis",
+      "matching_changed_path": ".github/workflows/pianino-versions-proof.yml",
+      "inputs": "source-only preparation; existing repository/generated fixtures"
+    }
+  ]
+}

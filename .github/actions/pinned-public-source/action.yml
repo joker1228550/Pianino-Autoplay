@@ -12,6 +12,10 @@ runs:
       run: |
         python -B -m unittest discover -s Release3180 -p test_pinned_source_cache.py -v
         if ($LASTEXITCODE -ne 0) { throw 'Pinned source cache controls failed' }
+        python -B -m unittest discover -s Release3180 -p test_source_only_prepare.py -v
+        if ($LASTEXITCODE -ne 0) { throw 'Source-only preparation scope controls failed' }
+        python -B .github/scripts/test_ci_source_inputs.py -v
+        if ($LASTEXITCODE -ne 0) { throw 'CI source input commands could acquire a playlist' }
     - name: Restore exact public source archive cache
       id: source
       uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
@@ -24,7 +28,7 @@ runs:
         PIANINO_PUBLIC_SOURCE_CACHE: ${{ runner.temp }}/pianino-public-source-v1
         PIANINO_VALIDATION_ROOT: ${{ inputs.root }}
       run: |
-        python -B Release3187/native.py prepare --root $env:PIANINO_VALIDATION_ROOT
+        python -B Release3187/native.py prepare-source-only --root $env:PIANINO_VALIDATION_ROOT
         if ($LASTEXITCODE -ne 0) { throw 'Exact legacy source recovery failed' }
     - name: Save only verified public source archive
       if: steps.source.outputs.cache-hit != 'true'

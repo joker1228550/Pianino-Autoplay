@@ -114,6 +114,7 @@ pub struct Training {
     title: String,
     source: [u8; 32],
     pub history_status: Option<&'static str>,
+    summary_failure: Option<&'static str>,
     pub clear_token: Option<Preview>,
     pub history_focus: Option<usize>,
     clear_requested: Option<Instant>,
@@ -176,6 +177,7 @@ impl Training {
             title: String::new(),
             source: [0; 32],
             history_status: None,
+            summary_failure: None,
             clear_token: None,
             history_focus: None,
             clear_requested: None,
@@ -908,6 +910,7 @@ impl Training {
     }
 
     fn record_attempt(&mut self, complete: bool) {
+        self.summary_failure = None;
         // cancel() clears the live journal. Capture selected detail data first;
         // only the later explicit Save command writes those events to disk.
         if !self.is_saved_clip_active() {
@@ -918,14 +921,18 @@ impl Training {
                 let result = self
                     .ranked()
                     .and_then(|row| self.journal.as_mut().ok_or("Нет папки истории")?.fixed(row));
-                self.history_status = Some(result.err().unwrap_or("Сохраняем результат…"));
+                self.summary_failure = result.err();
+                self.history_status = Some(self.summary_failure.unwrap_or("Сохраняем результат…"));
             }
             return;
         }
         let Some(log) = &mut self.journal else {
+            self.summary_failure = Some("Нет папки истории");
+            self.history_status = self.summary_failure;
             return;
         };
         let Some(binding) = &self.attempt_binding else {
+            self.summary_failure = Some("Для истории недоступна точная версия партии");
             self.history_status = Some("Для истории недоступна точная версия партии");
             return;
         };
@@ -984,6 +991,7 @@ impl Training {
             session.message().unwrap_or_default().to_owned(),
         ];
         if let Err(e) = log.append(fields, plan) {
+            self.summary_failure = Some(e);
             self.history_status = Some(e);
         }
     }
@@ -1087,6 +1095,31 @@ impl Training {
         pending
     }
 
+    /// Settle the actual transport before the application tests publication
+    /// readiness. Cleanup runs after the window is gone and is too late to
+    /// admit a new summary or report its first failure. Keep the Journal and
+    /// captured detail usable if persistence refuses this close.
+    pub(crate) fn prepare_close(
+        &mut self,
+        player: &mut Player,
+        chart: &mut Chart,
+    ) -> Result<(), &'static str> {
+        if !self.active {
+            return Ok(());
+        }
+        let (phase, frame) = player.read();
+        // Read Finished before Stop revokes the transport generation. A late
+        // UI timer must not turn a naturally completed take into Interrupted.
+        let settled = self.sync(player, chart, phase, frame);
+        self.cancel(player);
+        player.action(2);
+        if let Some(desk) = &mut self.desk {
+            // Waiting for disk I/O must never start the next ladder step.
+            desk.ladder.next = None;
+        }
+        settled.and_then(|()| self.summary_failure.take().map_or(Ok(()), Err))
+    }
+
     pub fn close_history(&mut self) {
         if self.active {
             self.record_attempt(false);
@@ -1110,6 +1143,10 @@ mod clip_tests;
 #[cfg(test)]
 #[path = "training/history_owner_tests.rs"]
 pub(crate) mod history_owner_tests;
+
+#[cfg(test)]
+#[path = "training/final_close_tests.rs"]
+pub(crate) mod final_close_tests;
 
 #[cfg(test)]
 mod tests {

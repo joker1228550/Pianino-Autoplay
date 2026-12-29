@@ -774,3 +774,12 @@ fn enqueue_ack_confirms_durable_result_and_survives_unrelated_commands() {
         before
     );
 }
+
+#[path = "shutdown_tests.rs"]
+mod shutdown;
+
+#[path = "close_tests.rs"]
+mod close;
+
+#[path = "shutdown_failure_tests.rs"]
+mod shutdown_failures;
