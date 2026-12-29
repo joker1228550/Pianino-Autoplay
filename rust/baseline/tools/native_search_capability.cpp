@@ -69,7 +69,7 @@ struct Root final:IRawElementProviderSimple,IRawElementProviderFragment,IRawElem
         if(!out)return E_POINTER;if(!live)return UIA_E_ELEMENTNOTAVAILABLE;RECT r{};GetWindowRect(host,&r);*out={double(r.left),double(r.top),double(r.right-r.left),double(r.bottom-r.top)};return S_OK;
     }
     IFACEMETHODIMP GetEmbeddedFragmentRoots(SAFEARRAY** out)override{if(!out)return E_POINTER;*out=nullptr;return live?S_OK:UIA_E_ELEMENTNOTAVAILABLE;}
-    IFACEMETHODIMP SetFocus()override{if(!live)return UIA_E_ELEMENTNOTAVAILABLE;if(!IsWindowEnabled(host))return UIA_E_ELEMENTNOTENABLED;SetFocus(host);return S_OK;}
+    IFACEMETHODIMP SetFocus()override{if(!live)return UIA_E_ELEMENTNOTAVAILABLE;if(!IsWindowEnabled(host))return UIA_E_ELEMENTNOTENABLED;::SetFocus(host);return S_OK;}
     IFACEMETHODIMP get_FragmentRoot(IRawElementProviderFragmentRoot** out)override{
         if(!out)return E_POINTER;*out=nullptr;if(!live&&!disconnecting)return UIA_E_ELEMENTNOTAVAILABLE;*out=this;AddRef();return S_OK;
     }
