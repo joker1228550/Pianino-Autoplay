@@ -94,6 +94,8 @@ def sources():
              "rust/baseline/tools/recognition_manual_guidance_window.py",
              "Release3187/native.py", "Release3187Package/rust_contract.py",
              "rust/Cargo.toml", "rust/Cargo.lock", "rust/rust-toolchain.toml", "rust/.cargo/config.toml"]
+    extra += [name for name in ("rust/baseline/tools/recognition_output_retained_c35.py",
+        ".github/workflows/pianino-c35-retained-dual-output.yml") if (ROOT / name).is_file()]
     extra += [p.relative_to(ROOT).as_posix() for p in (ROOT / "rust/crates").rglob("Cargo.toml")]
     extra += [p.relative_to(ROOT).as_posix() for p in (ROOT / "rust/vendor").rglob("*")
               if p.is_file() and p.suffix in (".rs", ".toml")]
@@ -535,12 +537,23 @@ def transcript_contract(root, report):
     require(checked(root, report.get("client_stderr", {}), 65536) == b"", "recognition UIA client stderr")
 
 
-def verify_report(root, report, exe, bank, worker, commit, *, fixture_exe=None):
+def verify_report(root, report, exe, bank, worker, commit, *, fixture_exe=None, reader_commit=None, retained=None):
     require(report.get("schema") == SCHEMA and report.get("passed") is True
             and all(report.get(k) is False for k in FALSE_FLAGS) and report.get("ci") is True
             and report.get("main_window_bound") is False and report.get("origin") == "focused-inputs",
             "recognition exact focused proof scope")
     origin(root, report, exe, bank, commit)
+    if reader_commit is None:
+        require(retained is None and "reader_commit" not in report and "retained_product" not in report,
+                "unexpected retained proof identity")
+    else:
+        require(retained is not None and report.get("reader_commit") == reader_commit
+                and subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT).decode().strip() == reader_commit
+                and reader_commit != commit, "exact separate corrected reader identity")
+        raw = checked(root, report.get("retained_product", {}))
+        require(raw == Path(retained).read_bytes(), "retained original producer evidence differs")
+        from recognition_output_retained_c35 import validate_binding
+        validate_binding(parse_json(raw), commit, exe, bank, worker, fixture_exe or Path(exe).with_name("recognition-fixture-tests.exe"))
     require(Path(worker).name == "pianino-profile.exe" and Path(worker).resolve() == Path(exe).with_name("pianino-profile.exe").resolve()
             and report.get("worker_sha256") == digest(Path(worker).read_bytes()), "recognition actual worker binding")
     inputs = parse_json(checked(root, report["focused_inputs"]))
@@ -867,6 +880,8 @@ def main():
     parser.add_argument("worker", nargs="?")
     parser.add_argument("commit", nargs="?")
     parser.add_argument("--fixture-exe")
+    parser.add_argument("--reader-commit")
+    parser.add_argument("--retained")
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--negative-controls", action="store_true")
     args = parser.parse_args()
@@ -878,7 +893,7 @@ def main():
         path = root / "check.json"
         require(path.stat().st_size <= 4 * 1024 * 1024, "recognition report bound")
         report = parse_json(path.read_bytes())
-        kwargs = dict(fixture_exe=args.fixture_exe)
+        kwargs = dict(fixture_exe=args.fixture_exe, reader_commit=args.reader_commit, retained=args.retained)
         result = verify_report(root, report, args.exe, args.bank, args.worker, args.commit, **kwargs)
         if args.negative_controls:
             result["negative_controls"] = negative_controls(root, report, args.exe, args.bank, args.worker, args.commit, **kwargs)
