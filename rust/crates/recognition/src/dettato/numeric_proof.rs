@@ -305,17 +305,44 @@ fn numeric_cross_platform_components() {
         f64_hash([0.025 * black_box(0.975f64).powi(200)]),
     );
 
-
     if witness {
         for (key, values) in [
             ("math_ln32", log.as_slice()),
             ("math_exp32", exp.as_slice()),
             ("math_powf32", power.as_slice()),
             ("math_harmonic_powi", harmonic.as_slice()),
-            ("math_harmonic_ordered_candidate", harmonic_ordered.as_slice()),
+            (
+                "math_harmonic_ordered_candidate",
+                harmonic_ordered.as_slice(),
+            ),
         ] {
             witness_f32(key, values);
         }
+        witness_f64(
+            "math_sin_cos",
+            &samples
+                .iter()
+                .flat_map(|&x| {
+                    let (s, c) = (x * TAU / 8.).sin_cos();
+                    [s, c]
+                })
+                .collect::<Vec<_>>(),
+        );
+        witness_f64(
+            "math_log2",
+            &samples.iter().map(|&x| x.log2()).collect::<Vec<_>>(),
+        );
+        witness_f64(
+            "math_powf64",
+            &samples
+                .iter()
+                .map(|&x| 2f64.powf(x - 4.))
+                .collect::<Vec<_>>(),
+        );
+        witness_f64(
+            "math_atan2",
+            &samples.iter().map(|&x| x.atan2(4. - x)).collect::<Vec<_>>(),
+        );
         witness_f64(
             "math_hypot",
             &samples.iter().map(|&x| x.hypot(4. - x)).collect::<Vec<_>>(),
@@ -330,10 +357,7 @@ fn numeric_cross_platform_components() {
                 })
                 .collect::<Vec<_>>(),
         );
-        witness_f64(
-            "math_pcen_tail",
-            &[0.025 * black_box(0.975f64).powi(200)],
-        );
+        witness_f64("math_pcen_tail", &[0.025 * black_box(0.975f64).powi(200)]);
     }
 
     // No tolerances masquerading as exactness: actual and alternative
