@@ -34,6 +34,9 @@ jobs:
           sparse-checkout: |
             rust
             Release3187Upgrade/Current
+      - name: Repository rustfmt check
+        if: runner.os == 'Linux'
+        run: cargo fmt --all --check
       - name: Queue protocol, manual guidance and explicit MIDI bypass
         run: |
           cargo test --frozen -p pianino-neon --bin pianino-neon recognition_ui::
