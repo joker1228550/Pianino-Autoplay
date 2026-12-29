@@ -364,6 +364,15 @@ impl NativeReader {
     }
 }
 
+impl Drop for NativeReader {
+    fn drop(&mut self) {
+        // A caller may stop after any returned block. Release packet-owned
+        // IMFMediaBuffers while the reader and MF runtime are still alive.
+        // Runtime::drop shuts down MF and then releases its COM/DLL lifetime.
+        drop(self.large.take());
+    }
+}
+
 fn decode_float_bytes(bytes: &[u8], pending: &mut Vec<f32>) -> Result<(), String> {
     pending
         .try_reserve_exact(bytes.len() / 4)
@@ -381,6 +390,58 @@ fn decode_float_bytes(bytes: &[u8], pending: &mut Vec<f32>) -> Result<(), String
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "Requires an authorized local source that yields an oversized native PCM packet"]
+    fn native_oversized_partial_drop_releases_before_runtime() {
+        let source = std::path::PathBuf::from(
+            std::env::var_os("PIANINO_MF_EARLY_DROP_SOURCE").expect("Local test source required"),
+        );
+        let stop = AtomicBool::new(false);
+        let mut reader = NativeReader::open(&source, &stop).unwrap();
+        let rate = reader.rate();
+        let channels = reader.channels();
+        let stride = usize::from(channels);
+        let mut block = vec![0.0f32; MAX_BLOCK * stride];
+        let prefix_frames = reader.read_frames(&mut block, &stop).unwrap();
+        assert!(prefix_frames > 0);
+        let prefix = block[..prefix_frames * stride]
+            .iter()
+            .map(|v| v.to_bits())
+            .collect::<Vec<_>>();
+        let mut frames = prefix_frames as u64;
+        while reader.large.is_none() {
+            let count = reader.read_frames(&mut block, &stop).unwrap();
+            assert_ne!(count, 0, "Source never yielded an oversized packet");
+            frames = frames.checked_add(count as u64).unwrap();
+            assert!(frames <= 1800 * u64::from(rate));
+        }
+        let packet = reader.large.as_ref().unwrap();
+        let remaining = packet.position.remaining;
+        let buffers = packet.buffers.len();
+        assert!(remaining > 0 && buffers > 0);
+        // This is deliberately not cancellation or EOF: an ordinary partial
+        // read owns actual live MF buffers when NativeReader is destroyed.
+        drop(reader);
+        let mut reopened = NativeReader::open(&source, &stop).unwrap();
+        assert_eq!((reopened.rate(), reopened.channels()), (rate, channels));
+        assert_eq!(
+            reopened
+                .read_frames(&mut block[..prefix_frames * stride], &stop)
+                .unwrap(),
+            prefix_frames
+        );
+        assert_eq!(
+            block[..prefix_frames * stride]
+                .iter()
+                .map(|v| v.to_bits())
+                .collect::<Vec<_>>(),
+            prefix
+        );
+        eprintln!(
+            "mf-early-drop:frames_before={frames};remaining_bytes={remaining};retained_buffers={buffers};reopen_prefix_frames={prefix_frames};prefix_bit_exact=true"
+        );
+    }
 
     #[test]
     fn float_block_conversion_preserves_bits_and_rejects_nonfinite() {
