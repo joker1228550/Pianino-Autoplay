@@ -60,7 +60,10 @@ jobs:
             $rows=0; $create=0; $close=0; $stack=0; $header=0
             foreach($line in [IO.File]::ReadLines($csv)){
               $rows++
-              if($rows -lt 300 -and $line -match '^\s*(HandleCreate|HandleClose|StackWalk|ImageLoad|ImageUnload|ProcessStart|ProcessEnd)[^,]*,' -and $line -match 'TimeStamp|Time Stamp') { Write-Host ('SCHEMA event=' + $Matches[0]) }
+              if($rows -lt 300 -and $line -match '^\s*(HandleCreate|HandleClose|StackWalk|ImageLoad|ImageUnload|ProcessStart|ProcessEnd)[^,]*,' -and $line -match 'TimeStamp|Time Stamp') {
+                $fields=$line.Split(',') | ForEach-Object {if($_ -match '^\s*[a-zA-Z][a-zA-Z0-9 _()-]{0,50}\s*$'){ $_.Trim() }else{'[redacted]'}}
+                Write-Host ('SCHEMA fields=' + ($fields -join '|'))
+              }
               if($line -match '^\s*[^,]*Handle[^,]*Create[^,]*,'){$create++}
               if($line -match '^\s*[^,]*Handle[^,]*Close[^,]*,'){$close++}
               if($line -match '^\s*[^,]*Stack[^,]*,'){$stack++}
