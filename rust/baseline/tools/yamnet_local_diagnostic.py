@@ -197,6 +197,12 @@ def inference(directory,archive,mixed):
     require(len(ins)==len(outs)==1 and list(ins[0]["shape"])==[FRAME]
             and list(outs[0]["shape"])==[1,521]
             and ins[0]["dtype"]==outs[0]["dtype"]==np.float32,"Model tensor mismatch")
+    # Real core silence negative: model receives original zero PCM; no music synthesized.
+    negatives=[]
+    for _ in range(2):
+        it.set_tensor(ins[0]["index"],np.zeros(FRAME,np.float32));it.invoke()
+        negatives.append(it.get_tensor(outs[0]["index"])[0].tolist())
+    silence=aggregate({"mono":negatives})
     rows=[]
     def one(case,label,truth,raw):
         t=time.monotonic()
@@ -224,12 +230,6 @@ def inference(directory,archive,mixed):
         size,sha,label,truth=MIXED[p.name]
         verify(p,size,sha)
         one(p.stem,label,truth,p.read_bytes())
-    # Real core silence negative: model receives original zero PCM; no music synthesized.
-    negatives=[]
-    for _ in range(2):
-        it.set_tensor(ins[0]["index"],np.zeros(FRAME,np.float32));it.invoke()
-        negatives.append(it.get_tensor(outs[0]["index"])[0].tolist())
-    silence=aggregate({"mono":negatives})
     summary={}
     for threshold in GRID:
         key=str(threshold)
