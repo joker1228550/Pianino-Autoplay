@@ -13,4 +13,4 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Exact source and strict receipt references
         run: |
-          git grep -n -E 'Child-owned HDROP through WM_DROPFILES|WS_EX_ACCEPTFILES|PianinoDropProbe|intake.*sha256|M1_INTAKE_PASS|physical_explorer.*False|physical_explorer.*false' -- rust/baseline .github Release3187Package ':!rust/progress' || [ "$?" = 1 ]
+          git grep -n -E 'Child-owned HDROP through WM_DROPFILES|WS_EX_ACCEPTFILES|PianinoDropProbe|intake.*sha256|M1_INTAKE_PASS|physical_explorer.*False|physical_explorer.*false|library_drop\\.ps1|check_window\\.ps1|\\bintake\\b' -- rust/baseline .github Release3187Package ':!rust/progress' || [ "$?" = 1 ]
