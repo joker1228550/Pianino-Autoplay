@@ -571,7 +571,7 @@ fn standardise(channel: &mut [f32], cancel: &AtomicBool) -> Result<(), String> {
 // than 200 frames so the subtractive tail is exercised. Check exact output
 // against the normal path; only return generated-data diagnostics.
 #[cfg(test)]
-fn pcen_numeric_stages(stop: &AtomicBool) -> Result<Vec<(&'static str, Vec<f32>)>, String> {
+fn pcen_numeric_stages<M: FrontendMath>(stop: &AtomicBool) -> Result<Vec<(&'static str, Vec<f32>)>, String> {
     const K: usize = 200;
     const S: f64 = 0.025;
     const D: f64 = 1. - S;
@@ -580,7 +580,7 @@ fn pcen_numeric_stages(stop: &AtomicBool) -> Result<Vec<(&'static str, Vec<f32>)
         .map(|i| ((i * 13) % 257) as f32 / 32. - 4.)
         .collect();
     let mut actual = input.clone();
-    pcen(&mut actual, frames, stop)?;
+    pcen_with::<M>(&mut actual, frames, stop)?;
     let tail = S * D.powi(K as i32);
     let mut exps = Vec::with_capacity(input.len());
     let mut means = Vec::with_capacity(input.len());
@@ -592,14 +592,14 @@ fn pcen_numeric_stages(stop: &AtomicBool) -> Result<Vec<(&'static str, Vec<f32>)
         let mut mean = 0f64;
         for t in 0..frames {
             let index = t * BINS + bin;
-            let e = input[index].exp();
+            let e = M::exp(input[index]);
             let k = t % K;
             mean = D * mean + S * f64::from(e) - tail * f64::from(history[k]);
             history[k] = e;
             let m = mean.max(0.) as f32;
-            let denom = (1e-6 + m).powf(0.98);
+            let denom = M::denominator(1e-6 + m);
             let prelog = (e / denom + 2.).sqrt() - 2f32.sqrt() + 1e-4;
-            assert_eq!(prelog.ln().to_bits(), actual[index].to_bits());
+            assert_eq!(M::ln(prelog).to_bits(), actual[index].to_bits());
             exps.push(e);
             means.push(m);
             denoms.push(denom);
@@ -623,13 +623,39 @@ pub(super) fn numeric_controls(
     pcm: &[f32],
     stop: &AtomicBool,
 ) -> Result<Vec<(&'static str, Vec<f32>)>, String> {
+    numeric_controls_with::<NativeMath>(pcm, stop)
+}
+
+#[cfg(test)]
+pub(super) fn numeric_controls_portable(
+    pcm: &[f32],
+    stop: &AtomicBool,
+) -> Result<Vec<(&'static str, Vec<f32>)>, String> {
+    numeric_controls_with::<portable::AllPortable>(pcm, stop)
+}
+
+#[cfg(test)]
+pub(super) fn numeric_portable_primitives(x: f32) -> [f32; 3] {
+    [
+        portable::portable_ln(x),
+        portable::portable_exp(x - 4.),
+        portable::portable_denominator(x),
+    ]
+}
+
+#[cfg(test)]
+fn numeric_controls_with<M: FrontendMath>(
+    pcm: &[f32],
+    stop: &AtomicBool,
+) -> Result<Vec<(&'static str, Vec<f32>)>, String> {
     let plan = Plan::new(&Config::default())?;
-    let raw = plan.compute(pcm, stop)?;
+    validate_pcm(pcm, HOP, stop)?;
+    let raw = plan.compute_validated_with::<M>(pcm, stop)?;
     let mut result = vec![
         ("fixed_hcqt_power", raw.extended_power().to_vec()),
         ("fixed_hcqt_log", raw.log_power().to_vec()),
     ];
-    let grouped = raw.into_grouper(stop)?;
+    let grouped = raw.into_grouper_with::<M>(stop)?;
     result.push(("fixed_grouper_log", grouped.log_power().to_vec()));
     let mut short_bands = Vec::new();
     plan.short[0].frames(pcm, pcm.len() / HOP, stop, |_, bands| {
@@ -645,13 +671,13 @@ pub(super) fn numeric_controls(
         .map(|i| ((i * 13) % 257) as f32 / 32. - 4.)
         .collect();
     let mut only_pcen = input.clone();
-    pcen(&mut only_pcen, frames, stop)?;
+    pcen_with::<M>(&mut only_pcen, frames, stop)?;
     let mut only_standardise = input.clone();
     standardise(&mut only_standardise, stop)?;
     result.push(("fixed_log_input", input));
     result.push(("fixed_pcen", only_pcen));
     result.push(("fixed_standardise", only_standardise));
-    result.extend(pcen_numeric_stages(stop)?);
+    result.extend(pcen_numeric_stages::<M>(stop)?);
     Ok(result)
 }
 
