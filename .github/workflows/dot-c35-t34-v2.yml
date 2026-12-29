@@ -1,0 +1,195 @@
+name: Exact C35 T34 UIA v2 owner-approved repeat
+on:
+  push:
+    branches: [verification/dot-c35-t34-v2-20261229]
+    paths:
+      - '.github/workflows/dot-c35-t34-v2.yml'
+      - 'rust/baseline/tools/diagnostic_close_cycles_v2.py'
+      - 'rust/baseline/tools/diagnostic_cycle_receipt_v2.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: dot-c35-t34-v2-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PN_SOURCE_COMMIT: 'c93ead567b7360d22d45aea4da3d1199ad59de94'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: New negative controls, old strict reader and search tests unchanged
+        run: |
+          python -B rust/baseline/tools/diagnostic_cycle_receipt_v2.py --selftest
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_cycle_receipt.py -v
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_search.py -v
+          test "$(git hash-object rust/baseline/tools/uia_fragment_contrast.cpp)" = 7d1a615ae66cefe19a8fd5509471bf41638655b0
+          test "$(git hash-object rust/baseline/tools/uia_fragment_contrast.py)" = afd449a5db0733ad8472bc0af276b3f739cf4ad8
+          git diff --exit-code "$PN_SOURCE_COMMIT" -- rust/crates rust/baseline/tools/diagnostic_close_cycles.py rust/baseline/tools/diagnostic_cycle_receipt.py
+  native:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate original exact M0 producer before reading retained bytes
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo,run_id=52519242596;
+            const run=await github.rest.actions.getWorkflowRun({owner,repo,run_id});
+            if(run.data.head_sha!==process.env.PN_SOURCE_COMMIT || run.data.conclusion!=='success') throw Error('Retained M0 source/status differs');
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id,per_page:100});
+            if(jobs.filter(j=>j.name==='verify'&&j.conclusion==='success').length!==1) throw Error('Missing actual successful M0');
+            const name='windows-piano-proof-52519242596-1';
+            const a=(await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{owner,repo,run_id,per_page:100})).filter(x=>x.name===name&&!x.expired);
+            if(a.length!==1||a[0].workflow_run?.head_sha!==process.env.PN_SOURCE_COMMIT||a[0].id!==18144958535||a[0].size_in_bytes!==88434528||a[0].digest!=='sha256:bb87fcf1608973a2ace65d7ed11bd38a1f51dfe41f8efd20612ac5aebb070f51') throw Error('Wrong producer artifact');
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52519242596'
+          name: windows-piano-proof-52519242596-1
+          path: ${{ runner.temp }}/t34v2-producer
+      - name: Verify exact stock/native receipts, stage exact Portable and bind PE
+        shell: pwsh
+        run: |
+          @'
+          import hashlib,json,os,pathlib,shutil,sys
+          sys.path.insert(0,'rust/baseline/tools')
+          from portable_zip_receipt import verify
+          from portable_stock import stage_portable
+          from diagnostic_cycle_receipt_v2 import *
+          base=pathlib.Path(os.environ['RUNNER_TEMP'])
+          proof=base/'t34v2-producer'; out=base/'t34v2-proof'; out.mkdir()
+          def one(pattern):
+              p=[p for p in proof.rglob(pattern) if p.is_file()]
+              assert len(p)==1,pattern
+              return p[0]
+          archive=one('Pianino_Studio_3.18.7_Rust_Portable.zip')
+          stock=json.loads(one('portable-stock.json').read_text(encoding='utf-8'))
+          native=[p for p in proof.rglob('check.json') if p.parent.name=='portable-zip']
+          assert len(native)==1
+          receipt=verify(native[0],archive,COMMIT)
+          assert receipt['passed'] is True and receipt['portable']['portable_sha256']==PORTABLE_SHA
+          assert stock['commit']==COMMIT and stock['portable_sha256']==PORTABLE_SHA
+          assert stock['checked_zip']==stock['checked_folder']==stock['checked_rust_folder']==128
+          assert stock['overwrite_refused'] is True and stock['tamper_refused'] is True
+          shutil.copyfile(archive,out/'portable.zip')
+          bundle=base/'t34v2-bundle'
+          stage_portable(archive,bundle,COMMIT)
+          shutil.copyfile(bundle/'Pianino_Studio.exe',out/'Pianino_Studio.exe')
+          b=dict(source_commit=COMMIT,producer_run=PRODUCER,producer_artifact=ARTIFACT,outer_size=OUTER_SIZE,
+                 outer_sha256=OUTER_SHA,portable_sha256=PORTABLE_SHA,pe_sha256=PE_SHA,
+                 native_receipt=receipt['receipt_sha256'],control_source=CONTROL_SOURCE,
+                 control_blobs=CONTROL_BLOBS,production_acceptance=False)
+          (out/'binding.json').write_text(json.dumps(b,indent=2))
+          verify_binding(out)
+          (out/'short').mkdir();(out/'steady').mkdir()
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Exact Portable pin or native proof refused' }
+      - name: Compile exact standalone control source (no product build)
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VSDIR=%%i
+          if not defined VSDIR exit /b 2
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 3
+          cl /nologo /EHsc /std:c++17 /DUNICODE /D_UNICODE rust\baseline\tools\uia_fragment_contrast.cpp /Fe:"%RUNNER_TEMP%\t34v2-proof\uia_fragment_contrast.exe" /Fo:"%RUNNER_TEMP%\uia_fragment_contrast.obj" /link user32.lib ole32.lib oleaut32.lib uuid.lib uiautomationcore.lib
+          if errorlevel 1 exit /b 4
+      - name: Actual matched native/custom controls plus 50 warmup and real 50/1000 measured (same Windows runner)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $out=Join-Path $env:RUNNER_TEMP 't34v2-proof'
+          $bundle=Join-Path $env:RUNNER_TEMP 't34v2-bundle'
+          $cal=@'
+          import json,sys
+          sys.path.insert(0,'rust/baseline/tools')
+          from diagnostic_handle_types import calibrate_known_types
+          print(json.dumps(calibrate_known_types(),sort_keys=True))
+          '@
+          $cal | python -B - | Set-Content -Encoding utf8 "$out/calibration-before.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Calibration failed' }
+          python -B rust/baseline/tools/uia_fragment_contrast.py "$out/uia_fragment_contrast.exe" "$out/contrast"
+          if ($LASTEXITCODE -ne 0) { throw 'Matched standalone control incomplete' }
+          python -B rust/baseline/tools/diagnostic_close_cycles_v2.py "$bundle/Pianino_Studio.exe" "$bundle/bank.bin" "$out/short" $env:PN_SOURCE_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw 'Actual short scenario incomplete' }
+          python -B rust/baseline/tools/diagnostic_close_cycles_v2.py "$bundle/Pianino_Studio.exe" "$bundle/bank.bin" "$out/steady" $env:PN_SOURCE_COMMIT --steady
+          if ($LASTEXITCODE -ne 0) { throw 'Actual steady scenario incomplete' }
+          $cal | python -B - | Set-Content -Encoding utf8 "$out/calibration-after.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Final calibration failed' }
+      - name: Native readback, preserve original result separately
+        shell: pwsh
+        run: |
+          $out=Join-Path $env:RUNNER_TEMP 't34v2-proof'
+          python -B rust/baseline/tools/diagnostic_cycle_receipt_v2.py "$out" --diagnose | Set-Content -Encoding utf8 "$out/native-readback.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Native receipt malformed' }
+          Get-Content "$out/native-readback.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34v2-native-${{ github.run_id }}
+          path: ${{ runner.temp }}/t34v2-proof/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Enforce predeclared revised gate after retaining evidence
+        shell: pwsh
+        run: |
+          $out=Join-Path $env:RUNNER_TEMP 't34v2-proof'
+          python -B rust/baseline/tools/diagnostic_cycle_receipt_v2.py "$out"
+          if ($LASTEXITCODE -ne 0) { throw 'Owner-approved fixed revised T34 criterion failed' }
+  independent:
+    needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t34v2-native-${{ github.run_id }}
+          path: artifact
+      - name: Independent readback of exact source, bytes, actual cycles, controls and unchanged legacy formula
+        shell: bash
+        run: |
+          python -B rust/baseline/tools/diagnostic_cycle_receipt_v2.py --selftest
+          python -B rust/baseline/tools/diagnostic_cycle_receipt_v2.py artifact --diagnose > independent.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          native=json.loads(Path('artifact/native-readback.json').read_text(encoding='utf-8-sig'))
+          independent=json.loads(Path('independent.json').read_text())
+          assert native==independent
+          print(json.dumps({k:independent[k] for k in ('schema','source_commit','passed','controls','original_strict_history')},sort_keys=True))
+          for name in ('short','steady'):
+              r=independent[name]
+              print(json.dumps({k:r[k] for k in ('measured_cycles','warmup_cycles','total_actual_cycles','original_formula_passed','revised','provider_lifetime')},sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34v2-independent-${{ github.run_id }}
+          path: independent.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Enforce unchanged fixed v2 gate on independent reader
+        run: python -B rust/baseline/tools/diagnostic_cycle_receipt_v2.py artifact
