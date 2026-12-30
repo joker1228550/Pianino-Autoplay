@@ -1,0 +1,44 @@
+name: Exact C37 retained M0 independent readback
+on:
+  push:
+    branches: [verification/dot-c37-retained-m0-readback-20261230]
+    paths:
+      - '.github/workflows/dot-c37-retained-m0-readback.yml'
+      - 'rust/baseline/tools/dot_c37_retained_m0_readback.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  offline-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 10
+      - name: Verify exact source identity and retained artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --exit-code 67439cc93580345b33eae0310b2e44b0c9aeaaeb -- rust/crates Release3187Package rust/baseline/tools/portable_zip_receipt.py rust/baseline/tools/manual_feedback_window.py rust/baseline/tools/portable_stock.py
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52807109499" --jq '{head_sha,conclusion}' > "$RUNNER_TEMP/m0-run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18265712678" > "$RUNNER_TEMP/m0-artifact.json"
+          python -B - <<'PY'
+          import json,os,pathlib
+          d=pathlib.Path(os.environ['RUNNER_TEMP'])
+          r=json.loads((d/'m0-run.json').read_text());a=json.loads((d/'m0-artifact.json').read_text())
+          assert r==dict(head_sha='67439cc93580345b33eae0310b2e44b0c9aeaaeb',conclusion='success')
+          assert a['id']==18265712678 and a['name']=='windows-piano-proof-52807109499-1' and a['workflow_run']['id']==52807109499
+          assert a['workflow_run']['head_sha']==r['head_sha'] and a['size_in_bytes']==88458966 and not a['expired']
+          assert a['digest']=='sha256:39a615f7711dccbd3515d7c36d362be19fcdaff52d33531565ce29025f09ec45'
+          PY
+      - name: Download raw original outer ZIP and independently verify its contained receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          d="$RUNNER_TEMP/c37-retained-private"
+          mkdir "$d"
+          trap 'rm -rf "$d"' EXIT
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18265712678/zip" > "$d/outer.zip"
+          python -B rust/baseline/tools/dot_c37_retained_m0_readback.py "$d/outer.zip" "$d/proof"
