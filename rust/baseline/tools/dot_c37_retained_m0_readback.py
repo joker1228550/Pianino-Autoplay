@@ -37,7 +37,8 @@ def manual(root):
     for c in captures:
         raw=member(base,c["file"]).read_bytes()
         require(digest(raw)==c["sha256"],"manual frame hash")
-        w,h,rgb=png_pixels(raw,None)
+        require(400<=c["width"]<=4096 and 300<=c["height"]<=2160,"manual bounded frame")
+        w,h,rgb=png_pixels(raw,(c["width"],c["height"]))
         require((w,h)==(c["width"],c["height"]) and c["dpi"]==96 and len(set(zip(rgb[0::3],rgb[1::3],rgb[2::3])))==c["colors"]>=8,"manual frame geometry/colors")
         r=requests[c["file"]]
         require(r["completed"] is True and r["native_result"]==1 and r["message"]==0x815a and r["requests"]==1
