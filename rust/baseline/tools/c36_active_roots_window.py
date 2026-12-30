@@ -19,9 +19,7 @@ from profile_disk import switch_report
 COMMIT = "89df769243d461f2d7b1928cc728b744a6946131"
 SHA = "ff339cf31c3224189124a94dd701a3f844d7bf88232fc494be1d680ef440002f"
 OLD_COMMIT = "f7ecca91c717f003b5c0638248eb210764de7540"
-TITLE = "Owned C36 profile isolation fixture"
-# Format 0: one middle-C attack/release followed by End of Track.
-MIDI = bytes.fromhex("4d546864000000060000000100604d54726b0000000c00903c4060803c0000ff2f00")
+TITLE = "\u0412\u0442\u043e\u0440\u043e\u0439"
 ZERO = "0" * 64
 
 def digest(data):
@@ -35,11 +33,13 @@ def command(args, expected):
 
 def portable_case(archive, output):
     require(digest(archive.read_bytes()) == SHA, "wrong C36 Portable archive")
+    scores = [subprocess.check_output(["git","show",f"{COMMIT}:rust/fixtures/{name}"]) for name in ("t08-tail.autoplay","t05-streams.autoplay")]
+    A,B,C,D = (f"{n:032x}" for n in range(1,5))
     receipt = {"schema": "pianino.c36-active-profile-roots.v1", "commit": COMMIT,
                "portable_sha256": SHA, "passed": False, "commands": [],
                "normal_launch": False, "legacy_exact_exe_run": False,
                "legacy_source_commit": OLD_COMMIT, "legacy_launcher_contract": "App/UserData",
-               "fixture": "synthetic single-note MIDI + independent legacy profile roots"}
+               "fixture": "exact C36 legacy_library.rs index(false), workspace() and synthetic t08-tail/t05-streams"}
     with tempfile.TemporaryDirectory(prefix="pnc36-") as slot:
         work = Path(slot).resolve()
         application = work / "Extracted C36"
@@ -53,16 +53,23 @@ def portable_case(archive, output):
         library = legacy / "playlist"
         library.mkdir(parents=True)
         (app / "portable.mode").write_bytes(b"")
-        (library / "Owned.mid").write_bytes(MIDI)
+        for ident, data in zip((A,B), scores):
+            (library / f"{ident}.autoplay").write_bytes(data)
         legacy_settings = legacy / "settings.json"
         history = {"StartHotkey":"F2","PauseHotkey":"F3","StopHotkey":"F4",
                    "PauseHotkeyMigrationVersion31710":"1"}
         legacy_settings.write_bytes(settings("3.18.7.0", history))
+        # Exact existing C36 unit fixture from legacy_library.rs index(false)
+        # and workspace(), with no changed identity, title, member, or data.
         index = {"Version":1,"LegacyImported":True,"Repeat":"None","Shuffle":False,"Entries":[
-            {"Id":"1"*32,"FileName":"Owned.mid","Title":TITLE,"ContentHash":digest(MIDI),
-             "Tags":[],"IsFavourite":False,"VerifiedInGame":False,"TitleIsCustom":True}],"Trash":[]}
-        (library / "library.json").write_text(json.dumps(index),encoding="utf-8")
-        (library / "workspace.json").write_text('{"Version":1,"Collections":[]}',encoding="utf-8")
+            {"Id":A,"FileName":A+".autoplay","Title":"Первый","ContentHash":digest(scores[0]),
+             "Tags":["тема"],"IsFavourite":True,"HasCover":False,"Source":"C:/Music/private-path.mid"},
+            {"Id":B,"FileName":B+".autoplay","Title":"Второй","ContentHash":digest(scores[1])}],"Trash":[]}
+        workspace = {"Version":1,"Collections":[{"Id":C,"Name":"Сцена","EntryIds":[B,A]},
+                     {"Id":D,"Name":"Пауза","EntryIds":[]}],"Queue":[A]}
+        (library / "library.json").write_text(json.dumps(index,ensure_ascii=False),encoding="utf-8")
+        (library / "workspace.json").write_text(json.dumps(workspace,ensure_ascii=False),encoding="utf-8")
+        (legacy / "workspace/metadata/covers").mkdir(parents=True)
         local = work / "Legacy local"
         local.mkdir()
         (local / "PianinoAutoplay").mkdir()
@@ -89,10 +96,12 @@ def portable_case(archive, output):
         planned_b = command(args_b,0)
         require(keys_from(planned_b) == [117,115,114], "legacy custom transport diverged")
         rev_b = revision_receipt(command([*args_b,"--stage",alternative,fingerprint(planned_b)],0),alternative)
+        score_a,score_b = scores
         for origin in [candidate,alternative]:
             with zipfile.ZipFile(origin / "library.pianino.zip") as z:
                 scores = [z.read(n) for n in z.namelist() if n != "library.json"]
-                require(MIDI in scores, "publisher did not preserve exact synthetic music bytes")
+                require(z.read(f"songs/{A}.autoplay")==score_a and z.read(f"songs/{B}.autoplay")==score_b,
+                        "publisher did not preserve exact synthetic music bytes")
         lab = work / "Switch lab"
         command([cli,"--init-switch-lab",lab],0)
         a,b = (lab/"revisions"/n for n in ("rev-a","rev-b"))
@@ -183,7 +192,7 @@ def portable_case(archive, output):
                        current_root="LOCALAPPDATA/PianinoStudio/NeonPreview",
                        write_path="Music/music.pnlib", runtime_path="Diagnostics/runtime",
                        rollback_head=h3, legacy_variants=["F2/F3/F4","F6/F4/F3"],
-                       original_midi_hash=digest(MIDI), active_index_before=digest(previous_index),
+                       original_project_hashes=[digest(score_a),digest(score_b)], active_index_before=digest(previous_index),
                        active_index_after=digest(index_path.read_bytes()))
     return receipt
 
