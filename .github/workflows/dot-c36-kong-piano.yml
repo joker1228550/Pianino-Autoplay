@@ -1,0 +1,66 @@
+name: Pianino C36 official Kong high resolution piano diagnostic
+on:
+  push:
+    branches: [verification/dot-c36-kong-piano-20261230]
+permissions:
+  contents: read
+jobs:
+  piano-note-pedal-diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CUDA_VISIBLE_DEVICES: ''
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MPLBACKEND: Agg
+      TORCH_FORCE_WEIGHTS_ONLY_LOAD: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Exact verified CPU wheel lock and pinned official inference wheel dependencies
+        run: |
+          set -e
+          python -m venv "$RUNNER_TEMP/kongenv"
+          "$RUNNER_TEMP/kongenv/bin/python" -B rust/baseline/tools/dot_c36_full2303_piano.py --install-lock rust/baseline/tools/dot_c36_transkun_cpu.lock.json
+          cat > "$RUNNER_TEMP/kongextra.txt" <<'EOF'
+          piano-transcription-inference==0.0.6 --hash=sha256:64348200b700a0ee792aa62386803fb2a638e378b3835b9a7ccff4701f0612f5
+          torchlibrosa==0.1.0 --hash=sha256:89b65fd28b833ceb6bc74a3d0d87e2924ddc5a845d0a246b194952a4e12a38cb
+          librosa==0.11.0 --hash=sha256:0b6415c4fd68bff4c29288abe67c6d80b587e0e1e2cfb0aad23e4559504a7fa1
+          numba==0.63.1 --hash=sha256:5cfd45dbd3d409e713b1ccfdc2ee72ca82006860254429f4ef01867fdba5845f
+          llvmlite==0.46.0 --hash=sha256:3535bd2bb6a2d7ae4012681ac228e5132cdb75fefb1bcb24e33f2f3e0c865ed4
+          audioread==3.1.0 --hash=sha256:b30d1df6c5d3de5dcef0fb0e256f6ea17bdcf5f979408df0297d8a408e2971b4
+          soundfile==0.13.1 --hash=sha256:03267c4e493315294834a0870f31dbb3b28a95561b80b134f0bd3cf2d5f0e618
+          scikit-learn==1.8.0 --hash=sha256:a0bcfe4d0d14aec44921545fd2af2338c7471de9cb701f1da4c9d85906ab847a
+          joblib==1.5.3 --hash=sha256:5fc3c5039fc5ca8c0276333a188bbd59d6b7ab37fe6632daa76bc7f9ec18e713
+          threadpoolctl==3.6.0 --hash=sha256:43a0b8fd5a2928500110039e43a5eed8480b918967083ea48dc3ab9f13c4a7fb
+          pooch==1.8.2 --hash=sha256:3529a57096f7198778a5ceefd5ac3ef0e4d06a6ddaf9fc2d609b806f25302c47
+          lazy-loader==0.4 --hash=sha256:342aa8e14d543a154047afb4ba8ef17f5563baad3fc610d7b15b213b0f119efc
+          msgpack==1.1.2 --hash=sha256:372839311ccf6bdaf39b00b61288e0557916c3729529b301c52c2d88842add42
+          cffi==2.0.0 --hash=sha256:3e17ed538242334bf70832644a32a7aae3d83b57567f9fd60a26257e992b79ba
+          pycparser==3.0 --hash=sha256:b727414169a36b7d524c1c3e31839a521725078d7b2ff038656844266160a992
+          platformdirs==4.5.1 --hash=sha256:d03afa3963c806a9bed9d5125c8f4cb2fdaf74a55ab60e5d59b3fde758104d31
+          requests==2.32.5 --hash=sha256:2462f94637a34fd532264295e186976db0f5d453d1cdd31473c85a6a161affb6
+          certifi==2025.11.12 --hash=sha256:97de8790030bbd5c2d96b7ec782fc2f7820ef8dba6db909ccf95449f2d062d4b
+          charset-normalizer==3.4.4 --hash=sha256:11d694519d7f29d6cd09f6ac70028dba10f92f6cdd059096db198c283794ac86
+          idna==3.11 --hash=sha256:771a87f49d9defaf64091e6e6fe9c18d4833f140bd19464795bc32d966ca37ea
+          urllib3==2.6.0 --hash=sha256:c90f7a39f716c572c4e3e58509581ebd83f9b59cced005b7db7ad2d22b0db99f
+          EOF
+          "$RUNNER_TEMP/kongenv/bin/python" -m pip install --only-binary=:all: --no-deps --require-hashes -r "$RUNNER_TEMP/kongextra.txt"
+          "$RUNNER_TEMP/kongenv/bin/python" -m pip check
+      - name: Exact original synthetic and individual CC0 piano reference comparisons
+        run: |
+          "$RUNNER_TEMP/kongenv/bin/python" -B rust/baseline/tools/dot_c36_kong_piano.py rust/baseline/tools/dot_c36_transkun_cpu.lock.json "$RUNNER_TEMP/kong-piano.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pianino-c36-kong-piano-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/kong-piano.json
+          if-no-files-found: warn
+          retention-days: 14
