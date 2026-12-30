@@ -54,7 +54,16 @@ def manual(root):
     commands=0
     for key,folder in [(None,None),*subs.items()]:
         e=m if key is None else m[key]
-        if key is not None:require(e["passed"] is True,"manual subproof not passed: "+key)
+        if key=="compact_uia":
+            require(e["schema"]=="pianino.compact-uia.owner-barriers.v1" and len(e["barriers"])==12
+                and e["library_before_sha256"]==e["library_after_cancel_sha256"]
+                and e["saved_title"]=="Проверка A 🎹" and e["restored_title"]==e["original_title"]
+                and e["final_state"][0]==e["final_state"][2]==0
+                and e["final_state"][3]==e["selected_song"] and e["final_state"][4]==e["loaded_song"],"compact UIA actual owner barriers")
+            for b in e["barriers"]:
+                require(1<=b["command"]<=len(e["commands"]) and e["commands"][b["command"]-1]["label"]==b["label"]
+                    and len(b["before"])==len(b["after"])==5 and b["before"][4]==b["after"][4]==e["loaded_song"],"compact barrier transcript binding")
+        elif key is not None:require(e["passed"] is True,"manual subproof not passed: "+key)
         binding=e["transcript"]; paths=[p for p in all_transcripts if p.stat().st_size==binding["bytes"] and sha(p)==binding["sha256"]]
         require(len(paths)==1,"manual exact transcript absent/nonunique")
         lines=paths[0].read_bytes().splitlines(keepends=True)
@@ -67,7 +76,7 @@ def manual(root):
     observations={x["step"] for x in m["observations"]}
     required={"ready seek","keyboard seek","keyboard seek back","Home seek","End seek","restore middle seek","paused seek",
         "right library switches songs","compact menu keyboard and click isolation","compact real UIA text, precise seek and modal isolation",
-        "cancel direct P09 and ordinary same-song retry","mp3 start voice and target"}
+        "cancel direct P09 and ordinary same-song retry","mp3 start voice and target","UIA fractional seek","UIA exact end","UIA zero"}
     require(required<=observations,"manual required observation set")
     for o in m["observations"]:
         if o["step"]=="mp3 start voice and target":require(o["voice"]>0 and o["start"]>0 and o["voice"]!=o["start"],"manual voice/start key conflict")
@@ -104,6 +113,9 @@ def main():
         and stock["overwrite_refused"] is True and stock["tamper_refused"] is True
         and stock["music_redistributed"] is False and stock["physical_playback_verified"] is False and stock["release_accepted"] is False,"128 stock receipt")
     negative=negative_controls(proof,archive,COMMIT)
+    print(json.dumps(dict(core_readback=True,outer_entries=len(infos),outer_sha256=OUTER,portable_sha256=PORTABLE,
+      inner_entries=15,exe_sha256=EXE,inventory_sha256=INVENTORY,native_receipt=receipt["receipt_sha256"],
+      negative_controls=len(negative),stock=128),sort_keys=True),flush=True)
     print(json.dumps(dict(commit=COMMIT,artifact_id=18265712678,outer_sha256=OUTER,outer_entries=len(infos),outer_crc=True,
       portable_sha256=PORTABLE,inner_crc=True,inner_entries=15,exe_sha256=EXE,inventory_sha256=INVENTORY,
       native_receipt=receipt["receipt_sha256"],native_processes=2,negative_controls=len(negative),
