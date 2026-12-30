@@ -33,7 +33,14 @@ def command(args, expected):
 
 def portable_case(archive, output):
     require(digest(archive.read_bytes()) == SHA, "wrong C36 Portable archive")
-    scores = [subprocess.check_output(["git","show",f"{COMMIT}:rust/fixtures/{name}"]) for name in ("t08-tail.autoplay","t05-streams.autoplay")]
+    expected_blobs = {"t08-tail.autoplay":"bc87d73163cdfbc68bc8068e89b0554e3abb0fc2",
+                      "t05-streams.autoplay":"15ad5c78d51a3567fe243e3e1b38e440fabfc4ac"}
+    scores=[]
+    for name, blob in expected_blobs.items():
+        path=f"HEAD:rust/fixtures/{name}"
+        require(subprocess.check_output(["git","rev-parse",path]).decode().strip()==blob,
+                "fixture does not match the exact C36 source blob")
+        scores.append(subprocess.check_output(["git","show",path]))
     A,B,C,D = (f"{n:032x}" for n in range(1,5))
     receipt = {"schema": "pianino.c36-active-profile-roots.v1", "commit": COMMIT,
                "portable_sha256": SHA, "passed": False, "commands": [],
