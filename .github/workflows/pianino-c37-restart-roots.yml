@@ -1,0 +1,41 @@
+name: Pianino C37 restart active profile roots
+on:
+  push:
+    branches: ['verification/dot-c37-integrated-active-restart-20261230']
+    paths: ['.github/workflows/pianino-c37-restart-roots.yml', 'rust/baseline/tools/c37_active_roots_window.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  roots:
+    runs-on: windows-2022
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            .github/scripts
+            Release3187Package
+            Release3187Upgrade/Current
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52814379342
+          name: current-exact-portable-input
+          path: ${{ runner.temp }}/c37-active-input
+      - name: Verify same data root and retained Favorite across two real normal launches
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -B rust/baseline/tools/c37_active_roots_window.py "$env:RUNNER_TEMP/c37-active-input/Pianino_Studio_3.18.7_Rust_Portable.zip" "$env:RUNNER_TEMP/c37-active-proof" "056cac06c7a493901a655962bc73621cf2d0fa7833962043a4826849745564bd"
+          if ($LASTEXITCODE -ne 0) { throw "Exact C37 active roots/restart not established" }
+      - name: Retain only structured synthetic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c37-active-profile-restart-roots
+          path: ${{ runner.temp }}/c37-active-proof/
+          retention-days: 10
+          if-no-files-found: ignore
