@@ -1,0 +1,98 @@
+name: Root HWND UIA map release, changed-PE focused shutdown
+on:
+  push:
+    branches: [verification/dot-c36-uia-root-map-shutdown-20261230]
+    paths:
+      - '.github/workflows/dot-c36-uia-root-map-shutdown.yml'
+      - 'rust/baseline/tools/dot_uia_root_shutdown.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 32
+      - name: Check exact retained C36 M0 producer identity
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const {owner,repo}=context.repo,run_id=52623988743;
+            const run=await github.rest.actions.getWorkflowRun({owner,repo,run_id});
+            if(run.data.head_sha!=='89df769243d461f2d7b1928cc728b744a6946131'||run.data.conclusion!=='success') throw Error('Wrong M0 source');
+            const jobs=await github.paginate(github.rest.actions.listJobsForWorkflowRun,{owner,repo,run_id,per_page:100});
+            if(jobs.filter(j=>j.name==='verify'&&j.conclusion==='success').length!==1) throw Error('M0 not proved');
+            const a=(await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{owner,repo,run_id,per_page:100})).filter(x=>x.id===18190468069&&!x.expired);
+            if(a.length!==1||a[0].workflow_run?.head_sha!=='89df769243d461f2d7b1928cc728b744a6946131'||a[0].size_in_bytes!==88464537||a[0].digest!=='sha256:b34ff4af475a1196eba8c72a5cf3cbb2ef423b866cc771582141e9114fd7f91f') throw Error('Wrong artifact');
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: '52623988743'
+          name: windows-piano-proof-52623988743-1
+          path: ${{ runner.temp }}/t34-c36-producer
+      - name: Exact focused Rust format, native provider tests and new development executable
+        shell: pwsh
+        working-directory: rust
+        run: |
+          $ErrorActionPreference='Stop'
+          cargo fmt --all --check
+          if($LASTEXITCODE -ne 0){throw 'Formatting differs'}
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon win::accessibility:: -- --test-threads=1
+          if($LASTEXITCODE -ne 0){throw 'Native provider tests failed'}
+          cargo build --release --frozen -p pianino-neon --bin pianino-neon
+          if($LASTEXITCODE -ne 0){throw 'Changed development PE build failed'}
+      - name: Stage exact C36 asset inventory and test changed PE with live subscriber
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $base='89df769243d461f2d7b1928cc728b744a6946131'
+          $changed=@(git diff --name-only $base -- rust/crates)
+          if($LASTEXITCODE -ne 0 -or $changed.Count -ne 1 -or $changed[0] -ne 'rust/crates/neon/src/win/accessibility.rs'){throw 'Unexpected product source changes'}
+          $dir=Join-Path $env:RUNNER_TEMP 'uia-root-shutdown-private'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          try {
+            @'
+          import hashlib,json,os,pathlib,shutil,sys
+          sys.path.insert(0,'rust/baseline/tools')
+          from portable_stock import stage_portable
+          base=pathlib.Path(os.environ['RUNNER_TEMP'])
+          proof=base/'t34-c36-producer'
+          out=base/'uia-root-shutdown-private'
+          commit='89df769243d461f2d7b1928cc728b744a6946131'
+          sha='ff339cf31c3224189124a94dd701a3f844d7bf88232fc494be1d680ef440002f'
+          archives=[p for p in proof.rglob('Pianino_Studio_3.18.7_Rust_Portable.zip') if p.is_file()]
+          assert len(archives)==1
+          archive=archives[0]
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()==sha
+          bundle=out/'bundle'
+          stage_portable(archive,bundle,commit)
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert digest(bundle/'Pianino_Studio.exe')=='c4e6241a8d2f553813dda6af3d6fafc83f6d57322e91853901061da00acbdf46'
+          changed=pathlib.Path('rust/target/release/pianino-neon.exe')
+          assert changed.is_file() and digest(changed)!=digest(bundle/'Pianino_Studio.exe')
+          shutil.copyfile(changed,bundle/'Pianino_Studio.exe')
+          assert digest(archive)==sha and digest(changed)==digest(bundle/'Pianino_Studio.exe')
+          print(json.dumps(dict(scope='development-binary-with-retained-c36-assets-not-portable-acceptance',
+              source=os.environ['GITHUB_SHA'],old_portable_sha=sha,changed_pe_sha=digest(changed))))
+          (out/'run').mkdir()
+          '@ | python -B -
+            if($LASTEXITCODE -ne 0){throw 'Exact asset staging failed'}
+            python -B rust/baseline/tools/dot_uia_root_shutdown.py "$dir/bundle/Pianino_Studio.exe" "$dir/bundle/bank.bin" "$dir/run"
+            if($LASTEXITCODE -ne 0){throw 'Native stale-provider shutdown probe failed'}
+          } finally {
+            Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item (Join-Path $env:RUNNER_TEMP 't34-c36-producer') -Recurse -Force -ErrorAction SilentlyContinue
+          }
