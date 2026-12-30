@@ -1,0 +1,52 @@
+name: Pianino C36 full individual CC0 piano engine comparison
+on:
+  push:
+    branches: [verification/dot-c36-full2303-piano-20261230]
+permissions:
+  contents: read
+jobs:
+  full-piano-research:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CUDA_VISIBLE_DEVICES: ''
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 12
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Stage independent harness and exact frozen source
+        run: |
+          set -e
+          cp rust/baseline/tools/dot_c36_full2303_piano.py "$RUNNER_TEMP/dot_c36_full2303_piano.py"
+          cp rust/baseline/tools/dot_c36_transkun_cpu.lock.json "$RUNNER_TEMP/dot_c36_transkun_cpu.lock.json"
+          git checkout --detach 89df769243d461f2d7b1928cc728b744a6946131
+          test "$(git rev-parse HEAD)" = 89df769243d461f2d7b1928cc728b744a6946131
+          python -m venv "$RUNNER_TEMP/pianoenv"
+      - name: Install exact verified prior CPU wheel lock offline
+        run: |
+          "$RUNNER_TEMP/pianoenv/bin/python" -B "$RUNNER_TEMP/dot_c36_full2303_piano.py" --install-lock "$RUNNER_TEMP/dot_c36_transkun_cpu.lock.json"
+      - name: Build exact C36 native companion
+        working-directory: rust
+        run: |
+          rustup toolchain install 1.88.0 --profile minimal
+          cargo +1.88.0 build --frozen --release -p pianino-neon --bin pianino-profile
+      - name: One full-authorized piano diagnostic batch using identical native PCM
+        run: |
+          "$RUNNER_TEMP/pianoenv/bin/python" -B "$RUNNER_TEMP/dot_c36_full2303_piano.py" rust/target/release/pianino-profile "$RUNNER_TEMP/dot_c36_transkun_cpu.lock.json" "$RUNNER_TEMP/full2303-piano.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pianino-c36-full2303-piano-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/full2303-piano.json
+          if-no-files-found: warn
+          retention-days: 14
