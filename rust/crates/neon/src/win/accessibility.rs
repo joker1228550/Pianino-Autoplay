@@ -863,7 +863,7 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
     }
     None
 }
-/// Release the destroyed diagnostic window's UIA event routing map.
+/// Release the destroyed window's UIA event routing map.
 /// No process-global disconnection or live provider changes.
 pub(super) fn release_window_map(hwnd: Handle) {
     unsafe {
@@ -872,14 +872,23 @@ pub(super) fn release_window_map(hwnd: Handle) {
 }
 
 pub fn closing(hwnd: Handle) {
-    RUNTIME.with(|slot| {
-        if let Some(r) = slot.borrow_mut().as_mut().filter(|r| r.bridge.hwnd == hwnd) {
-            r.bridge.lock().close();
-            r.pending.clear();
-            r.events.clear();
-            r.focus = None;
-        }
+    let owned = RUNTIME.with(|slot| {
+        let mut runtime = slot.borrow_mut();
+        let Some(r) = runtime.as_mut().filter(|r| r.bridge.hwnd == hwnd) else {
+            return false;
+        };
+        r.bridge.lock().close();
+        r.pending.clear();
+        r.events.clear();
+        r.focus = None;
+        true
     });
+    if owned {
+        // WM_DESTROY: revoke all root tickets before releasing this HWND's
+        // UIA/MSAA raised-event map. No Rust borrow or mutex crosses UIA.
+        // This is per-window final cleanup, never an in-session reset.
+        release_window_map(hwnd);
+    }
 }
 fn disconnect(objects: Vec<*mut provider::Object>) {
     for object in objects {
