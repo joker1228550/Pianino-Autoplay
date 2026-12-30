@@ -1,0 +1,60 @@
+name: Pianino C36 native pedal guidance exact product proof
+on:
+  push:
+    branches: [verification/dot-c36-native-pedal-guidance-20261230]
+permissions:
+  contents: read
+jobs:
+  guidance:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Exact product source only, no diagnostic code
+        shell: bash
+        run: |
+          git checkout --detach 6bd9a5d8dd60ac15b00c1e7934f6442665455f48
+          test "$(git rev-parse HEAD)" = 6bd9a5d8dd60ac15b00c1e7934f6442665455f48
+      - name: Formatting and recognition UI unit tests
+        working-directory: rust
+        shell: bash
+        run: |
+          rustup toolchain install 1.88.0 --profile minimal --component rustfmt
+          cargo +1.88.0 fmt --all --check
+          cargo +1.88.0 test --frozen -p pianino-neon --lib recognition_ui::tests
+      - name: Actual Windows recognition queue help and separate bound engines
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Push-Location rust
+          cargo +1.88.0 build --frozen --release -p pianino-neon --bin pianino-neon --bin pianino-profile
+          if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
+          Pop-Location
+          Get-FileHash rust/target/release/pianino-neon.exe, rust/target/release/pianino-profile.exe -Algorithm SHA256 | ConvertTo-Json | Set-Content "$env:RUNNER_TEMP/pedal-guidance-binary-hashes.json"
+          python -B rust/baseline/tools/recognition_manual_guidance_window.py rust/target/release/pianino-neon.exe | Tee-Object -FilePath "$env:RUNNER_TEMP/pedal-guidance-native.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Native guidance proof failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && runner.os == 'Windows'
+        with:
+          name: pianino-c36-pedal-guidance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pedal-guidance-*.json
+          if-no-files-found: warn
+          retention-days: 14
