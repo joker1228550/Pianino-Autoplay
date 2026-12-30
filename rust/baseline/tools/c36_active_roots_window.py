@@ -1,0 +1,187 @@
+"""Bounded Windows proof of C36's resolved profile root; all inputs synthetic."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+
+from accessibility_window import Client
+from accessibility_receipt import tree
+from browser_window import MAIN_CLASS, Win32
+from portable_stock import stage_portable
+from profile_plan import command, fingerprint, keys_from, native_receipt, require, revision_receipt, settings, snapshot
+from profile_disk import switch_report
+
+COMMIT = "89df769243d461f2d7b1928cc728b744a6946131"
+SHA = "ff339cf31c3224189124a94dd701a3f844d7bf88232fc494be1d680ef440002f"
+OLD_COMMIT = "f7ecca91c717f003b5c0638248eb210764de7540"
+TITLE = "Owned C36 profile isolation fixture"
+# Format 0: one middle-C attack/release followed by End of Track.
+MIDI = bytes.fromhex("4d546864000000060000000100604d54726b0000000c00903c4060803c0000ff2f00")
+ZERO = "0" * 64
+
+def digest(data):
+    return sha256(data).hexdigest()
+
+def portable_case(archive, output):
+    require(digest(archive.read_bytes()) == SHA, "wrong C36 Portable archive")
+    receipt = {"schema": "pianino.c36-active-profile-roots.v1", "commit": COMMIT,
+               "portable_sha256": SHA, "passed": False, "commands": [],
+               "normal_launch": False, "legacy_exact_exe_run": False,
+               "legacy_source_commit": OLD_COMMIT, "legacy_launcher_contract": "App/UserData",
+               "fixture": "synthetic single-note MIDI + independent legacy profile roots"}
+    with tempfile.TemporaryDirectory(prefix="pnc36-") as slot:
+        work = Path(slot).resolve()
+        application = work / "Extracted C36"
+        stage_portable(archive, application, COMMIT)
+        cli = application / "pianino-profile.exe"
+        exe = application / "Pianino_Studio.exe"
+        receipt["exe_sha256"] = digest(exe.read_bytes())
+        old = work / "Legacy package"
+        app = old / "App"
+        legacy = app / "UserData"
+        library = legacy / "playlist"
+        library.mkdir(parents=True)
+        (app / "portable.mode").write_bytes(b"")
+        (library / "Owned.mid").write_bytes(MIDI)
+        legacy_settings = legacy / "settings.json"
+        history = {"StartHotkey":"F2","PauseHotkey":"F3","StopHotkey":"F4",
+                   "PauseHotkeyMigrationVersion31710":"1"}
+        legacy_settings.write_bytes(settings("3.18.7.0", history))
+        index = {"Version":1,"LegacyImported":True,"Repeat":"None","Shuffle":False,"Entries":[
+            {"Id":"1"*32,"FileName":"Owned.mid","Title":TITLE,"ContentHash":digest(MIDI),
+             "Tags":[],"IsFavourite":False,"VerifiedInGame":False,"TitleIsCustom":True}],"Trash":[]}
+        (library / "library.json").write_text(json.dumps(index),encoding="utf-8")
+        (library / "workspace.json").write_text('{"Version":1,"Collections":[]}',encoding="utf-8")
+        local = work / "Legacy local"
+        local.mkdir()
+        (local / "PianinoAutoplay").mkdir()
+        (local / "PianinoAutoplay" / "sentinel").write_bytes(b"older root")
+        planned_root = work / "Unpublished profile"
+        candidate = work / "Candidate"
+        alternative = work / "Alternate"
+        legacy_before = snapshot(old)
+        historical_before = snapshot(local)
+        args = [cli, app, local, "--plan", planned_root]
+        planned = command(args, 0)
+        require(keys_from(planned) == [113,114,115], "legacy default transport diverged")
+        plan = fingerprint(planned)
+        old_marker = revision_receipt(command([*args,"--stage",candidate,plan],0),candidate)
+        command([*args,"--stage",candidate,plan],3)
+        require(snapshot(old) == legacy_before and snapshot(local) == historical_before and not planned_root.exists(),
+                "stage touched the legacy or unpublished active root")
+        history.update(StartHotkey="F6",PauseHotkey="F4",StopHotkey="F3")
+        variant = work / "Synthetic variant only"
+        variant.mkdir()
+        variant_settings = variant / "settings.json"
+        variant_settings.write_bytes(settings("3.18.7.0", history))
+        args_b = [cli,app,local,"--profile",legacy,"--settings",variant,"--plan",planned_root]
+        planned_b = command(args_b,0)
+        require(keys_from(planned_b) == [117,115,114], "legacy custom transport diverged")
+        rev_b = revision_receipt(command([*args_b,"--stage",alternative,fingerprint(planned_b)],0),alternative)
+        for origin in [candidate,alternative]:
+            with zipfile.ZipFile(origin / "library.pianino.zip") as z:
+                scores = [z.read(n) for n in z.namelist() if n != "library.json"]
+                require(MIDI in scores, "publisher did not preserve exact synthetic music bytes")
+        lab = work / "Switch lab"
+        command([cli,"--init-switch-lab",lab],0)
+        a,b = (lab/"revisions"/n for n in ("rev-a","rev-b"))
+        ha = native_receipt(command([cli,"--materialize-library",candidate,old_marker,a],0),a)
+        hb = native_receipt(command([cli,"--materialize-library",alternative,rev_b,b],0),b)
+        a_tag,b_tag = "rev-a:"+ha,"rev-b:"+hb
+        staged_before = snapshot(lab/"revisions")
+        h1 = switch_report(command([cli,"--switch-lab",lab,"rev-a",ha,ZERO],0),1,a_tag,"-")
+        h2 = switch_report(command([cli,"--switch-lab",lab,"rev-b",hb,h1],0),2,b_tag,a_tag)
+        command([cli,"--switch-status",lab,h1],3)
+        h3 = switch_report(command([cli,"--rollback-lab",lab,h2],0),3,a_tag,b_tag)
+        read = work/"Immutable copy"
+        prepared = work/"Active copy"
+        for dest in (read,prepared):
+            command([cli,"--prepare-selected-start",lab,h3,dest],0)
+        root = prepared/"PianinoStudio/NeonPreview"
+        control = read/"PianinoStudio/NeonPreview"
+        require(snapshot(root).keys() == snapshot(control).keys(), "initial copy paths differ")
+        portable_profile_before = snapshot(application)
+        historical = prepared/"PianinoAutoplay"
+        historical.mkdir()
+        (historical/"previous.txt").write_text("old independent root",encoding="utf-8")
+        standard_legacy = prepared/"PianinoStudio/playlist"
+        standard_legacy.mkdir()
+        (standard_legacy/"previous.txt").write_text("legacy standard",encoding="utf-8")
+        prior = {"reference":snapshot(read),"immutable":snapshot(lab/"revisions"),
+                 "portable_package":portable_profile_before,"legacy_portable":legacy_before,
+                 "legacy_local":historical_before,"legacy_classic":snapshot(historical),
+                 "legacy_standard":snapshot(standard_legacy),"variant":snapshot(variant)}
+        index_path = root/"Music/music.pnlib"
+        previous_index = index_path.read_bytes()
+        uia = Win32()
+        env = {key:value for key,value in os.environ.items() if not key.upper().startswith("PIANINO_")}
+        env.update(LOCALAPPDATA=str(prepared),APPDATA=str(prepared))
+        process = subprocess.Popen([str(exe)],cwd=application,env=env)
+        helper = None
+        def wait(operation,description,seconds=15):
+            due = time.monotonic()+seconds
+            while time.monotonic()<due:
+                require(process.poll() is None,"C36 exited before " + description)
+                result=operation()
+                if result:
+                    return result
+                time.sleep(.08)
+            raise ValueError("C36 timed out: " + description)
+        try:
+            window, = wait(lambda:uia.find(process,MAIN_CLASS),"normal window")
+            terminal = root/"Diagnostics/runtime"
+            wait(lambda:list(terminal.glob("*.pndiag")),"actual default diagnostics root")
+            # No synthetic CI metrics or location overrides; ordinary registered provider.
+            helper=Client(output,receipt,startup_timeout=30)
+            helper.call("bind owned C36", "bind", hwnd=int(window),pid=process.pid)
+            def scene(label):
+                return tree(helper.call(label,"snapshot")["result"],process.pid)
+            require("home.music" in scene("ordinary home"),"prepared copy did not start empty")
+            helper.call("open actual Music", "invoke",id="home.music")
+            nodes=wait(lambda: (n if "library.action.favorite" in (n:=scene("migrated library")) else None),
+                       "migrated library")
+            require(any(TITLE in n.get("name","") for n in nodes.values()),"active copy did not read migrated row")
+            require(nodes["library.action.favorite"].get("enabled") is True,"favorite edit not available")
+            helper.call("write owned fixture favorite","invoke",id="library.action.favorite")
+            wait(lambda:index_path.read_bytes()!=previous_index,"persistent index edit")
+            require(index_path.read_bytes().startswith(b"PNMUSIC"),"active index not ordinary library")
+            helper.finish()
+            helper=None
+            uia.message(window,0x0010)
+            require(process.wait(timeout=15)==0,"C36 ordinary close failed")
+            journals=list(terminal.glob("*.pndiag"))
+            require(journals and journals[0].read_bytes()[:8] in (b"PNDIAG01",b"PNDIAG02"),
+                    "invalid actual profile journal")
+        finally:
+            if helper is not None:
+                helper.cleanup()
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=10)
+        require(prior=={"reference":snapshot(read),"immutable":snapshot(lab/"revisions"),
+                        "portable_package":snapshot(application),"legacy_portable":snapshot(old),
+                        "legacy_local":snapshot(local),"legacy_classic":snapshot(historical),
+                        "legacy_standard":snapshot(standard_legacy),"variant":snapshot(variant)},
+                "normal write crossed a legacy or immutable root")
+        require(snapshot(lab/"revisions")==staged_before,"switch or rollback rewrote revisions")
+        receipt.update(passed=True, normal_launch=True, package_unchanged=True,
+                       legacy_and_reference_roots_unchanged=True, migrated_library_row_seen=True,
+                       application_index_written=True, init_and_restart_scope="one owned normal launch",
+                       current_root="LOCALAPPDATA/PianinoStudio/NeonPreview",
+                       write_path="Music/music.pnlib", runtime_path="Diagnostics/runtime",
+                       rollback_head=h3, legacy_variants=["F2/F3/F4","F6/F4/F3"],
+                       original_midi_hash=digest(MIDI), active_index_before=digest(previous_index),
+                       active_index_after=digest(index_path.read_bytes()))
+    return receipt
+
+if __name__=="__main__":
+    archive,output=(Path(p).resolve() for p in sys.argv[1:])
+    output.mkdir()
+    proof=portable_case(archive,output)
+    (output/"check.json").write_text(json.dumps(proof,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    print("C36_NATIVE_ACTIVE_ROOTS_PASS",proof["exe_sha256"])
