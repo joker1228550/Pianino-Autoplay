@@ -1,0 +1,58 @@
+name: Pianino C37 independent restart proof readback
+on:
+  push:
+    branches: ['verification/dot-c37-integrated-active-restart-20261230']
+    paths: ['.github/workflows/pianino-c37-restart-readback.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Read exact retained native proof independently
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/artifacts/18272063203/zip" > "$RUNNER_TEMP/proof.zip"
+          python - <<'PY'
+          import os, pathlib, zipfile, json, hashlib
+          def require(value, message):
+              if not value: raise ValueError(message)
+          def sha(data): return hashlib.sha256(data).hexdigest()
+          raw=(pathlib.Path(os.environ["RUNNER_TEMP"])/"proof.zip").read_bytes()
+          require(len(raw)==7937 and sha(raw)=="49b9bccfae62da139d76d2e8196b88b596ec70632de54fa4d89fd0ca77effc36","Wrong exact artifact bytes")
+          with zipfile.ZipFile(pathlib.Path(os.environ["RUNNER_TEMP"])/"proof.zip") as z:
+              require(z.testzip() is None and len(z.namelist())==len(set(z.namelist())),"CRC or duplicate entries")
+              r=json.loads(z.read("check.json"))
+              require(r["commit"]=="14b10632f0394c4ddcb350e11a632700611ce98f","Wrong source")
+              require(r["portable_sha256"]=="056cac06c7a493901a655962bc73621cf2d0fa7833962043a4826849745564bd","Wrong Portable")
+              require(r["exe_sha256"]=="28f63e96a993199ad4da56c47027ae8bf615f66e1656066b902c340d72f2c656","Wrong EXE")
+              keys=("passed","normal_launch","package_unchanged","legacy_and_reference_roots_unchanged","migrated_library_row_seen","application_index_written")
+              require(all(r[k] is True for k in keys),"Native route did not prove all safeguards")
+              require(r["legacy_exact_exe_run"] is False and r["folder_placement_isolation"] is False,"Proof overclaims old executable or folder isolation")
+              require(r["current_root"]=="LOCALAPPDATA/PianinoStudio/NeonPreview" and r["write_path"]=="Music/music.pnlib" and r["runtime_path"]=="Diagnostics/runtime","Wrong root contract")
+              require(r["active_index_before"]!=r["active_index_after"],"No actual write")
+              t=r["restart"]
+              require(all(t[k] is True for k in ("passed","favorite_persisted","same_index_unchanged")),"Restart proof incomplete")
+              all_replies=[]
+              for prefix,part in (("",r),("restart/",t)):
+                  rec=part["transcript"]
+                  trace=z.read(prefix+rec["file"])
+                  require(len(trace)==rec["bytes"] and sha(trace)==rec["sha256"],"Transcript identity mismatch")
+                  lines=trace.splitlines(keepends=True)
+                  require(len(lines)==len(part["commands"])+1 and json.loads(lines[0])["ready"] is True and part["client_exit"]==0 and part["client_startup"]["ready"] is True,"UIA did not start/stop normally")
+                  replies=[]
+                  for c,b in zip(part["commands"],lines[1:]):
+                      result=json.loads(b)
+                      require(sha(b)==c["response_sha256"] and len(b)==c["response_bytes"] and result["ok"] is True,"UIA response refused or changed")
+                      replies.append((c["label"],c["request"]["op"]))
+                  all_replies.append(replies)
+              require(any(a=="write owned fixture favorite" and b=="invoke" for a,b in all_replies[0]),"Missing actual write")
+              require(any(a=="reopened migrated row" and b=="snapshot" for a,b in all_replies[1]),"Missing real second read")
+              print("C37_RESTART_READBACK_PASS",json.dumps(dict(sha=sha(raw), commands=[len(x) for x in all_replies], trace_hashes=[r["transcript"]["sha256"],t["transcript"]["sha256"]], first_index=r["active_index_before"],retained_index=r["active_index_after"],rollback_head=r["rollback_head"], first_pid=t["first_pid"],second_pid=t["second_pid"],legacy_exact_exe_run=False,folder_placement_isolation=False),ensure_ascii=False))
+          PY
