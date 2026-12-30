@@ -39,6 +39,19 @@ DRUMS_SHA = "e323fa76fa784b512c5b20effb52bda7be132a686374a22e000093187e7461d6"
 DRUMS_OUTCOME_SHA = "670a86073c29bf5a132aa5620aa20147f1b0d3048d96928fd47bd25b96a362df"
 STEM = JOB + "-1-" + FULL_SHA
 CONTROL_IDS = tuple(range(101, 131)) + tuple(range(201, 209))
+ENGINE_HELP = 202
+# Control 202 deliberately changed from a passive label to a native,
+# keyboard-accessible guidance button. Every other role stays exact.
+CHILD_CLASSES = {
+    **dict.fromkeys((101, 104, 105, 115, 125, 126), "edit"),
+    108: "listbox",
+    **dict.fromkeys((117, 118, 119, 201, 203, 204, 205, 206, 207, 208), "static"),
+    **dict.fromkeys((102, 103, 106, 107, 109, 110, 111, 112, 113, 114, 116, 120, 121,
+                     122, 123, 124, 127, 128, 129, 130, ENGINE_HELP), "button"),
+}
+GUIDANCE_DETTATO = ("Корень очереди · Dettato (эксп.): несколько инструментов; "
+                    "партии приблизительны. · Как выбрать?")
+GUIDANCE_UNCONFIRMED = "Корень очереди: отдельная папка · Как выбрать движок?"
 METRICS = (0, 42, 43, 70, 315, 690, 691, 692, 695, 697)
 FALSE_FLAGS = ("inference", "models_loaded", "physical_input", "physical_sound", "physical_game",
                "ordinary_unsaved_guard", "full_corpus", "production_acceptance", "portable_built")
@@ -76,6 +89,9 @@ def sources():
              "rust/baseline/tools/recognition_output_receipt.py",
              "rust/baseline/tools/recognition_window.py", "rust/baseline/tools/midi_output_receipt.py",
              ".github/workflows/pianino-recognition-output-focused.yml",
+             ".github/workflows/pianino-c35-recognition-output-role-focused.yml",
+             "rust/baseline/tools/recognition_output_c35_readback.py",
+             "rust/baseline/tools/recognition_manual_guidance_window.py",
              "Release3187/native.py", "Release3187Package/rust_contract.py",
              "rust/Cargo.toml", "rust/Cargo.lock", "rust/rust-toolchain.toml", "rust/.cargo/config.toml"]
     extra += [p.relative_to(ROOT).as_posix() for p in (ROOT / "rust/crates").rglob("Cargo.toml")]
@@ -429,14 +445,18 @@ def panel_contract(panel, stage, process):
             require(max(rect[0], previous[0]) >= min(rect[2], previous[2])
                     or max(rect[1], previous[1]) >= min(rect[3], previous[3]), "recognition overlapping controls")
         boxes.append(rect)
-        role = "edit" if ident in (101, 104, 105, 115, 125, 126) else "listbox" if ident == 108 else (
-            "static" if ident in (117, 118, 119) or ident >= 201 else "button")
-        require(item.get("class", "").lower() == role, "recognition child native class")
+        role = CHILD_CLASSES[ident]
+        require(item.get("class", "").lower() == role,
+                f"recognition child native class: {ident} expected {role}, got {item.get('class')!r}")
     require(all(controls[str(ident)]["text"] == "" for ident in (125, 126)),
             "recognition export-only route changed the source range")
     require({ident: controls[str(ident)]["text"] for ident in (206, 207, 208)} ==
             {206: "От, с:", 207: "До, с:", 208: "Пусто — вся запись"},
             "recognition source range labels differ")
+    guidance = controls[str(ENGINE_HELP)]
+    expected_guidance = GUIDANCE_UNCONFIRMED if stage.endswith("refused") else GUIDANCE_DETTATO
+    require(guidance["text"] == expected_guidance and guidance["enabled"] is True,
+            "recognition engine guidance is not the actual usable bound/unconfirmed help button")
     require(panel.get("list_count") == 1 and panel.get("selection") == 0
             and panel.get("row") == JOB + "  |  №1  |  Готово · нужна проверка",
             "recognition actual selected ready attempt")
@@ -758,8 +778,7 @@ def self_test():
     controls = {}
     for index, ident in enumerate(CONTROL_IDS):
         x, y = 10 + index % 4 * 185, 10 + index // 4 * 55
-        role = "Edit" if ident in (101, 104, 105, 115, 125, 126) else "ListBox" if ident == 108 else (
-            "Static" if ident in (117, 118, 119) or ident >= 201 else "Button")
+        role = {"edit": "Edit", "listbox": "ListBox", "static": "Static", "button": "Button"}[CHILD_CLASSES[ident]]
         controls[str(ident)] = dict(hwnd=1000 + ident, pid=7, visible=True, enabled=True,
                                    text="x", rect=[x, y, x + 180, y + 52], **{"class": role})
     for ident, value in ((125, ""), (126, ""), (206, "От, с:"), (207, "До, с:"),
@@ -780,8 +799,10 @@ def self_test():
         item["controls"]["114"]["enabled"] = not stage.endswith("refused")
         item["controls"]["129"]["enabled"] = verified
         item["controls"]["130"]["enabled"] = False
+        item["controls"][str(ENGINE_HELP)]["text"] = (
+            GUIDANCE_UNCONFIRMED if stage.endswith("refused") else GUIDANCE_DETTATO)
         panel_contract(item, stage, process)
-        for ident in (114, 116, 124, 128, 129, 130):
+        for ident in (114, 116, 124, 128, 129, 130, ENGINE_HELP):
             wrong = copy.deepcopy(item)
             wrong["controls"][str(ident)]["enabled"] = not wrong["controls"][str(ident)]["enabled"]
             reject(lambda wrong=wrong, stage=stage: panel_contract(wrong, stage, process))
@@ -801,6 +822,24 @@ def self_test():
         changed = copy.deepcopy(item)
         changed["controls"][str(ident)]["text"] = "unexpected"
         reject(lambda changed=changed: panel_contract(changed, "drums_exported", process))
+    # Exact role/identity and both confirmed and refused guidance states.
+    for native_class in ("Static", "Edit", "ListBox"):
+        wrong = copy.deepcopy(item)
+        wrong["controls"][str(ENGINE_HELP)]["class"] = native_class
+        reject(lambda wrong=wrong: panel_contract(wrong, "drums_exported", process))
+    for value in ("", "Как выбрать?", GUIDANCE_UNCONFIRMED):
+        wrong = copy.deepcopy(item)
+        wrong["controls"][str(ENGINE_HELP)]["text"] = value
+        reject(lambda wrong=wrong: panel_contract(wrong, "drums_exported", process))
+    missing = copy.deepcopy(item)
+    del missing["controls"][str(ENGINE_HELP)]
+    reject(lambda: panel_contract(missing, "drums_exported", process))
+    wrong = copy.deepcopy(item)
+    wrong["controls"][str(ENGINE_HELP)]["hwnd"] = wrong["controls"]["201"]["hwnd"]
+    reject(lambda: panel_contract(wrong, "drums_exported", process))
+    wrong = copy.deepcopy(item)
+    wrong["controls"]["201"]["class"] = "Button"
+    reject(lambda: panel_contract(wrong, "drums_exported", process))
     bad_panel = copy.deepcopy(item)
     bad_panel["controls"]["117"]["measured"][1] = 999
     reject(lambda: panel_contract(bad_panel, "drums_exported", process))
