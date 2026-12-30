@@ -13,7 +13,7 @@ from accessibility_window import Client
 from accessibility_receipt import tree
 from browser_window import MAIN_CLASS, Win32
 from portable_stock import stage_portable
-from profile_plan import command, fingerprint, keys_from, native_receipt, require, revision_receipt, settings, snapshot
+from profile_plan import fingerprint, keys_from, native_receipt, require, revision_receipt, settings, snapshot
 from profile_disk import switch_report
 
 COMMIT = "89df769243d461f2d7b1928cc728b744a6946131"
@@ -26,6 +26,12 @@ ZERO = "0" * 64
 
 def digest(data):
     return sha256(data).hexdigest()
+
+def command(args, expected):
+    p = subprocess.run([str(x) for x in args], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=35)
+    require(p.returncode == expected, f"CLI exit {p.returncode}, expected {expected}\n{p.stdout[-2400:]}\n{p.stderr[-400:]}")
+    return p.stdout
 
 def portable_case(archive, output):
     require(digest(archive.read_bytes()) == SHA, "wrong C36 Portable archive")
@@ -66,7 +72,7 @@ def portable_case(archive, output):
         alternative = work / "Alternate"
         legacy_before = snapshot(old)
         historical_before = snapshot(local)
-        args = [cli, app, local, "--plan", planned_root]
+        args = [cli, app, local, "--profile", legacy, "--plan", planned_root]
         planned = command(args, 0)
         require(keys_from(planned) == [113,114,115], "legacy default transport diverged")
         plan = fingerprint(planned)
@@ -145,7 +151,9 @@ def portable_case(archive, output):
             helper.call("open actual Music", "invoke",id="home.music")
             nodes=wait(lambda: (n if "library.action.favorite" in (n:=scene("migrated library")) else None),
                        "migrated library")
-            require(any(TITLE in n.get("name","") for n in nodes.values()),"active copy did not read migrated row")
+            song, = [k for k,n in nodes.items() if k.startswith("library.song.") and n.get("name")==TITLE]
+            helper.call("select actual migrated row","select",id=song)
+            nodes=scene("selected migrated row")
             require(nodes["library.action.favorite"].get("enabled") is True,"favorite edit not available")
             helper.call("write owned fixture favorite","invoke",id="library.action.favorite")
             wait(lambda:index_path.read_bytes()!=previous_index,"persistent index edit")
