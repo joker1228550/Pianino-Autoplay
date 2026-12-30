@@ -139,10 +139,10 @@ def prepare_audio(exe,queue,target,options,engine,source_audio):
     require(lines[0]=="PIANINO-RECOGNITION-ADD-PLAN-4","Wrong full source plan version")
     plan=fields(lines[1:])
     expected={"engine":engine,"options":options,"source.bytes":str(AUDIO_BYTES),"source.sha256":AUDIO_SHA,
-      "source.rate":str(RATE),"source.channels":"1","source.frames":str(len(source_audio)),"source.codec":"wav",
-      "selection":"decoded-frames","selection.start-us":"0","selection.end-us":"end",
+      "source.rate":str(RATE),"source.frames":str(len(source_audio)),
+      "selection":"wav-frames","selection.start-us":"0","selection.end-us":"end",
       "selection.first-frame":"0","selection.end-frame":str(len(source_audio)),"writes":"none"}
-    require(all(plan.get(k)==v for k,v in expected.items()),"Full piano source plan identity differs")
+    require(all(plan.get(k)==v for k,v in expected.items()) and not any(k in plan for k in ("source.codec","source.decoder","source.channels")),"Full piano WAV source plan identity differs")
     approval=plan["plan.sha256"]
     require(lines[-1]=="plan.sha256="+approval and approval==sha(("\n".join(lines[:-1])+"\n").encode("ascii")),"Native plan hash differs")
     require(queue_state(exe,queue)=="empty","Read-only plan started queue")
