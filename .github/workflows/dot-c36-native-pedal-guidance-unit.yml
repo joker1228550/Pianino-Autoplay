@@ -1,0 +1,43 @@
+name: Pianino C36 native recognition guidance actual binary unit tests
+on:
+  push:
+    branches: [verification/dot-c36-native-pedal-guidance-unit-20261230]
+permissions:
+  contents: read
+jobs:
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - shell: bash
+        name: Exact product source
+        run: |
+          git checkout --detach 6bd9a5d8dd60ac15b00c1e7934f6442665455f48
+          test "$(git rev-parse HEAD)" = 6bd9a5d8dd60ac15b00c1e7934f6442665455f48
+      - shell: bash
+        working-directory: rust
+        name: Recognition binary unit tests, require actual nonzero test count
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.88.0 --profile minimal --component rustfmt
+          cargo +1.88.0 fmt --all --check
+          cargo +1.88.0 test --frozen -p pianino-neon --bin pianino-neon recognition_ui::tests 2>&1 | tee test-results.txt
+          grep -F 'test recognition_ui::tests::manual_engine_guidance_keeps_unadmitted_routes_explicit ... ok' test-results.txt
+          grep -E 'test result: ok\. [1-9][0-9]* passed; 0 failed;' test-results.txt
