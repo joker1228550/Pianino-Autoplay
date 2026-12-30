@@ -1,0 +1,144 @@
+name: Exact C37 retained playback-repeat contrast
+on:
+  push:
+    branches: [verification/dot-c37-repeat-retained-20261230]
+    paths: ['.github/workflows/dot-c37-repeat-retained.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  repeat:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+      - name: Check identical product and strict source between retained candidates
+        shell: bash
+        run: |
+          good=67439cc93580345b33eae0310b2e44b0c9aeaaeb
+          bad=14b10632f0394c4ddcb350e11a632700611ce98f
+          git fetch --depth 1 origin "$good"
+          git diff --exit-code "$good" "$bad" -- rust/crates rust/baseline/tools rust/fixtures .github/scripts/rust_candidate_receipt.py
+          git diff --exit-code "$bad" -- rust/crates rust/baseline/tools rust/fixtures .github/scripts/rust_candidate_receipt.py
+      - name: Read exact raw original artifacts and stage retained repeat binaries (no build)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          @'
+          import hashlib, io, json, os, pathlib, subprocess, zipfile
+          d=pathlib.Path(os.environ["RUNNER_TEMP"])/"repeat-contrast"
+          d.mkdir()
+          def digest(b): return hashlib.sha256(b).hexdigest()
+          def one(z,name):
+              found=[i for i in z.infolist() if not i.is_dir() and (i.filename==name or i.filename.endswith("/"+name))]
+              assert len(found)==1,(name,[i.filename for i in found])
+              return z.read(found[0])
+          pins={
+              "failed":dict(id=18270470171,run=52814379342,attempt=1,commit="14b10632f0394c4ddcb350e11a632700611ce98f",size=56870824,outer="5e47a5427a158a1902c051f865158b4eb5e2bd130bad52731fde91a202f1ac62",pe="28f63e96a993199ad4da56c47027ae8bf615f66e1656066b902c340d72f2c656"),
+              "passed":dict(id=18265712678,run=52807109499,attempt=1,commit="67439cc93580345b33eae0310b2e44b0c9aeaaeb",size=88458966,outer="39a615f7711dccbd3515d7c36d362be19fcdaff52d33531565ce29025f09ec45",pe="8219e39b926fa49e350d28143b093f757e1fb2e739e2d86883fe42cc199fa66e")
+          }
+          base="repos/"+os.environ["GITHUB_REPOSITORY"]+"/actions/artifacts/"
+          bank_sha="32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+          for arm,p in pins.items():
+              meta=json.loads(subprocess.check_output(["gh","api",base+str(p["id"])]))
+              assert meta["workflow_run"]["head_sha"]==p["commit"] and meta["workflow_run"]["id"]==p["run"] and not meta["expired"]
+              assert meta["name"]==f'windows-piano-proof-{p["run"]}-{p["attempt"]}'
+              assert meta["digest"]=="sha256:"+p["outer"] and meta["size_in_bytes"]==p["size"]
+              raw=subprocess.check_output(["gh","api",base+str(p["id"])+"/zip"])
+              assert len(raw)==p["size"] and digest(raw)==p["outer"]
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  assert z.testzip() is None
+                  a=d/arm; a.mkdir(); (a/"bin").mkdir(); (a/"proof").mkdir()
+                  main=one(z,"window/window-check.json")
+                  orig=json.loads(main)
+                  assert orig["commit"]==p["commit"] and orig["exe_sha256"]==p["pe"] and orig["bank_sha256"]==bank_sha and orig["passed"] is True
+                  (a/"proof/window-check.json").write_bytes(main)
+                  repeat=one(z,"window/playback-repeat/check.json")
+                  original=json.loads(repeat)
+                  assert original["commit"]==p["commit"] and original["exe_sha256"]==p["pe"] and original["passed"]==(arm=="passed")
+                  assert original["bank_sha256"]==bank_sha
+                  # Retain only original receipt hashes + actual failure stage/hold after document replacement.
+                  print(json.dumps(dict(arm=arm,original_sha256=digest(repeat),observations=len(original["observations"]),holds=[h for h in original["holds"] if h["to"]=="replacement_held"],last=original["observations"][-1]["step"],failure=original.get("failure")),ensure_ascii=False))
+                  (a/"original-check.json").write_bytes(repeat)
+                  exe=one(z,"bin/pianino-neon.exe")
+                  assert digest(exe)==p["pe"]
+                  (a/"bin/pianino-neon.exe").write_bytes(exe)
+                  (a/"bin/pianino-profile.exe").write_bytes(one(z,"bin/pianino-profile.exe"))
+                  (a/"bin/WebView2Loader.dll").write_bytes(one(z,"bin/WebView2Loader.dll"))
+                  fonts=a/"bin/fonts"; fonts.mkdir()
+                  for name in ("Manrope-Bold.ttf","Manrope-OFL.txt","Manrope-Regular.ttf","Manrope-SemiBold.ttf","Unbounded-Medium.ttf","Unbounded-OFL.txt","font-provenance.json"):
+                      (fonts/name).write_bytes(one(z,"bin/fonts/"+name))
+                  if arm=="passed":
+                      portable=one(z,"Pianino_Studio_3.18.7_Rust_Portable.zip")
+                      assert digest(portable)=="6d9f237141156bb93d461f1b6ea279ba2ff4a313966bf261f6cd8cd6a3186e38"
+                      with zipfile.ZipFile(io.BytesIO(portable)) as q:
+                          assert q.testzip() is None
+                          bank=one(q,"bank.bin")
+                          assert digest(bank)==bank_sha
+                          (d/"bank.bin").write_bytes(bank)
+          print("Retained exact raw producer, PE, parent, bank and original observations binding PASS")
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Retained artifact identity mismatch' }
+      - name: Same strict native repeat once on each retained PE, record original message timing/key
+        shell: pwsh
+        run: |
+          @'
+          import collections,json,os,pathlib,sys,time
+          sys.path.insert(0,"rust/baseline/tools")
+          import playback_repeat_window as p
+          from browser_window import Win32,WindowMessageError
+          d=pathlib.Path(os.environ["RUNNER_TEMP"])/"repeat-contrast"
+          original=Win32.message
+          results={}
+          for arm,commit in (("failed","14b10632f0394c4ddcb350e11a632700611ce98f"),("passed","67439cc93580345b33eae0310b2e44b0c9aeaaeb")):
+              maxima={}; counts=collections.Counter(); errors=[]
+              def measured(self,hwnd,message,wp=0,lp=0,*,timeout_ms=1500):
+                  start=time.monotonic()
+                  try:
+                      return original(self,hwnd,message,wp,lp,timeout_ms=timeout_ms)
+                  except WindowMessageError as e:
+                      errors.append(dict(message=e.message,key=e.wp,part=e.lp,error=e.error_code,limit_ms=e.timeout_ms))
+                      raise
+                  finally:
+                      if message in (0x8152,0x8153):
+                          elapsed=(time.monotonic()-start)*1000
+                          key=f"{message:#x}:{wp}:{lp}"
+                          counts[key]+=1
+                          maxima[key]=max(maxima.get(key,0),elapsed)
+              Win32.message=measured
+              a=d/arm
+              sys.argv=["playback_repeat_window.py",str(a/"bin/pianino-neon.exe"),str(d/"bank.bin"),"rust/fixtures/neon-etude.mid",str(a/"proof"),commit]
+              error=None
+              try: p.main()
+              except Exception as e: error=f"{type(e).__name__}: {e}"
+              finally: Win32.message=original
+              summary=dict(error=error,errors=errors,diagnostic_messages=sum(counts.values()),maxima_ms=sorted(maxima.items(),key=lambda kv:-kv[1])[:15])
+              results[arm]=summary
+              print(json.dumps(dict(arm=arm,**summary),ensure_ascii=False),flush=True)
+          (d/"contrast.json").write_text(json.dumps(results,indent=2))
+          if any(r["error"] is not None for r in results.values()): raise SystemExit(1)
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Exact retained repeat failed; original strict gate preserved' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: c37-retained-repeat-contrast-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/repeat-contrast/contrast.json
+            ${{ runner.temp }}/repeat-contrast/*/original-check.json
+            ${{ runner.temp }}/repeat-contrast/*/proof/**
+          if-no-files-found: error
+          retention-days: 14
