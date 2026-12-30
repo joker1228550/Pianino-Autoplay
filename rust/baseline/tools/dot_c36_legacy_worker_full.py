@@ -321,7 +321,8 @@ def run(exe,legacy,report):
     with tempfile.TemporaryDirectory(prefix="pianino-old-full-cc0-") as tmp:
         root=Path(tmp)
         truth,ref=acquire_reference(root); report["author_reference"]=ref
-        target=root/"author.mp3"; queue=root/"Queue"
+        source_dir=root/"original"; source_dir.mkdir()
+        target=source_dir/"author.mp3"; queue=root/"Queue"
         cmd(exe,"--recognition-dettato-audio-init",queue)
         report["native_download"]=native_download(exe,queue,target)
         directory,attempt,plan=prepare(exe,queue,target,DETTATO_DEFAULT,"dettato-native")
