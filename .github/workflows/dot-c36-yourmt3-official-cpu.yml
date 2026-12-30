@@ -1,7 +1,7 @@
-name: Pianino C36 official YourMT3 plus CPU full CC0 research
+name: Pianino C36 official YourMT3 plus offline CPU full CC0 research
 on:
   push:
-    branches: [verification/dot-c36-yourmt3-official-cpu-20261230]
+    branches: [verification/dot-c36-yourmt3-offline-cpu-20261230]
 permissions:
   contents: read
 jobs:
@@ -19,7 +19,8 @@ jobs:
       CARGO_INCREMENTAL: '0'
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
-      WANDB_MODE: disabled
+      WANDB_MODE: offline
+      WANDB_ERROR_REPORTING: 'false'
       CUDA_VISIBLE_DEVICES: ''
       HF_HUB_DISABLE_TELEMETRY: '1'
     steps:
