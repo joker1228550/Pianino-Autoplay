@@ -1,0 +1,40 @@
+name: Pianino C36 active profile roots
+on:
+  push:
+    branches: ['verification/dot-c36-active-roots-20261230']
+    paths: ['.github/workflows/pianino-c36-active-roots.yml', 'rust/baseline/tools/c36_active_roots_window.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  roots:
+    runs-on: windows-2022
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            Release3187Package
+            Release3187Upgrade/Current
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52630343493
+          name: current-exact-portable-input
+          path: ${{ runner.temp }}/c36-active-input
+      - name: Read and write the actual production root using only synthetic legacy data
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -B rust/baseline/tools/c36_active_roots_window.py "$env:RUNNER_TEMP/c36-active-input/Pianino_Studio_3.18.7_Rust_Portable.zip" "$env:RUNNER_TEMP/c36-active-proof"
+          if ($LASTEXITCODE -ne 0) { throw "Exact C36 active roots not established" }
+      - name: Retain only structured synthetic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c36-active-profile-roots
+          path: ${{ runner.temp }}/c36-active-proof/
+          retention-days: 10
+          if-no-files-found: ignore
