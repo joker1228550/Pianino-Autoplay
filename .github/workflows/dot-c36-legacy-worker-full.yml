@@ -42,8 +42,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Exact historical source recovery failed' }
           if (Test-Path "$env:RUNNER_TEMP/legacy3187/playlist.zip") { throw 'Unnecessary playlist acquisition refused' }
       - name: Build exact historical runtime only for production worker installer
-        shell: pwsh
+        shell: powershell
         run: |
+          $root = Join-Path $env:RUNNER_TEMP 'legacy3187'
+          & (Join-Path $root 'CandidateA/Release3170/WindowsEnvironment3170.ps1') -OutputDirectory (Join-Path $root 'Evidence/Windows')
+          if (!(Test-Path (Join-Path $root 'Evidence/Windows/environment.json'))) { throw 'Historical native host receipt missing' }
           python -B Release3187/native.py build --root "$env:RUNNER_TEMP/legacy3187"
           if ($LASTEXITCODE -ne 0) { throw 'Pinned legacy runtime build failed' }
       - name: Build exact C36 native companion for identical prepared PCM
