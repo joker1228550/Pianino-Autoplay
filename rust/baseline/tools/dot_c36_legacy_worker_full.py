@@ -261,7 +261,7 @@ def install_old(legacy, private, report):
     helper=runtime/"InstallDettatoRuntime3175.exe"
     csc=Path(os.environ["WINDIR"])/"Microsoft.NET/Framework64/v4.0.30319/csc.exe"
     subprocess.run([str(csc),"/nologo","/target:exe","/reference:System.Web.Extensions.dll",
-                    "/out:"+str(helper),"Release3180/InstallDettatoRuntime3175.cs"],check=True,timeout=60)
+                    "/out:"+str(helper),str((Path.cwd()/"Release3180/InstallDettatoRuntime3175.cs").resolve(strict=True))],check=True,timeout=60)
     import shutil
     shutil.copyfile(runtime/(APP+".config"),str(helper)+".config")
     paths_file=private/"paths.json"
