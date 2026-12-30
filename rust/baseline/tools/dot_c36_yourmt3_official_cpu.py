@@ -13,7 +13,7 @@ import tempfile
 import time
 import urllib.request
 
-if len(sys.argv)<2 or sys.argv[1]!="--worker":
+if len(sys.argv)<2 or sys.argv[1] not in ("--worker","--offline-preflight"):
     sys.path.insert(0, str(Path.cwd() / "rust" / "baseline" / "tools"))
     import dettato_eval as ev
     import dettato_instrument_scope as scope
@@ -251,7 +251,7 @@ CKPT_SHA="ae38e415c79efd5592dcb9b658cdb99ddb11d4c4e1eaa364cab04a052473fc25"
 CPU_CAP=5400
 MODEL_ARGS=[EXP+"@last.ckpt","-p","2024","-tk","mc13_full_plus_256","-dec","multi-t5",
  "-nl","26","-enc","perceiver-tf","-sqr","1","-ff","moe","-wf","4","-nmoe","8","-kmoe","2",
- "-act","silu","-epe","rope","-rp","1","-ac","spec","-hop","300","-atc","1","-pr","32"]
+ "-act","silu","-epe","rope","-rp","1","-ac","spec","-hop","300","-atc","1","-pr","32","-wb","offline"]
 # Only explicit code files needed to import the official helper; never clone Space or download examples/data.
 CODE=["model_helper.py"]+["amt/src/config/"+x+".py" for x in ("config","data_presets","task","vocabulary")]+[
  "amt/src/model/"+x+".py" for x in ("RoPE/RoPE","conformer_helper","conformer_mod","conv_block","ff_layer","init_train","lm_head","lr_scheduler","ops","optimizers","perceiver_helper","perceiver_mod","pitchshift_layer","positional_encoding","projection_layer","spectrogram","t5mod","t5mod_helper","ymt3")]+[
@@ -294,6 +294,40 @@ def stage_model(root,report):
                 model_name="YPTF.MoE+Multi (noPS)",model_args=MODEL_ARGS)
     return checkpoint
 
+def offline_environment(root):
+    env=os.environ.copy()
+    # The exact author CLI supports -wb offline. W&B 0.17.6 offline is a
+    # normal local Run, unlike its disabled no-op Run (telemetry failure).
+    # No credentials/sync; no external model services during the worker.
+    env.pop("WANDB_DISABLED",None);env.pop("WANDB_API_KEY",None)
+    env.update(HF_HUB_OFFLINE="1",TRANSFORMERS_OFFLINE="1",WANDB_MODE="offline",
+               WANDB_ERROR_REPORTING="false",CUDA_VISIBLE_DEVICES="",HF_HUB_DISABLE_TELEMETRY="1")
+    env.update(TEMP=str(root),TMP=str(root),HF_HOME=str(root/"hf"),WANDB_DIR=str(root/"wandb"))
+    (root/"wandb").mkdir(exist_ok=True)
+    return env
+
+def verify_offline_run():
+    import wandb
+    require(os.environ.get("WANDB_MODE")=="offline" and not os.environ.get("WANDB_DISABLED")
+            and not os.environ.get("WANDB_API_KEY"),"Offline logger environment differs")
+    run=wandb.run
+    require(run is not None and run.settings.mode=="offline" and run.settings._offline,
+            "Actual local WandB Run is not offline")
+    return run
+
+def offline_preflight(root):
+    # This is an isolated control of the precise prior failure path, no
+    # checkpoint/audio/media loaded and no model code modified.
+    from pytorch_lightning.loggers import WandbLogger
+    import wandb
+    logger=WandbLogger(log_model="all",project="pianino-local-diagnostic",id="offline-probe",
+        allow_val_change=True,save_dir=str(root),resume="allow",anonymous="allow",mode="offline")
+    logger.experiment.config.update({"private_probe":True},allow_val_change=True)
+    verify_offline_run()
+    require(wandb.run.config["private_probe"] is True,"Offline config control did not persist")
+    wandb.finish()
+    print("offline logger preflight passed",flush=True)
+
 def model_process(args):
     # The exact author's original inference functions, no app.py/UI, no YouTube route.
     root=Path(args[0]).resolve(); inp=Path(args[1]).resolve(); dest=Path(args[2]).resolve()
@@ -310,6 +344,7 @@ def model_process(args):
     from model_helper import load_model_checkpoint,transcribe
     # Exact official helper, including its original checkpoint-loading policy.
     model=load_model_checkpoint(MODEL_ARGS)
+    verify_offline_run()
     geometry=torchaudio.info(str(inp))
     require(geometry.sample_rate==RATE and geometry.num_frames==NATIVE_FRAMES and geometry.num_channels==CHANNELS,
             "Independent input PCM geometry differs")
@@ -320,19 +355,20 @@ def model_process(args):
     inferred=time.monotonic()-started
     require(output.is_file() and output.name=="private_author.mid","Official native MIDI missing")
     info=dict(inference_with_pre_post_seconds=inferred,official_checkpoint_loader_unchanged=True,dtype=str(next(model.parameters()).dtype),
-              threads=torch.get_num_threads(),audio_sample_rate=model.audio_cfg["sample_rate"],
+              threads=torch.get_num_threads(),official_offline_logger_verified=True,no_wandb_sync=True,audio_sample_rate=model.audio_cfg["sample_rate"],
               segment_samples=model.audio_cfg["input_frames"],decode_channels=model.task_manager.num_decoding_channels,
               input_frames=geometry.num_frames,input_rate=geometry.sample_rate,input_channels=geometry.num_channels,
               output_sha256=file_digest(output),output_bytes=output.stat().st_size,
               python=sys.version.split()[0],packages={p:md.version(p) for p in ("torch","torchaudio","transformers","pytorch-lightning","lightning","numpy","scipy","mir_eval","mido","wandb","librosa","soundfile")})
+    import wandb
+    verify_offline_run()
+    wandb.finish()  # local only; never sync or upload
     dest.write_text(json.dumps(info,sort_keys=True,allow_nan=False),encoding="utf-8")
 
 def measure(args,root,report):
     start=time.monotonic(); peak=0; cpu=None
     with (root/"model.stdout").open("xb") as out,(root/"model.stderr").open("xb") as err:
-        env=os.environ.copy(); env.update(HF_HUB_OFFLINE="1",TRANSFORMERS_OFFLINE="1",WANDB_MODE="disabled",
-                                         WANDB_DISABLED="true",CUDA_VISIBLE_DEVICES="",HF_HUB_DISABLE_TELEMETRY="1")
-        env.update(TEMP=str(root),TMP=str(root),HF_HOME=str(root/"hf"),WANDB_DIR=str(root/"wandb"))
+        env=offline_environment(root)
         p=subprocess.Popen(list(map(str,args)),stdout=out,stderr=err,env=env,cwd=root)
         cap=False
         try:
@@ -374,6 +410,17 @@ def run(exe,report):
                 "Same-drive private worker staging failed")
         report["same_drive_staging"]={"python_drive":python_drive,"worker_sha256":sha(original),
                                       "private_temp_verified":True,"all_child_paths_same_drive":True}
+        probe=root/"logger-preflight";probe.mkdir()
+        result=subprocess.run([sys.executable,staged,"--offline-preflight",probe],
+            cwd=probe,env=offline_environment(probe),capture_output=True,timeout=180)
+        report["offline_logger_preflight"]={"exit_code":result.returncode,
+            "passed":result.returncode==0 and b"offline logger preflight passed" in result.stdout,
+            "mode":"offline","author_supported_argument":"-wb offline","network_sync":False}
+        if not report["offline_logger_preflight"]["passed"]:
+            lines=result.stderr.decode("utf-8",errors="replace").splitlines()
+            errors=[l for l in lines if re.match(r"^(?:[\w.]+Error|[\w.]+Exception): ",l)]
+            report["offline_logger_preflight"]["error"]=errors[-1][:350] if errors else "No Python exception receipt"
+        require(report["offline_logger_preflight"]["passed"],"Documented local offline logger preflight failed")
         ckpt=stage_model(modelroot,report)
         truth,ref=acquire_reference(root);report["author_reference"]=ref
         source_dir=root/"original";source_dir.mkdir();target=source_dir/"author.mp3"
@@ -412,6 +459,8 @@ def run(exe,report):
         require(file_digest(ckpt)==CKPT_SHA and file_digest(inp)==NATIVE_PCM_SHA,"Input/checkpoint mutated")
         report["status"]="measured"
 if __name__=="__main__":
+    if sys.argv[1]=="--offline-preflight":
+        offline_preflight(Path(sys.argv[2]));sys.exit(0)
     if sys.argv[1]=="--worker":
         model_process(sys.argv[2:]);sys.exit(0)
     require(len(sys.argv)==3,"Expected exact native companion and report")
