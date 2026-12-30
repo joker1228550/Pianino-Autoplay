@@ -9,9 +9,13 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 160
     env:
-      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_COUNT: '3'
       GIT_CONFIG_KEY_0: core.longpaths
       GIT_CONFIG_VALUE_0: 'true'
+      GIT_CONFIG_KEY_1: core.autocrlf
+      GIT_CONFIG_VALUE_1: 'false'
+      GIT_CONFIG_KEY_2: core.eol
+      GIT_CONFIG_VALUE_2: lf
       CARGO_INCREMENTAL: '0'
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
