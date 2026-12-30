@@ -63,7 +63,12 @@ def main(exe):
         enum_children(dialog, inspect, 0)
         body = "\n".join(labels)
         for hint in ("вручную", "Basic Pitch", "Dettato", "ещё не допущены",
-                     "Моя музыка", "YouTube", "Модели…"):
+                     "Моя музыка", "YouTube", "Модели…",
+                     "При распознавании аудио оба движка создают MIDI без педали сустейна (CC64)",
+                     "не точное время отпускания клавиши", "Сила нажатия (velocity) условная",
+                     "Basic Pitch использует активацию нот модели",
+                     "Dettato для мелодических нот — уверенность распознавания",
+                     "Готовый MIDI (.mid/.midi) откройте через «Моя музыка» без распознавания"):
             native.check(hint in body, f"Missing guidance text: {hint}")
         # Windows' themed message-box implementation need not expose an
         # IDOK child through GetDlgItem. Exercise its standard Close route.
