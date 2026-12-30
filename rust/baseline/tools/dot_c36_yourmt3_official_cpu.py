@@ -265,23 +265,26 @@ def stage_model(root,report):
     # Immutable per-file Git blob identity and Apache author Space metadata.
     identity=metadata(api+"/revision/"+SPACE_REV+"?files_metadata=true")
     require(identity["sha"]==SPACE_REV and identity["cardData"]["license"]=="apache-2.0","Official CPU code revision/usage differs")
-    siblings={x["rfilename"]:x for x in identity["siblings"]}
+    siblings={}
+    for folder in sorted({name.rpartition("/")[0] for name in CODE}|{"amt/"+CKPT.rpartition("/")[0]}):
+        entries=metadata(api+"/tree/"+SPACE_REV+(("/"+folder) if folder else ""))
+        siblings.update({x["path"]:x for x in entries if x["type"]=="file"})
     pins={}
     for name in CODE:
         item=siblings[name]
-        require("blobId" in item and item["size"]<=2*1024*1024 and not item.get("lfs"),"Unexpected official source object: "+name)
+        require("oid" in item and item["size"]<=2*1024*1024 and not item.get("lfs"),"Unexpected official source object: "+name)
         dest=root/name
         dest.parent.mkdir(parents=True,exist_ok=True)
         with urllib.request.urlopen("https://huggingface.co/spaces/mimbres/YourMT3-cpu/resolve/"+SPACE_REV+"/"+name,timeout=120) as response:
             raw=response.read(item["size"]+1)
-        require(len(raw)==item["size"] and git_blob(raw)==item["blobId"],"Code source hash mismatch: "+name)
+        require(len(raw)==item["size"] and git_blob(raw)==item["oid"],"Code source hash mismatch: "+name)
         dest.write_bytes(raw); pins[name]=sha(raw)
     model=metadata("https://huggingface.co/api/models/mimbres/YourMT3/revision/"+MODEL_REV+"?files_metadata=true")
     require(model["sha"]==MODEL_REV and model["cardData"]["license"]=="apache-2.0" and not model.get("gated"),"Published model identity/license differs")
-    item=next(x for x in model["siblings"] if x["rfilename"]==CKPT)
-    require(item["size"]==CKPT_SIZE and item["lfs"]["sha256"]==CKPT_SHA,"Published checkpoint LFS identity differs")
+    item=next(x for x in metadata("https://huggingface.co/api/models/mimbres/YourMT3/tree/"+MODEL_REV+"/"+CKPT.rpartition("/")[0]) if x["path"]==CKPT)
+    require(item["size"]==CKPT_SIZE and item["lfs"]["oid"]==CKPT_SHA,"Published checkpoint LFS identity differs")
     space_item=siblings["amt/"+CKPT]
-    require(space_item["size"]==CKPT_SIZE and space_item["lfs"]["sha256"]==CKPT_SHA,"Official CPU Space checkpoint differs")
+    require(space_item["size"]==CKPT_SIZE and space_item["lfs"]["oid"]==CKPT_SHA,"Official CPU Space checkpoint differs")
     checkpoint=root/"amt"/CKPT; checkpoint.parent.mkdir(parents=True,exist_ok=True)
     ev.fetch_file("https://huggingface.co/mimbres/YourMT3/resolve/"+MODEL_REV+"/"+CKPT,checkpoint,CKPT_SIZE,CKPT_SHA)
     report.update(space_revision=SPACE_REV,model_revision=MODEL_REV,checkpoint_path=CKPT,checkpoint_bytes=CKPT_SIZE,
