@@ -1,0 +1,64 @@
+name: Pianino exact legacy worker full CC0 same-input diagnostic
+on:
+  push:
+    branches: [verification/dot-c36-legacy-worker-full-20261230]
+permissions:
+  contents: read
+jobs:
+  old-worker-full-source:
+    runs-on: windows-2022
+    timeout-minutes: 160
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '11.0.100'
+      - name: Detach exact C36 and prepare historical SOURCE ONLY
+        shell: pwsh
+        run: |
+          Copy-Item 'rust/baseline/tools/dot_c36_legacy_worker_full.py' "$env:RUNNER_TEMP/dot_c36_legacy_worker_full.py"
+          git checkout --detach 89df769243d461f2d7b1928cc728b744a6946131
+          if ($LASTEXITCODE -ne 0 -or (git rev-parse HEAD) -ne '89df769243d461f2d7b1928cc728b744a6946131') { throw 'Exact C36 source checkout failed' }
+          python -m pip install --disable-pip-version-check mido==1.3.3
+          if ($LASTEXITCODE -ne 0) { throw 'Independent MIDI reader unavailable' }
+          python -B Release3187/native.py prepare-source-only --root "$env:RUNNER_TEMP/legacy3187"
+          if ($LASTEXITCODE -ne 0) { throw 'Exact historical source recovery failed' }
+          if (Test-Path "$env:RUNNER_TEMP/legacy3187/playlist.zip") { throw 'Unnecessary playlist acquisition refused' }
+      - name: Build exact historical runtime only for production worker installer
+        shell: pwsh
+        run: |
+          python -B Release3187/native.py build --root "$env:RUNNER_TEMP/legacy3187"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned legacy runtime build failed' }
+      - name: Build exact C36 native companion for identical prepared PCM
+        working-directory: rust
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.88.0 --profile minimal
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned toolchain failed' }
+          cargo +1.88.0 build --frozen --release -p pianino-neon --bin pianino-profile
+          if ($LASTEXITCODE -ne 0) { throw 'Native C36 build failed' }
+      - name: Actual old CPU worker, exact full source clock and aggregate A/B
+        shell: pwsh
+        run: |
+          python -B "$env:RUNNER_TEMP/dot_c36_legacy_worker_full.py" "rust/target/release/pianino-profile.exe" "$env:RUNNER_TEMP/legacy3187" "$env:RUNNER_TEMP/legacy-full-cc0.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Legacy full-source witness refused or incomplete' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pianino-c36-legacy-full-cc0-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/legacy-full-cc0.json
+          if-no-files-found: warn
+          retention-days: 14
