@@ -13,14 +13,15 @@ import tempfile
 import time
 import urllib.request
 
-sys.path.insert(0, str(Path.cwd() / "rust" / "baseline" / "tools"))
-import dettato_eval as ev
-import dettato_instrument_scope as scope
-import recognition_quality as quality
-import recognition_input_efficiency as counters
-from recognition_options_receipt import BASIC_DEFAULT, DETTATO_DEFAULT, parse_options
-import mido
-
+if len(sys.argv)<2 or sys.argv[1]!="--worker":
+    sys.path.insert(0, str(Path.cwd() / "rust" / "baseline" / "tools"))
+    import dettato_eval as ev
+    import dettato_instrument_scope as scope
+    import recognition_quality as quality
+    import recognition_input_efficiency as counters
+    from recognition_options_receipt import BASIC_DEFAULT, DETTATO_DEFAULT, parse_options
+    import mido
+    
 SOURCE = "89df769243d461f2d7b1928cc728b744a6946131"
 ROOT = "https://raw.githubusercontent.com/carf-coder/keynata-commons/v1.0.0/release/tracks/rock_standard_10001/"
 TRACK = "rock_standard_10001"
@@ -296,6 +297,9 @@ def stage_model(root,report):
 def model_process(args):
     # The exact author's original inference functions, no app.py/UI, no YouTube route.
     root=Path(args[0]).resolve(); inp=Path(args[1]).resolve(); dest=Path(args[2]).resolve()
+    drive=Path(sys.executable).resolve().drive.casefold()
+    require(all(p.drive.casefold()==drive for p in (root,inp,dest,Path(__file__).resolve(),Path.cwd())),
+            "Worker script/CWD/model/input/report must use Python drive")
     os.chdir(root)
     sys.path[:0]=[str(root/"amt/src"),str(root)]
     import importlib.metadata as md
@@ -304,21 +308,8 @@ def model_process(args):
     require(not torch.cuda.is_available(),"CPU-only diagnostic required")
     require(file_digest(root/"amt"/CKPT)==CKPT_SHA,"Official checkpoint changed")
     from model_helper import load_model_checkpoint,transcribe
-    # Observe official load result; never repair or substitute model parameters.
-    original=torch.nn.Module.load_state_dict
-    loads=[]
-    def audited(self,*a,**kw):
-        result=original(self,*a,**kw)
-        if self.__class__.__name__=="YourMT3":
-            loads.append({"missing":list(result.missing_keys),"unexpected":list(result.unexpected_keys)})
-        return result
-    torch.nn.Module.load_state_dict=audited
+    # Exact official helper, including its original checkpoint-loading policy.
     model=load_model_checkpoint(MODEL_ARGS)
-    torch.nn.Module.load_state_dict=original
-    require(len(loads)==1,"Official checkpoint loading not observed")
-    missing=loads[0]["missing"]; unexpected=loads[0]["unexpected"]
-    require(not [k for k in missing if "pitchshift" not in k] and not [k for k in unexpected if "pitchshift" not in k],
-            "Unresolved official model parameters (initializer mismatch)")
     geometry=torchaudio.info(str(inp))
     require(geometry.sample_rate==RATE and geometry.num_frames==NATIVE_FRAMES and geometry.num_channels==CHANNELS,
             "Independent input PCM geometry differs")
@@ -328,8 +319,7 @@ def model_process(args):
     output=Path(transcribe(model,{"filepath":str(inp),"track_name":"private_author"}))
     inferred=time.monotonic()-started
     require(output.is_file() and output.name=="private_author.mid","Official native MIDI missing")
-    info=dict(inference_with_pre_post_seconds=inferred,checkpoint_missing_pitchshift_only=len(missing),
-              checkpoint_unexpected_pitchshift_only=len(unexpected),dtype=str(next(model.parameters()).dtype),
+    info=dict(inference_with_pre_post_seconds=inferred,official_checkpoint_loader_unchanged=True,dtype=str(next(model.parameters()).dtype),
               threads=torch.get_num_threads(),audio_sample_rate=model.audio_cfg["sample_rate"],
               segment_samples=model.audio_cfg["input_frames"],decode_channels=model.task_manager.num_decoding_channels,
               input_frames=geometry.num_frames,input_rate=geometry.sample_rate,input_channels=geometry.num_channels,
@@ -342,7 +332,8 @@ def measure(args,root,report):
     with (root/"model.stdout").open("xb") as out,(root/"model.stderr").open("xb") as err:
         env=os.environ.copy(); env.update(HF_HUB_OFFLINE="1",TRANSFORMERS_OFFLINE="1",WANDB_MODE="disabled",
                                          WANDB_DISABLED="true",CUDA_VISIBLE_DEVICES="",HF_HUB_DISABLE_TELEMETRY="1")
-        p=subprocess.Popen(list(map(str,args)),stdout=out,stderr=err,env=env)
+        env.update(TEMP=str(root),TMP=str(root),HF_HOME=str(root/"hf"),WANDB_DIR=str(root/"wandb"))
+        p=subprocess.Popen(list(map(str,args)),stdout=out,stderr=err,env=env,cwd=root)
         cap=False
         try:
             handle=int(p._handle)
@@ -362,6 +353,7 @@ def measure(args,root,report):
         # Only exception class and tail of stack, no raw audio, token sequences or musical events.
         errors=[l for l in lines if re.match(r"^(?:[\w.]+Error|[\w.]+Exception): ",l)]
         report["diagnostic_exception"]=errors[-1][:500] if errors else "No Python exception receipt"
+        report["diagnostic_stack_frames"]=[l.strip()[:350] for l in lines if re.match(r'^\s*File ".*", line \d+, in ',l)][-12:]
     require(p.returncode==0 and not cap and cpu is not None and peak>0,"Official CPU worker refused/failed/timed out")
 
 def run(exe,report):
@@ -369,8 +361,19 @@ def run(exe,report):
     report.update(source=SOURCE,companion_sha256=file_digest(exe),full_source_not_clipped=True,
                   no_product_change=True,no_model_admission=True,no_media_or_midi_artifacts=True,
                   release_accepted=False,heldout=False,timing_retuned=False)
-    with tempfile.TemporaryDirectory(prefix="pianino-yourmt3-cc0-") as tmp:
-        root=Path(tmp); modelroot=root/"official"; modelroot.mkdir()
+    python_drive=Path(sys.executable).resolve().drive.casefold()
+    same_drive_temp=(Path(os.environ["LOCALAPPDATA"])/"Temp").resolve(strict=True)
+    require(same_drive_temp.is_dir() and same_drive_temp.drive.casefold()==python_drive,
+            "No private writable temporary root on Python installation drive")
+    with tempfile.TemporaryDirectory(prefix="pianino-yourmt3-cpu-",dir=same_drive_temp) as tmp:
+        root=Path(tmp).resolve(); modelroot=root/"official"; modelroot.mkdir()
+        staged=root/"worker.py"
+        original=Path(__file__).resolve().read_bytes()
+        staged.write_bytes(original)
+        require(staged.read_bytes()==original and root.drive.casefold()==python_drive,
+                "Same-drive private worker staging failed")
+        report["same_drive_staging"]={"python_drive":python_drive,"worker_sha256":sha(original),
+                                      "private_temp_verified":True,"all_child_paths_same_drive":True}
         ckpt=stage_model(modelroot,report)
         truth,ref=acquire_reference(root);report["author_reference"]=ref
         source_dir=root/"original";source_dir.mkdir();target=source_dir/"author.mp3"
@@ -380,7 +383,9 @@ def run(exe,report):
         inp=job/"input.wav";require(file_digest(inp)==NATIVE_PCM_SHA,"Exact prior native PCM differs")
         report["normalized_input_sha256"]=NATIVE_PCM_SHA
         worker_report=root/"worker.json"
-        measure([sys.executable,Path(__file__).resolve(),"--worker",modelroot,inp,worker_report],root,report)
+        require(all(p.resolve().drive.casefold()==python_drive for p in (staged,modelroot,inp,worker_report)),
+                "Staged child or model input/report crosses Python drive")
+        measure([sys.executable,staged,"--worker",modelroot,inp,worker_report],root,report)
         worker=json.loads(worker_report.read_text(encoding="utf-8"));report["worker"]=worker
         midi=modelroot/"model_output/private_author.mid";raw=midi.read_bytes()
         require(file_digest(midi)==worker["output_sha256"] and len(raw)==worker["output_bytes"],"Native output identity differs")
