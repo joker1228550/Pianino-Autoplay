@@ -1,0 +1,61 @@
+name: C37 standard native pushbutton search capability (identity first; no resources)
+on:
+  push:
+    branches: [verification/dot-c37-native-search-pushbutton-20261231]
+    paths: ['.github/workflows/dot-c37-native-search-pushbutton.yml']
+permissions:
+  contents: read
+jobs:
+  capability:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 16
+      - name: Product, existing external client and strict tests unchanged
+        shell: pwsh
+        run: |
+          $commit='14b10632f0394c4ddcb350e11a632700611ce98f'
+          git diff --exit-code $commit -- rust/crates rust/baseline/tools/diagnostic_close_cycles.py rust/baseline/tools/diagnostic_cycle_receipt.py rust/baseline/tools/accessibility_client.cs rust/baseline/tools/accessibility_client.ps1 rust/baseline/tools/accessibility_window.py rust/baseline/tools/settings_search_window.py rust/baseline/tools/settings_search_receipt.py
+          if($LASTEXITCODE -ne 0){throw 'Product/external client/gate changed'}
+          $diff=@(git diff --name-status $commit)
+          if($diff.Count -ne 4 -or @($diff|Where-Object {$_ -notmatch '^A\s+(\.github/workflows/dot-c37-native-search-pushbutton\.yml|rust/baseline/tools/native_search_pushbutton_(capability\.cpp|capability\.py|raw_uia\.ps1))$'}).Count -ne 0){throw 'Unexpected source delta'}
+          $diff
+      - name: Build only real stock control paint-only SDK prototype
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VSDIR=%%i
+          if not defined VSDIR exit /b 2
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 3
+          cl /nologo /EHsc /std:c++17 /utf-8 /DUNICODE /D_UNICODE rust\baseline\tools\native_search_pushbutton_capability.cpp /Fe:"%RUNNER_TEMP%\native_search_pushbutton.exe" /Fo:"%RUNNER_TEMP%\native_search_pushbutton.obj" /link user32.lib gdi32.lib ole32.lib oleaut32.lib uuid.lib oleacc.lib comctl32.lib uiautomationcore.lib
+          if errorlevel 1 exit /b 4
+      - name: Actual stock control direct HWND plus root tree identity, then exact behavior only if identity passes
+        shell: pwsh
+        run: |
+          python -B rust/baseline/tools/native_search_pushbutton_capability.py "$env:RUNNER_TEMP/native_search_pushbutton.exe" "$env:RUNNER_TEMP/native-search-proof"
+          $code=$LASTEXITCODE
+          if(Test-Path "$env:RUNNER_TEMP/native-search-proof/target.log"){Get-Content "$env:RUNNER_TEMP/native-search-proof/target.log"}
+          foreach($name in 'idle-raw.json','edit-raw.json','result-raw.json'){if(Test-Path "$env:RUNNER_TEMP/native-search-proof/$name"){Get-Content "$env:RUNNER_TEMP/native-search-proof/$name"}}
+          if($code -ne 0){throw 'Native identity or exact behavior refused; stop before resource measurement'}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: c37-native-search-pushbutton-proof-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/native-search-proof/
+            ${{ runner.temp }}/native_search_pushbutton.exe
+          if-no-files-found: warn
+          retention-days: 14
