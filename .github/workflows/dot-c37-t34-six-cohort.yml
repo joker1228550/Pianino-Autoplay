@@ -1,0 +1,136 @@
+name: C37 exact retained six-handle cohort provenance (diagnostic only)
+on:
+  push:
+    branches: [verification/dot-c37-t34-six-cohort-20261231]
+    paths: ['.github/workflows/dot-c37-t34-six-cohort.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostic:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      _NT_SYMBOL_PATH: ''
+      _NT_ALT_SYMBOL_PATH: ''
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 32
+      - name: Bind exact retained C37 and verified unchanged workload
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $commit='14b10632f0394c4ddcb350e11a632700611ce98f'
+          git diff --exit-code $commit -- rust/crates rust/baseline/tools/diagnostic_close_cycles.py rust/baseline/tools/diagnostic_cycle_receipt.py rust/baseline/tools/diagnostic_export_window.py rust/baseline/tools/diagnostic_handle_types.py
+          if($LASTEXITCODE -ne 0){throw 'Product or original strict gate differs'}
+          if((git hash-object rust/baseline/tools/diagnostic_close_cycles_v2.py) -ne 'd3369b885a827b2df391170aaca73e93d5031b04'){throw 'Approved workload differs'}
+          @'
+          import hashlib,io,json,os,pathlib,subprocess,sys,zipfile
+          sys.path.insert(0,'rust/baseline/tools')
+          from portable_stock import stage_portable
+          d=pathlib.Path(os.environ['RUNNER_TEMP'])/'c37-six-private';d.mkdir()
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          pin='056cac06c7a493901a655962bc73621cf2d0fa7833962043a4826849745564bd'
+          commit='14b10632f0394c4ddcb350e11a632700611ce98f'
+          repo='repos/'+os.environ['GITHUB_REPOSITORY']+'/actions/'
+          for ident,name in ((163507566400,'verify'),(163528164015,'current-pin')):
+              j=json.loads(subprocess.check_output(['gh','api',repo+'jobs/'+str(ident)]))
+              assert j['id']==ident and j['name']==name and j['run_id']==52814379342 and j['conclusion']=='success'
+          route=repo+'artifacts/18272213729'
+          meta=json.loads(subprocess.check_output(['gh','api',route]))
+          assert meta['id']==18272213729 and meta['name']=='current-exact-portable-input' and meta['workflow_run']['head_sha']==commit and not meta['expired']
+          assert meta['size_in_bytes']==30843336 and meta['digest']=='sha256:bf885a70d8b42d782d3c2d7317973f0054d82d5b066b74514a7ebfe8ce5b3bbb'
+          raw=subprocess.check_output(['gh','api',route+'/zip'])
+          assert len(raw)==30843336 and sha(raw)==meta['digest'][7:]
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              assert z.testzip() is None and len(z.namelist())==2
+              b=json.loads(z.read('binding.json'))
+              assert b['source_commit']==commit and b['portable_sha256']==pin and b['producer_run']==52814379342 and b['producer_artifact']==18272862340 and b['production_acceptance'] is False
+              portable=z.read('Pianino_Studio_3.18.7_Rust_Portable.zip')
+              assert sha(portable)==pin
+              archive=d/'portable.zip';archive.write_bytes(portable)
+          stage_portable(archive,d/'bundle',commit)
+          assert sha((d/'bundle/Pianino_Studio.exe').read_bytes())=='28f63e96a993199ad4da56c47027ae8bf615f66e1656066b902c340d72f2c656'
+          (d/'run').mkdir()
+          print(json.dumps(dict(stage='exact_retained_binding',portable=pin,pe='28f63e96a993199ad4da56c47027ae8bf615f66e1656066b902c340d72f2c656',crc=True)))
+          '@ | python -B -
+          if($LASTEXITCODE -ne 0){throw 'Exact retained build pin failed'}
+      - name: Build only pinned TraceEvent aggregate reader
+        shell: pwsh
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/t34-traceevent-packages
+        run: |
+          $p='rust/baseline/tools/t34_six_cohort/TraceEventProbe.csproj'
+          dotnet restore $p --source https://api.nuget.org/v3/index.json
+          if($LASTEXITCODE -ne 0){throw 'TraceEvent restore failed'}
+          $lock=Get-Content 'rust/baseline/tools/t34_six_cohort/packages.lock.json' -Raw | ConvertFrom-Json -AsHashtable
+          $pin=$lock.dependencies['net8.0']['Microsoft.Diagnostics.Tracing.TraceEvent']
+          if($pin.resolved -ne '4.0.2' -or -not $pin.contentHash){throw 'TraceEvent version mismatch'}
+          if((Get-FileHash 'rust/baseline/tools/t34_six_cohort/packages.lock.json').Hash -ne '73812AFF323BA965A8FA4D858D9E69EA9204B3E45739EC5B23D03111619FCB68'){throw 'Dependency graph differs'}
+          dotnet build $p -c Release --no-restore
+          if($LASTEXITCODE -ne 0){throw 'Aggregate reader build failed'}
+      - name: One bounded one-client capture, direct six-type calibration, fail-closed cohort generation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $dir=Join-Path $env:RUNNER_TEMP 'c37-six-private'
+          $aggregate=Join-Path $env:RUNNER_TEMP 'c37-six-aggregate'
+          New-Item -ItemType Directory -Path $aggregate | Out-Null
+          $etl=Join-Path $dir 'app.etl'
+          $identity=Join-Path $dir 'identity.json'
+          $started=$false
+          try {
+            $profile=Join-Path $dir 'handle.wprp'
+            $null=& wpr.exe -exportprofile Handle $profile -filemode 2>&1
+            if($LASTEXITCODE -ne 0){throw 'Official WPR Handle profile unavailable'}
+            [xml]$xml=Get-Content $profile -Raw
+            $collectors=@($xml.SelectNodes("//*[local-name()='SystemCollector' or local-name()='EventCollector']"))
+            if($collectors.Count -ne 2){throw 'WPR collectors differ from calibrated route'}
+            foreach($c in $collectors){
+              $size=$c.SelectSingleNode("*[local-name()='BufferSize']")
+              $buffers=$c.SelectSingleNode("*[local-name()='Buffers']")
+              if(-not $size -or -not $buffers){throw 'Unexpected collector config'}
+              $size.SetAttribute('Value','1024')
+              $buffers.SetAttribute('Value','256')
+              $buffers.RemoveAttribute('PercentageOfTotalMemory')
+            }
+            $xml.Save($profile)
+            $null=& wpr.exe -start $profile -filemode -recordtempto $dir 2>&1
+            if($LASTEXITCODE -ne 0){throw 'Official WPR start failed'}
+            $started=$true
+            python -B rust/baseline/tools/t34_six_cohort.py "$dir/bundle/Pianino_Studio.exe" "$dir/bundle/bank.bin" "$dir/run" '14b10632f0394c4ddcb350e11a632700611ce98f' $identity | Tee-Object "$aggregate/capture.txt"
+            if($LASTEXITCODE -ne 0){throw 'Actual bounded owner/client route incomplete'}
+            $status=(& wpr.exe -status collectors 2>&1 | Out-String)
+            $status.Split([char]10) | Where-Object {$_ -match 'Events Lost|Buffer Size|Number of Buffers'} | ForEach-Object {Write-Host $_.Trim()}
+            $null=& wpr.exe -stop $etl 2>&1
+            if($LASTEXITCODE -ne 0){throw 'Official WPR stop failed'}
+            $started=$false
+            $reader=Join-Path $PWD 'rust/baseline/tools/t34_six_cohort/bin/Release/net8.0/TraceEventProbe.dll'
+            dotnet $reader $etl $identity | Tee-Object "$aggregate/attribution.txt"
+            if($LASTEXITCODE -ne 0){throw 'Cohort attribution incomplete; no retry or inference'}
+          } finally {
+            if($started){$null=& wpr.exe -cancel 2>&1}
+            Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: c37-six-cohort-aggregate-${{ github.run_id }}
+          path: ${{ runner.temp }}/c37-six-aggregate/*.txt
+          if-no-files-found: warn
+          retention-days: 14
