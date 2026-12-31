@@ -1,0 +1,61 @@
+name: Pianino C36 licensed synthetic oracle stem diagnostic
+on:
+  push:
+    branches: [verification/dot-c36-oracle-stem-study-20261230]
+permissions:
+  contents: read
+jobs:
+  oracle:
+    strategy:
+      fail-fast: false
+      matrix:
+        track: [rock_intense_10403, classical_quartet_4601]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CUDA_VISIBLE_DEVICES: ''
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 25
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Exact renderer version and original prior CPU lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libfluidsynth3=2.3.4-1build3
+          test "$(dpkg-query -W -f='${Version}' libfluidsynth3)" = "2.3.4-1build3"
+          cp rust/baseline/tools/dot_c36_transkun_pedal_witness.py "$RUNNER_TEMP/"
+          cp rust/baseline/tools/dot_c36_full2303_piano.py "$RUNNER_TEMP/"
+          cp rust/baseline/tools/dot_c36_native_pedal_witness.py "$RUNNER_TEMP/"
+          cp rust/baseline/tools/dot_c36_oracle_stem_study.py "$RUNNER_TEMP/"
+          cp rust/baseline/tools/dot_c36_transkun_cpu.lock.json "$RUNNER_TEMP/"
+          git checkout --detach 89df769243d461f2d7b1928cc728b744a6946131
+          test "$(git rev-parse HEAD)" = 89df769243d461f2d7b1928cc728b744a6946131
+          python -m venv "$RUNNER_TEMP/oracleenv"
+          "$RUNNER_TEMP/oracleenv/bin/python" -B "$RUNNER_TEMP/dot_c36_full2303_piano.py" --install-lock "$RUNNER_TEMP/dot_c36_transkun_cpu.lock.json"
+      - name: Exact C36 native companion build
+        working-directory: rust
+        run: |
+          rustup toolchain install 1.88.0 --profile minimal
+          cargo +1.88.0 build --frozen --release -p pianino-neon --bin pianino-profile
+      - name: Fixed 32 second original MIDI-derived oracle stems versus exact sum
+        run: |
+          "$RUNNER_TEMP/oracleenv/bin/python" -B "$RUNNER_TEMP/dot_c36_oracle_stem_study.py" "${{ matrix.track }}" rust/target/release/pianino-profile "$RUNNER_TEMP/dot_c36_transkun_cpu.lock.json" "$RUNNER_TEMP/oracle.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pianino-c36-oracle-${{ matrix.track }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/oracle.json
+          if-no-files-found: warn
+          retention-days: 14
