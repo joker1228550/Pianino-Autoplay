@@ -94,7 +94,7 @@ static class Program {
      var added=b.Slots.Keys.Except(a.Slots.Keys).ToArray();var removed=a.Slots.Keys.Except(b.Slots.Keys).ToArray();
      var selected=sign==1?added:removed;
      var opposite=sign==1?removed:added;
-     var selectedTypes=selected.GroupBy(h=>(sign==1?b:a).Slots[h]).ToDictionary(g=>types.GetValueOrDefault(g.Key,"unclassified"),g=>g.Count());
+     var selectedTypes=selected.GroupBy(h=>types.GetValueOrDefault((sign==1?b:a).Slots[h],"unclassified")).ToDictionary(g=>g.Key,g=>g.Count());
      var selectedExpected=selected.Length==6&&opposite.Length==0&&selectedTypes.Count==4&&
         selectedTypes.GetValueOrDefault("Event")==3&&selectedTypes.GetValueOrDefault("IoCompletion")==1&&
         selectedTypes.GetValueOrDefault("Thread")==1&&selectedTypes.GetValueOrDefault("Timer")==1;
