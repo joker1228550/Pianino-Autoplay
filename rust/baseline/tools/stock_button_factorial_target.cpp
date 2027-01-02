@@ -128,10 +128,10 @@ static LRESULT CALLBACK Proc(HWND h,UINT m,WPARAM w,LPARAM l){
     return DefWindowProcW(h,m,w,l);
 }
 int wmain(int argc,wchar_t** argv){
-    if(argc!=2)return 1;mode=_wtoi(argv[1]);if(mode<0||mode>7)return 1;
+    if(argc!=2)return 1;mode=_wtoi(argv[1]);if(mode<0||mode>31||((mode&4)&&(mode&24))||((mode&24)==24))return 1;
     INITCOMMONCONTROLSEX cc{sizeof cc,ICC_STANDARD_CLASSES};if(!InitCommonControlsEx(&cc))return 2;
     if(FAILED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED)))return 3;
-    if((mode&4)&&FAILED(CoCreateInstance(CLSID_AccPropServices,nullptr,CLSCTX_INPROC_SERVER,IID_IAccPropServices,reinterpret_cast<void**>(&props))))return 4;
+    if((mode&28)&&FAILED(CoCreateInstance(CLSID_AccPropServices,nullptr,CLSCTX_INPROC_SERVER,IID_IAccPropServices,reinterpret_cast<void**>(&props))))return 4;
     bg=CreateSolidBrush(RGB(16,20,37));
     font=CreateFontW(-16,0,0,0,600,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");
     WNDCLASSW wc{};wc.lpfnWndProc=Proc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"Pianino.NativeSearch.Root";wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.hbrBackground=bg;
@@ -142,9 +142,9 @@ int wmain(int argc,wchar_t** argv){
     findWnd=CreateWindowExW(0,L"BUTTON",L"Команды и настройки · Ctrl+K",WS_CHILD|WS_TABSTOP|BS_PUSHBUTTON,220,24,270,34,host,
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(101)),wc.hInstance,nullptr);
     if(!findWnd)return 7;
-    if(mode&4){
-        HRESULT a=props->SetHwndPropStr(findWnd,OBJID_CLIENT,CHILDID_SELF,AutomationId_Property_GUID,L"controls.find");
-        HRESULT b=props->SetHwndPropStr(findWnd,OBJID_CLIENT,CHILDID_SELF,PROPID_ACC_NAME,L"Поиск команд и настроек");
+    if(mode&28){
+        HRESULT a=(mode&12)?props->SetHwndPropStr(findWnd,OBJID_CLIENT,CHILDID_SELF,AutomationId_Property_GUID,L"controls.find"):S_OK;
+        HRESULT b=(mode&20)?props->SetHwndPropStr(findWnd,OBJID_CLIENT,CHILDID_SELF,PROPID_ACC_NAME,L"Поиск команд и настроек"):S_OK;
         if(FAILED(a)||FAILED(b))return 8;annotationOk=1;
     }
     if((mode&2)&&!SetWindowSubclass(findWnd,PushPaint,2,0))return 9;
