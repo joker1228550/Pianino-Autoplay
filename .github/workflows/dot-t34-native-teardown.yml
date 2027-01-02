@@ -29,7 +29,7 @@ jobs:
         run: |
           git diff --exit-code 14b10632f0394c4ddcb350e11a632700611ce98f -- rust/crates rust/baseline/tools/diagnostic_close_cycles.py rust/baseline/tools/diagnostic_cycle_receipt.py
           if($LASTEXITCODE -ne 0){throw 'Product or acceptance changed'}
-      - name: Build standalone fixture only
+      - name: Build standalone fixture and native probe with COM headers
         shell: cmd
         run: |
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VSDIR=%%i
