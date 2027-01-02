@@ -124,6 +124,24 @@ pub(super) fn trace_decoder_context(
         r#"{{"instrument_context_decode":"grouper-pre-writer-v1","rows":{},"ratio":{ratio},"notes":[{notes}],"notes_sha256":"{notes_sha}","meta_sha256":"{meta_sha}","probs_sha256":"{probs_sha}","embeddings_sha256":"{embeddings_sha}","hidden_sha256":"{hidden_sha}","dimensions":[{COUNT},{hidden_width},{embedding_width}],"pre_merge_members":[{groups}]}}"#,
         rows.len()
     );
+    // Diagnostic-only row labels; no raw probabilities or tensors leave this
+    // ephemeral worker. Only aggregate counts are retained by the QA harness.
+    let mut top = Vec::with_capacity(rows.len());
+    for probabilities in &pred.probabilities {
+        check(stop)?;
+        if probabilities.iter().any(|v| !v.is_finite() || !(0.0..=1.0).contains(v)) {
+            return Err(INVALID.into());
+        }
+        let mut order: Vec<usize> = (0..COUNT).collect();
+        order.sort_by(|&a, &b| probabilities[b].total_cmp(&probabilities[a]).then(a.cmp(&b)));
+        let (a, b) = (order[0], order[1]);
+        top.push(format!("[{},{},{}]", instruments::TABLE[a].1,
+            instruments::TABLE[b].1, probabilities[a] - probabilities[b]));
+    }
+    eprintln!(
+        r#"{{"instrument_row_labels":"argmax-margin-v1","rows":{},"top":[{}]}}"#,
+        rows.len(), top.join(",")
+    );
     Ok(())
 }
 
