@@ -1,0 +1,118 @@
+name: T34 fixed-tree external client turnover contrast (diagnostic only)
+on:
+  push:
+    branches: ['verification/dot-t34-client-turnover-20270102']
+    paths: ['.github/workflows/dot-t34-client-turnover.yml']
+permissions:
+  contents: read
+jobs:
+  contrast:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 16
+      - name: Confirm no product or original acceptance change
+        shell: pwsh
+        run: |
+          git diff --exit-code 14b10632f0394c4ddcb350e11a632700611ce98f -- rust/crates rust/baseline/tools/diagnostic_close_cycles.py rust/baseline/tools/diagnostic_cycle_receipt.py
+          if($LASTEXITCODE -ne 0){throw 'Product or acceptance changed'}
+      - name: Build standalone fixture only
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VSDIR=%%i
+          if not defined VSDIR exit /b 2
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 3
+          cl /nologo /EHsc /std:c++17 /DUNICODE /D_UNICODE rust\baseline\tools\uia_apartment_contrast.cpp /Fe:"%RUNNER_TEMP%\uia_apartment_contrast.exe" /Fo:"%RUNNER_TEMP%\uia_apartment_contrast.obj" /link user32.lib ole32.lib oleaut32.lib uuid.lib uiautomationcore.lib
+          if errorlevel 1 exit /b 4
+      - name: Four fresh process arms with unchanged tree and actual external Invoke
+        shell: pwsh
+        run: |
+          python -B rust/baseline/tools/uia_client_turnover_contrast.py "$env:RUNNER_TEMP/uia_apartment_contrast.exe" "$env:RUNNER_TEMP/turnover-proof"
+          if($LASTEXITCODE -ne 0){throw 'Contrast incomplete, no causal conclusion'}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: turnover-proof
+          path: ${{ runner.temp }}/turnover-proof/
+          if-no-files-found: warn
+          retention-days: 14
+  independent:
+    needs: contrast
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: turnover-proof
+          path: proof
+      - name: Independently validate exact readback, client lifecycle and phase deltas
+        run: |
+          python -B - <<'PY'
+          import json,pathlib,statistics,re,hashlib
+          p=pathlib.Path('proof')
+          s=json.loads((p/'summary.json').read_text())
+          assert s['diagnostic_only'] and not s['product_acceptance'] and s['strict_gate_unchanged']
+          cal=json.loads((p/'calibration-before.json').read_text())
+          assert cal==json.loads((p/'calibration-after.json').read_text()) and cal['status']=='observed'
+          mapping={str(v):k for k,v in cal['types'].items()}
+          arms=['fixed-sta-same','fixed-sta-restart','rebuild-sta-restart','fixed-native-restart']
+          assert [x['arm'] for x in s['arms']]==arms
+          seen=set()
+          for sm in s['arms']:
+              a=sm['arm'];d=json.loads((p/a/'result.json').read_text())
+              rows=[json.loads(x) for x in (p/a/'cycles.jsonl').read_text().splitlines()]
+              assert len(rows)==50 and rows==d['cycles'] and d['completed'] and d['exit']==0
+              assert d['pid'] not in seen; seen.add(d['pid'])
+              rebuild=a.startswith('rebuild'); native='native' in a; restart=a.endswith('restart')
+              expected=0 if native else (1651 if rebuild else 34)
+              assert d['final_native_refs']==[expected,expected,expected,0]
+              assert [r['index'] for r in rows]==list(range(1,51))
+              ids=[{tuple(n['runtime']) for n in r['children']} for r in rows]
+              assert all(len(x)==33 for x in ids)
+              assert all((not x&y) if rebuild else x==y for x,y in zip(ids,ids[1:]))
+              assert all(r['pid']==d['pid'] and r['owner']==d['owner'] and r['registry']==(0 if rebuild else 33) and r['invokes']==r['index'] and r['disconnect_failed']==0 for r in rows)
+              assert all(r['created']==(0 if native else (1+33*r['index'] if rebuild else 34)) and r['disconnected']==(33*r['index'] if rebuild else 0) for r in rows)
+              assert len({r['client_pid'] for r in rows[:25]})==len({r['client_pid'] for r in rows[25:]})==1
+              assert (rows[0]['client_pid']!=rows[-1]['client_pid'])==restart
+              assert len(d['clients'])==(2 if restart else 1)
+              for i,client in enumerate(d['clients'],1):
+                  assert client['client_exit']==0 and client['client_startup']['ready']
+                  raw=(p/a/f'client-{i}'/'accessibility-client-transcript.jsonl').read_bytes()
+                  assert hashlib.sha256(raw).hexdigest()==client['transcript']['sha256']
+                  assert len(raw)==client['transcript']['bytes']
+                  req=[c['request']['op'] for c in client['commands']]
+                  assert req==(['bind-native-settings' if native else 'bind','snapshot','invoke']*(25 if restart else 50))+['quit']
+              phases=d['phases'];names=[x['phase'] for x in phases]
+              assert names==['before_midpoint_retire_or_control','before_quit_or_control','after_quit' if restart else 'after_control','after_startup_or_control','before_bind','after_bind','after_snapshot','after_invoke','after_retire_or_control','before_final_quit','after_final_quit','after_final_retire']
+              assert phases[1]['invokes']==phases[2]['invokes']==phases[3]['invokes']==phases[4]['invokes']==phases[5]['invokes']==phases[6]['invokes']==25
+              assert phases[7]['invokes']==26
+              if not rebuild:
+                  assert all(x['registry']==33 and x['created']==expected and x['disconnected']==0 for x in phases[:-1])
+              if not native: assert phases[-2]['owner_callbacks']>0 and phases[-2]['foreign_callbacks']==0
+              assert phases[-1]['registry']==0 and phases[-1]['disconnect_failed']==0
+              assert sm['first']==statistics.median(x['handles'] for x in rows[3:6])
+              assert sm['last']==statistics.median(x['handles'] for x in rows[-3:])
+              assert len(sm['phases'])==len(phases)-1
+              for result,x,y in zip(sm['phases'],phases,phases[1:]):
+                  assert result['before']==x['phase'] and result['after']==y['phase']
+                  for field,key in [('handles','handles'),('user','user_objects'),('gdi','gdi')]: assert result[field]==y[key]-x[key]
+                  h1=x['handle_types']['by_type'];h2=y['handle_types']['by_type']
+                  assert x['handle_types']['status']==y['handle_types']['status']=='observed'
+                  assert result['groups']=={mapping.get(k,'unknown:'+k):h2.get(k,0)-h1.get(k,0) for k in h1.keys()|h2.keys() if h2.get(k,0)!=h1.get(k,0)}
+              print(a,sm['first'],sm['last'],sm['phases'])
+          assert len(seen)==4
+          PY
