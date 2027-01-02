@@ -1,8 +1,9 @@
 // Diagnostic-only independent native UIA consumer with explicit lifetime barriers.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#include <UIAutomation.h>
+#include <objbase.h>
 #include <oleauto.h>
+#include <UIAutomation.h>
 #include <wrl/client.h>
 #include <iostream>
 #include <sstream>
