@@ -1,0 +1,98 @@
+name: T18 CC0 single-pass pre-group attribution (diagnostic only)
+on:
+  push:
+    branches: ['verification/dot-t18-pre-group-attribution-20270102']
+    paths: ['.github/workflows/dot-t18-pre-group-attribution.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  attribution:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CUDA_VISIBLE_DEVICES: ''
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      PIANINO_DETTATO_CPU_LIMIT: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 25
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify recognition changes are confined to explicit trace
+        run: |
+          set -euo pipefail
+          test "$(git diff --name-only 89df769243d461f2d7b1928cc728b744a6946131 -- rust/crates/recognition)" = rust/crates/recognition/src/dettato/instrument_study.rs
+          git diff --check 89df769243d461f2d7b1928cc728b744a6946131 -- rust/crates/recognition
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-c36-oracle-rock_intense_10403-52884244349-1
+          run-id: 52884244349
+          github-token: ${{ github.token }}
+          path: prior-proof
+      - name: Exact original CPU lock and renderer
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libfluidsynth3=2.3.4-1build3
+          test "$(dpkg-query -W -f='${Version}' libfluidsynth3)" = "2.3.4-1build3"
+          python -m venv "$RUNNER_TEMP/oracleenv"
+          "$RUNNER_TEMP/oracleenv/bin/python" -B rust/baseline/tools/dot_c36_full2303_piano.py --install-lock rust/baseline/tools/dot_c36_transkun_cpu.lock.json
+      - name: Build recognition CLI only
+        working-directory: rust
+        run: |
+          rustup toolchain install 1.88.0 --profile minimal
+          cargo +1.88.0 build --frozen --release -p pianino-recognition --bin pianino-recognize
+      - name: Run one unchanged neural pass (aggregate receipt only)
+        run: |
+          "$RUNNER_TEMP/oracleenv/bin/python" -B rust/baseline/tools/dot_t18_pre_group_attribution.py rust/target/release/pianino-recognize rust/baseline/tools/dot_c36_transkun_cpu.lock.json prior-proof/oracle.json "$RUNNER_TEMP/attribution.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pre-group-attribution
+          path: ${{ runner.temp }}/attribution.json
+          if-no-files-found: warn
+          retention-days: 14
+  independent:
+    needs: attribution
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pre-group-attribution
+          path: proof
+      - name: Verify aggregate conservation and fixed fixture
+        run: |
+          python -B - <<'PY'
+          import json, pathlib, math
+          d=json.loads(pathlib.Path('proof/attribution.json').read_text())
+          assert d['status']=='measured' and d['track_id']=='rock_intense_10403' and d['reference_note_count']==773
+          assert d['source_interval_seconds']==[0,32] and d['generated_content_license']=='CC0-1.0'
+          assert d['synthetic_development_not_real_acoustic'] and not d['release_accepted'] and not d['quality_gate_changed'] and not d['production_changed'] and not d['model_admission_changed']
+          assert d['process']['exit_code']==0 and not d['process']['timed_out'] and d['no_media_or_midi_artifact']
+          a=d['attribution'];rows=a['per_reference_program']
+          assert len(a['owned_contexts'])<=8 and sum(x['owned'] for x in a['owned_contexts'])==a['owned_rows']
+          assert all(0<=x['owned']<=x['rows']<=4096 for x in a['owned_contexts'])
+          assert sum(x['reference'] for x in rows.values())==a['pitched_reference']==355 and a['drum_reference']==418
+          assert a['pitched_predictions']+a['drum_predictions']==d['quality']['predicted_notes']
+          for g,x in rows.items():
+              assert sum(x['pre_status'].values())==sum(x['final_status'].values())==x['reference']
+              assert sum(x['row_top_gm'].values())==sum(x['row_runnerup_gm'].values())==sum(x['premerge_group_gm'].values())==x['pre_status'].get('unique',0)
+              assert sum(x['final_gm'].values())==x['final_status'].get('unique',0)
+              assert sum(x['transitions'].values())==x['jointly_unique']<=min(x['pre_status'].get('unique',0),x['final_status'].get('unique',0))
+              assert x['median_top_gap'] is None or 0<=x['median_top_gap']<=1
+          assert not rows['29']['exact_gm_representable'] and not rows['30']['exact_gm_representable']
+          c=d['strict_gm_ceiling'];n=sum(x['reference'] for x in rows.values() if not x['exact_gm_representable'])
+          assert n==c['unrepresentable_truth'] and n>=128
+          assert math.isclose(c['optimistic_f1'],2*(773-n)/(1546-n))
+          print(json.dumps(dict(ordinary_sha_equal=d['ordinary_output_sha_equal'],ordinary_metrics_equal=d['ordinary_metrics_equal'],ceiling=c,attribution=a,quality=d['quality']),sort_keys=True))
+          PY
