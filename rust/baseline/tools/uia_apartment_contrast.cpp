@@ -19,7 +19,7 @@ static DWORD ownerThread=0;
 static std::atomic<int> ownerCallbacks{0}, foreignCallbacks{0};
 static void noteCallback(){if(GetCurrentThreadId()==ownerThread)++ownerCallbacks;else ++foreignCallbacks;}
 static int generation=0, disconnected=0, disconnectFailed=0;
-static std::atomic<int> created{0}, dropped{0};
+static std::atomic<int> created{0}, dropped{0}, nonClosingInvokes{0};
 struct Provider;
 static Provider* root=nullptr;
 static std::array<Provider*,N> nodes{};
@@ -141,7 +141,7 @@ struct Provider final : IRawElementProviderSimple, IRawElementProviderFragment,
     IFACEMETHODIMP Invoke() override {
         noteCallback();
         if(!live)return UIA_E_ELEMENTNOTAVAILABLE;
-        if(index!=N-1)return S_OK;
+        if(index!=N-1){++nonClosingInvokes;return S_OK;}
         return PostMessageW(host,CloseMsg,gen,0)?S_OK:E_FAIL;
     }
 };
@@ -195,13 +195,14 @@ static LRESULT CALLBACK Proc(HWND h,UINT m,WPARAM w,LPARAM l){
     }
     if(m==OpenMsg){PostMessageW(h,OpenMsg+10,0,0);return 1;}
     if(m==CloseMsg){if(opened&&w==static_cast<WPARAM>(generation))closing=true;return 0;}
+    if(m==WM_COMMAND&&LOWORD(w)==101&&HIWORD(w)==BN_CLICKED&&reinterpret_cast<HWND>(l)==buttons[0]&&opened){++nonClosingInvokes;return 0;}
     if(m==WM_COMMAND&&LOWORD(w)==101+N-1&&HIWORD(w)==BN_CLICKED&&reinterpret_cast<HWND>(l)==buttons[N-1]&&opened){
         PostMessageW(h,CloseMsg,generation,0);return 0;
     }
     if(m==MetricMsg){
         switch(w){case 0:return generation;case 1:return opened;case 2:return created.load();
         case 3:return dropped.load();case 4:return disconnected;case 5:return disconnectFailed;case 6:return custom;
-        case 7:return opened?N:0;case 8:return mta;case 9:return ownerCallbacks.load();case 10:return foreignCallbacks.load();default:return -1;}
+        case 7:return opened?N:0;case 8:return mta;case 9:return ownerCallbacks.load();case 10:return foreignCallbacks.load();case 11:return nonClosingInvokes.load();default:return -1;}
     }
     if(m==WM_CLOSE){PostQuitMessage(0);return 0;}
     if(m==WM_DESTROY){UiaReturnRawElementProvider(h,0,0,nullptr);PostQuitMessage(0);return 0;}
