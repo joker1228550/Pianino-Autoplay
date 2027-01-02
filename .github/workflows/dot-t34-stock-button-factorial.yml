@@ -1,0 +1,88 @@
+name: T34 stock Button/Invoke feasibility factorial (diagnostic only)
+on:
+  push:
+    branches: ['verification/dot-t34-stock-button-factorial-20270102']
+    paths: ['.github/workflows/dot-t34-stock-button-factorial.yml']
+permissions:
+  contents: read
+jobs:
+  contrast:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 30
+      - name: Confirm unchanged product and strict acceptance
+        shell: pwsh
+        run: |
+          git diff --exit-code 14b10632f0394c4ddcb350e11a632700611ce98f -- rust/crates rust/baseline/tools/diagnostic_close_cycles.py rust/baseline/tools/diagnostic_cycle_receipt.py
+          if($LASTEXITCODE -ne 0){throw 'Product or acceptance changed'}
+      - name: Build isolated target and native UIA probe
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VSDIR=%%i
+          if not defined VSDIR exit /b 2
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 3
+          cl /nologo /EHsc /std:c++17 /utf-8 /DUNICODE /D_UNICODE rust\baseline\tools\stock_button_factorial_target.cpp /Fe:"%RUNNER_TEMP%\stocktarget.exe" /Fo:"%RUNNER_TEMP%\stocktarget.obj" /link user32.lib gdi32.lib ole32.lib oleaut32.lib uuid.lib uiautomationcore.lib oleacc.lib comctl32.lib
+          if errorlevel 1 exit /b 4
+          cl /nologo /EHsc /std:c++17 /utf-8 /DUNICODE /D_UNICODE rust\baseline\tools\stock_button_factorial_probe.cpp /Fe:"%RUNNER_TEMP%\stockprobe.exe" /Fo:"%RUNNER_TEMP%\stockprobe.obj" /link user32.lib ole32.lib oleaut32.lib uuid.lib uiautomationcore.lib
+          if errorlevel 1 exit /b 5
+      - name: Eight fresh targets, role then actual Invoke then string identity
+        shell: pwsh
+        run: |
+          python -B rust/baseline/tools/stock_button_factorial.py "$env:RUNNER_TEMP/stocktarget.exe" "$env:RUNNER_TEMP/stockprobe.exe" "$env:RUNNER_TEMP/stock-proof"
+          if($LASTEXITCODE -ne 0){throw 'Capability contrast incomplete'}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stock-proof
+          path: ${{ runner.temp }}/stock-proof/
+          if-no-files-found: warn
+          retention-days: 14
+  independent:
+    needs: contrast
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: stock-proof
+          path: proof
+      - name: Independent actual semantic readback
+        run: |
+          python -B - <<'PY'
+          import json,pathlib,re
+          p=pathlib.Path('proof')
+          s=json.loads((p/'summary.json').read_text())
+          assert s['diagnostic_only'] and s['strict_gate_unchanged'] and not s['product_acceptance'] and not s['resource_test_ran']
+          assert [x['mode'] for x in s['arms']]==list(range(8))
+          seen=set()
+          for sm in s['arms']:
+              m=sm['mode'];f=p/f'mode-{m}';d=json.loads((f/'result.json').read_text());r=json.loads((f/'probe.stdout').read_text())
+              assert d['completed'] and d['target_exit']==d['query_exit']==0 and d['pid'] not in seen;seen.add(d['pid'])
+              assert d['raw']==r and d['style']&15==0
+              x=r['direct'];assert x['pid']==d['pid'] and x['hwnd']==d['child']
+              role=x['type']==50000 and x['invoke'] and x['enabled'] and not x['offscreen']
+              tree=len(r['matches'])==1 and r['matches'][0]==x and role
+              exact=tree and x['id']=='controls.find' and r['exact_id_count']==1
+              assert r['attempted']==role and d['actions']==int(role) and (not role or r['invoke_hr']==0)
+              assert sm['role']==role and sm['tree_role']==tree and sm['exact_id']==exact and sm['id']==x['id'] and sm['type']==x['type']
+              assert sm['pattern']==x['invoke'] and sm['actions']==d['actions'] and sm['tree_count']==len(r['matches'])
+              root=int(bool(m&1));ann=int(bool(m&4))
+              assert d['final'][:7]==[root,root,root,0,ann,ann,d['actions']] and (d['final'][7]>0)==bool(m&2)
+              print(m,sm)
+          assert len(seen)==8
+          PY
